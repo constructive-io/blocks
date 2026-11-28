@@ -2,7 +2,7 @@
  * Pure test utilities for data library testing
  * No React, no app-specific dependencies
  */
-import { vi } from 'vitest';
+import { type Mock, vi } from 'vitest';
 
 import type { MetaQuery, MetaschemaTable, MetaschemaField } from '../meta-query.types';
 import type { CleanField, CleanTable } from '../data.types';
@@ -10,7 +10,7 @@ import type { CleanField, CleanTable } from '../data.types';
 /**
  * Mock GraphQL execute function
  */
-export function createMockExecute() {
+export function createMockExecute(): Mock {
 	const mockExecute = vi.fn();
 
 	// Default successful response

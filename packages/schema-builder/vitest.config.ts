@@ -1,5 +1,6 @@
 import { fileURLToPath } from 'node:url';
 import { defineConfig } from 'vitest/config';
+import { affectedTests } from '../../scripts/vitest-affected';
 
 const srcRoot = fileURLToPath(new URL('./src', import.meta.url));
 
@@ -24,6 +25,7 @@ export default defineConfig({
     ]
   },
   test: {
+    ...affectedTests(import.meta.url),
     environment: 'jsdom',
     globals: true,
     include: ['src/**/*.test.{ts,tsx}']

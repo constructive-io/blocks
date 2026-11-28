@@ -796,7 +796,7 @@
     "theme:check": "tsx scripts/generate-theme.ts --check",
     "check:package": "tsx scripts/check-package-parity.ts",
     "dev": "tsdown --watch",
-    "lint:types": "tsc --noEmit",
+    "lint:types": "tsrs --noEmit",
     "test": "vitest run",
     "clean": "rm -rf dist registry/constructive",
     "sb": "storybook dev -p 6007",
@@ -876,10 +876,11 @@
     "storybook": "^10.1.11",
     "tailwindcss": "^4.1.18",
     "tsdown": "^0.22.14",
+    "tsrs": "7.1.0-beta.tsrs5",
     "typescript": "^5.9.3",
     "vaul": "^1.1.2",
     "vite": "^7.3.0",
-    "vitest": "^3.2.4",
+    "vitest": "^5.1.2",
     "zod": "^4.3.4"
   },
   "engines": {

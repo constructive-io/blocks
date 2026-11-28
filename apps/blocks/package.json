@@ -14,7 +14,7 @@
     "build": "next build",
     "build:pages": "BLOCKS_PAGES=1 next build",
     "start": "next start --port 3005",
-    "lint:types": "tsc --noEmit",
+    "lint:types": "tsrs --noEmit",
     "test": "vitest run && pnpm test:native-fixture",
     "test:native-fixture": "tsx --test e2e-live/native-fixture.test.ts",
     "test:watch": "vitest --watch",
@@ -79,8 +79,9 @@
     "jsdom": "^26.1.0",
     "shadcn": "4.13.1",
     "tailwindcss": "^4.1.18",
+    "tsrs": "7.1.0-beta.tsrs5",
     "typescript": "^5.9.3",
     "vite-tsconfig-paths": "^5.1.4",
-    "vitest": "^3.2.4"
+    "vitest": "^5.1.2"
   }
 }
