@@ -1,5 +1,5 @@
 import { dateFormat, numberFormat, relativeTimeFormat } from '../../lib/intl';
-import { fieldFormat } from './fields';
+import { fieldFormat, fileLabel, fileProjection, isFileField } from './fields';
 import type { FieldOption, ResourceField } from './types';
 
 export type FormatOptions = {
@@ -60,6 +60,10 @@ export function optionFor(field: ResourceField, value: unknown): FieldOption | u
  */
 export function formatFieldText(field: ResourceField, value: unknown, options: FormatOptions): string | null {
 	if (value == null || value === '') return null;
+	if (isFileField(field)) {
+		const file = fileProjection(value);
+		return file ? fileLabel(file, field.label) : null;
+	}
 	const format = fieldFormat(field);
 	switch (format) {
 		case 'number':

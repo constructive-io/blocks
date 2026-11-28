@@ -5,6 +5,8 @@ export type {
 	FieldInput,
 	FieldOption,
 	FieldTone,
+	FileFieldStorage,
+	FileProjection,
 	ListQuery,
 	ListResult,
 	ResourceDefinition,

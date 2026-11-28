@@ -234,6 +234,64 @@ async function submit() {
 }
 
 describe('Resource Kit', () => {
+	it('saves uploaded projections and shows the stored image and file on the record', async () => {
+		const { resources, tasks } = workspace();
+		const photo = { id: 'photo-id', key: 'images/portrait.png', filename: 'portrait.png', bucket_id: 'images' };
+		const documentFile = { id: 'document-id', key: 'docs/invite.pdf', filename: 'invite.pdf', bucket_id: 'docs' };
+		let finishPhoto!: (value: typeof photo) => void;
+		const uploadPhoto = vi.fn(() => new Promise<typeof photo>((resolve) => { finishPhoto = resolve; }));
+		const uploadDocument = vi.fn().mockRejectedValueOnce(new Error('Upload refused')).mockResolvedValueOnce(documentFile);
+		const configured = resources.map((resource) => resource.name === 'tasks' ? {
+			...resource,
+			formFields: [...resource.formFields, 'photo', 'document'],
+			fields: {
+				...resource.fields,
+				photo: { name: 'photo', label: 'Photo', input: 'image' as const, readOnlyOnEdit: true, file: { upload: uploadPhoto, resolveUrl: async () => 'https://storage.example/portrait.png' } },
+				document: { name: 'document', label: 'Document', input: 'file' as const, file: { upload: uploadDocument, resolveUrl: async () => 'https://storage.example/invite.pdf' } },
+			},
+		} : resource);
+		await render(<EntityFormSheet resource="tasks" open onOpenChange={() => {}} defaultValues={{ projectId: 'p1' }} />, configured);
+		await settle();
+		await type(field('Title'), 'Guest badge');
+		const choose = async (label: string, file: File) => {
+			const input = field(label);
+			expect(input.type).toBe('file');
+			await act(async () => {
+				Object.defineProperty(input, 'files', { configurable: true, value: [file] });
+				input.dispatchEvent(new Event('change', { bubbles: true }));
+			});
+		};
+		const portrait = new File(['image'], 'portrait.png', { type: 'image/png' });
+		const invite = new File(['pdf'], 'invite.pdf', { type: 'application/pdf' });
+		await choose('Photo', portrait);
+		expect(field('Photo').accept).toBe('image/*');
+		expect(button('Create task').disabled).toBe(true);
+		await submit();
+		expect(tasks.create).not.toHaveBeenCalled();
+		await act(async () => finishPhoto(photo));
+		await choose('Document', invite);
+		expect(document.body.textContent).toContain('Upload refused');
+		expect(button('Create task').disabled).toBe(true);
+		await choose('Document', invite);
+		await submit();
+		expect(tasks.create).toHaveBeenCalledWith(expect.objectContaining({ photo, document: documentFile }));
+
+		await act(async () => root!.unmount());
+		container!.remove();
+		await render(<RecordDetail resource="tasks" id="t-new-1" />, configured);
+		await settle();
+		expect(document.querySelector('img[alt="portrait.png"]')?.getAttribute('src')).toBe('https://storage.example/portrait.png');
+		expect(document.querySelector('a[href="https://storage.example/invite.pdf"]')?.textContent).toBe('invite.pdf');
+
+		await act(async () => root!.unmount());
+		container!.remove();
+		await render(<EntityFormSheet resource="tasks" record={{ id: 't-new-1', photo, document: documentFile }} open onOpenChange={() => {}} />, configured);
+		await settle();
+		expect(field('Photo').disabled).toBe(true);
+		expect(field('Document').disabled).toBe(false);
+		expect(uploadPhoto).toHaveBeenCalledTimes(1);
+	});
+
 	it('shows only supported writes on lists, details, and related lists', async () => {
 		const { resources } = workspace();
 		const limited = resources.map((resource) => {
