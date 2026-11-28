@@ -246,7 +246,7 @@ describe('Resource Kit', () => {
 			formFields: [...resource.formFields, 'photo', 'document'],
 			fields: {
 				...resource.fields,
-				photo: { name: 'photo', label: 'Photo', input: 'image' as const, file: { upload: uploadPhoto, resolveUrl: async () => 'https://storage.example/portrait.png' } },
+				photo: { name: 'photo', label: 'Photo', input: 'image' as const, readOnlyOnEdit: true, file: { upload: uploadPhoto, resolveUrl: async () => 'https://storage.example/portrait.png' } },
 				document: { name: 'document', label: 'Document', input: 'file' as const, file: { upload: uploadDocument, resolveUrl: async () => 'https://storage.example/invite.pdf' } },
 			},
 		} : resource);
@@ -282,6 +282,14 @@ describe('Resource Kit', () => {
 		await settle();
 		expect(document.querySelector('img[alt="portrait.png"]')?.getAttribute('src')).toBe('https://storage.example/portrait.png');
 		expect(document.querySelector('a[href="https://storage.example/invite.pdf"]')?.textContent).toBe('invite.pdf');
+
+		await act(async () => root!.unmount());
+		container!.remove();
+		await render(<EntityFormSheet resource="tasks" record={{ id: 't-new-1', photo, document: documentFile }} open onOpenChange={() => {}} />, configured);
+		await settle();
+		expect(field('Photo').disabled).toBe(true);
+		expect(field('Document').disabled).toBe(false);
+		expect(uploadPhoto).toHaveBeenCalledTimes(1);
 	});
 
 	it('shows only supported writes on lists, details, and related lists', async () => {

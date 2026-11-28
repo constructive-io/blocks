@@ -14,7 +14,7 @@ export function formFieldsFor(resource: AnyResource, mode: FormMode): ResourceFi
 		const field = resource.fields[name];
 		if (!field || field.hidden) return [];
 		if (field.readOnly && mode === 'create') return [];
-		return [field];
+		return [mode === 'edit' && field.readOnlyOnEdit ? { ...field, readOnly: true } : field];
 	});
 }
 

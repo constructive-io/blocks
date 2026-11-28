@@ -50,6 +50,8 @@ export type ResourceField = {
 	createDefault?: 'now' | { value: string | number | boolean };
 	/** Shown, never written (e.g. createdAt). */
 	readOnly?: boolean;
+	/** May be set on create but not changed on edit. */
+	readOnlyOnEdit?: boolean;
 	/** Never shown (e.g. ownerId). */
 	hidden?: boolean;
 	description?: string;
