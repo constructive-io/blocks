@@ -21,7 +21,109 @@ permissions:
   contents: read
 
 jobs:
-  quality:
+  typecheck:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Setup
+        uses: ./.github/actions/setup
+
+      - name: Setup uv for Agent Skills validation
+        uses: astral-sh/setup-uv@v7
+
+      - name: Check supply-chain policy
+        run: pnpm run policy:check
+
+      - name: Validate Agent Skills specification
+        run: pnpm check:agent-skill-spec
+
+      - name: Build packages
+        run: pnpm build:packages
+
+      - name: Check scripts, generated sources and selections
+        run: pnpm lint:scripts && pnpm --filter blocks check:generated && pnpm --filter blocks check:selections
+
+      - name: Check types
+        run: pnpm lint:types
+
+  test:
+    name: test (${{ matrix.name }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      matrix:
+        include:
+          - name: sheets 1/2
+            run: pnpm --filter @constructive-io/sheets test --shard=1/2
+          - name: sheets 2/2
+            run: pnpm --filter @constructive-io/sheets test --shard=2/2
+          - name: other packages
+            run: pnpm -r --filter '!@constructive-io/sheets' test && pnpm test:console-kit-inspector
+    steps:
+      # On a pull request the checkout is the merge commit, so HEAD^1 is the
+      # base branch. VITEST_CHANGED makes each Vitest run select only the tests
+      # the PR can reach (scripts/vitest-affected.ts).
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+          fetch-depth: 2
+
+      - name: Setup
+        uses: ./.github/actions/setup
+
+      - name: Build packages
+        run: pnpm build:packages
+
+      - name: Run tests
+        env:
+          VITEST_CHANGED: ${{ github.event_name == 'pull_request' && 'HEAD^1' || '' }}
+        run: ${{ matrix.run }}
+
+  registry-smoke:
+    name: registry-smoke (${{ matrix.cases }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      matrix:
+        include:
+          # The first job also checks the packed packages in clean consumers;
+          # both jobs reuse the tarballs for the registry installs.
+          - cases: ai,command-palette,sheets,schema-builder
+            discovery: '1'
+            pack: pack:check
+          - cases: storage-browser,billing-account,feature-pack-data,preset-full
+            discovery: '0'
+            pack: pack:local
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Setup
+        uses: ./.github/actions/setup
+
+      - name: Build and pack packages
+        run: pnpm ${{ matrix.pack }}
+
+      - name: Build shadcn registry
+        run: pnpm build:registry
+
+      - name: Verify representative registry installs
+        env:
+          SMOKE_CASE: ${{ matrix.cases }}
+          SMOKE_DISCOVERY: ${{ matrix.discovery }}
+          SMOKE_REUSE_PACKED_ARTIFACTS: '1'
+          SMOKE_SHADCN_LATEST: '1'
+        run: pnpm --filter @constructive-io/registry smoke:install
+
+  pages:
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -30,64 +132,14 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: Setup pnpm
-        uses: pnpm/action-setup@v6
+      - name: Setup
+        uses: ./.github/actions/setup
 
-      - name: Setup Node.js
-        uses: actions/setup-node@v7
-        with:
-          node-version: '26'
-          cache: pnpm
-
-      - name: Setup uv for Agent Skills validation
-        uses: astral-sh/setup-uv@v7
-
-      - name: Install dependencies
-        run: pnpm install --frozen-lockfile
-
-      - name: Check supply-chain policy
-        run: pnpm run policy:check
-
-      - name: Validate Agent Skills specification
-        run: pnpm check:agent-skill-spec
-
-      - name: Check types and tests
-        run: pnpm check
-
-  delivery:
-    runs-on: ubuntu-latest
-    timeout-minutes: 45
-    steps:
-      - name: Checkout
-        uses: actions/checkout@v7
-        with:
-          persist-credentials: false
-
-      - name: Setup pnpm
-        uses: pnpm/action-setup@v6
-
-      - name: Setup Node.js
-        uses: actions/setup-node@v7
-        with:
-          node-version: '26'
-          cache: pnpm
-
-      - name: Install dependencies
-        run: pnpm install --frozen-lockfile
-
-      - name: Verify packed packages in clean consumers
-        run: pnpm pack:check
+      - name: Build packages
+        run: pnpm build:packages
 
       - name: Build shadcn registry
         run: pnpm build:registry
-
-      - name: Verify representative registry installs
-        env:
-          SMOKE_CASE: ai,command-palette,sheets,schema-builder,storage-browser,billing-account,feature-pack-data,preset-full
-          SMOKE_DISCOVERY: '1'
-          SMOKE_REUSE_PACKED_ARTIFACTS: '1'
-          SMOKE_SHADCN_LATEST: '1'
-        run: pnpm --filter @constructive-io/registry smoke:install
 
       - name: Build static Blocks site
         run: pnpm --filter blocks build:pages
@@ -112,7 +164,7 @@ jobs:
 
   deploy:
     if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
-    needs: [quality, delivery]
+    needs: [typecheck, test, registry-smoke, pages]
     runs-on: ubuntu-latest
     permissions:
       pages: write
@@ -140,7 +192,7 @@ jobs:
   # to the branch at once.
   registry-dist:
     if: github.ref == 'refs/heads/main' && github.event_name == 'push'
-    needs: [quality, delivery]
+    needs: [typecheck, test, registry-smoke, pages]
     runs-on: ubuntu-latest
     timeout-minutes: 10
     concurrency:

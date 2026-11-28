@@ -37,7 +37,7 @@
     "build": "tsup",
     "prepack": "pnpm build",
     "dev": "tsup --watch",
-    "lint:types": "tsc --noEmit",
+    "lint:types": "tsrs --noEmit",
     "test": "vitest run",
     "test:watch": "vitest",
     "clean": "rm -rf dist"
@@ -50,9 +50,10 @@
   },
   "devDependencies": {
     "@constructive-io/graphql-query": "^3.12.15",
+    "tsrs": "7.1.0-beta.tsrs5",
     "tsup": "^8.5.1",
     "typescript": "^5.9.3",
-    "vitest": "^3.2.4"
+    "vitest": "^5.1.2"
   },
   "engines": {
     "node": ">=24.0.0"

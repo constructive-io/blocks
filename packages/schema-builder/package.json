@@ -119,7 +119,7 @@
     "build:registry": "tsx scripts/build-registry.ts",
     "check:registry": "tsx scripts/build-registry.ts --check",
     "check:boundaries": "tsx scripts/check-boundaries.ts",
-    "typecheck": "tsc --noEmit",
+    "typecheck": "tsrs --noEmit",
     "lint:types": "pnpm typecheck",
     "test": "vitest run",
     "prepack": "pnpm build"
@@ -141,8 +141,9 @@
     "react": "^19.3.0",
     "react-dom": "^19.3.0",
     "tsdown": "^0.22.14",
+    "tsrs": "7.1.0-beta.tsrs5",
     "typescript": "^5.9.3",
-    "vitest": "^3.2.4"
+    "vitest": "^5.1.2"
   },
   "dependencies": {
     "@dnd-kit/core": "^6.3.1",

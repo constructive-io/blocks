@@ -2,6 +2,7 @@ import { fileURLToPath } from 'node:url';
 
 import react from '@vitejs/plugin-react';
 import { defineConfig } from 'vitest/config';
+import { affectedTests } from '../../scripts/vitest-affected';
 
 export default defineConfig({
 	plugins: [react()],
@@ -11,6 +12,7 @@ export default defineConfig({
 		},
 	},
 	test: {
+		...affectedTests(import.meta.url),
 		environment: 'jsdom',
 		include: ['test/**/*.{test,spec}.{ts,tsx}'],
 		exclude: ['**/node_modules/**', '**/dist/**'],

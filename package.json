@@ -10,7 +10,7 @@
   },
   "scripts": {
     "build": "lerna run build",
-    "build:packages": "pnpm --filter @constructive-io/ui build && pnpm --filter @constructive-io/data build && pnpm --filter @constructive-io/command-palette build && pnpm --filter @constructive-io/sheets build && pnpm --filter @constructive-io/schema-builder build && pnpm --filter json-renderer build && pnpm --filter blocks-schema build && pnpm --filter blocks-renderer build && pnpm --filter json-schema-to-blocks build && pnpm --filter meta-to-blocks build && pnpm --filter flow-to-blocks build && pnpm --filter @constructive-io/blocks-ui build",
+    "build:packages": "pnpm -r --filter './packages/*' build",
     "prepublishOnly": "pnpm build:packages",
     "build:registry": "pnpm --filter @constructive-io/registry build && pnpm check:console-kit-inspector",
     "build:pages": "pnpm build:packages && pnpm build:registry && pnpm --filter blocks build:pages && pnpm pages:artifact",
@@ -20,7 +20,7 @@
     "test": "lerna run test && pnpm test:console-kit-inspector",
     "test:console-kit-inspector": "tsx --test scripts/inspect-console-kit.test.ts",
     "lint:types": "lerna run lint:types",
-    "lint:scripts": "tsc --noEmit -p tsconfig.scripts.json",
+    "lint:scripts": "tsrs --noEmit -p tsconfig.scripts.json",
     "check": "pnpm build:packages && pnpm lint:scripts && pnpm --filter blocks check:generated && pnpm --filter blocks check:selections && pnpm lint:types && pnpm test",
     "check:full": "pnpm check && pnpm build:storybook && pnpm build:registry && pnpm --filter @constructive-io/registry smoke:install && pnpm pack:check",
     "check:console-kit-inspector": "tsx scripts/inspect-console-kit.ts --check --no-build",
@@ -41,6 +41,7 @@
     "@types/node": "^24.10.1",
     "lerna": "^8.2.4",
     "pnpm-policy": "^0.2.2",
+    "tsrs": "7.1.0-beta.tsrs5",
     "tsx": "4.23.1",
     "typescript": "^5.9.3"
   }

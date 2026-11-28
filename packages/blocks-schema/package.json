@@ -25,7 +25,7 @@
     "build": "makage clean && makage build-ts && makage assets",
     "build:dev": "makage clean && makage build-ts --dev && makage assets",
     "prepack": "npm run build",
-    "lint:types": "tsc --noEmit -p tsconfig.lint.json",
+    "lint:types": "tsrs --noEmit -p tsconfig.lint.json",
     "test": "vitest run",
     "test:watch": "vitest",
     "clean": "makage clean"
@@ -36,8 +36,9 @@
   },
   "devDependencies": {
     "makage": "^0.6.0",
+    "tsrs": "7.1.0-beta.tsrs5",
     "typescript": "^5.9.3",
-    "vitest": "^3.2.4"
+    "vitest": "^5.1.2"
   },
   "engines": {
     "node": ">=24.0.0"
