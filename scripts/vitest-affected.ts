@@ -32,8 +32,12 @@ function workspaceDependencies(packageDirectory: string): string[] {
   const queue = [packageDirectory];
   while (queue.length > 0) {
     const manifest = readManifest(queue.pop()!);
-    const specs = { ...manifest.dependencies, ...manifest.devDependencies, ...manifest.peerDependencies };
-    for (const [name, spec] of Object.entries(specs)) {
+    // A package can list the same name as a workspace devDependency and a plain
+    // peer range, so check each map on its own.
+    const entries = [manifest.dependencies, manifest.devDependencies, manifest.peerDependencies].flatMap((specs) =>
+      Object.entries(specs ?? {}),
+    );
+    for (const [name, spec] of entries) {
       const directory = byName.get(name);
       if (!spec.startsWith('workspace:') || !directory || found.has(directory)) continue;
       found.add(directory);
