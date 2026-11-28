@@ -1,8 +1,8 @@
-import { isManyRelation } from './fields';
-import type { AnyResource, ResourceField, ResourceRow } from './types';
+import { fileProjection, isFileField, isManyRelation } from './fields';
+import type { AnyResource, FileProjection, ResourceField, ResourceRow } from './types';
 
-/** What a form control holds: text, a toggle, or a set of linked ids. */
-export type FormValue = string | boolean | string[];
+/** What a form control holds: text, a toggle, linked ids, or an uploaded file. */
+export type FormValue = string | boolean | string[] | FileProjection;
 export type FormValues = Record<string, FormValue>;
 export type FormErrors = Record<string, string>;
 
@@ -32,6 +32,7 @@ function toFormValue(field: ResourceField, value: unknown): FormValue {
 		return Array.isArray(value) ? value.map((item) => String(item && typeof item === 'object' ? (item as ResourceRow).id : item)) : [];
 	}
 	if (field.input === 'boolean') return value === true || value === 'true';
+	if (isFileField(field)) return fileProjection(value) ?? '';
 	if (value == null) return '';
 	switch (field.input) {
 		case 'date':

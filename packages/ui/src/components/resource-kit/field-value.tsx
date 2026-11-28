@@ -6,7 +6,7 @@ import * as React from 'react';
 import { cn } from '../../lib/utils';
 import { focusRingClass, ToneBadge } from '../workspace-kit/primitives';
 import { useResourceKit } from './context';
-import { fieldFormat, isManyRelation, NUMERIC_FORMATS, recordId } from './fields';
+import { fieldFormat, fileLabel, fileProjection, isFileField, isManyRelation, NUMERIC_FORMATS, recordId } from './fields';
 import { errorMessage } from './form-values';
 import { formatFieldText, optionFor } from './format';
 import { type RelationLabel, useRecordLabels } from './labels';
@@ -80,6 +80,7 @@ export function FieldValue({ resource, field, row, relation, truncate = false, c
 
 	const value = row[field.name];
 	if (value == null || value === '') return <EmptyValue />;
+	if (isFileField(field)) return <StoredFileValue field={field} row={row} truncate={truncate} className={cn(lineClass, className)} />;
 	const format = fieldFormat(field);
 
 	if (format === 'badge') {
@@ -137,6 +138,29 @@ export function FieldValue({ resource, field, row, relation, truncate = false, c
 			{text}
 		</span>
 	);
+}
+
+function StoredFileValue({ field, row, truncate, className }: { field: ResourceField; row: ResourceRow; truncate: boolean; className: string }) {
+	const file = fileProjection(row[field.name]);
+	const resolveUrl = field.file?.resolveUrl;
+	const [resolved, setResolved] = React.useState<{ row: ResourceRow; url: string | null }>();
+	React.useEffect(() => {
+		if (!file || !resolveUrl) return;
+		const controller = new AbortController();
+		const finish = (url: string | null) => {
+			if (!controller.signal.aborted) setResolved({ row, url: url && /^https?:\/\//i.test(url) ? url : null });
+		};
+		void resolveUrl(file, { row, signal: controller.signal }).then(finish, () => finish(null));
+		return () => controller.abort();
+	}, [file, resolveUrl, row]);
+	if (!file) return <EmptyValue />;
+	const label = fileLabel(file, field.label);
+	const url = resolved?.row === row ? resolved.url : null;
+	if (!url) return <span className={className}>{label}</span>;
+	if (field.input === 'image') {
+		return <img src={url} alt={label} loading="lazy" className={cn('rounded object-contain', truncate ? 'max-h-9' : 'max-h-64 max-w-full', className)} />;
+	}
+	return <a href={url} target="_blank" rel="noreferrer" className={cn(linkClass, className)}>{label}</a>;
 }
 
 /** Linked records of a many-to-many field, from an array the source embedded or from `source.linked`. */

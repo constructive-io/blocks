@@ -10,7 +10,7 @@ import { SheetFooter } from '../sheet';
 import { Spinner } from '../spinner';
 import { dashedRule } from '../workspace-kit/surface';
 import { FieldControl } from './field-control';
-import { inSentence, isManyRelation, recordId } from './fields';
+import { fileProjection, inSentence, isFileField, isManyRelation, recordId } from './fields';
 import {
 	buildSubmission,
 	describeSaveFailure,
@@ -102,6 +102,13 @@ function FormBody({
 	const [failure, setFailure] = React.useState<SaveFailure | null>(openingFailure ?? null);
 	const save = useSaveRecord(resource);
 	const formRef = React.useRef<HTMLFormElement>(null);
+	const [uploadErrors, setUploadErrors] = React.useState<Record<string, string>>({});
+	const [pending, setPending] = React.useState<Record<string, boolean>>({});
+	const uploads = React.useRef(new Map<string, AbortController>()).current;
+	React.useEffect(() => () => {
+		for (const controller of uploads.values()) controller.abort();
+		uploads.clear();
+	}, [uploads]);
 
 	// A link read that failed and then loaded on retry joins the form now, adjusted during render.
 	const newlyLoaded = Object.keys(loadedIds).filter((name) => !(name in initial));
@@ -118,6 +125,7 @@ function FormBody({
 
 	const submit = async (event: React.FormEvent) => {
 		event.preventDefault();
+		if (uploads.size || Object.values(uploadErrors).some(Boolean) || save.isPending) return;
 		const nextErrors = validateFormValues(writable, values);
 		setErrors(nextErrors);
 		setFailure(null);
@@ -156,6 +164,32 @@ function FormBody({
 		if (errors[name]) setErrors((current) => ({ ...current, [name]: '' }));
 	};
 
+	const clearUploadError = (name: string) => setUploadErrors((current) => ({ ...current, [name]: '' }));
+
+	const chooseFile = async (field: ResourceField, file: File) => {
+		const upload = field.file?.upload;
+		const name = field.name;
+		if (!upload || uploads.has(name) || save.isPending) return;
+		const controller = new AbortController();
+		uploads.set(name, controller);
+		setPending((current) => ({ ...current, [name]: true }));
+		clearUploadError(name);
+		try {
+			const projection = fileProjection(await upload(file, { values, record, signal: controller.signal }));
+			if (!projection) throw new Error('The upload did not return a file reference.');
+			if (!controller.signal.aborted) set(name, projection);
+		} catch (error) {
+			if (!controller.signal.aborted) setUploadErrors((current) => ({ ...current, [name]: errorMessage(error, 'Upload failed. Try again.') }));
+		} finally {
+			if (!controller.signal.aborted) {
+				uploads.delete(name);
+				setPending((current) => ({ ...current, [name]: false }));
+			}
+		}
+	};
+
+	const uploadBlocked = Object.values(pending).some(Boolean) || Object.values(uploadErrors).some(Boolean);
+
 	return (
 		<form ref={formRef} noValidate onSubmit={(event) => void submit(event)} className="flex min-h-0 flex-1 flex-col">
 			<div className={cn('flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto border-t px-4 py-4', dashedRule)}>
@@ -178,7 +212,13 @@ function FormBody({
 								onChange={(value) => set(field.name, value)}
 								invalid={Boolean(error)}
 								describedBy={describedBy}
-								disabled={Boolean(loadError)}
+								disabled={Boolean(loadError) || (isFileField(field) && save.isPending)}
+								fileUpload={isFileField(field) && field.file?.upload ? {
+									choose: (file) => void chooseFile(field, file),
+									dismiss: () => clearUploadError(field.name),
+									pending: pending[field.name],
+									error: uploadErrors[field.name],
+								} : undefined}
 							/>
 						);
 						if (field.input === 'boolean') {
@@ -229,7 +269,7 @@ function FormBody({
 				<Button type="button" size="sm" variant="outline" wrap onClick={onClose}>
 					Cancel
 				</Button>
-				<Button type="submit" size="sm" wrap disabled={save.isPending} aria-busy={save.isPending || undefined}>
+				<Button type="submit" size="sm" wrap disabled={save.isPending || uploadBlocked} aria-busy={save.isPending || undefined}>
 					{save.isPending ? <Spinner decorative className="size-3.5" /> : null}
 					{save.isPending ? 'Saving…' : mode === 'create' ? `Create ${inSentence(resource.singular)}` : 'Save changes'}
 				</Button>

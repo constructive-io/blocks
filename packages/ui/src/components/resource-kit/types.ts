@@ -6,6 +6,8 @@ export type FieldInput =
 	| 'textarea'
 	| 'email'
 	| 'url'
+	| 'image'
+	| 'file'
 	| 'number'
 	| 'integer'
 	| 'currency'
@@ -24,6 +26,13 @@ export type FieldFormat = 'text' | 'number' | 'currency' | 'percent' | 'date' | 
 export type FieldTone = 'neutral' | 'info' | 'success' | 'warning' | 'danger';
 
 export type FieldOption = { value: string; label: string; tone?: FieldTone };
+
+export type FileProjection = Record<string, unknown> & { id: string; key: string; filename?: string };
+
+export type FileFieldStorage = {
+	upload?: (file: File, context: { values: ResourceRow; record: ResourceRow | null; signal: AbortSignal }) => Promise<FileProjection>;
+	resolveUrl: (file: FileProjection, context: { row: ResourceRow; signal: AbortSignal }) => Promise<string | null>;
+};
 
 export type ResourceField = {
 	/** Row key as the data source returns it (camelCase). */
@@ -46,6 +55,8 @@ export type ResourceField = {
 	description?: string;
 	placeholder?: string;
 	options?: FieldOption[];
+	/** Host transport for an image or a file, bound to this column's storage. */
+	file?: FileFieldStorage;
 	relation?: {
 		/** Target resource name. */
 		resource: string;

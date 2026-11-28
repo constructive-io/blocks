@@ -1,4 +1,4 @@
-import type { AnyResource, FieldFormat, ResourceField, ResourceRow } from './types';
+import type { AnyResource, FieldFormat, FileProjection, ResourceField, ResourceRow } from './types';
 
 /** The display format a field gets when its definition names none. */
 export function fieldFormat(field: ResourceField): FieldFormat {
@@ -44,7 +44,17 @@ export const isManyRelation = (field: ResourceField) => field.input === 'relatio
 export const isSingleRelation = (field: ResourceField) => field.input === 'relation' && Boolean(field.relation) && !field.relation?.many;
 
 /** Fields a list can sort by: plain columns, not relations or JSON. */
-export const isSortable = (field: ResourceField) => field.input !== 'relation' && field.input !== 'json';
+export const isSortable = (field: ResourceField) => field.input !== 'relation' && field.input !== 'json' && !isFileField(field);
+
+export const isFileField = (field: ResourceField) => field.input === 'image' || field.input === 'file';
+
+export function fileProjection(value: unknown): FileProjection | null {
+	if (!value || typeof value !== 'object' || !('id' in value) || !('key' in value)) return null;
+	return typeof value.id === 'string' && value.id && typeof value.key === 'string' && value.key ? value as FileProjection : null;
+}
+
+export const fileLabel = (file: FileProjection, fallback: string) =>
+	typeof file.filename === 'string' && file.filename ? file.filename : fallback;
 
 /** The record id as a string. */
 export function recordId(resource: AnyResource, row: ResourceRow): string {
