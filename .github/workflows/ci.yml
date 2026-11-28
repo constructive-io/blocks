@@ -30,11 +30,13 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: Setup
-        uses: ./.github/actions/setup
-
+      # Before Setup: the uv action hashes workspace files for its cache key,
+      # and after the install that walk includes node_modules (~80 s).
       - name: Setup uv for Agent Skills validation
         uses: astral-sh/setup-uv@v7
+
+      - name: Setup
+        uses: ./.github/actions/setup
 
       - name: Check supply-chain policy
         run: pnpm run policy:check
