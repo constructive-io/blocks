@@ -90,6 +90,9 @@ export {
 export type { SelectConsoleDataTablesOptions } from './console-data-tables';
 
 export { isSystemTable, tableRolesFromCatalog } from './system-tables';
+
+export { resolveFilesTable, uploadBucket, uploadOwner } from './file-storage';
+export type { FileStorageBinding, FilesTableMeta, FilesTableResolution, ResolveFilesTableInput, ScopedTableMeta } from './file-storage';
 export type { PlatformTableCategory, TableRole, TableRoles } from './system-tables';
 
 export {

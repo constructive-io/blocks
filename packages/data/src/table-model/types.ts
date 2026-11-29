@@ -37,6 +37,8 @@ export interface TableModel {
 	storage: TableStorageModel | null;
 	/** Search capabilities, or null when the table has none. */
 	search: TableSearchModel | null;
+	/** Which scope the table's rows belong to, or null when the server does not say. */
+	scope: TableScopeModel | null;
 	/** True when the table only links rows of two other tables; null when the server does not say. */
 	isJunction: boolean | null;
 	/** Why parts of this table are degraded. Each message is safe to show to the user. */
@@ -409,6 +411,15 @@ export interface TableStorageModel {
 	downloadUrlField: string | null;
 	/** Upload mutation names, or null when the server does not say. */
 	upload: TableStorageUploadModel | null;
+}
+
+export interface TableScopeModel {
+	/** The scope name: 'app', 'database', or an entity scope such as 'org'. */
+	scope: string;
+	/** 'entity' when each row belongs to one entity (an organization, a data room). */
+	tier: 'global' | 'database' | 'entity';
+	/** Field that holds the row's scope key (the owning entity's id at the entity tier), or null. */
+	keyColumn: string | null;
 }
 
 export interface TableStorageUploadModel {
