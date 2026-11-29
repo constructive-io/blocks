@@ -959,7 +959,122 @@ describe('feature-pack interaction policy', () => {
 
     const file = new File(['hello'], 'notes.txt', { type: 'text/plain' });
     fireEvent.change(screen.getByLabelText('Upload files'), { target: { files: [file] } });
-    await waitFor(() => expect(upload).toHaveBeenCalledWith({ bucketKey: 'assets', path: 'launches/summer', files: [file] }));
+    await waitFor(() => expect(upload).toHaveBeenCalledWith(expect.objectContaining({ bucketKey: 'assets', path: 'launches/summer', files: [file] })));
+  });
+
+  it("shows each upload's progress, and Cancel stops that upload without an error", async () => {
+    let signal: AbortSignal | undefined;
+    const upload = vi.fn(({ onProgress, signal: abort }: { onProgress?: (percent: number) => void; signal?: AbortSignal }) => {
+      signal = abort;
+      onProgress?.(40);
+      return new Promise<void>((_resolve, reject) => {
+        abort?.addEventListener('abort', () => reject(new DOMException('Aborted', 'AbortError')));
+      });
+    });
+    render(
+      <StorageFeaturePack
+        actions={{ upload }}
+        policy={{ upload: true }}
+        resource={{
+          status: 'ready',
+          data: { activeBucketKey: 'documents', buckets: [{ id: 'bucket-1', key: 'documents', name: 'documents', access: 'private' }], objects: [] }
+        }}
+      />
+    );
+
+    const file = new File(['%PDF'], 'deck.pdf', { type: 'application/pdf' });
+    fireEvent.change(screen.getByLabelText('Upload files'), { target: { files: [file] } });
+    const progress = await screen.findByRole('progressbar', { name: 'deck.pdf upload' });
+    expect(progress).toHaveAttribute('aria-valuenow', '40');
+
+    fireEvent.click(screen.getByRole('button', { name: 'Cancel upload of deck.pdf' }));
+    await waitFor(() => expect(screen.queryByRole('progressbar', { name: 'deck.pdf upload' })).toBeNull());
+    expect(signal?.aborted).toBe(true);
+    expect(screen.queryByRole('alert')).toBeNull();
+  });
+
+  it("opens a file's details with its versions and history, and downloads an earlier version", async () => {
+    const download = vi.fn();
+    const details = vi.fn(async () => ({
+      versions: [
+        { id: 'file-2', name: 'terms.pdf', sizeLabel: '2.0 KB', createdAt: '2026-11-28T10:00:00Z', current: true },
+        { id: 'file-1', name: 'terms.pdf', sizeLabel: '1.5 KB', createdAt: '2026-11-27T10:00:00Z', current: false }
+      ],
+      events: [
+        { id: 'event-2', action: 'New version', at: '2026-11-28T10:00:00Z', actor: 'You' },
+        { id: 'event-1', action: 'Uploaded', at: '2026-11-27T10:00:00Z' }
+      ]
+    }));
+    render(
+      <StorageFeaturePack
+        actions={{ details, download }}
+        policy={{ details: true, download: true }}
+        resource={{
+          status: 'ready',
+          data: {
+            activeBucketKey: 'documents',
+            buckets: [{ id: 'bucket-1', key: 'documents', name: 'documents', access: 'private' }],
+            objects: [{ id: 'file-2', key: 'k-2', name: 'terms.pdf', kind: 'file', contentType: 'application/pdf', sizeLabel: '2.0 KB' }]
+          }
+        }}
+      />
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: 'Open details for terms.pdf' }));
+    await waitFor(() => expect(details).toHaveBeenCalledWith(expect.objectContaining({ bucketKey: 'documents', objectKey: 'k-2' })));
+    const versions = await screen.findByRole('region', { name: 'Versions' });
+    expect(within(versions).getAllByRole('listitem')).toHaveLength(2);
+    expect(within(versions).getByText('Current')).toBeVisible();
+    const history = screen.getByRole('region', { name: 'History' });
+    expect(within(history).getByText('New version')).toBeVisible();
+    expect(within(history).getByText('Uploaded')).toBeVisible();
+
+    fireEvent.click(within(versions).getByRole('button', { name: /Download the version of/ }));
+    await waitFor(() => expect(download).toHaveBeenCalledWith({ bucketKey: 'documents', objectKey: 'k-2', versionId: 'file-1' }));
+  });
+
+  it('shows an upload the host aborted on its own as failed, and takes new uploads again', async () => {
+    const upload = vi.fn(() => Promise.reject(new DOMException('The operation was aborted.', 'AbortError')));
+    render(
+      <StorageFeaturePack
+        actions={{ upload }}
+        policy={{ upload: true }}
+        resource={{
+          status: 'ready',
+          data: { activeBucketKey: 'documents', buckets: [{ id: 'bucket-1', key: 'documents', name: 'documents', access: 'private' }], objects: [] }
+        }}
+      />
+    );
+
+    fireEvent.change(screen.getByLabelText('Upload files'), { target: { files: [new File(['%PDF'], 'deck.pdf', { type: 'application/pdf' })] } });
+    expect(await screen.findByText('deck.pdf could not be uploaded.')).toBeVisible();
+    expect(screen.queryByRole('progressbar', { name: 'deck.pdf upload' })).toBeNull();
+    expect(screen.getByLabelText('Upload files')).toBeEnabled();
+  });
+
+  it("closes a file's details when a refresh removes the file", async () => {
+    const bucket = { id: 'bucket-1', key: 'documents', name: 'documents', access: 'private' as const };
+    const file = { id: 'file-2', key: 'k-2', name: 'terms.pdf', kind: 'file' as const, contentType: 'application/pdf', sizeLabel: '2.0 KB' };
+    // A host's details action knows only the files of its own load.
+    const detailsOf = (keys: readonly string[]) => vi.fn(({ objectKey }: { objectKey: string }) => {
+      if (!keys.includes(objectKey)) throw new Error('The requested file is not in the current authorized resource.');
+      return Promise.resolve({});
+    });
+    const view = (objects: typeof file[], details: ReturnType<typeof detailsOf>) => (
+      <StorageFeaturePack
+        actions={{ details }}
+        policy={{ details: true }}
+        resource={{ status: 'ready', data: { activeBucketKey: 'documents', buckets: [bucket], objects } }}
+      />
+    );
+    const { rerender } = render(view([file], detailsOf(['k-2'])));
+    fireEvent.click(screen.getByRole('button', { name: 'Open details for terms.pdf' }));
+    expect(await screen.findByRole('dialog')).toBeVisible();
+
+    const refreshed = detailsOf([]);
+    rerender(view([], refreshed));
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    expect(refreshed).not.toHaveBeenCalled();
   });
 
   it('explains filtered-empty member searches without treating the resource as empty', async () => {

@@ -2,7 +2,7 @@ import type { AuthAccountData } from '@/blocks/feature-packs/auth/auth-contracts
 import type { FeaturePackResource } from '@/blocks/feature-packs/shared/feature-pack-contracts';
 import type { NotificationsFeatureData } from '@/blocks/feature-packs/notifications/notifications-feature-pack';
 import type { OrganizationsFeatureData } from '@/blocks/feature-packs/organizations/organizations-feature-pack';
-import type { StorageFeatureData } from '@/blocks/feature-packs/storage/storage-feature-pack';
+import type { StorageFeatureData, StorageObjectDetails } from '@/blocks/feature-packs/storage/storage-feature-pack';
 import type { UsersFeatureData } from '@/blocks/feature-packs/users/users-feature-pack';
 import type { FeaturePackDocId } from '@/lib/feature-packs';
 
@@ -488,6 +488,18 @@ export const FEATURE_PACK_SHOWCASE_ORGANIZATIONS: OrganizationsFeatureData = {
       expiresAt: '2026-09-01T00:00:00.000Z',
       actionPolicy: { revokeOrganizationApiKey: true },
     },
+  ],
+};
+
+export const FEATURE_PACK_SHOWCASE_STORAGE_DETAILS: StorageObjectDetails = {
+  versions: [
+    { id: 'object_copy', name: 'campaign-copy.pdf', sizeLabel: '860 KB', createdAt: '2026-07-20T09:30:00.000Z', current: true },
+    { id: 'object_copy_v1', name: 'campaign-copy.pdf', sizeLabel: '812 KB', createdAt: '2026-07-18T16:05:00.000Z', current: false },
+  ],
+  events: [
+    { id: 'event_version', action: 'New version', at: '2026-07-20T09:30:00.000Z', actor: 'You' },
+    { id: 'event_download', action: 'Downloaded', at: '2026-07-19T11:12:00.000Z' },
+    { id: 'event_upload', action: 'Uploaded', at: '2026-07-18T16:05:00.000Z', actor: 'You' },
   ],
 };
 

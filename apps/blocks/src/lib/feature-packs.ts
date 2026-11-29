@@ -468,11 +468,11 @@ export const FEATURE_PACK_DOCS = [
     title: 'Storage',
     exportName: 'StorageFeaturePack',
     description:
-      'The Storage Browser workspace behind a policy-aware contract: buckets in the sidebar, folders, search and sort, uploads by button or drop, downloads, bucket creation, and confirmed deletes.',
+      'The Storage Browser workspace behind a policy-aware contract: buckets in the sidebar, folders, search and sort, uploads by button or drop with progress and cancel, downloads, a file\'s versions and history, bucket creation, and confirmed deletes.',
     endpoints: 'optional storage, optional admin, optional data',
     dependencies: [],
     resource: 'FeaturePackResource<StorageFeatureData>',
-    actions: ['selectBucket / navigate / createBucket', 'upload / download / deleteObject'],
+    actions: ['selectBucket / navigate / createBucket', 'upload / download / deleteObject', 'details'],
     whenToUse: [
       'Use the Storage feature pack when people need a general application file browser across policy-visible buckets, folders, and objects.',
       'Use a focused upload or asset picker when the surrounding workflow owns one bucket, one field, or a constrained file lifecycle.',
@@ -506,7 +506,8 @@ export const FEATURE_PACK_DOCS = [
     surfaces: [
       'The Storage Browser: buckets in the workspace sidebar, with public or private bucket creation.',
       'Folder crumbs, folders-first listing with local search and sort, and loading rows while a bucket or folder opens.',
-      'Multi-file upload from the header or by dropping files on the list, download, and confirmed object deletion.',
+      'Multi-file upload from the header or by dropping files on the list, one file at a time with its progress and a cancel, download, and confirmed object deletion.',
+      'A details sheet per file with its versions (each earlier one downloadable) and its history, when the host grants details.',
     ],
     accessibility: [
       'Bucket controls and folder breadcrumbs expose their names and current location in the reading order.',
