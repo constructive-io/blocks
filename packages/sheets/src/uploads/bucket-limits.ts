@@ -47,7 +47,7 @@ interface BucketRow extends BucketLimits {
 }
 
 const bucketRows = new WeakMap<SheetsStorageTransport, Map<string, Promise<BucketRow[] | null>>>();
-/** Bucket id of the last upload per storage plane and access. */
+/** Bucket id of the last upload per storage plane, owner and access. */
 const landedBuckets = new WeakMap<SheetsStorageTransport, Map<string, unknown>>();
 
 function column(model: TableModel, name: string): ColumnModel | null {
@@ -108,7 +108,25 @@ function rowsFor(
 }
 
 function accessKey(details: PlaneDetails, choices: ResolvedUploadChoices): string {
-	return `${details.plane.filesTableKey}|${choices.bucketKey ? `key:${choices.bucketKey}` : `default:${choices.isPublic ? 'public' : 'private'}`}`;
+	return `${details.plane.filesTableKey}|${choices.ownerId ?? ''}|${choices.bucketKey ? `key:${choices.bucketKey}` : `default:${choices.isPublic ? 'public' : 'private'}`}`;
+}
+
+/** Whether the plane's buckets table holds a bucket with this key that the caller can see. Rejects when the buckets cannot be read. */
+export async function planeHoldsBucket(
+	storage: SheetsStorageTransport,
+	adapter: Pick<SheetsBackendAdapter, 'listRows'>,
+	details: PlaneDetails,
+	bucketKey: string,
+): Promise<boolean> {
+	if (details.bucketsError) throw details.bucketsError;
+	const buckets = details.buckets;
+	if (!buckets || !column(buckets, BUCKET_COLUMNS.key) || !buckets.operations.list) return false;
+	const { rows } = await adapter.listRows(
+		{ model: buckets, tableName: buckets.key },
+		{ where: { [BUCKET_COLUMNS.key]: { equalTo: bucketKey } }, limit: 1, includeTotalCount: false, columns: [BUCKET_COLUMNS.key] },
+		storage.execute,
+	);
+	return rows.length > 0;
 }
 
 /** Remember which bucket an upload landed in, so the next one is checked against it. */

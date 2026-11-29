@@ -49,11 +49,14 @@ export function useSheetsViewQuery({ tableName, props, config, scopeKey, infinit
 
 	const viewQuery = useMemo(() => ({ where: effectiveWhere, orderBy: orderByClause }), [effectiveWhere, orderByClause]);
 
-	// Only the columns the view shows are fetched (the data layer adds keys and relation keys).
+	// Only the columns the view shows are fetched (the data layer adds keys and relation keys),
+	// plus an entity-scoped table's scope key: an upload reads the file's owner from it.
 	const fetchColumns = useMemo(() => {
 		if (!viewModel) return undefined;
 		const scalar = new Set(viewModel.columns.map((column) => column.name));
-		return view.layout.visibleKeys.filter((key) => scalar.has(key));
+		const shown = view.layout.visibleKeys.filter((key) => scalar.has(key));
+		const scopeKey = viewModel.scope?.tier === 'entity' ? viewModel.scope.keyColumn : null;
+		return scopeKey && scalar.has(scopeKey) && !shown.includes(scopeKey) ? [...shown, scopeKey] : shown;
 	}, [viewModel, view.layout.visibleKeys]);
 	// Likewise only the relations the view shows.
 	const fetchRelations = useMemo(() => {

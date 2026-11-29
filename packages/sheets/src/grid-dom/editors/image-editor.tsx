@@ -6,6 +6,7 @@
 //   • value          -> the raw row value, read directly by the editor.
 //   • column / table -> the table model (kind, list or single, write rules).
 //   • recordId       -> typed EditorProps.rowIdentifier; rowId keys the cell's pending state.
+//   • row            -> EditorProps.row.
 //   • isDraftRow     -> no server identity and a draft rowId.
 //   • onSaveComplete -> onCommitPatch({ [colKey]: saveData.imageData })  (single field).
 //   • onSubmitDraft  -> onSubmitDraftRow(draftRowId).
@@ -26,6 +27,7 @@ export function ImageEditorDom({
 	colKey,
 	rowId,
 	rowIdentifier,
+	row,
 	tableName,
 	column,
 	table,
@@ -61,6 +63,7 @@ export function ImageEditorDom({
 					tableName={tableName}
 					fieldName={colKey}
 					recordId={rowIdentifier ?? null}
+					row={row ?? null}
 					rowId={rowId}
 					column={column ?? null}
 					table={table ?? null}

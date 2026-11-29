@@ -41,38 +41,6 @@ function storageOf(execute: SheetsExecuteFn = backends.storage.execute): SheetsS
 	return { endpoint: 'https://storage.test/graphql', execute };
 }
 
-const OWNER_ID = {
-	name: 'ownerId',
-	description: null,
-	defaultValue: null,
-	type: { kind: 'NON_NULL', name: null, ofType: { kind: 'SCALAR', name: 'UUID', ofType: null } },
-};
-
-/**
- * The storage service of an entity-scoped files table: its upload input requires
- * `ownerId`. Schema lookups report the field; the upload records the owner and
- * hands the rest to the fake, which does not know the field.
- */
-function withRequiredOwner(execute: SheetsExecuteFn, owners: unknown[]): SheetsExecuteFn {
-	const addOwner = (value: unknown): unknown => {
-		if (Array.isArray(value)) return value.map(addOwner);
-		if (!value || typeof value !== 'object') return value;
-		const record = Object.fromEntries(Object.entries(value).map(([key, entry]) => [key, addOwner(entry)]));
-		if (record.name === 'UploadAppFileInput' && Array.isArray(record.inputFields)) {
-			record.inputFields = [...(record.inputFields as unknown[]), OWNER_ID];
-		}
-		return record;
-	};
-	return (async (document: unknown, variables?: Record<string, unknown>, options?: { signal?: AbortSignal }) => {
-		if (/\buploadAppFile\s*\(/.test(String(document))) {
-			const { ownerId, ...input } = (variables?.input ?? {}) as Record<string, unknown>;
-			owners.push(ownerId);
-			return execute(document, { ...variables, input }, options);
-		}
-		return addOwner(await execute(document, variables, options));
-	}) as SheetsExecuteFn;
-}
-
 afterEach(() => {
 	vi.unstubAllGlobals();
 	vi.restoreAllMocks();
@@ -116,9 +84,9 @@ describe('uploadToFilesTable', () => {
 	});
 
 	it('sends the owner a files table requires, and refuses before any request without one', async () => {
-		mountBackends();
 		const owners: unknown[] = [];
-		const storage = storageOf(withRequiredOwner(backends.storage.execute, owners));
+		mountBackends({ owners });
+		const storage = storageOf();
 
 		await expect(uploadToFilesTable({ storage, filesTable: 'AppFile', file: png('a.png') })).rejects.toThrow('need an owner');
 		expect(backends.uploadInputs).toHaveLength(0);

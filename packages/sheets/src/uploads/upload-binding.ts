@@ -1,16 +1,15 @@
-// Which files table a file column uploads into. Pure: no requests.
-//
-// The server binds a column to its files table (`MetaField.file.filesType`)
-// when the API has exactly one. Otherwise the storage service's only files
-// table is used, and with several the host must choose one
-// (`SheetsConfig.upload.columns[table][column].filesType`, or
-// `upload.filesType` for every column). Without a choice the column is
-// read-only: the grid never picks a files table by name.
+// Which files table a file column uploads into: `resolveFilesTable` over the storage service's
+// `_meta`, with the binding the server gives the column (`MetaField.file`) and the host's choices
+// for it (`SheetsConfig.upload`). A column bound to a bucket only uses the bucket the upload goes
+// to: the host's bucket for the column, else the bound one.
 
-import type { ColumnModel } from '@constructive-io/data';
+import { metaTablesOf, resolveFilesTable, type ColumnModel } from '@constructive-io/data';
 
+import type { SheetsBackendAdapter } from '../adapter/sheets-adapter';
+import type { SheetsStorageTransport } from '../context/sheets-context';
+import { planeHoldsBucket } from './bucket-limits';
+import { loadPlaneDetails, type StorageCatalog, type StoragePlane } from './storage-catalog';
 import type { ResolvedUploadChoices } from './upload-config';
-import type { StorageCatalog, StoragePlane } from './storage-catalog';
 
 export type UploadBinding =
 	| { status: 'plane'; plane: StoragePlane }
@@ -18,25 +17,25 @@ export type UploadBinding =
 	| { status: 'discovery' }
 	| { status: 'unavailable'; reason: string };
 
-export const SEVERAL_FILE_STORES_REASON =
-	'The storage service has several file stores, and none is chosen for this column.';
-
-export function resolveUploadBinding(
+export async function resolveUploadBinding(
+	storage: SheetsStorageTransport,
+	adapter: Pick<SheetsBackendAdapter, 'fetchTableModel' | 'listRows'>,
 	column: Pick<ColumnModel, 'value'>,
 	catalog: StorageCatalog,
 	choices: ResolvedUploadChoices,
-): UploadBinding {
+): Promise<UploadBinding> {
 	const file = column.value.file;
 	if (!file) return { status: 'unavailable', reason: 'This column does not hold files.' };
 	if (catalog.source === 'discovery') return { status: 'discovery' };
-
-	const wanted = file.filesType ?? choices.filesType;
-	if (wanted) {
-		const plane = catalog.planes.find((candidate) => candidate.filesType === wanted);
-		return plane
-			? { status: 'plane', plane }
-			: { status: 'unavailable', reason: `The storage service does not offer the file store "${wanted}" this column uses.` };
-	}
-	if (catalog.planes.length === 1) return { status: 'plane', plane: catalog.planes[0]! };
-	return { status: 'unavailable', reason: SEVERAL_FILE_STORES_REASON };
+	const tables = metaTablesOf(catalog.meta);
+	const planes = new Map(catalog.planes.map((plane) => [plane.filesType, plane]));
+	const resolution = await resolveFilesTable({
+		binding: { filesType: file.filesType ?? choices.filesType, bucketKey: file.bucketKey ? choices.bucketKey : null },
+		filesTables: tables.filter((table) => planes.has(table.name)),
+		tables,
+		holdsBucket: async (table, bucketKey) =>
+			planeHoldsBucket(storage, adapter, await loadPlaneDetails(storage, adapter, catalog, planes.get(table.name)!), bucketKey),
+		fallbackFilesType: choices.defaultFilesType,
+	});
+	return resolution.status === 'found' ? { status: 'plane', plane: planes.get(resolution.table.name)! } : resolution;
 }

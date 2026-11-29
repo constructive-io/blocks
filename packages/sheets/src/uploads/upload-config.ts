@@ -51,7 +51,10 @@ export interface SheetsUploadConfig {
 
 /** The choices that apply to one column, after per-column entries are merged over the top level. */
 export interface ResolvedUploadChoices {
+	/** The files table the host names for this column. */
 	filesType: string | null;
+	/** `upload.filesType`: the resolver's fallback, so it never overrides a bucket binding. */
+	defaultFilesType: string | null;
 	bucketKey: string | null;
 	/** The access the default bucket is chosen by. Ignored by the server when a bucket key is set. */
 	isPublic: boolean;
@@ -77,7 +80,8 @@ export function uploadChoicesFor(
 	const byTable = config?.columns?.[table.key] ?? config?.columns?.[table.name];
 	const column = byTable?.[columnName];
 	return {
-		filesType: column?.filesType ?? config?.filesType ?? null,
+		filesType: column?.filesType ?? null,
+		defaultFilesType: config?.filesType ?? null,
 		bucketKey: column?.bucketKey ?? bound?.bucketKey ?? config?.bucketKey ?? null,
 		isPublic: column?.isPublic ?? bound?.isPublic ?? config?.isPublic ?? true,
 		ownerId: column?.ownerId ?? config?.ownerId ?? null,

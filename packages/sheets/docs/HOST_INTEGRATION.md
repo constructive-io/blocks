@@ -420,14 +420,18 @@ read-only with the reason "Uploads need a storage endpoint".
 
 1. **Finds the upload operation.** Sheets reads the storage endpoint's `_meta`
    once. Each files table there names its upload mutation
-   (`storage.upload.mutation`). A file column uses the files table its
-   `_meta` field names (`file.filesType`); when the server leaves that open,
-   the storage service's only files table is used.
+   (`storage.upload.mutation`). A file column picks its files table with
+   `resolveFilesTable` from `@constructive-io/data`, as generated apps do: the
+   files table its `_meta` field or `upload.columns` names; else, for a field
+   bound to a bucket (`file.bucketKey`), the files table whose buckets hold it;
+   else the app's own files table. `upload.filesType` breaks a tie. A buckets
+   table that cannot be read fails the lookup.
 2. **Checks the operation.** Targeted `__type` lookups on the storage endpoint
    read the mutation's input fields and payload fields. Only fields the input
    really has are sent: `contentHash`, `contentType`, `size`, `filename`, then
    `bucketKey` or `isPublic`, `ownerId`, and `databaseId` (from
-   `SheetsConfig.databaseId`).
+   `SheetsConfig.databaseId`). `ownerId` is the row's scope key when `_meta`
+   scopes the table to an entity, else `upload.ownerId`.
 3. **Checks the bucket's limits.** The bucket rows are read once per files
    table and cached. A file over the bucket's maximum size, or of a type it does
    not accept, is refused before any upload request with a precise message.
@@ -473,7 +477,7 @@ All fields are optional.
 |---|---|
 | `bucketKey` | Upload into this bucket. Omit to use the default bucket chosen by `isPublic`. |
 | `isPublic` | Which default bucket to use when no bucket key is set. Default `true`. A link column needs a public bucket, so `false` makes it read-only. |
-| `ownerId` | Owner id for entity-scoped storage. When the upload input requires one and none is set, the column is read-only with a reason. |
+| `ownerId` | Owner id for entity-scoped storage, when the row names none in its scope key. When the upload input requires one and neither names it, the column is read-only with a reason. |
 | `filesType` | Files table (GraphQL type name) for columns the server does not bind, when the storage service has several. Without a choice such columns are read-only with a reason. |
 | `columns[tableKeyOrName][column]` | `{ filesType, bucketKey, isPublic, ownerId }` for one column; wins over the fields above. |
 | `processing` | `{ timeoutMs, initialDelayMs, maxDelayMs }` for the confirmation wait. Defaults 120 000, 1 000 and 8 000 ms. |

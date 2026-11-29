@@ -22,6 +22,7 @@ import type { DraftSubmitResult } from '../../grid/draft-types';
 import { cellElementFor, type FileCellWriteJob, type FileUploadState } from '../../hooks/use-sheets-upload';
 import type { SheetsRowIdentifier } from '../../row-identity';
 import { FileProcessingTimeoutError, fileWriteMessage } from '../file-cell-write';
+import { storageErrorMessage } from '../storage-errors';
 import { storedFilesOf, type StoredFile } from '../../utils/file.utils';
 
 /** Uploads in flight at once, per editor. */
@@ -58,6 +59,8 @@ export interface SaveTarget {
 	rowKey: SheetsRowIdentifier;
 	/** Grid row id, which keys the cell's pending state. */
 	rowId: string;
+	/** The row's values, when known. An upload that needs an owner reads it from them. */
+	row?: Readonly<Record<string, unknown>> | null;
 }
 
 export interface UseFileEditorArgs {
@@ -200,7 +203,7 @@ export function useFileEditor(args: UseFileEditorArgs) {
 		});
 	}, [setEntries]);
 
-	const uploadEntry = useCallback(async (entry: FileEntry, recordId: string | number | undefined) => {
+	const uploadEntry = useCallback(async (entry: FileEntry, saveTarget: SaveTarget) => {
 		if (upload.status !== 'ready' || !entry.file || !column) return;
 		const controller = new AbortController();
 		controllers.current.set(entry.key, controller);
@@ -211,7 +214,8 @@ export function useFileEditor(args: UseFileEditorArgs) {
 			reused = projection !== undefined;
 			if (!projection) {
 				projection = await upload.send(entry.file, {
-					recordId,
+					recordId: typeof saveTarget.rowKey === 'object' ? undefined : saveTarget.rowKey,
+					row: saveTarget.row,
 					signal: controller.signal,
 					onProgress: ({ percentage }) => patch(entry.key, { progress: percentage }),
 				});
@@ -225,7 +229,7 @@ export function useFileEditor(args: UseFileEditorArgs) {
 			// Reuse the uploaded file once, for a link still being confirmed; a file that never
 			// gets a link (rejected, or only signed URLs) is uploaded again on the next retry.
 			if (reused || !(error instanceof FileProcessingTimeoutError)) sent.current.delete(entry.key);
-			const message = error instanceof Error && error.message ? error.message : 'Upload failed';
+			const message = storageErrorMessage(error, null) ?? (error instanceof Error && error.message ? error.message : 'Upload failed');
 			patch(entry.key, { status: 'failed', progress: null, error: message });
 			onUploadError?.(message);
 		} finally {
@@ -257,8 +261,8 @@ export function useFileEditor(args: UseFileEditorArgs) {
 				}
 				setPhase({ name: 'uploading' });
 				cancelled.current = false;
-				const recordId = typeof saveTarget.rowKey === 'object' ? undefined : saveTarget.rowKey;
-				await runPool(pending, UPLOAD_CONCURRENCY, (entry) => uploadEntry(entry, recordId));
+				const uploadTarget = saveTarget;
+				await runPool(pending, UPLOAD_CONCURRENCY, (entry) => uploadEntry(entry, uploadTarget));
 				if (!mounted.current) return;
 				if (cancelled.current) {
 					// A cancelled upload is not a request to save without it.
