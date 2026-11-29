@@ -64,6 +64,15 @@ export const NarrowPane: Story = {
 	render: () => <App path="/contacts" width={700} latency={250} />,
 };
 
+/** Deals whose columns leave out the title field, as an AppSpec may list them. */
+const untitledDeals = () => createCrmDemo().map((resource) => (resource.name === 'deals' ? { ...resource, columns: resource.columns.filter((name) => name !== resource.titleField) } : resource));
+
+export const ColumnsWithoutTitle: Story = {
+	name: 'Columns without the title',
+	parameters: { docs: { description: { story: 'The definition leaves the title field out of `columns`; each row still leads with the deal’s name, linked to the deal.' } } },
+	render: () => <App path="/deals" build={untitledDeals} />,
+};
+
 export const Loading: Story = { name: 'Slow source', render: () => <App path="/deals" latency={2500} /> };
 
 /** Wraps a source so its reads or writes fail with a given message. */
@@ -213,3 +222,78 @@ export const TitledByRelations: Story = {
 	},
 	render: () => <App path="/stakeholders" build={withStakeholders} />,
 };
+
+type Asset = { id: string; name: string; cover: Record<string, unknown> | null; brief: Record<string, unknown> | null };
+
+/** A fake upload that reports progress over about two seconds; a file whose name contains "fail" is refused. */
+const demoStorage = {
+	upload: (file: File, { signal, onProgress }: { signal: AbortSignal; onProgress(fraction: number): void }) =>
+		new Promise<{ id: string; key: string; filename: string }>((resolve, reject) => {
+			let sent = 0;
+			const timer = setInterval(() => {
+				sent = Math.min(sent + 0.07, 1);
+				onProgress(sent);
+				if (file.name.includes('fail') && sent > 0.5) {
+					clearInterval(timer);
+					reject(new Error('Storage refused this file. Try again, or choose another file.'));
+				} else if (sent === 1) {
+					clearInterval(timer);
+					resolve({ id: `f-${Date.now()}`, key: `uploads/${file.name}`, filename: file.name });
+				}
+			}, 140);
+			signal.addEventListener('abort', () => clearInterval(timer));
+		}),
+	resolveUrl: async (file: { key: string }) => (file.key.startsWith('covers/') ? 'https://picsum.photos/id/1062/160/160' : null),
+};
+
+function FileFormStory({ stored }: { stored: boolean }) {
+	const { router } = useMemoryRouter('/assets');
+	const [resources] = React.useState(() => [
+		defineResource<Asset>({
+			name: 'assets',
+			label: 'Assets',
+			singular: 'Asset',
+			icon: 'tag',
+			primaryKey: 'id',
+			titleField: 'name',
+			columns: ['name', 'cover', 'brief'],
+			formFields: ['name', 'cover', 'brief'],
+			fields: {
+				id: { name: 'id', label: 'ID', input: 'uuid', hidden: true },
+				name: { name: 'name', label: 'Name', input: 'text', required: true },
+				cover: { name: 'cover', label: 'Cover', input: 'image', file: demoStorage },
+				brief: { name: 'brief', label: 'Brief', input: 'file', required: true, file: demoStorage },
+			},
+			source: createMemorySource<Asset>([
+				{
+					id: 'a1',
+					name: 'Spring campaign',
+					cover: { id: 'c1', key: 'covers/dog.jpg', filename: 'spring-campaign-hero-final-approved-by-legal-v12.jpg' },
+					brief: { id: 'b1', key: 'briefs/brief.pdf', filename: 'Spring campaign creative brief and media plan for the regional launch (final).pdf' },
+				},
+			]),
+		}),
+	]);
+	const [open, setOpen] = React.useState(true);
+	const [record, setRecord] = React.useState<Record<string, unknown> | null>(null);
+	React.useEffect(() => {
+		if (stored) void resources[0]!.source.get('a1').then(setRecord);
+	}, [stored, resources]);
+	return (
+		<ResourceKitProvider router={router} resources={resources} icons={CRM_DEMO_ICONS} now={CRM_DEMO_NOW}>
+			<div className="grid h-dvh place-items-center p-6">
+				<button type="button" className="rounded-md border border-border px-3 py-1.5 text-sm" onClick={() => setOpen(true)}>
+					Open the form
+				</button>
+			</div>
+			{!stored || record ? <EntityFormSheet resource="assets" record={stored ? record : null} open={open} onOpenChange={setOpen} /> : null}
+		</ResourceKitProvider>
+	);
+}
+
+export const FileFieldsEmpty: Story = {
+	name: 'Form: image and file fields, empty',
+	parameters: { docs: { description: { story: 'Pick or drop a file. A file whose name contains "fail" is refused halfway, to show the error.' } } },
+	render: () => <FileFormStory stored={false} />,
+};
+export const FileFieldsStored: Story = { name: 'Form: image and file fields, stored', render: () => <FileFormStory stored /> };

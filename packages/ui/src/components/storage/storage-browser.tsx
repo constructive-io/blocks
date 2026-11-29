@@ -14,7 +14,8 @@ import { ObjectTable } from './object-table';
 import { ObjectSelectionBar, ObjectSortMenu } from './object-toolbar';
 import { StorageBreadcrumb, type StorageBreadcrumbSegment } from './storage-breadcrumb';
 import { StorageEmptyState, type StorageEmptyStateVariant } from './storage-empty-state';
-import type { ObjectSort, StorageBucket, StorageObject } from './types';
+import type { ObjectSort, StorageBucket, StorageObject, UploadItem } from './types';
+import { UploadProgressList } from './upload-dropzone';
 import { bucketDisplayName, formatCount } from './utils';
 import { VISIBILITY, VisibilityBadge } from './visibility-badge';
 
@@ -51,6 +52,12 @@ interface StorageBrowserProps {
 	onUpload?: () => void;
 	/** An upload is running: the Upload button shows progress and waits. */
 	isUploading?: boolean;
+	/** Uploads to show above the file list, each with its progress. */
+	uploads?: UploadItem[];
+	/** Cancel an upload in `uploads`. Without it the rows have no cancel. */
+	onCancelUpload?: (id: string) => void;
+	/** Remove a failed upload from `uploads`. */
+	onDismissUpload?: (id: string) => void;
 	/** Files dropped onto the object list. When set, dragging files over the list shows a drop target. */
 	onDropFiles?: (files: FileList) => void;
 	/** Delete the currently selected objects. Receives the selected ids. */
@@ -132,7 +139,8 @@ function useFileDrop(onDropFiles: ((files: FileList) => void) | undefined) {
  * `StorageBrowser` — a storage workspace: buckets in the workspace sidebar
  * (a drawer on narrow screens), and the selected bucket's files as a view
  * with a folder path, search, sort, upload, and a floating bar for the
- * selection. Files dropped on the list upload when `onDropFiles` is set.
+ * selection. Files dropped on the list upload when `onDropFiles` is set, and
+ * `uploads` show above the list with their progress.
  * Owns no data; the detail, config, and upload sheets render alongside it.
  */
 export function StorageBrowser({
@@ -156,6 +164,9 @@ export function StorageBrowser({
 	selectable = true,
 	onUpload,
 	isUploading = false,
+	uploads,
+	onCancelUpload,
+	onDismissUpload,
 	onDropFiles,
 	onBulkDelete,
 	bulkDeleteProgress,
@@ -294,6 +305,8 @@ export function StorageBrowser({
 								</div>
 							)}
 						</div>
+
+						{uploads?.length ? <UploadProgressList uploads={uploads} onCancel={onCancelUpload} onDismiss={onDismissUpload} /> : null}
 
 						{emptyState === 'empty-bucket' ? (
 							<div className="rounded-xl bg-card py-10 shadow-card">

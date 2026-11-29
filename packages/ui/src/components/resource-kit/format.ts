@@ -67,13 +67,19 @@ export function formatFieldText(field: ResourceField, value: unknown, options: F
 	const format = fieldFormat(field);
 	switch (format) {
 		case 'number':
+		case 'digits':
 		case 'currency':
 		case 'percent': {
+			// Whole numbers past 2^53 arrive as text; show them as stored rather than rounded.
+			if (format === 'digits' && typeof value === 'string' && /^-?\d+$/.test(value)) return value;
 			const number = toNumber(value);
 			if (number === null) return String(value);
 			if (format === 'currency') return numberFormat(options.locale, { style: 'currency', currency: options.currency }).format(number);
 			if (format === 'percent') return numberFormat(options.locale, { style: 'percent', maximumFractionDigits: 1 }).format(number);
-			return numberFormat(options.locale, field.input === 'integer' ? { maximumFractionDigits: 0 } : { maximumFractionDigits: 4 }).format(number);
+			return numberFormat(options.locale, {
+				maximumFractionDigits: field.input === 'integer' ? 0 : 4,
+				...(format === 'digits' ? { useGrouping: false } : {}),
+			}).format(number);
 		}
 		case 'date':
 		case 'datetime':

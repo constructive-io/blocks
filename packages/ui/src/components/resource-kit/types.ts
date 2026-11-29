@@ -20,8 +20,11 @@ export type FieldInput =
 	| 'json'
 	| 'uuid';
 
-/** How a field reads in lists and on the detail view. */
-export type FieldFormat = 'text' | 'number' | 'currency' | 'percent' | 'date' | 'datetime' | 'relative' | 'boolean' | 'badge';
+/**
+ * How a field reads in lists and on the detail view. `digits` is a number
+ * without digit grouping ("2013", not "2,013"), still aligned as a figure.
+ */
+export type FieldFormat = 'text' | 'number' | 'digits' | 'currency' | 'percent' | 'date' | 'datetime' | 'relative' | 'boolean' | 'badge';
 
 export type FieldTone = 'neutral' | 'info' | 'success' | 'warning' | 'danger';
 
@@ -30,7 +33,8 @@ export type FieldOption = { value: string; label: string; tone?: FieldTone };
 export type FileProjection = Record<string, unknown> & { id: string; key: string; filename?: string };
 
 export type FileFieldStorage = {
-	upload?: (file: File, context: { values: ResourceRow; record: ResourceRow | null; signal: AbortSignal }) => Promise<FileProjection>;
+	/** `onProgress` takes the share sent so far, from 0 to 1; without calls the form shows an upload with no percent. */
+	upload?: (file: File, context: { values: ResourceRow; record: ResourceRow | null; signal: AbortSignal; onProgress(fraction: number): void }) => Promise<FileProjection>;
 	resolveUrl: (file: FileProjection, context: { row: ResourceRow; signal: AbortSignal }) => Promise<string | null>;
 };
 
