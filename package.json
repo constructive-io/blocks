@@ -10,7 +10,7 @@
   },
   "scripts": {
     "build": "lerna run build",
-    "build:packages": "pnpm -r --filter './packages/*' build",
+    "build:packages": "pnpm -r --filter './packages/*' --config.link-workspace-packages=true build",
     "prepublishOnly": "pnpm build:packages",
     "build:registry": "pnpm --filter @constructive-io/registry build && pnpm check:console-kit-inspector",
     "build:pages": "pnpm build:packages && pnpm build:registry && pnpm --filter blocks build:pages && pnpm pages:artifact",

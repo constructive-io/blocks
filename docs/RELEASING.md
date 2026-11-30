@@ -81,6 +81,9 @@ If a maintainer publishes directly with `pnpm exec lerna publish`, Lerna runs
 the root `prepublishOnly` script after versioning and before packing. This
 builds workspace dependencies even when they are not part of the release and
 regenerates the `dist/package.json` manifests with the current versions.
+By then Lerna has replaced the `workspace:` specifications with version ranges,
+so `build:packages` sets `link-workspace-packages=true` to keep pnpm building
+dependencies before their dependents.
 
 If Lerna already committed the versions but publishing failed, retry from a
 clean, up-to-date `main` with `pnpm exec lerna publish from-package`. Review
