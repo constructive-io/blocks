@@ -3719,7 +3719,7 @@
         "block",
         "application"
       ],
-      "docs": "Import from `@/components/ui/storage`. `StorageBrowser` is fully controlled: it shows buckets in a sidebar and the open bucket's files with search, sort, selection, and drop-to-upload, while the host owns the buckets, objects, selection, query, sort, folder path, uploads, and every action. It fetches nothing, checks no permissions, and doesn't filter or sort `objects`, so pass them already matched to `query` and ordered by `sort`.\n\nIt fills its parent, so give the parent a bounded height:\n```tsx\n'use client';\nimport { useState } from 'react';\nimport { StorageBrowser, type ObjectSort, type StorageBucket, type StorageObject } from '@/components/ui/storage';\n\nconst buckets: StorageBucket[] = [{ id: 'b1', key: 'avatars', visibility: 'public', isPublic: true, allowCustomKeys: false }];\nconst objects: StorageObject[] = [{ id: 'o1', bucketId: 'b1', key: 'a.png', filename: 'a.png', mimeType: 'image/png', size: 20480, isPublic: true, createdAt: '2026-10-01T09:00:00Z' }];\n\nexport function Files() {\n  const [bucketId, setBucketId] = useState<string | null>('b1');\n  const [selectedIds, setSelectedIds] = useState<string[]>([]);\n  const [sort, setSort] = useState<ObjectSort>({ column: 'createdAt', direction: 'desc' });\n  const [query, setQuery] = useState('');\n  return (\n    <div className=\"h-[640px]\">\n      <StorageBrowser\n        buckets={buckets} selectedBucketId={bucketId} onSelectBucket={setBucketId}\n        objects={objects.filter((o) => o.bucketId === bucketId && (o.filename ?? o.key).includes(query))}\n        selectedIds={selectedIds} onSelectionChange={setSelectedIds}\n        sort={sort} onSortChange={setSort} query={query} onQueryChange={setQuery}\n        onOpenObject={openDetails} onUpload={pickFiles} onDropFiles={upload}\n        onDownload={download} onDelete={(o) => remove([o.id])} onBulkDelete={remove}\n      />\n    </div>\n  );\n}\n```\n`sort` is `{ column: 'filename' | 'size' | 'createdAt' | 'mimeType', direction: 'asc' | 'desc' }`.\n\n- `selectedBucketId` (string | null): with none chosen the pane asks for a bucket. `onNewBucket()`, `busyBucketId` (spinner on that row), and `bucketsSelectable` (default true) shape the sidebar.\n- Row actions, each `(object) => void` and hidden when omitted: `onOpenObject`, `onDownload`, `onCopyLink`, `onRename`, `onDelete`.\n- Folders: rows with `kind: 'folder'` open through `onOpenFolder(object)`; `segments: { label, path }[]` adds a breadcrumb, and `onNavigate(path | null)` gets null for the bucket root.\n- Upload: `onUpload()` adds the header button, `isUploading` disables it, and `onDropFiles(files: FileList)` makes the list a drop target.\n- Selection: `selectable` (default true), `onBulkDelete(ids)`, `bulkDeleteProgress: { done, total, failed: string[] }`, `onClearSelection()`.\n- States: `isLoading`, `emptyLabel` (empty-list text, e.g. no matches), and `emptyState`: `'empty-bucket'` keeps the header, while `'no-buckets' | 'no-access' | 'not-provisioned'` fill the pane; its buttons call `onEmptyStateAction` / `onEmptyStateSecondaryAction`.\n- `title` (default \"Storage\"), `defaultSidebarCollapsed`, `framed`, `locale`, `className`.\n\nRender these beside it: `ObjectDetailSheet` (`object: StorageObject | null`, `open`, `onOpenChange(open)`, `onDownload?`, `onCopyLink?`, `onRename?(id, newName)`, `onDelete?(id)`; image previews read `object.downloadUrl`), `BucketConfigSheet` (`mode: 'create' | 'edit'`, `initial?`, `open`, `onOpenChange`, `onSubmit(value)` with the bucket's editable fields), and `UploadDropzone` (`onFiles(files)`, `uploads?: { id, filename, size, progress, status: 'queued' | 'uploading' | 'done' | 'error' }[]`, `onCancel?(id)`).",
+      "docs": "Import from `@/components/ui/storage`. `StorageBrowser` is fully controlled: it shows buckets in a sidebar and the open bucket's files with search, sort, selection, and drop-to-upload, while the host owns the buckets, objects, selection, query, sort, folder path, uploads, and every action. It fetches nothing, checks no permissions, and doesn't filter or sort `objects`, so pass them already matched to `query` and ordered by `sort`.\n\nIt fills its parent, so give the parent a bounded height:\n```tsx\n'use client';\nimport { useState } from 'react';\nimport { StorageBrowser, type ObjectSort, type StorageBucket, type StorageObject } from '@/components/ui/storage';\n\nconst buckets: StorageBucket[] = [{ id: 'b1', key: 'avatars', visibility: 'public', isPublic: true, allowCustomKeys: false }];\nconst objects: StorageObject[] = [{ id: 'o1', bucketId: 'b1', key: 'a.png', filename: 'a.png', mimeType: 'image/png', size: 20480, isPublic: true, createdAt: '2026-10-01T09:00:00Z' }];\n\nexport function Files() {\n  const [bucketId, setBucketId] = useState<string | null>('b1');\n  const [selectedIds, setSelectedIds] = useState<string[]>([]);\n  const [sort, setSort] = useState<ObjectSort>({ column: 'createdAt', direction: 'desc' });\n  const [query, setQuery] = useState('');\n  return (\n    <div className=\"h-[640px]\">\n      <StorageBrowser\n        buckets={buckets} selectedBucketId={bucketId} onSelectBucket={setBucketId}\n        objects={objects.filter((o) => o.bucketId === bucketId && (o.filename ?? o.key).includes(query))}\n        selectedIds={selectedIds} onSelectionChange={setSelectedIds}\n        sort={sort} onSortChange={setSort} query={query} onQueryChange={setQuery}\n        onOpenObject={openDetails} onUpload={pickFiles} onDropFiles={upload}\n        onDownload={download} onDelete={(o) => remove([o.id])} onBulkDelete={remove}\n      />\n    </div>\n  );\n}\n```\n`sort` is `{ column: 'filename' | 'size' | 'createdAt' | 'mimeType', direction: 'asc' | 'desc' }`.\n\n- `selectedBucketId` (string | null): with none chosen the pane asks for a bucket. `onNewBucket()`, `busyBucketId` (spinner on that row), and `bucketsSelectable` (default true) shape the sidebar.\n- Row actions, each `(object) => void` and hidden when omitted: `onOpenObject`, `onDownload`, `onCopyLink`, `onRename`, `onDelete`.\n- Folders: rows with `kind: 'folder'` open through `onOpenFolder(object)`; `segments: { label, path }[]` adds a breadcrumb, and `onNavigate(path | null)` gets null for the bucket root.\n- Upload: `onUpload()` adds the header button, `isUploading` disables it, and `onDropFiles(files: FileList)` makes the list a drop target. `uploads` (the `UploadDropzone` rows) show above the list with their progress; `onCancelUpload(id)` and `onDismissUpload(id)` add cancel and dismiss.\n- Selection: `selectable` (default true), `onBulkDelete(ids)`, `bulkDeleteProgress: { done, total, failed: string[] }`, `onClearSelection()`.\n- States: `isLoading`, `emptyLabel` (empty-list text, e.g. no matches), and `emptyState`: `'empty-bucket'` keeps the header, while `'no-buckets' | 'no-access' | 'not-provisioned'` fill the pane; its buttons call `onEmptyStateAction` / `onEmptyStateSecondaryAction`.\n- `title` (default \"Storage\"), `defaultSidebarCollapsed`, `framed`, `locale`, `className`.\n\nRender these beside it: `ObjectDetailSheet` (`object: StorageObject | null`, `open`, `onOpenChange(open)`, `onDownload?`, `onCopyLink?`, `onRename?(id, newName)`, `onDelete?(id)`; image previews read `object.downloadUrl`), `BucketConfigSheet` (`mode: 'create' | 'edit'`, `initial?`, `open`, `onOpenChange`, `onSubmit(value)` with the bucket's editable fields), and `UploadDropzone` (`onFiles(files)`, `uploads?: { id, filename, size, progress, status: 'queued' | 'uploading' | 'done' | 'error' }[]`, `onCancel?(id)`).",
       "registryDependencies": [
         "@constructive/storage",
         "@constructive/storage-bucket-rail",
@@ -4859,6 +4859,7 @@
         "@constructive/field",
         "@constructive/input",
         "@constructive/input-group",
+        "@constructive/progress",
         "@constructive/select",
         "@constructive/sheet",
         "@constructive/spinner",
@@ -4907,6 +4908,11 @@
           "path": "registry/constructive/blocks/resource-kit/field-control.tsx",
           "type": "registry:component",
           "target": "@ui/resource-kit/field-control.tsx"
+        },
+        {
+          "path": "registry/constructive/blocks/resource-kit/file-field-control.tsx",
+          "type": "registry:component",
+          "target": "@ui/resource-kit/file-field-control.tsx"
         },
         {
           "path": "registry/constructive/blocks/resource-kit/field-value.tsx",
@@ -7294,6 +7300,11 @@
           "type": "registry:lib"
         },
         {
+          "path": "registry/constructive/blocks/sheets/uploads/storage-errors.ts",
+          "target": "@ui/sheets/uploads/storage-errors.ts",
+          "type": "registry:lib"
+        },
+        {
           "path": "registry/constructive/blocks/sheets/uploads/upload-binding.ts",
           "target": "@ui/sheets/uploads/upload-binding.ts",
           "type": "registry:lib"
@@ -9161,12 +9172,14 @@
         "@constructive/pack-foundation",
         "@constructive/alert",
         "@constructive/alert-dialog",
+        "@constructive/badge",
         "@constructive/button",
         "@constructive/cn",
         "@constructive/dialog",
         "@constructive/field",
         "@constructive/input",
         "@constructive/radio-group",
+        "@constructive/sheet",
         "@constructive/storage",
         "@constructive/storage-browser",
         "@constructive/constructive-theme"
@@ -9176,6 +9189,16 @@
           "path": "registry/constructive/blocks/feature-packs/storage/storage-feature-pack.tsx",
           "target": "src/blocks/feature-packs/storage/storage-feature-pack.tsx",
           "type": "registry:component"
+        },
+        {
+          "path": "registry/constructive/blocks/feature-packs/storage/storage-object-details.tsx",
+          "target": "src/blocks/feature-packs/storage/storage-object-details.tsx",
+          "type": "registry:component"
+        },
+        {
+          "path": "registry/constructive/blocks/feature-packs/storage/use-storage-uploads.ts",
+          "target": "src/blocks/feature-packs/storage/use-storage-uploads.ts",
+          "type": "registry:lib"
         },
         {
           "path": "registry/constructive/blocks/feature-packs/storage/feature-pack.json",
