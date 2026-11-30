@@ -3,6 +3,17 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+## [0.16.7](https://github.com/constructive-io/blocks/compare/@constructive-io/sheets@0.16.6...@constructive-io/sheets@0.16.7) (2026-11-30)
+
+
+### Bug Fixes
+
+* **sheets:** upload into each column's own storage ([4887b38](https://github.com/constructive-io/blocks/commit/4887b38470be503d46e566d95d048ced5579193e))
+
+
+
+
+
 ## [0.16.6](https://github.com/constructive-io/blocks/compare/@constructive-io/sheets@0.16.5...@constructive-io/sheets@0.16.6) (2026-11-23)
 
 **Note:** Version bump only for package @constructive-io/sheets

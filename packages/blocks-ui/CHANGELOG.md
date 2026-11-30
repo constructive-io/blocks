@@ -3,6 +3,17 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+## [0.2.9](https://github.com/constructive-io/blocks/compare/@constructive-io/blocks-ui@0.2.8...@constructive-io/blocks-ui@0.2.9) (2026-11-30)
+
+
+### Bug Fixes
+
+* **meta-to-blocks,blocks-ui:** lower file columns to FileUpload controls ([#75](https://github.com/constructive-io/blocks/issues/75)) ([f8b463e](https://github.com/constructive-io/blocks/commit/f8b463e455ab99ff83498044f94e4f94b0113baf))
+
+
+
+
+
 ## [0.2.8](https://github.com/constructive-io/blocks/compare/@constructive-io/blocks-ui@0.2.7...@constructive-io/blocks-ui@0.2.8) (2026-11-23)
 
 **Note:** Version bump only for package @constructive-io/blocks-ui

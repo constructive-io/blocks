@@ -3,6 +3,17 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+# [0.11.0](https://github.com/constructive-io/blocks/compare/@constructive-io/data@0.10.3...@constructive-io/data@0.11.0) (2026-11-30)
+
+
+### Features
+
+* **data:** resolve a file column's files table, bucket and owner in one place ([fb87606](https://github.com/constructive-io/blocks/commit/fb876064e11600c8ca667532ab44539f49b04977))
+
+
+
+
+
 ## [0.10.3](https://github.com/constructive-io/blocks/compare/@constructive-io/data@0.10.2...@constructive-io/data@0.10.3) (2026-11-23)
 
 **Note:** Version bump only for package @constructive-io/data

@@ -3,6 +3,18 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+# [0.16.0](https://github.com/constructive-io/blocks/compare/@constructive-io/ui@0.15.2...@constructive-io/ui@0.16.0) (2026-11-30)
+
+
+### Features
+
+* **resource-kit:** image and file fields with host-injected upload ([#76](https://github.com/constructive-io/blocks/issues/76)) ([074a068](https://github.com/constructive-io/blocks/commit/074a0686b8117d1f398a8aae69f47d999c60b5e2))
+* **ui:** a resource-kit upload control, a digits format and readable list rows ([ac8f80d](https://github.com/constructive-io/blocks/commit/ac8f80dba0779632739fe3c8f8c1103fb80bf800))
+
+
+
+
+
 ## [0.15.2](https://github.com/constructive-io/blocks/compare/@constructive-io/ui@0.15.1...@constructive-io/ui@0.15.2) (2026-11-23)
 
 **Note:** Version bump only for package @constructive-io/ui
