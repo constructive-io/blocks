@@ -104,6 +104,7 @@ function FormBody({
 	const formRef = React.useRef<HTMLFormElement>(null);
 	const [uploadErrors, setUploadErrors] = React.useState<Record<string, string>>({});
 	const [pending, setPending] = React.useState<Record<string, boolean>>({});
+	const [progress, setProgress] = React.useState<Record<string, number | undefined>>({});
 	const uploads = React.useRef(new Map<string, AbortController>()).current;
 	React.useEffect(() => () => {
 		for (const controller of uploads.values()) controller.abort();
@@ -166,6 +167,17 @@ function FormBody({
 
 	const clearUploadError = (name: string) => setUploadErrors((current) => ({ ...current, [name]: '' }));
 
+	const finishUpload = (name: string) => {
+		uploads.delete(name);
+		setPending((current) => ({ ...current, [name]: false }));
+		setProgress((current) => ({ ...current, [name]: undefined }));
+	};
+
+	const cancelUpload = (name: string) => {
+		uploads.get(name)?.abort();
+		finishUpload(name);
+	};
+
 	const chooseFile = async (field: ResourceField, file: File) => {
 		const upload = field.file?.upload;
 		const name = field.name;
@@ -175,16 +187,16 @@ function FormBody({
 		setPending((current) => ({ ...current, [name]: true }));
 		clearUploadError(name);
 		try {
-			const projection = fileProjection(await upload(file, { values, record, signal: controller.signal }));
+			const onProgress = (fraction: number) => {
+				if (!controller.signal.aborted && Number.isFinite(fraction)) setProgress((current) => ({ ...current, [name]: Math.min(Math.max(fraction, 0), 1) }));
+			};
+			const projection = fileProjection(await upload(file, { values, record, signal: controller.signal, onProgress }));
 			if (!projection) throw new Error('The upload did not return a file reference.');
 			if (!controller.signal.aborted) set(name, projection);
 		} catch (error) {
 			if (!controller.signal.aborted) setUploadErrors((current) => ({ ...current, [name]: errorMessage(error, 'Upload failed. Try again.') }));
 		} finally {
-			if (!controller.signal.aborted) {
-				uploads.delete(name);
-				setPending((current) => ({ ...current, [name]: false }));
-			}
+			if (!controller.signal.aborted) finishUpload(name);
 		}
 	};
 
@@ -215,10 +227,13 @@ function FormBody({
 								disabled={Boolean(loadError) || (isFileField(field) && save.isPending)}
 								fileUpload={isFileField(field) && field.file?.upload ? {
 									choose: (file) => void chooseFile(field, file),
+									cancel: () => cancelUpload(field.name),
 									dismiss: () => clearUploadError(field.name),
 									pending: pending[field.name],
+									progress: progress[field.name],
 									error: uploadErrors[field.name],
 								} : undefined}
+								row={record}
 							/>
 						);
 						if (field.input === 'boolean') {

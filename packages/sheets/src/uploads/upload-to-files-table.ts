@@ -82,6 +82,7 @@ export async function uploadToFilesTable(options: UploadToFilesTableOptions): Pr
 	const upload = planeUpload(storage, adapter, details, {
 		choices: {
 			filesType: plane.filesType,
+			defaultFilesType: null,
 			bucketKey: options.bucketKey ?? null,
 			isPublic: options.isPublic ?? true,
 			ownerId: options.ownerId ?? null,

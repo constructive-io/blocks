@@ -3,17 +3,18 @@
 import * as React from 'react';
 
 import { numberFormat } from '../../lib/intl';
-import { Button } from '../button';
 import { Input } from '../input';
 import { InputGroup, InputGroupAddon, InputGroupInput, InputGroupText } from '../input-group';
 import { Select, SelectItem, SelectPopup, SelectTrigger, SelectValue } from '../select';
 import { Switch } from '../switch';
 import { Textarea } from '../textarea';
 import { useResourceKit } from './context';
-import { fileLabel, fileProjection } from './fields';
+import { FileFieldControl, type FileUpload } from './file-field-control';
 import type { FormValue } from './form-values';
 import { RelationPicker } from './relation-picker';
-import type { ResourceField } from './types';
+import type { ResourceField, ResourceRow } from './types';
+
+const NO_ROW: ResourceRow = {};
 
 /** Select value for "no choice" on optional selects; Base UI treats null as the placeholder. */
 const NONE = '\u0000none';
@@ -34,7 +35,9 @@ export type FieldControlProps = {
 	invalid?: boolean;
 	describedBy?: string;
 	disabled?: boolean;
-	fileUpload?: { choose(file: File): void; pending?: boolean; error?: string; dismiss(): void };
+	fileUpload?: FileUpload;
+	/** The record being edited, for a stored file's download URL. */
+	row?: ResourceRow | null;
 };
 
 /** The currency symbol for the kit's locale and currency, e.g. "$" or "€". */
@@ -47,7 +50,7 @@ function useCurrencySymbol() {
 }
 
 /** The control that edits one field, chosen by its `input`. */
-export function FieldControl({ field, value, onChange, id, invalid, describedBy, disabled, fileUpload }: FieldControlProps) {
+export function FieldControl({ field, value, onChange, id, invalid, describedBy, disabled, fileUpload, row }: FieldControlProps) {
 	const symbol = useCurrencySymbol();
 	const aria = { id, 'aria-invalid': invalid || undefined, 'aria-describedby': describedBy, disabled: disabled || field.readOnly };
 	const text = typeof value === 'string' ? value : '';
@@ -57,42 +60,20 @@ export function FieldControl({ field, value, onChange, id, invalid, describedBy,
 	const input = field.options?.length && field.input === 'text' ? 'select' : field.input;
 	switch (input) {
 		case 'image':
-		case 'file': {
-			const file = fileProjection(value);
+		case 'file':
 			return (
-				<div className="flex flex-col gap-1.5">
-					<Input
-						{...aria}
-						type="file"
-						accept={input === 'image' ? 'image/*' : undefined}
-						disabled={aria.disabled || !fileUpload || fileUpload.pending}
-						aria-invalid={invalid || Boolean(fileUpload?.error) || undefined}
-						aria-describedby={[describedBy, fileUpload?.error && `${id}-upload-error`].filter(Boolean).join(' ') || undefined}
-						onChange={(event) => {
-							const chosen = event.currentTarget.files?.[0];
-							event.currentTarget.value = '';
-							if (chosen) fileUpload?.choose(chosen);
-						}}
-					/>
-					{file ? (
-						<div className="flex items-center gap-2">
-							<span className="min-w-0 truncate text-xs">{fileLabel(file, field.label)}</span>
-							{fileUpload && !aria.disabled && !fileUpload.pending && !fileUpload.error && !field.required ? (
-								<Button type="button" size="xs" variant="outline" onClick={() => onChange('')}>Remove</Button>
-							) : null}
-						</div>
-					) : null}
-					{fileUpload?.pending ? <span role="status" className="text-xs">Uploading…</span> : null}
-					{fileUpload?.error ? (
-						<div className="flex items-center gap-2">
-							<span id={`${id}-upload-error`} role="alert" className="text-xs text-destructive">{fileUpload.error}</span>
-							<Button type="button" size="xs" variant="outline" onClick={fileUpload.dismiss}>Discard failed upload</Button>
-						</div>
-					) : null}
-					{!fileUpload && !field.readOnly ? <span className="text-xs text-muted-foreground">Uploads are unavailable for this field.</span> : null}
-				</div>
+				<FileFieldControl
+					field={field}
+					value={value}
+					onChange={onChange}
+					id={id}
+					invalid={invalid}
+					describedBy={describedBy}
+					disabled={aria.disabled}
+					upload={fileUpload}
+					row={row ?? NO_ROW}
+				/>
 			);
-		}
 		case 'boolean':
 			return <Switch id={id} aria-describedby={describedBy} disabled={aria.disabled} checked={value === true} onCheckedChange={(checked) => onChange(checked)} />;
 		case 'textarea':

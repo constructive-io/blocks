@@ -14,7 +14,9 @@
 //   • `XMLHttpRequest` is replaced by a recording fake that plays the PUT;
 //   • a managed file column refuses a write naming a files row that is not live
 //     with FILE_REF_FILE_NOT_LIVE, like the server's file reference guard, and
-//     the confirm job can be played after a number of refusals.
+//     the confirm job can be played after a number of refusals;
+//   • with `owners`, the storage API plays an entity-scoped files table: its
+//     upload input requires `ownerId`, and each upload records the owner sent.
 
 import { buildClientSchema, graphql, type GraphQLSchema } from 'graphql';
 
@@ -59,6 +61,8 @@ export interface UploadBackendsOptions {
 	server?: 'v2' | 'baseline';
 	/** `expiresAt` of each issued upload URL, by issue order. Default an hour from now. */
 	expiresAt?: (index: number) => string;
+	/** The upload input requires `ownerId`; each upload pushes the owner it sent here. */
+	owners?: unknown[];
 }
 
 export interface UploadBackends {
@@ -83,6 +87,38 @@ export interface UploadBackends {
 }
 
 const LIVE = new Set(['uploaded', 'processed']);
+
+const OWNER_ID = {
+	name: 'ownerId',
+	description: null,
+	defaultValue: null,
+	type: { kind: 'NON_NULL', name: null, ofType: { kind: 'SCALAR', name: 'UUID', ofType: null } },
+};
+
+/**
+ * The storage service of an entity-scoped files table: its upload input requires
+ * `ownerId`. Schema lookups report the field; the upload records the owner and
+ * hands the rest to the fake, which does not know the field.
+ */
+function withRequiredOwner(execute: SheetsExecuteFn, owners: unknown[]): SheetsExecuteFn {
+	const addOwner = (value: unknown): unknown => {
+		if (Array.isArray(value)) return value.map(addOwner);
+		if (!value || typeof value !== 'object') return value;
+		const record = Object.fromEntries(Object.entries(value).map(([key, entry]) => [key, addOwner(entry)]));
+		if (record.name === 'UploadAppFileInput' && Array.isArray(record.inputFields)) {
+			record.inputFields = [...(record.inputFields as unknown[]), OWNER_ID];
+		}
+		return record;
+	};
+	return (async (document: unknown, variables?: Record<string, unknown>, options?: { signal?: AbortSignal }) => {
+		if (/\buploadAppFile\s*\(/.test(String(document))) {
+			const { ownerId, ...input } = (variables?.input ?? {}) as Record<string, unknown>;
+			owners.push(ownerId);
+			return execute(document, { ...variables, input }, options);
+		}
+		return addOwner(await execute(document, variables, options));
+	}) as SheetsExecuteFn;
+}
 
 function fileIdsIn(value: unknown, known: (id: string) => boolean): string[] {
 	if (Array.isArray(value)) return value.flatMap((item) => fileIdsIn(item, known));
@@ -283,7 +319,11 @@ export function createUploadBackends(options: UploadBackendsOptions = {}): Uploa
 	return {
 		schema,
 		data: { ...dataBackend, execute: dataExecute, requests: dataRequests },
-		storage: { ...storageBackend, execute: storageExecute, requests: storageRequests },
+		storage: {
+			...storageBackend,
+			execute: options.owners ? withRequiredOwner(storageExecute, options.owners) : storageExecute,
+			requests: storageRequests,
+		},
 		puts,
 		aborted,
 		uploadInputs,

@@ -49,6 +49,8 @@ interface ImageEditorProps {
 	tableName?: string;
 	fieldName?: string;
 	recordId?: SheetsRowIdentifier | null;
+	/** The row's values, when the host has them. */
+	row?: Readonly<Record<string, unknown>> | null;
 	/** Grid row id of the cell (keys its pending state). Defaults to the record id. */
 	rowId?: string;
 	onSaveComplete?: (data: ImageSaveData) => void;
@@ -82,6 +84,7 @@ export const ImageEditor: React.FC<ImageEditorProps> = ({
 	tableName,
 	fieldName,
 	recordId,
+	row,
 	rowId,
 	onSaveComplete,
 	isDraftRow = false,
@@ -113,15 +116,15 @@ export const ImageEditor: React.FC<ImageEditorProps> = ({
 	const write = useFileCellWriter();
 
 	const target = useMemo<SaveTarget | null>(
-		() => (recordId != null && !isDraftRow ? { rowKey: recordId, rowId: rowId ?? String(recordId) } : null),
-		[isDraftRow, recordId, rowId],
+		() => (recordId != null && !isDraftRow ? { rowKey: recordId, rowId: rowId ?? String(recordId), row } : null),
+		[isDraftRow, recordId, row, rowId],
 	);
 	const metaTable = resolved.metaTable;
 	const targetOfCreatedRow = useCallback((row: Record<string, unknown>): SaveTarget | null => {
 		if (!table) return null;
 		const rowKey = rowKeyOfRow(table, row);
 		if (rowKey == null) return null;
-		return { rowKey, rowId: metaTable ? sheetsRowKey(metaTable, row, 0) : typeof rowKey === 'object' ? JSON.stringify(rowKey) : String(rowKey) };
+		return { rowKey, rowId: metaTable ? sheetsRowKey(metaTable, row, 0) : typeof rowKey === 'object' ? JSON.stringify(rowKey) : String(rowKey), row };
 	}, [metaTable, table]);
 
 	// The grid's save status reports the save once the editor closes; outside a grid, a toast does.

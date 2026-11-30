@@ -762,6 +762,16 @@
           "type": "registry:component"
         },
         {
+          "path": "registry/constructive/blocks/feature-packs/storage/storage-object-details.tsx",
+          "target": "src/blocks/feature-packs/storage/storage-object-details.tsx",
+          "type": "registry:component"
+        },
+        {
+          "path": "registry/constructive/blocks/feature-packs/storage/use-storage-uploads.ts",
+          "target": "src/blocks/feature-packs/storage/use-storage-uploads.ts",
+          "type": "registry:lib"
+        },
+        {
           "path": "registry/constructive/blocks/feature-packs/storage/feature-pack.json",
           "target": "~/.constructive/feature-packs/storage.json",
           "type": "registry:file"

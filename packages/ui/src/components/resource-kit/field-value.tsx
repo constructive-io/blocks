@@ -11,7 +11,7 @@ import { errorMessage } from './form-values';
 import { formatFieldText, optionFor } from './format';
 import { type RelationLabel, useRecordLabels } from './labels';
 import { queryFailure, useLinkedIds } from './queries';
-import type { AnyResource, ResourceField, ResourceRow } from './types';
+import type { AnyResource, FileProjection, ResourceField, ResourceRow } from './types';
 
 export const linkClass = cn('rounded-sm text-foreground underline-offset-4 hover:underline', focusRingClass);
 const chipClass = cn(
@@ -140,22 +140,27 @@ export function FieldValue({ resource, field, row, relation, truncate = false, c
 	);
 }
 
-function StoredFileValue({ field, row, truncate, className }: { field: ResourceField; row: ResourceRow; truncate: boolean; className: string }) {
-	const file = fileProjection(row[field.name]);
+/** A stored file's download URL from its field's storage: null while it resolves, or when storage has none. */
+export function useFileUrl(field: ResourceField, file: FileProjection | null, row: ResourceRow): string | null {
 	const resolveUrl = field.file?.resolveUrl;
-	const [resolved, setResolved] = React.useState<{ row: ResourceRow; url: string | null }>();
+	const [resolved, setResolved] = React.useState<{ file: FileProjection; row: ResourceRow; url: string | null }>();
 	React.useEffect(() => {
 		if (!file || !resolveUrl) return;
 		const controller = new AbortController();
 		const finish = (url: string | null) => {
-			if (!controller.signal.aborted) setResolved({ row, url: url && /^https?:\/\//i.test(url) ? url : null });
+			if (!controller.signal.aborted) setResolved({ file, row, url: url && /^https?:\/\//i.test(url) ? url : null });
 		};
 		void resolveUrl(file, { row, signal: controller.signal }).then(finish, () => finish(null));
 		return () => controller.abort();
 	}, [file, resolveUrl, row]);
+	return resolved && resolved.file === file && resolved.row === row ? resolved.url : null;
+}
+
+function StoredFileValue({ field, row, truncate, className }: { field: ResourceField; row: ResourceRow; truncate: boolean; className: string }) {
+	const file = fileProjection(row[field.name]);
+	const url = useFileUrl(field, file, row);
 	if (!file) return <EmptyValue />;
 	const label = fileLabel(file, field.label);
-	const url = resolved?.row === row ? resolved.url : null;
 	if (!url) return <span className={className}>{label}</span>;
 	if (field.input === 'image') {
 		return <img src={url} alt={label} loading="lazy" className={cn('rounded object-contain', truncate ? 'max-h-9' : 'max-h-64 max-w-full', className)} />;

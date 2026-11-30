@@ -160,6 +160,7 @@ export function buildTableModel(input: BuildTableModelInput): TableModelBuild {
 		display: displayModel(table, columns, primaryKey, displayOverrides),
 		storage: storageModel(table),
 		search: searchModel(table, filterFields),
+		scope: table.scope ? { scope: table.scope.scope, tier: table.scope.tier, keyColumn: table.scope.keyColumn ?? null } : null,
 		isJunction: table.isJunction ?? null,
 		issues,
 	};

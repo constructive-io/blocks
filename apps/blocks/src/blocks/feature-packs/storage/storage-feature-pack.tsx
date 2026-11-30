@@ -44,6 +44,10 @@ import {
   type FeaturePackResource
 } from '../shared/feature-pack-contracts';
 import { FeaturePackBoundary, FeaturePackLimitations } from '../shared/feature-pack-ui';
+import { StorageObjectDetailsSheet, type StorageObjectDetails } from './storage-object-details';
+import { useStorageUploads } from './use-storage-uploads';
+
+export type { StorageObjectDetails, StorageObjectEvent, StorageObjectVersion } from './storage-object-details';
 
 export type StorageBucket = Readonly<{
   id: string;
@@ -77,15 +81,30 @@ export type StorageFeatureAction =
   | 'createBucket'
   | 'upload'
   | 'download'
-  | 'deleteObject';
+  | 'deleteObject'
+  | 'details';
+
+export type StorageUploadInput = Readonly<{
+  bucketKey: string;
+  path: string;
+  /** One file per call: the pack sends a batch one file at a time. */
+  files: readonly File[];
+  /** Report how much is sent, in percent. */
+  onProgress?: (percent: number) => void;
+  /** Aborts when the user cancels this upload. */
+  signal?: AbortSignal;
+}>;
 
 export type StorageFeatureActions = Readonly<{
   selectBucket?: (input: { bucketKey: string }) => FeatureActionResult;
   navigate?: (input: { bucketKey: string; path: string }) => FeatureActionResult;
   createBucket?: (input: { name: string; access: 'public' | 'private' }) => FeatureActionResult;
-  upload?: (input: { bucketKey: string; path: string; files: readonly File[] }) => FeatureActionResult;
-  download?: (input: { bucketKey: string; objectKey: string }) => FeatureActionResult;
+  upload?: (input: StorageUploadInput) => FeatureActionResult;
+  /** `versionId` names an earlier version from `details`. */
+  download?: (input: { bucketKey: string; objectKey: string; versionId?: string }) => FeatureActionResult;
   deleteObject?: (input: { bucketKey: string; objectKey: string }) => FeatureActionResult;
+  /** A file's versions and history, for its details sheet. */
+  details?: (input: { bucketKey: string; objectKey: string; signal?: AbortSignal }) => Promise<StorageObjectDetails>;
 }>;
 
 export type StorageFeaturePackProps = Readonly<{
@@ -316,9 +335,10 @@ function DeleteObjectDialog({
 
 /**
  * The storage feature pack: the Storage Browser workspace behind the pack
- * contract. Buckets, folders, uploads (button or drop), downloads, and
- * deletes run through the host's actions and only appear when the policy
- * allows them. Search and sort are local to the open folder.
+ * contract. Buckets, folders, uploads (button or drop, each with its progress
+ * and cancel), downloads, deletes and a file's details (versions, history)
+ * run through the host's actions and only appear when the policy allows them.
+ * Search and sort are local to the open folder.
  */
 export function StorageFeaturePack({
   resource,
@@ -331,6 +351,7 @@ export function StorageFeaturePack({
   const [actionError, setActionError] = React.useState<string>();
   const [createOpen, setCreateOpen] = React.useState(false);
   const [deleteTarget, setDeleteTarget] = React.useState<StorageObject | null>(null);
+  const [detailsId, setDetailsId] = React.useState<string | null>(null);
   const [query, setQuery] = React.useState('');
   const [sort, setSort] = React.useState<ObjectSort>({ column: 'filename', direction: 'asc' });
   const pendingActionRef = React.useRef<string | undefined>(undefined);
@@ -370,6 +391,7 @@ export function StorageFeaturePack({
   const upload = canPerform(policy, 'upload') && activeBucket ? actions?.upload : undefined;
   const download = canPerform(policy, 'download') && activeBucket ? actions?.download : undefined;
   const deleteObject = canPerform(policy, 'deleteObject') && activeBucket ? actions?.deleteObject : undefined;
+  const details = canPerform(policy, 'details') && activeBucket ? actions?.details : undefined;
 
   const objects = React.useMemo(() => {
     if (!data || !activeBucket) return [];
@@ -380,15 +402,41 @@ export function StorageFeaturePack({
       .map((object) => toBrowserObject(object, activeBucket));
   }, [activeBucket, data, query, sort]);
   const objectById = React.useMemo(() => new Map(data?.objects.map((object) => [object.id, object])), [data]);
+  // The open file as the latest load has it: a refresh or a bucket change that drops it closes its details.
+  const detailsTarget = detailsId ? objectById.get(detailsId) ?? null : null;
+  if (detailsId && !detailsTarget) setDetailsId(null);
 
   const openPath = (target: string, key: string) => {
     if (!navigate || !activeBucket) return;
     setQuery('');
     void run(key, () => navigate({ bucketKey: activeBucket.key, path: target }), 'The folder could not be opened.');
   };
-  const uploadFiles = upload && activeBucket
-    ? (files: readonly File[]): void => {
-      void run('upload', () => upload({ bucketKey: activeBucket.key, path, files }), 'The files could not be uploaded.');
+  const activeBucketKey = activeBucket?.key;
+  const sendFile = React.useMemo(
+    () => upload && activeBucketKey
+      ? async (file: File, options: { signal: AbortSignal; onProgress: (percent: number) => void }) =>
+        upload({ bucketKey: activeBucketKey, path, files: [file], ...options })
+      : undefined,
+    [activeBucketKey, path, upload]
+  );
+  const uploads = useStorageUploads(sendFile, onError);
+  const uploadFiles = sendFile ? uploads.add : undefined;
+  const openDetails = details
+    ? (object: StorageBrowserObject) => setDetailsId(object.id)
+    : undefined;
+  const loadDetails = React.useMemo(
+    () => details && activeBucketKey
+      ? (object: StorageObject, signal: AbortSignal) => details({ bucketKey: activeBucketKey, objectKey: object.key, signal })
+      : undefined,
+    [activeBucketKey, details]
+  );
+  const downloadObject = download && activeBucket
+    ? (target: StorageObject, versionId?: string) => {
+      void run(
+        `download-${versionId ?? target.id}`,
+        () => download({ bucketKey: activeBucket.key, objectKey: target.key, ...(versionId ? { versionId } : {}) }),
+        'The file could not be downloaded.'
+      );
     }
     : undefined;
   const loadingContents = Boolean(pendingAction?.startsWith('bucket-') || pendingAction?.startsWith('navigate-'));
@@ -421,7 +469,7 @@ export function StorageFeaturePack({
       {notices}
       <StorageBrowser
         buckets={data ? data.buckets.map(toBrowserBucket) : []}
-        bucketsSelectable={Boolean(selectBucket) && !pendingAction}
+        bucketsSelectable={Boolean(selectBucket) && !pendingAction && !uploads.busy}
         busyBucketId={pendingAction?.startsWith('bucket-')
           ? data?.buckets.find((bucket) => `bucket-${bucket.key}` === pendingAction)?.id
           : undefined}
@@ -433,17 +481,14 @@ export function StorageFeaturePack({
             ? 'empty-bucket'
             : null}
         isLoading={loadingContents}
-        isUploading={pendingAction === 'upload'}
+        isUploading={uploads.busy}
         objects={objects}
+        onCancelUpload={uploads.cancel}
         onDelete={deleteObject ? (object) => setDeleteTarget(objectById.get(object.id) ?? null) : undefined}
-        onDownload={download && activeBucket ? (object) => {
+        onDismissUpload={uploads.dismiss}
+        onDownload={downloadObject ? (object) => {
           const target = objectById.get(object.id);
-          if (!target) return;
-          void run(
-            `download-${target.id}`,
-            () => download({ bucketKey: activeBucket.key, objectKey: target.key }),
-            'The file could not be downloaded.'
-          );
+          if (target) downloadObject(target);
         } : undefined}
         onDropFiles={uploadFiles ? (files) => uploadFiles(Array.from(files)) : undefined}
         onEmptyStateAction={!activeBucket
@@ -451,6 +496,7 @@ export function StorageFeaturePack({
           : uploadFiles ? () => fileInputRef.current?.click() : undefined}
         onNavigate={navigate ? (target) => openPath(target ?? '', `navigate-${target ?? 'root'}`) : undefined}
         onNewBucket={createBucket ? () => setCreateOpen(true) : undefined}
+        onOpenObject={openDetails}
         onOpenFolder={navigate ? (object) => {
           const target = objectById.get(object.id);
           if (target) openPath(target.key, `navigate-${target.key}`);
@@ -471,12 +517,13 @@ export function StorageFeaturePack({
         selectedBucketId={activeBucket?.id ?? null}
         selectedIds={[]}
         sort={sort}
+        uploads={uploads.uploads}
       />
       {uploadFiles ? (
         <input
           aria-label='Upload files'
           className='sr-only'
-          disabled={Boolean(pendingAction)}
+          disabled={Boolean(pendingAction) || uploads.busy}
           multiple
           name='files'
           onChange={(event) => {
@@ -494,6 +541,18 @@ export function StorageFeaturePack({
           onCreate={(input) => run('create-bucket', () => createBucket(input), 'The bucket could not be created.', false)}
           onOpenChange={setCreateOpen}
           open={createOpen}
+        />
+      ) : null}
+      {openDetails ? (
+        <StorageObjectDetailsSheet
+          load={loadDetails}
+          object={detailsTarget}
+          onClose={() => setDetailsId(null)}
+          onDelete={deleteObject ? (object) => {
+            setDetailsId(null);
+            setDeleteTarget(object);
+          } : undefined}
+          onDownload={downloadObject}
         />
       ) : null}
       {deleteObject && activeBucket ? (

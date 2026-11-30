@@ -1631,6 +1631,11 @@
           "type": "registry:lib"
         },
         {
+          "path": "registry/constructive/blocks/sheets/uploads/storage-errors.ts",
+          "target": "@ui/sheets/uploads/storage-errors.ts",
+          "type": "registry:lib"
+        },
+        {
           "path": "registry/constructive/blocks/sheets/uploads/upload-binding.ts",
           "target": "@ui/sheets/uploads/upload-binding.ts",
           "type": "registry:lib"

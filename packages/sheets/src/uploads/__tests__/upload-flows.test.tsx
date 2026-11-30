@@ -30,6 +30,7 @@ import { createSheetsExecute } from '../../context/sheets-execute';
 import { SheetsProvider } from '../../context/sheets-provider';
 import { unfinishedUploadOf } from '../../context/sheets-upload-presigned';
 import { Sheets } from '../../grid/sheets';
+import type { SheetsColumnLayout } from '../../grid/view-state/view-state.types';
 import type { SheetsUploadConfig } from '../upload-config';
 import { createUploadBackends, tortureMetaOf, type UploadBackends, type UploadBackendsOptions } from './upload-backends';
 
@@ -126,6 +127,7 @@ describe('Sheets file columns over the torture schema', () => {
 		tableName = 'DomainKind',
 		prepare?: (backends: UploadBackends) => void,
 		withStorage = true,
+		columns?: SheetsColumnLayout,
 	) {
 		backends = createUploadBackends(options);
 		prepare?.(backends);
@@ -143,7 +145,7 @@ describe('Sheets file columns over the torture schema', () => {
 			root.render(
 				<div style={{ height: 800, width: 20000 }}>
 					<SheetsProvider config={config}>
-						<Sheets tableName={tableName} />
+						<Sheets tableName={tableName} columns={columns} />
 					</SheetsProvider>
 				</div>,
 			),
@@ -446,6 +448,71 @@ describe('Sheets file columns over the torture schema', () => {
 		expect(backends.updates()).toEqual([]);
 	});
 
+	/** `avatar` bound only to the "docs" bucket, and a second files table (ArchiveFile) beside AppFile. */
+	function twoStoresWithDocsBinding() {
+		const dataMeta = tortureMetaOf('v2');
+		const avatar = dataMeta._meta!.tables!.find((table) => table?.name === 'DomainKind')!.fields!.find((field) => field?.name === 'avatar')!;
+		Object.assign(avatar.file!, { filesType: null, bucketKey: 'docs' });
+		const storageMeta = structuredClone(dataMeta) as MetaQuery;
+		const files = storageMeta._meta!.tables!.find((table) => table?.name === 'AppFile')!;
+		const buckets = storageMeta._meta!.tables!.find((table) => table?.name === 'AppBucket')!;
+		storageMeta._meta!.tables!.push(
+			{
+				...structuredClone(files),
+				name: 'ArchiveFile',
+				storage: { ...files.storage!, filesType: 'ArchiveFile', bucketsType: 'ArchiveBucket', upload: { ...files.storage!.upload!, mutation: 'uploadArchiveFile' } },
+			},
+			{ ...structuredClone(buckets), name: 'ArchiveBucket' },
+		);
+		return { dataMeta, storageMeta };
+	}
+
+	it('uploads into the file store that holds the column’s bound bucket, over the host’s default files table', async () => {
+		await mount(twoStoresWithDocsBinding(), { filesType: 'ArchiveFile' }, 'DomainKind', (created) => {
+			created.storage.rows.AppBucket!.push({
+				id: '00000000-0000-4000-8000-0000000000b3', key: 'docs', type: 'public', isPublic: true,
+				allowedMimeTypes: null, maxFileSize: null, allowCustomKeys: false,
+			});
+		});
+		const editor = await openEditor(1, 'avatar');
+		await pick(editor, png('cover.png'));
+		await press('Upload & Save');
+		await waitUntil(() => backends.updates().length === 1, 'the cell write');
+
+		expect(backends.uploadInputs).toHaveLength(1);
+		expect(backends.uploadInputs[0]).toMatchObject({ bucketKey: 'docs', filename: 'cover.png' });
+	});
+
+	it('fails the lookup when a file store’s buckets cannot be read, and never falls back to another store', async () => {
+		// The app's store has no "docs" bucket; the second store's buckets table cannot be read.
+		await mount(twoStoresWithDocsBinding(), { filesType: 'AppFile' }, 'DomainKind', (created) => {
+			const execute = created.storage.execute;
+			created.storage.execute = (<T,>(document: unknown, variables?: Record<string, unknown>, options?: { signal?: AbortSignal }) =>
+				/ArchiveBucket/.test(JSON.stringify(variables ?? {}))
+					? Promise.reject(new Error('connection reset'))
+					: execute<T>(document as string, variables, options)) as typeof execute;
+		});
+		const editor = await openEditor(1, 'avatar');
+
+		expect(editor.querySelector('[data-upload-state="unavailable"]')).not.toBeNull();
+		expect(editor.textContent).toContain('connection reset');
+		expect(backends.uploadInputs).toEqual([]);
+	});
+
+	it('says in plain words that the column’s bucket was not found, not the storage code', async () => {
+		const dataMeta = tortureMetaOf('v2');
+		const avatar = dataMeta._meta!.tables!.find((table) => table?.name === 'DomainKind')!.fields!.find((field) => field?.name === 'avatar')!;
+		(avatar.file as { bucketKey: string | null }).bucketKey = 'images';
+		await mount({ dataMeta });
+		const editor = await openEditor(1, 'avatar');
+		await pick(editor, png('cover.png'));
+		await press('Upload & Save');
+		await waitUntil(() => editor.textContent?.includes('could not be uploaded'), 'the failure');
+
+		expect(editor.textContent).not.toContain('BUCKET_NOT_FOUND');
+		expect(editor.textContent).toContain('Storage has no bucket named “images” for this record.');
+	});
+
 	it('is read-only with a reason when the storage service has two file stores and none is chosen', async () => {
 		const dataMeta = tortureMetaOf('v2');
 		for (const table of dataMeta._meta?.tables ?? []) {
@@ -469,6 +536,31 @@ describe('Sheets file columns over the torture schema', () => {
 		// The cell host carries only the model's read-only reason; the view's title names this one.
 		expect(cell(1, 'avatar').querySelector('[data-slot="image-cell"]')?.getAttribute('title'))
 			.toBe('The storage service has several file stores, and none is chosen for this column.');
+	});
+
+	it("uploads into a file store that needs an owner with the owner in the row's scope key, even when that column is hidden", async () => {
+		const dataMeta = tortureMetaOf('v2');
+		const domainKind = dataMeta._meta!.tables!.find((table) => table?.name === 'DomainKind')!;
+		// An entity-scoped table: each row names its owning entity in the scope key.
+		Object.assign(domainKind, { scope: { scope: 'org', tier: 'entity', keyColumn: 'allowedOrigin', entityTable: 'orgs', source: 'smartTag' } });
+		const owners: unknown[] = [];
+		await mount({ dataMeta, owners }, {}, 'DomainKind', undefined, true, { order: [], hidden: ['allowedOrigin'], frozenCount: 0, widths: {}, rowHeight: 'medium' });
+		expect(columnKeys()).not.toContain('allowedOrigin');
+		const editor = await openEditor(1, 'avatar');
+		await pick(editor, png('logo.png'));
+		await press('Upload & Save');
+		await waitUntil(() => backends.updates().length === 1, 'the cell write');
+
+		expect(owners).toEqual(['constructive://app']);
+		expect(patchOf(backends.updates()[0]).avatar).toEqual(backends.uploadPayloads[0]!.file);
+	});
+
+	it('is read-only with a reason when a file store needs an owner and the table names none', async () => {
+		await mount({ owners: [] });
+		const editor = await openEditor(1, 'avatar');
+
+		expect(editor.querySelector('[role="note"]')?.textContent).toBe('Uploads to this file store need an owner, and none is set.');
+		expect(editor.querySelector('[data-slot="file-dropzone"]')).toBeNull();
 	});
 
 	it('keeps the file for a retry when the PUT is refused, writes nothing and deletes nothing', async () => {

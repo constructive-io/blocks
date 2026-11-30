@@ -9,8 +9,8 @@ import { focusRingClass, pressClass } from '../workspace-kit/primitives';
 import { TableSurface, tableHeadClass, tableRowClass } from '../workspace-kit/surface';
 import { useResourceDefinition, useResourceKit } from './context';
 import { FieldValue, LabelSkeleton, linkClass } from './field-value';
-import { fieldFormat, isSortable, NUMERIC_FORMATS, recordId, visibleFields } from './fields';
-import { formatFieldText } from './format';
+import { fieldFormat, isFileField, isManyRelation, isSingleRelation, isSortable, listFields, NUMERIC_FORMATS, recordId } from './fields';
+import { formatFieldText, type FormatOptions } from './format';
 import { useRelationLabels, useRowTitles } from './labels';
 import type { ListQuery, ResourceField, ResourceRef, ResourceRow } from './types';
 
@@ -19,7 +19,7 @@ type Sort = NonNullable<ListQuery['sort']>;
 export type DataTableProps = {
 	resource: ResourceRef;
 	rows: readonly ResourceRow[];
-	/** Column field names; defaults to the resource's `columns`. */
+	/** Column field names; defaults to the resource's `columns`. The title field always leads. */
 	columns?: readonly string[];
 	sort?: Sort;
 	/** Makes plain columns sortable from their headers. */
@@ -43,16 +43,55 @@ const MENU_ITEM = 'gap-2 [&_svg]:size-3.5 [&_svg]:text-muted-foreground';
  * two from a 36rem container, two more from 56rem, the rest from 72rem. Folded values are summarised
  * under the first cell, so a phone or a narrow pane still reads each record.
  */
+function foldGroup(index: number) {
+	if (index < 2) return 0;
+	if (index < 4) return 1;
+	return index < 6 ? 2 : 3;
+}
+
+const FOLD_SHOW = [undefined, 'hidden @xl/table:table-cell', 'hidden @4xl/table:table-cell', 'hidden @6xl/table:table-cell'];
+/** The summary line hides from the width at which the last of its fields gets its own column. */
+const SUMMARY_HIDE = [undefined, '@xl/table:hidden', '@4xl/table:hidden', '@6xl/table:hidden'];
+
 function foldClass(index: number) {
-	if (index < 2) return undefined;
-	if (index < 4) return 'hidden @xl/table:table-cell';
-	return index < 6 ? 'hidden @4xl/table:table-cell' : 'hidden @6xl/table:table-cell';
+	return FOLD_SHOW[foldGroup(index)];
 }
 
 /** Badges, numbers, and dates: always short, so their columns fit the value and never cut it. */
-const SHORT_FORMATS = new Set(['badge', 'boolean', 'number', 'currency', 'percent', 'date', 'datetime', 'relative']);
+const SHORT_FORMATS = new Set(['badge', 'boolean', 'number', 'digits', 'currency', 'percent', 'date', 'datetime', 'relative']);
 /** Free text and relations fit their value up to a width that grows with the table. */
 const TEXT_CAP = 'max-w-24 @md/table:max-w-28 @3xl/table:max-w-36 @5xl/table:max-w-48 @7xl/table:max-w-64';
+
+const TEXT_INPUTS = new Set<ResourceField['input']>(['text', 'textarea', 'email', 'url']);
+
+/** A detail that reads as words: a line of text, a related record, or an allowed value. */
+const readsAsWords = (field: ResourceField) =>
+	isSingleRelation(field) || fieldFormat(field) === 'badge' || (fieldFormat(field) === 'text' && TEXT_INPUTS.has(field.input));
+
+/**
+ * The two folded fields the summary line under the first cell shows, in column
+ * order: details that read as words first. A file, JSON, or a many-relation
+ * never reads as a line of text, so it is never picked.
+ */
+function summaryFields(fields: readonly ResourceField[]): ResourceField[] {
+	const eligible = fields.filter((field) => !isFileField(field) && !isManyRelation(field) && field.input !== 'json');
+	const picked = new Set([...eligible.filter(readsAsWords), ...eligible.filter((field) => !readsAsWords(field))].slice(0, 2));
+	return eligible.filter((field) => picked.has(field));
+}
+
+/** A related record's title or a number says nothing alone ("202"), so it leads with its field's label ("Unit 202"). */
+const needsLabel = (field: ResourceField) => field.input === 'relation' || NUMERIC_FORMATS.has(fieldFormat(field));
+
+function summaryLine(fields: readonly ResourceField[], row: ResourceRow, relationLabel: ReturnType<typeof useRelationLabels>, options: FormatOptions): string {
+	return fields
+		.flatMap((field) => {
+			const text = field.input === 'relation'
+				? relationLabel(field, row)?.label
+				: formatFieldText(field, row[field.name], { ...options, compact: true });
+			return text ? [needsLabel(field) ? `${field.label} ${text}` : text] : [];
+		})
+		.join(' · ');
+}
 
 /**
  * How a column takes space. The first column is the flexible one: it takes
@@ -109,18 +148,14 @@ function SortableHeader({ field, index, sort, onSortChange }: { field: ResourceF
 export function DataTable({ resource: resourceRef, rows, columns, sort, onSortChange, onEdit, onDelete, loading, skeletonRows = 6, emptyLabel = 'Nothing here yet.', error, className }: DataTableProps) {
 	const resource = useResourceDefinition(resourceRef);
 	const { router, locale, currency, now } = useResourceKit();
-	const fields = React.useMemo(() => visibleFields(resource, columns ?? resource.columns), [resource, columns]);
+	const fields = React.useMemo(() => listFields(resource, columns ?? resource.columns), [resource, columns]);
+	const foldedFields = React.useMemo(() => summaryFields(fields.slice(2)), [fields]);
+	const summaryGroup = Math.max(0, ...foldedFields.map((field) => foldGroup(fields.indexOf(field))));
 	const relationLabel = useRelationLabels(fields, rows);
 	const titleOf = useRowTitles(resource, rows);
 	const columnCount = fields.length + 1;
 
 	if (loading) return <DataTableSkeleton fields={fields} rows={skeletonRows} className={className} />;
-
-	/** Text for a folded column in the summary line under the first cell. */
-	const summary = (field: ResourceField, row: ResourceRow) => {
-		if (field.input === 'relation') return field.relation?.many ? null : relationLabel(field, row)?.label ?? null;
-		return formatFieldText(field, row[field.name], { locale, currency, now, compact: true });
-	};
 
 	return (
 		<TableSurface minWidth="18rem" className={cn('@container/table', className)}>
@@ -158,10 +193,7 @@ export function DataTable({ resource: resourceRef, rows, columns, sort, onSortCh
 						const title = titleOf(row);
 						const name = title ?? id;
 						const href = router.detailHref(resource.name, id);
-						const folded = fields
-							.slice(2, 4)
-							.map((field) => summary(field, row))
-							.filter((text): text is string => Boolean(text));
+						const folded = summaryLine(foldedFields, row, relationLabel, { locale, currency, now });
 						return (
 							<tr
 								key={id || rowIndex}
@@ -189,9 +221,9 @@ export function DataTable({ resource: resourceRef, rows, columns, sort, onSortCh
 												) : (
 													<FieldValue resource={resource} field={field} row={row} relation={relationLabel(field, row)} truncate className="font-medium text-foreground" />
 												)}
-												{folded.length > 0 ? (
-													<span dir="auto" title={folded.join(' · ')} className="block truncate text-xs text-muted-foreground @xl/table:hidden">
-														{folded.join(' · ')}
+												{folded ? (
+													<span dir="auto" title={folded} className={cn('block truncate text-xs text-muted-foreground', SUMMARY_HIDE[summaryGroup])}>
+														{folded}
 													</span>
 												) : null}
 											</span>

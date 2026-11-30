@@ -130,6 +130,8 @@ export interface PlaneDetails {
 	files: TableModel | null;
 	/** Storage-side model of the buckets table, or null. */
 	buckets: TableModel | null;
+	/** Why the buckets model could not be loaded, or null when it loaded or the plane names no buckets table. */
+	bucketsError: unknown;
 }
 
 const NO_UPLOAD_REASON = 'The storage service does not offer uploads for this file table.';
@@ -151,13 +153,13 @@ async function tableModel(
 	adapter: Pick<SheetsBackendAdapter, 'fetchTableModel'>,
 	meta: MetaQuery,
 	tableKey: string | null,
-): Promise<TableModel | null> {
-	if (!tableKey) return null;
+): Promise<{ model: TableModel | null; error: unknown }> {
+	if (!tableKey) return { model: null, error: null };
 	try {
-		return await adapter.fetchTableModel(storage.execute, meta, tableKey);
-	} catch {
+		return { model: await adapter.fetchTableModel(storage.execute, meta, tableKey), error: null };
+	} catch (error) {
 		// Without the model the plane still uploads; previews and limits degrade.
-		return null;
+		return { model: null, error };
 	}
 }
 
@@ -203,12 +205,13 @@ async function readPlaneDetails(
 		hasDownloadUrl: Boolean(
 			plane.downloadUrlField && filesType?.fields?.some((candidate) => candidate.name === plane.downloadUrlField),
 		),
-		files,
-		buckets,
+		files: files.model,
+		buckets: buckets.model,
+		bucketsError: buckets.error,
 	};
 }
 
-/** Details of one plane, loaded once per storage transport. A failed load is retried by the next caller. */
+/** Details of one plane, loaded once per storage transport. A failed load, or one without its buckets model, is retried by the next caller. */
 export function loadPlaneDetails(
 	storage: SheetsStorageTransport,
 	adapter: Pick<SheetsBackendAdapter, 'fetchTableModel'>,
@@ -224,9 +227,12 @@ export function loadPlaneDetails(
 	if (cached) return cached;
 	const request = readPlaneDetails(storage, adapter, catalog.meta, plane);
 	byPlane.set(plane.filesTableKey, request);
-	request.catch(() => {
+	const evict = () => {
 		if (byPlane.get(plane.filesTableKey) === request) byPlane.delete(plane.filesTableKey);
-	});
+	};
+	request.then((loaded) => {
+		if (loaded.bucketsError) evict();
+	}, evict);
 	return request;
 }
 

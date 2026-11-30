@@ -25,7 +25,7 @@ export function fieldFormat(field: ResourceField): FieldFormat {
 }
 
 /** Formats that read as figures: tabular digits, aligned to the end of a column. */
-export const NUMERIC_FORMATS: ReadonlySet<FieldFormat> = new Set<FieldFormat>(['number', 'currency', 'percent']);
+export const NUMERIC_FORMATS: ReadonlySet<FieldFormat> = new Set<FieldFormat>(['number', 'digits', 'currency', 'percent']);
 
 /** The named fields that exist and are not hidden, in the given order. */
 export function visibleFields(resource: AnyResource, names: readonly string[]): ResourceField[] {
@@ -33,6 +33,13 @@ export function visibleFields(resource: AnyResource, names: readonly string[]): 
 		const field = resource.fields[name];
 		return field && !field.hidden ? [field] : [];
 	});
+}
+
+/** A list's columns: the record's title first, as the name that links to the record, then the other visible columns. */
+export function listFields(resource: AnyResource, names: readonly string[]): ResourceField[] {
+	const title = resource.fields[resource.titleField];
+	const rest = visibleFields(resource, names).filter((field) => field !== title);
+	return title && !title.hidden ? [title, ...rest] : rest;
 }
 
 /** Detail fields: the declared list, or every visible field in declaration order. */

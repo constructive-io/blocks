@@ -26,6 +26,7 @@ export type {
 	DeleteOperationModel,
 	TableOperations,
 	DisplayFieldsModel,
+	TableScopeModel,
 	TableStorageModel,
 	TableStorageUploadModel,
 	TableSearchModel,

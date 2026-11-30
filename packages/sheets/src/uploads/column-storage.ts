@@ -8,7 +8,7 @@
 //   3. A storage service whose `_meta` names none falls back to shape
 //      discovery, and only when it finds exactly one upload mutation.
 
-import { createError, type ColumnModel } from '@constructive-io/data';
+import { createError, uploadBucket, type ColumnModel, type TableModel } from '@constructive-io/data';
 
 import type { SheetsBackendAdapter } from '../adapter/sheets-adapter';
 import type { SheetsStorageTransport } from '../context/sheets-context';
@@ -29,6 +29,8 @@ import { processingPolicyOf, uploadChoicesFor, type ResolvedUploadChoices, type 
 export interface SendFileOptions extends TransferOptions {
 	/** The row the file is for, passed to a host-injected uploader. */
 	recordId?: string | number;
+	/** The row's values. A file store whose uploads need an owner reads it from the row's scope key. */
+	row?: Readonly<Record<string, unknown>> | null;
 }
 
 /** Sends one file to storage and resolves to its projection. */
@@ -55,7 +57,7 @@ export interface ColumnStorageTarget {
 	storage: SheetsStorageTransport | undefined;
 	adapter: Pick<SheetsBackendAdapter, 'fetchMeta' | 'fetchTableModel' | 'listRows'>;
 	/** The data table that holds the column. */
-	table: { key: string; name: string };
+	table: Pick<TableModel, 'key' | 'name' | 'scope'>;
 	column: Pick<ColumnModel, 'name' | 'value'>;
 	config: SheetsUploadConfig | undefined;
 	databaseId: string | null;
@@ -86,7 +88,7 @@ function discoveryStorage(storage: SheetsStorageTransport, choices: ResolvedUplo
 		if (!cap.hasFileProjection) throw createError.badRequest('The storage service does not return the file details an upload needs.');
 		try {
 			const route = discoveredUploadRoute(storage, cap, {
-				...(choices.bucketKey ? { bucketKey: choices.bucketKey } : { isPublic: choices.isPublic }),
+				...uploadBucket(choices),
 				...(databaseId ? { databaseId } : {}),
 			});
 			const payload = await transferFile(file, route, options);
@@ -133,7 +135,7 @@ async function resolveColumnStorage(target: ColumnStorageTarget): Promise<Column
 	}
 
 	const catalog = await loadStorageCatalog(storage, adapter);
-	const binding = resolveUploadBinding(column, catalog, choices);
+	const binding = await resolveUploadBinding(storage, adapter, column, catalog, choices);
 	if (binding.status === 'discovery') {
 		const discovered = discoveryStorage(storage, choices, databaseId);
 		return executeUpload ? { ...discovered, upload: { status: 'ready', send: hostUpload(executeUpload, target) } } : discovered;
@@ -150,7 +152,7 @@ async function resolveColumnStorage(target: ColumnStorageTarget): Promise<Column
 	const resolveUrls = urlSource ? (ids: readonly string[], signal?: AbortSignal) => fetchDownloadUrls(urlSource, ids, signal) : null;
 	if (executeUpload) return { choices, upload: { status: 'ready', send: hostUpload(executeUpload, target) }, resolveUrls, previewKey };
 
-	const upload = planeUpload(storage, adapter, details, { choices, databaseId });
+	const upload = planeUpload(storage, adapter, details, { choices, databaseId, ownerField: table.scope?.tier === 'entity' ? table.scope.keyColumn : null });
 	if (upload.status === 'unavailable') return unavailable(upload.reason, resolveUrls, previewKey);
 	const send: SendFile = async (file, options) => (await upload.send(file, options)).file;
 	return { choices, upload: { status: 'ready', send }, resolveUrls, previewKey };

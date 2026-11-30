@@ -21,6 +21,9 @@ vi.setConfig({ testTimeout: 30_000 });
 
 globalThis.IS_REACT_ACT_ENVIRONMENT = true;
 globalThis.PointerEvent ??= MouseEvent as unknown as typeof PointerEvent;
+// jsdom has no object URLs; an image upload previews the picked file through one.
+URL.createObjectURL ??= () => 'blob:preview';
+URL.revokeObjectURL ??= () => {};
 
 class NoopObserver {
 	observe() {}
@@ -290,6 +293,67 @@ describe('Resource Kit', () => {
 		expect(field('Photo').disabled).toBe(true);
 		expect(field('Document').disabled).toBe(false);
 		expect(uploadPhoto).toHaveBeenCalledTimes(1);
+	});
+
+	it('shows an upload’s progress and cancels it, keeping the stored file', async () => {
+		const { resources } = workspace();
+		const stored = { id: 'old-id', key: 'docs/old.pdf', filename: 'old.pdf' };
+		let context!: { signal: AbortSignal; onProgress(fraction: number): void };
+		const upload = vi.fn((_file: File, received: typeof context) => {
+			context = received;
+			return new Promise<never>(() => {});
+		});
+		const configured = resources.map((resource) => resource.name === 'tasks' ? {
+			...resource,
+			formFields: [...resource.formFields, 'document'],
+			fields: { ...resource.fields, document: { name: 'document', label: 'Document', input: 'file' as const, file: { upload, resolveUrl: async () => null } } },
+		} : resource);
+		await render(<EntityFormSheet resource="tasks" record={{ id: 't1', title: 'Write the brief', projectId: 'p1', document: stored }} open onOpenChange={() => {}} />, configured);
+		await settle();
+		const input = field('Document');
+		await act(async () => {
+			Object.defineProperty(input, 'files', { configurable: true, value: [new File(['pdf'], 'new.pdf', { type: 'application/pdf' })] });
+			input.dispatchEvent(new Event('change', { bubbles: true }));
+		});
+		await act(async () => context.onProgress(0.4));
+		expect(document.querySelector('[role="progressbar"]')?.getAttribute('aria-valuenow')).toBe('40');
+		expect(button('Save changes').disabled).toBe(true);
+
+		await click(button('Cancel upload'));
+		expect(context.signal.aborted).toBe(true);
+		expect(document.querySelector('[role="progressbar"]')).toBeNull();
+		expect(document.querySelector('[role="alert"]')).toBeNull();
+		expect(text(document.body)).toContain('old.pdf');
+		expect(button('Save changes').disabled).toBe(false);
+	});
+
+	it('removes a stored file from a field that has no upload', async () => {
+		const { resources, tasks } = workspace();
+		const configured = resources.map((resource) => resource.name === 'tasks' ? {
+			...resource,
+			formFields: [...resource.formFields, 'document'],
+			fields: { ...resource.fields, document: { name: 'document', label: 'Document', input: 'file' as const } },
+		} : resource);
+		const stored = { id: 'old-id', key: 'docs/old.pdf', filename: 'old.pdf' };
+		await render(<EntityFormSheet resource="tasks" record={{ id: 't1', title: 'Write the brief', projectId: 'p1', document: stored }} open onOpenChange={() => {}} />, configured);
+		await settle();
+		expect([...document.querySelectorAll('button')].some((candidate) => candidate.getAttribute('aria-label') === 'Replace old.pdf')).toBe(false);
+
+		await click(button('Remove old.pdf'));
+		await submit();
+		expect(tasks.update).toHaveBeenCalledWith('t1', expect.objectContaining({ document: null }));
+	});
+
+	it('leads each list row with the record’s title and link when the columns leave the title out', async () => {
+		const { resources } = workspace();
+		const untitled = resources.map((resource) => resource.name === 'tasks' ? { ...resource, columns: ['projectId', 'estimate'] } : resource);
+		await render(<ResourcePage resource="tasks" />, untitled);
+		await settle();
+
+		expect([...document.querySelectorAll('thead th')].map((header) => text(header))).toEqual(['Title', 'Project', 'Estimate', 'Actions']);
+		const first = document.querySelector('tbody tr td');
+		expect(text(first?.querySelector('a'))).toBe('Write the brief');
+		expect(first?.querySelector('a')?.getAttribute('href')).toContain('t1');
 	});
 
 	it('shows only supported writes on lists, details, and related lists', async () => {

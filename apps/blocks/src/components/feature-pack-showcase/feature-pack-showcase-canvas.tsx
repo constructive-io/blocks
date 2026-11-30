@@ -16,6 +16,7 @@ import {
   FEATURE_PACK_SHOWCASE_NOTIFICATIONS,
   FEATURE_PACK_SHOWCASE_ORGANIZATIONS,
   FEATURE_PACK_SHOWCASE_STORAGE,
+  FEATURE_PACK_SHOWCASE_STORAGE_DETAILS,
   FEATURE_PACK_SHOWCASE_USERS,
   getFeaturePackShowcaseResource,
   type FeaturePackShowcaseState,
@@ -435,8 +436,13 @@ export function FeaturePackShowcaseCanvas({
             createBucket: ({ name, access }) => recordAction(`createBucket('${name}', '${access}')`),
             upload: ({ bucketKey, path, files }) =>
               recordAction(`upload('${bucketKey}', '${path}', ${files.length} files)`),
-            download: ({ bucketKey, objectKey }) => recordAction(`download('${bucketKey}', '${objectKey}')`),
+            download: ({ bucketKey, objectKey, versionId }) =>
+              recordAction(`download('${bucketKey}', '${objectKey}'${versionId ? `, '${versionId}'` : ''})`),
             deleteObject: ({ bucketKey, objectKey }) => recordAction(`deleteObject('${bucketKey}', '${objectKey}')`),
+            details: async ({ bucketKey, objectKey }) => {
+              recordAction(`details('${bucketKey}', '${objectKey}')`);
+              return FEATURE_PACK_SHOWCASE_STORAGE_DETAILS;
+            },
           }}
           onError={(error) => recordAction(`onError('${error.message}')`)}
           policy={{
@@ -446,6 +452,7 @@ export function FeaturePackShowcaseCanvas({
             upload: true,
             download: true,
             deleteObject: true,
+            details: true,
           }}
           resource={getFeaturePackShowcaseResource(state, FEATURE_PACK_SHOWCASE_STORAGE)}
         />

@@ -3,7 +3,7 @@
 // required field the grid cannot fill (an owner id nobody configured) stops the
 // upload before any request with a reason.
 
-import { createError, isRequiredInput } from '@constructive-io/data';
+import { createError, isRequiredInput, uploadBucket } from '@constructive-io/data';
 
 import type { SheetsStorageTransport } from '../context/sheets-context';
 import {
@@ -21,6 +21,8 @@ export interface UploadRequestContext {
 	choices: ResolvedUploadChoices;
 	/** `SheetsConfig.databaseId`, sent when the input has `databaseId`. */
 	databaseId: string | null;
+	/** Row field whose value is the owner of each upload, when the host sets no owner id. */
+	ownerField?: string | null;
 }
 
 /** Payload fields the grid needs to complete an upload. */
@@ -32,7 +34,7 @@ export function uploadOperationProblem(op: UploadOperation, context: UploadReque
 		return 'The storage service does not return the file details an upload needs.';
 	}
 	const ownerId = op.inputFields.find((field) => field.name === 'ownerId');
-	if (ownerId && isRequiredInput(ownerId) && !context.choices.ownerId) {
+	if (ownerId && isRequiredInput(ownerId) && !context.choices.ownerId && !context.ownerField) {
 		return 'Uploads to this file store need an owner, and none is set.';
 	}
 	return null;
@@ -46,8 +48,7 @@ function inputValues(op: UploadOperation, file: UploadRequestInput, context: Upl
 		contentType: file.contentType,
 		size: file.size,
 		filename: file.filename,
-		// A bucket key names the bucket; without one, `isPublic` picks the default bucket.
-		...(choices.bucketKey ? { bucketKey: choices.bucketKey } : { isPublic: choices.isPublic }),
+		...uploadBucket(choices),
 		...(choices.ownerId ? { ownerId: choices.ownerId } : {}),
 		...(context.databaseId ? { databaseId: context.databaseId } : {}),
 	};
