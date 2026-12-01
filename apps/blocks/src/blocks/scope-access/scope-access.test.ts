@@ -137,6 +137,27 @@ describe('scope names', () => {
 });
 
 describe('scope access on an entity scope', () => {
+  it('lets the owner invite a member without a separate admin grant', async () => {
+    const ownerOnlyRows = (call: Call) => {
+      const result = rows(call);
+      if (!call.document.includes('dataRoomMemberships(')) return result;
+      const memberships = result as { dataRoomMemberships: { nodes: Array<Record<string, unknown>> } };
+      return {
+        dataRoomMemberships: {
+          nodes: memberships.dataRoomMemberships.nodes.map((membership) =>
+            membership.actorId === 'owner-1' ? { ...membership, isAdmin: false } : membership)
+        }
+      };
+    };
+    const run = runtime(ownerOnlyRows, []);
+    const schemas = { admin: ROOM_ADMIN };
+    const directory = await loadScopeAccess(run, schemas, ROOM, new AbortController().signal);
+
+    expect(directory.actorIsOwner).toBe(true);
+    expect(directory.actorIsAdmin).toBe(false);
+    expect(scopeAccessView(run, schemas, ROOM, directory, () => undefined).policy.invite).toBe(true);
+  });
+
   it("reads only the entity's rows and writes its id into every create", async () => {
     const calls: Call[] = [];
     const run = runtime(rows, calls);

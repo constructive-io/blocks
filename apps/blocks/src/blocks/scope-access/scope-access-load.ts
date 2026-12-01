@@ -415,7 +415,7 @@ function scopeAccessOf(rows: AccessRows, selections: ScopeAccessSelections, acto
     hasEffectiveCapability(actorMembership, capabilityRows, capabilityName);
   const canManageMembers = actorIsAdmin || hasNamedCapability('admin_members');
   const canManageCapabilities = actorIsAdmin || hasNamedCapability('admin_capabilities');
-  const canCreateInvites = actorIsAdmin || hasNamedCapability('create_invites');
+  const canCreateInvites = actorIsOwner || actorIsAdmin || hasNamedCapability('create_invites');
   const canAssignInviteProfiles = actorIsAdmin || hasNamedCapability('assign_profiles');
 
   const inviteProfileIds = profiles.flatMap((profile) => {
