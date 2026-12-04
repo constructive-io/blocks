@@ -44,6 +44,7 @@ export type SignUpPanelProps = AuthPanelBase & {
 	/** On `{ ok: true }` the panel shows the check-email state for the address, unless the host navigated away. */
 	onSubmit(values: SignUpValues): AuthHandlerResult;
 	links?: { signIn?: string };
+	defaultEmail?: string;
 	/** Defaults to 8. */
 	passwordMinLength?: number;
 };

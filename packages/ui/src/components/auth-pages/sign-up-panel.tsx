@@ -17,6 +17,7 @@ import { emailError, passwordError, passwordRule, useAuthForm } from './use-auth
 export function SignUpPanel({
 	onSubmit,
 	links,
+	defaultEmail = '',
 	passwordMinLength,
 	title = 'Create an account',
 	description = 'Sign up with your email address and a password.',
@@ -25,7 +26,7 @@ export function SignUpPanel({
 	className,
 }: SignUpPanelProps) {
 	const [sentTo, setSentTo] = React.useState<string>();
-	const form = useAuthForm({ email: '', password: '' });
+	const form = useAuthForm({ email: defaultEmail, password: '' });
 	const { minLength, hint } = passwordRule(passwordMinLength);
 
 	if (sentTo !== undefined) {

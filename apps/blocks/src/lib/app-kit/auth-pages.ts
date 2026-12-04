@@ -102,7 +102,7 @@ export function VerifyEmailPage({
     },
     {
       name: 'SignUpPanel',
-      type: 'onSubmit({ email, password }), links?: { signIn }, passwordMinLength? (8)',
+      type: 'onSubmit({ email, password }), links?: { signIn }, defaultEmail?, passwordMinLength? (8)',
       behavior: 'Creates an account and never expects a session: on { ok: true } it shows the check-email state for the address.',
     },
     {
