@@ -78,7 +78,10 @@ describe('flowToDocument', () => {
 		expect(document.page.children.map((child) => child.key)).toEqual(['first', 'second']);
 	});
 
-	it('pulls a document through a named output of a core:subnet', async () => {
+	it.each([
+		['boundary', { portName: 'result' }],
+		['result', {}],
+	])('pulls a document through a core:subnet output at %s', async (boundary, props) => {
 		const document = await flowToDocument(graph(
 			[
 				{
@@ -86,9 +89,9 @@ describe('flowToDocument', () => {
 					type: 'core:subnet',
 					nodes: [
 						node('page', 'ui:Page', { key: 'nested' }),
-						node('boundary', 'core:graphOutput', { portName: 'result' }),
+						node(boundary, 'core:graphOutput', props),
 					],
-					edges: [edge('page', 'node', 'boundary', 'value')],
+					edges: [edge('page', 'node', boundary, 'value')],
 				},
 				node('result', 'core:graphOutput'),
 			],
@@ -97,6 +100,20 @@ describe('flowToDocument', () => {
 
 		expect(document.page).toMatchObject({ type: 'Page', key: 'nested' });
 	});
+
+	it.each([{ ref: 'body' }, { literal: { ref: 'body' } }])(
+		'keeps authored Fragment props %j literal without a graph node named body',
+		async (props) => {
+			const flow = graph(
+				[node('fragment', 'ui:Fragment', { key: 'fragment', props }), node('out', 'core:graphOutput')],
+				[edge('fragment', 'node', 'out', 'value')]
+			);
+
+			const document = await flowToDocument(flow);
+
+			expect(document.page).toMatchObject({ type: 'Fragment', props: { ref: 'body' } });
+		}
+	);
 
 	it('lets a host replace a node implementation with the same definition identity', async () => {
 		const flow = graph(

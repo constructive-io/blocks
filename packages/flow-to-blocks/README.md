@@ -46,7 +46,7 @@ const document = await flowToDocument(graph, {
 });
 ```
 
-`graph` is an [`@fbp/spec`](https://www.npmjs.com/package/@fbp/spec) 2.0 graph.
+`graph` is an [`@fbp/spec`](https://www.npmjs.com/package/@fbp/spec) 2.1 graph.
 Element nodes are contributed by this package, so a graph author composes them
 with ordinary data nodes:
 
@@ -55,7 +55,8 @@ core:graphInput(schema) ──▶ ui:FromJsonSchema ──▶ ui:Form ──▶ 
 ```
 
 The evaluator is lazy: only the nodes the requested output depends on run, so a
-graph describing many screens costs one screen to render.
+graph describing many screens costs one screen to render. Every node type
+still needs a definition, even on a screen that is not selected.
 
 ## Element nodes
 
@@ -80,6 +81,11 @@ demo:rows ──▶ (props) ui:DataTable ──▶ core:graphOutput
 
 `bindings` and `actions` are accepted as objects or JSON strings, since a graph
 editor's prop field hands over text.
+
+For `ui:Fragment`, a static `props` value of `{ ref: 'body' }` names a
+document fragment, not another graph node. The converter escapes it as
+`{ literal: { ref: 'body' } }` before evaluation; you can also author the
+escaped form directly. Wire computed fragment props into the `props` input.
 
 ## Host node definitions
 

@@ -1,5 +1,5 @@
 import { coreDefinitions, evaluate, mathDefinitions, type NodeDefinitionWithImpl } from '@fbp/evaluator';
-import { definitionKey, GRAPH_OUTPUT, type Graph } from '@fbp/spec';
+import { definitionKey, GRAPH_OUTPUT, isRef, type Graph, type Node, type NodeDefinition } from '@fbp/spec';
 import { createDocument, isUIDocument, type UIDocument, type UINode, walkNodes } from 'blocks-schema';
 
 import { uiNodeDefinitions } from './definitions';
@@ -12,6 +12,30 @@ import type { FlowToBlocksOptions } from './types';
  * `definitions` — same names win, so a host can replace one of these.
  */
 export const defaultDataDefinitions: NodeDefinitionWithImpl[] = [...coreDefinitions, ...mathDefinitions];
+
+function wrapFragmentProps(node: Node): Node {
+	return {
+		...node,
+		...(node.nodes && { nodes: node.nodes.map(wrapFragmentProps) }),
+		...(node.type === 'ui:Fragment' && node.props && {
+			props: node.props.map((prop) =>
+				prop.name === 'props' && isRef(prop.value) ? { ...prop, value: { literal: prop.value } } : prop
+			),
+		}),
+	};
+}
+
+function wrapDefinitionFragments<T extends NodeDefinition>(definition: T): T {
+	return definition.graph ? { ...definition, graph: wrapGraphFragments(definition.graph) } : definition;
+}
+
+function wrapGraphFragments(graph: Graph): Graph {
+	return {
+		...graph,
+		nodes: graph.nodes.map(wrapFragmentProps),
+		...(graph.definitions && { definitions: graph.definitions.map(wrapDefinitionFragments) }),
+	};
+}
 
 function resolveOutputNode(graph: Graph, requested?: string): string {
 	if (requested) return requested;
@@ -56,9 +80,9 @@ export function assertUniqueKeys(page: UINode): void {
 export async function evaluateFlow(graph: Graph, options: FlowToBlocksOptions = {}): Promise<unknown> {
 	const definitions = new Map<string, NodeDefinitionWithImpl>();
 	for (const definition of [...uiNodeDefinitions, ...(options.definitions ?? defaultDataDefinitions)]) {
-		definitions.set(definitionKey(definition), definition);
+		definitions.set(definitionKey(definition), wrapDefinitionFragments(definition));
 	}
-	return evaluate(graph, {
+	return evaluate(wrapGraphFragments(graph), {
 		definitions: [...definitions.values()],
 		outputNode: resolveOutputNode(graph, options.outputNode),
 		outputPort: options.outputPort ?? 'value',
