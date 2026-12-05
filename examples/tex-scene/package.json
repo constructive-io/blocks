@@ -7,8 +7,8 @@
     "build": "tsc --noEmit && vite build"
   },
   "dependencies": {
-    "@fbp/evaluator": "^1.5.0",
-    "@fbp/spec": "^1.5.0",
+    "@fbp/evaluator": "^2.0.0",
+    "@fbp/spec": "^2.0.0",
     "@vim3d/core": "^0.2.5",
     "blocks-schema": "^0.5.7",
     "react": "^19.2.0",

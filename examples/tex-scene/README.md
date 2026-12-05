@@ -25,9 +25,30 @@ mkdir -p "$packs"
 (cd LaTeX2JS && pnpm install --frozen-lockfile && pnpm --filter latex2react... build &&
   pnpm --config.ignore-scripts=true --filter latex2react pack --pack-destination "$packs")
 (cd vim3d/js && pnpm install --frozen-lockfile && pnpm --filter @vim3d/react... build &&
-  pnpm --filter @vim3d/react pack --pack-destination "$packs")
+  pnpm --config.ignore-scripts=true --filter @vim3d/core --filter @vim3d/react pack --pack-destination "$packs")
+```
+
+If FBP 2.0 has not been published yet, build and pack the
+[type-rule PR](https://github.com/constructive-io/fbp/pull/20) from the same parent directory:
+
+```sh
+git clone git@github.com:constructive-io/fbp.git
+(cd fbp && git fetch origin refs/pull/20/head && git switch --detach FETCH_HEAD &&
+  pnpm install --frozen-lockfile && pnpm --filter @fbp/evaluator... build &&
+  (cd packages/spec/dist && npm pkg set version=2.0.0) &&
+  (cd packages/evaluator/dist && npm pkg set version=2.0.0 'dependencies.@fbp/spec=2.0.0') &&
+  npm pack ./packages/spec/dist ./packages/evaluator/dist --ignore-scripts --pack-destination "$packs")
+```
+
+From the parent directory, install the packed builds and start the demo:
+
+```sh
 cd blocks/examples/tex-scene
-npm install --no-save --no-package-lock "$packs"/blocks-renderer-*.tgz "$packs"/latex2react-*.tgz "$packs"/vim3d-react-*.tgz
+set -- "$packs"/blocks-renderer-*.tgz "$packs"/latex2react-*.tgz "$packs"/vim3d-core-*.tgz "$packs"/vim3d-react-*.tgz
+if [ -f "$packs/fbp-spec-2.0.0.tgz" ]; then
+  set -- "$@" "$packs/fbp-spec-2.0.0.tgz" "$packs/fbp-evaluator-2.0.0.tgz"
+fi
+npm install --no-save --no-package-lock "$@"
 npm run dev
 ```
 

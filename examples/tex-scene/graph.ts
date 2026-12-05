@@ -1,5 +1,8 @@
 import { evaluate, type NodeDefinitionWithImpl } from '@fbp/evaluator';
-import { findDefinition, isRef, resolveRef, type Edge, type Graph, type Node } from '@fbp/spec';
+import {
+  findDefinition, GRAPH_INPUT, GRAPH_OUTPUT, hoistDefinitions, isRef, resolveRef, SUBNET,
+  type Edge, type Graph, type Node,
+} from '@fbp/spec';
 import { compileScene, toStorageGraph } from '@vim3d/core';
 import { blockDefinitions as sceneDefinitions } from '@vim3d/react';
 import { createDocument, type UINode } from 'blocks-schema';
@@ -37,10 +40,10 @@ const scene = {
 };
 
 const input = (name: string, portName: string): Node => ({
-  name, type: 'graphInput', props: [{ name: 'portName', value: portName }, { name: 'dataType', value: 'number' }],
+  name, type: GRAPH_INPUT, props: [{ name: 'portName', value: portName }, { name: 'dataType', value: 'number' }],
 });
 const output = (name: string, dataType: string): Node => ({
-  name, type: 'graphOutput', props: [{ name: 'portName', value: name }, { name: 'dataType', value: dataType }],
+  name, type: GRAPH_OUTPUT, props: [{ name: 'portName', value: name }, { name: 'dataType', value: dataType }],
 });
 const edge = (node: string, port: string, target: string, inputPort: string): Edge => ({
   src: { node, port }, dst: { node: target, port: inputPort },
@@ -59,7 +62,7 @@ const presentation: NodeDefinitionWithImpl = {
 };
 
 const paper: Node = {
-  name: 'paper', type: 'subnet', context: 'web',
+  name: 'paper', type: SUBNET, context: 'web',
   nodes: [
     input('localA', 'a'),
     { name: 'presentation', type: 'demo:Presentation' },
@@ -73,12 +76,13 @@ const paper: Node = {
   edges: [edge('localA', 'value', 'presentation', 'a'), edge('presentation', 'values', 'values', 'value')],
 };
 
-const graph: Graph = {
+const graph: Graph = hoistDefinitions({
+  name: 'tex-scene',
   context: 'web',
   nodes: [
     input('slider', 'a'),
     {
-      name: 'controls', type: 'subnet', context: 'js',
+      name: 'controls', type: SUBNET, context: 'js',
       nodes: [input('input', 'a'), output('a', 'number')],
       edges: [edge('input', 'value', 'a', 'value')],
     },
@@ -89,12 +93,29 @@ const graph: Graph = {
     context: presentation.context, category: presentation.category, name: presentation.name,
     inputs: presentation.inputs, outputs: presentation.outputs,
   }],
-};
+});
+
+function sceneStorage(body: Graph): Graph {
+  const definitions = new Set<NonNullable<Graph['definitions']>[number]>();
+  function visit(nodes: Node[], context: string | undefined) {
+    for (const node of nodes) {
+      const definition = findDefinition(graph, node, context);
+      if (definition) definitions.add(definition);
+      if (node.nodes) visit(node.nodes, node.context ?? context);
+    }
+  }
+  visit(body.nodes, body.context);
+  return { ...body, definitions: [...definitions] };
+}
+
+const renderDefinitions = new Map(
+  graph.definitions?.flatMap(definition =>
+    definition.graph ? [[definition, { ...definition, graph: sceneStorage(definition.graph) }] as const] : []),
+);
 
 export async function demoDocument(a: number) {
-  const { context, nodes, edges } = graph;
   const values: { a: number; formula: string } = await evaluate(
-    { name: 'tex-scene', context, nodes, edges },
+    graph,
     { definitions: [presentation], inputs: { a }, outputNode: paper.name, outputPort: 'values' },
   );
   const localValues = new Map<string, unknown>([
@@ -104,14 +125,15 @@ export async function demoDocument(a: number) {
   const children: UINode[] = (paper.nodes ?? [])
     .filter(node => node.type === 'latex2js:Tex' || node.type.startsWith('scene:'))
     .map(node => {
-      const definition = findDefinition({ ...graph, context: paper.context }, node);
+      const definition = findDefinition(graph, node, paper.context);
       if (!definition) throw new Error(`No definition for ${node.type}`);
+      const renderDefinition = renderDefinitions.get(definition);
       const props = Object.fromEntries((node.props ?? []).map(({ name, value }) => [
         name, isRef(value) ? localValues.get(resolveRef('/paper', value.ref).path) : value,
       ]));
       return {
         key: node.name, type: node.type, children: [],
-        props: { ...props, ...(definition.graph ? { definition } : {}) },
+        props: { ...props, ...(renderDefinition ? { definition: renderDefinition } : {}) },
       };
     });
   return createDocument({ key: paper.name, type: 'demo:Layout', props: {}, children }, { id: 'tex-scene' });
