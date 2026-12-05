@@ -1,5 +1,5 @@
 import { coreDefinitions, evaluate, mathDefinitions, type NodeDefinitionWithImpl } from '@fbp/evaluator';
-import type { Graph } from '@fbp/types';
+import { definitionKey, GRAPH_OUTPUT, type Graph } from '@fbp/spec';
 import { createDocument, isUIDocument, type UIDocument, type UINode, walkNodes } from 'blocks-schema';
 
 import { uiNodeDefinitions } from './definitions';
@@ -15,15 +15,15 @@ export const defaultDataDefinitions: NodeDefinitionWithImpl[] = [...coreDefiniti
 
 function resolveOutputNode(graph: Graph, requested?: string): string {
 	if (requested) return requested;
-	const outputs = graph.nodes.filter((node) => node.type === 'graphOutput');
+	const outputs = graph.nodes.filter((node) => node.type === GRAPH_OUTPUT);
 	if (outputs.length === 1) return outputs[0].name;
 	if (outputs.length === 0) {
 		throw new Error(
-			`flow "${graph.name}" has no graphOutput node: add one, or pass options.outputNode to pull from a node directly`
+			`flow "${graph.name}" has no ${GRAPH_OUTPUT} node: add one, or pass options.outputNode to pull from a node directly`
 		);
 	}
 	throw new Error(
-		`flow "${graph.name}" has ${outputs.length} graphOutput nodes (${outputs
+		`flow "${graph.name}" has ${outputs.length} ${GRAPH_OUTPUT} nodes (${outputs
 			.map((node) => node.name)
 			.join(', ')}): pass options.outputNode to choose one`
 	);
@@ -54,8 +54,12 @@ export function assertUniqueKeys(page: UINode): void {
  * Useful for a flow that produces a fragment rather than a whole screen.
  */
 export async function evaluateFlow(graph: Graph, options: FlowToBlocksOptions = {}): Promise<unknown> {
+	const definitions = new Map<string, NodeDefinitionWithImpl>();
+	for (const definition of [...uiNodeDefinitions, ...(options.definitions ?? defaultDataDefinitions)]) {
+		definitions.set(definitionKey(definition), definition);
+	}
 	return evaluate(graph, {
-		definitions: [...uiNodeDefinitions, ...(options.definitions ?? defaultDataDefinitions)],
+		definitions: [...definitions.values()],
 		outputNode: resolveOutputNode(graph, options.outputNode),
 		outputPort: options.outputPort ?? 'value',
 		inputs: options.inputs ?? {},
