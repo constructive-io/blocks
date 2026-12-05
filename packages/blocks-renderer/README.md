@@ -51,7 +51,8 @@ const registry = composeRegistry(
 - **Registry layering** — `composeRegistry(...layers)` merges
   `type → component` maps left-to-right, later layers winning. Hosts customize
   widgets (inputs, textareas, rich text, custom blocks) by layering, never by
-  forking the renderer.
+  forking the renderer. For a `category:name` type, resolution tries its exact
+  key before `category:*` in the composed map.
 - **Blocks** — every component receives `{ node, props, children }`, where
   `props` has the node's `bindings` resolved against the current scope and
   `children` are already rendered.

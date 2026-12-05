@@ -1,10 +1,11 @@
 'use client';
 
 import type { UIDocument, UINode } from 'blocks-schema';
-import { resolveNode, resolveNodeProps, type NodeProps, type NodeResolution, type RendererAdapter } from 'json-renderer';
+import { resolveNodeProps, type NodeProps, type NodeResolution, type RendererAdapter } from 'json-renderer';
 import type { ReactNode } from 'react';
 
 import { RendererProvider } from './context';
+import { resolveBlock } from './registry';
 import { BlockRenderer } from './renderer';
 import type { BlockComponent, RendererContextValue } from './types';
 import { UnknownBlock } from './unknown-block';
@@ -22,7 +23,8 @@ export const reactAdapter: RendererAdapter<BlockComponent, ReactNode, UIDocument
 	name: 'blocks-renderer/react',
 
 	resolve(type, context): NodeResolution<BlockComponent> {
-		return resolveNode(context.registry, type);
+		const handler = resolveBlock(context.registry, type);
+		return handler === undefined ? { status: 'unknown', type } : { status: 'resolved', type, handler };
 	},
 
 	resolveProps(node, context): NodeProps {

@@ -13,6 +13,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 
 import { resolveNodeProps } from './bindings';
 import { RendererProvider, useRenderer } from './context';
+import { resolveBlock } from './registry';
 import { UnknownBlock } from './unknown-block';
 import type { BlockRegistry, RenderMode, RendererContextValue } from './types';
 
@@ -23,7 +24,7 @@ import type { BlockRegistry, RenderMode, RendererContextValue } from './types';
  */
 export function BlockRenderer({ node }: { node: UINode }) {
 	const { registry, scope } = useRenderer();
-	const Component = registry[node.type];
+	const Component = resolveBlock(registry, node.type);
 
 	if (!Component) {
 		return <UnknownBlock node={node} />;
