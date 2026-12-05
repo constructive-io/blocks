@@ -3,6 +3,17 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+# [0.17.0](https://github.com/constructive-io/blocks/compare/@constructive-io/ui@0.16.1...@constructive-io/ui@0.17.0) (2026-12-05)
+
+
+### Features
+
+* **ui:** let SignUpPanel start with an email address ([3e267e5](https://github.com/constructive-io/blocks/commit/3e267e5185b7525f813ecf31b9583c131d5b2a99))
+
+
+
+
+
 ## [0.16.1](https://github.com/constructive-io/blocks/compare/@constructive-io/ui@0.16.0...@constructive-io/ui@0.16.1) (2026-11-30)
 
 **Note:** Version bump only for package @constructive-io/ui

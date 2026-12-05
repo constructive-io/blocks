@@ -3,6 +3,17 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+# [0.6.0](https://github.com/constructive-io/blocks/compare/flow-to-blocks@0.5.7...flow-to-blocks@0.6.0) (2026-12-05)
+
+
+### Features
+
+* **flow-to-blocks:** move to @fbp/spec and @fbp/evaluator 2.0 ([#82](https://github.com/constructive-io/blocks/issues/82)) ([fae1d83](https://github.com/constructive-io/blocks/commit/fae1d83290da9aa962713b369acdac8e25c51aca))
+
+
+
+
+
 ## [0.5.7](https://github.com/constructive-io/blocks/compare/flow-to-blocks@0.5.6...flow-to-blocks@0.5.7) (2026-11-30)
 
 **Note:** Version bump only for package flow-to-blocks

@@ -3,6 +3,17 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+# [0.5.0](https://github.com/constructive-io/blocks/compare/blocks-renderer@0.4.8...blocks-renderer@0.5.0) (2026-12-05)
+
+
+### Features
+
+* **blocks-renderer:** category:* fallback for renderer and adapter lookup ([#81](https://github.com/constructive-io/blocks/issues/81)) ([962e018](https://github.com/constructive-io/blocks/commit/962e0186d194746fc43091d48b2dbfc4c9b2e977))
+
+
+
+
+
 ## [0.4.8](https://github.com/constructive-io/blocks/compare/blocks-renderer@0.4.7...blocks-renderer@0.4.8) (2026-11-30)
 
 **Note:** Version bump only for package blocks-renderer

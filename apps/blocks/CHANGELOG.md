@@ -3,6 +3,18 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+# [0.8.0](https://github.com/constructive-io/blocks/compare/blocks@0.7.4...blocks@0.8.0) (2026-12-05)
+
+
+### Features
+
+* **storage:** upload progress and Cancel, and a file's details, versions and history ([99caa44](https://github.com/constructive-io/blocks/commit/99caa4475f4b5e3a53d8fee67f743ed38888d9b0))
+* **ui:** let SignUpPanel start with an email address ([3e267e5](https://github.com/constructive-io/blocks/commit/3e267e5185b7525f813ecf31b9583c131d5b2a99))
+
+
+
+
+
 ## [0.7.4](https://github.com/constructive-io/blocks/compare/blocks@0.7.3...blocks@0.7.4) (2026-11-23)
 
 **Note:** Version bump only for package blocks
