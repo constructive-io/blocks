@@ -1,0 +1,35 @@
+# One value, two blocks
+
+This standalone demo is local only. A slider supplies `a` to an FBP subnet
+in the `js` context. Its output is wired into a `web` subnet, where
+`latex2js:Tex` reads the formula derived from `a` and the authored
+`scene:orbit` reads `a` as its frame. Try **2** and **8**: the equation
+changes and the cube moves from left to right.
+
+Use Node.js 24+ and pnpm (the version in each repository's `packageManager`).
+If needed, clone the three branches into the same directory:
+
+```sh
+git clone --branch feat/block-types git@github.com:constructive-io/blocks.git
+git clone --branch feat/block-types git@github.com:Mathapedia/LaTeX2JS.git
+git clone --branch feat/block-types git@github.com:pyramation/vim3d.git
+```
+
+From the parent directory, build and pack the unpublished packages:
+
+```sh
+packs="$(pwd)/tex-scene-packs"
+mkdir -p "$packs"
+(cd blocks && pnpm install --frozen-lockfile && pnpm --filter blocks-renderer... build &&
+  pnpm --filter blocks-renderer pack --pack-destination "$packs")
+(cd LaTeX2JS && pnpm install --frozen-lockfile && pnpm --filter latex2react... build &&
+  pnpm --config.ignore-scripts=true --filter latex2react pack --pack-destination "$packs")
+(cd vim3d/js && pnpm install --frozen-lockfile && pnpm --filter @vim3d/react... build &&
+  pnpm --filter @vim3d/react pack --pack-destination "$packs")
+cd blocks/examples/tex-scene
+npm install --no-save --no-package-lock "$packs"/blocks-renderer-*.tgz "$packs"/latex2react-*.tgz "$packs"/vim3d-react-*.tgz
+npm run dev
+```
+
+Open <http://127.0.0.1:5173> in a WebGL-capable browser. The TeX renderer
+loads MathJax from its CDN.

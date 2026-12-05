@@ -4,9 +4,7 @@
  */
 import {
 	composeRegistry as composeNodeRegistry,
-	missingTypes as missingRegistryTypes,
 	registeredTypes as registeredNodeTypes,
-	resolveHandler,
 } from 'json-renderer';
 
 import type { BlockComponent, BlockRegistry } from './types';
@@ -21,7 +19,11 @@ export function composeRegistry(...layers: (BlockRegistry | undefined)[]): Block
 }
 
 export function resolveBlock(registry: BlockRegistry, type: string): BlockComponent | undefined {
-	return resolveHandler(registry, type);
+	if (Object.hasOwn(registry, type)) return registry[type];
+	const separator = type.indexOf(':');
+	if (separator < 1) return undefined;
+	const wildcard = `${type.slice(0, separator)}:*`;
+	return Object.hasOwn(registry, wildcard) ? registry[wildcard] : undefined;
 }
 
 /** Node types the registry can render, sorted for stable output. */
@@ -31,5 +33,5 @@ export function registeredTypes(registry: BlockRegistry): string[] {
 
 /** Node types a document uses that no registry layer satisfies. */
 export function missingTypes(registry: BlockRegistry, usedTypes: Iterable<string>): string[] {
-	return missingRegistryTypes(registry, usedTypes);
+	return [...new Set([...usedTypes].filter(type => !resolveBlock(registry, type)))].sort();
 }
