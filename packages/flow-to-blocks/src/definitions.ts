@@ -1,5 +1,5 @@
-import type { NodeDefinitionWithImpl, PropDefinitionWithOptions } from '@fbp/evaluator';
-import type { Port } from '@fbp/types';
+import type { NodeDefinitionWithImpl } from '@fbp/evaluator';
+import type { PortDef, PropDef } from '@fbp/spec';
 import {
 	BLOCK_NODE_TYPES,
 	CONTAINER_NODE_TYPES,
@@ -15,7 +15,7 @@ import { buildElement, isElement } from './element';
 import { FLOW_CATEGORY, FLOW_CONTEXT } from './types';
 
 /** Props every element node carries: its identity in the document, plus presentation. */
-const envelopeProps: PropDefinitionWithOptions[] = [
+const envelopeProps: PropDef[] = [
 	{ name: 'key', type: 'string', required: true, description: 'Node key — unique within the document' },
 	{ name: 'className', type: 'string' },
 	{ name: 'props', type: 'json', description: 'Extra props merged onto the node' },
@@ -24,7 +24,7 @@ const envelopeProps: PropDefinitionWithOptions[] = [
 ];
 
 /** Props a field node carries. Mirrors `UINodePropsBase` in blocks-schema. */
-const widgetProps: PropDefinitionWithOptions[] = [
+const widgetProps: PropDef[] = [
 	{ name: 'name', type: 'string', description: 'Field name in the form value' },
 	{ name: 'label', type: 'string' },
 	{ name: 'description', type: 'string' },
@@ -41,14 +41,14 @@ const widgetProps: PropDefinitionWithOptions[] = [
  * instead of authored: an evaluated `props` object is merged over the static
  * props, and bindings/actions can likewise arrive from a computation.
  */
-const overrideInputs: Port[] = [
+const overrideInputs: PortDef[] = [
 	{ name: 'props', type: 'object', optional: true },
 	{ name: 'bindings', type: 'object', optional: true },
 	{ name: 'actions', type: 'object', optional: true },
 ];
 
-const childrenInput: Port = { name: 'children', type: 'Element[]', optional: true, multi: true };
-const elementOutput: Port[] = [{ name: 'node', type: 'Element' }];
+const childrenInput: PortDef = { name: 'children', type: 'Element[]', optional: true, multi: true };
+const elementOutput: PortDef[] = [{ name: 'node', type: 'Element' }];
 
 /**
  * Block node types that own children. The rest are leaves: a `StatCard` or a
@@ -58,7 +58,7 @@ const CHILD_BEARING_BLOCKS = new Set(['ActionBar', 'DetailPanel', 'Slot', 'Fragm
 
 function elementDefinition(
 	type: UINodeType,
-	options: { icon: string; children: boolean; props?: PropDefinitionWithOptions[] }
+	options: { icon: string; children: boolean; props?: PropDef[] }
 ): NodeDefinitionWithImpl {
 	return {
 		context: FLOW_CONTEXT,

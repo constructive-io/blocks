@@ -46,12 +46,12 @@ const document = await flowToDocument(graph, {
 });
 ```
 
-`graph` is an [`@fbp/types`](https://www.npmjs.com/package/@fbp/types) graph.
+`graph` is an [`@fbp/spec`](https://www.npmjs.com/package/@fbp/spec) 2.0 graph.
 Element nodes are contributed by this package, so a graph author composes them
 with ordinary data nodes:
 
 ```
-graphInput(schema) ──▶ ui:FromJsonSchema ──▶ ui:Form ──▶ graphOutput
+core:graphInput(schema) ──▶ ui:FromJsonSchema ──▶ ui:Form ──▶ core:graphOutput
 ```
 
 The evaluator is lazy: only the nodes the requested output depends on run, so a
@@ -75,7 +75,7 @@ Every element node accepts a `props` input, so any prop can be computed rather
 than authored — that is what makes the document dynamic:
 
 ```
-demo:rows ──▶ (props) ui:DataTable ──▶ graphOutput
+demo:rows ──▶ (props) ui:DataTable ──▶ core:graphOutput
 ```
 
 `bindings` and `actions` are accepted as objects or JSON strings, since a graph
@@ -95,7 +95,7 @@ await flowToDocument(graph, { definitions: [...defaultDataDefinitions, myRowsDef
 
 ## Output
 
-The graph's `graphOutput` may carry either an element or a whole document —
+The graph's `core:graphOutput` may carry either an element or a whole document —
 `flowToDocument` wraps the former and passes the latter through, applying
 `documentId`/`meta` overrides. A flow whose output is neither raises rather than
 producing a half-valid document, and duplicate node keys (the symptom of one

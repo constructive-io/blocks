@@ -19,13 +19,13 @@ export interface FlowToBlocksOptions {
 	 * definitions, so a definition with the same `context:category:name` wins.
 	 */
 	definitions?: NodeDefinitionWithImpl[];
-	/** Output boundary node to pull from. Defaults to the graph's sole `graphOutput`. */
+	/** Output boundary node to pull from. Defaults to the graph's sole `core:graphOutput`. */
 	outputNode?: string;
 	/** Port on {@link outputNode}. Boundary nodes carry their value on `value`. */
 	outputPort?: string;
-	/** External values for the graph's `graphInput` nodes, keyed by port name. */
+	/** External values for the graph's `core:graphInput` nodes, keyed by port name. */
 	inputs?: Record<string, unknown>;
-	/** External values for the graph's `graphProp` nodes, keyed by prop name. */
+	/** External values for the graph's `core:graphProp` nodes, keyed by prop name. */
 	props?: Record<string, unknown>;
 	/** Document id, when the flow produced a bare node rather than a document. */
 	documentId?: string;

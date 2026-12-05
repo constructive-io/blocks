@@ -653,7 +653,7 @@ const evaluated = await flowToDocument({
   context: 'js',
   nodes: [
     { name: 'page', type: 'ui:Page', props: [{ name: 'key', type: 'string', value: 'page' }] },
-    { name: 'out', type: 'graphOutput' }
+    { name: 'out', type: 'core:graphOutput' }
   ],
   edges: [{ src: { node: 'page', port: 'node' }, dst: { node: 'out', port: 'value' } }]
 });
