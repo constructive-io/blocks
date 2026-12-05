@@ -372,11 +372,11 @@ importers:
   packages/flow-to-blocks:
     dependencies:
       '@fbp/evaluator':
-        specifier: ^1.5.0
-        version: 1.5.0
-      '@fbp/types':
-        specifier: ^1.4.0
-        version: 1.4.0
+        specifier: ^2.0.0
+        version: 2.0.0
+      '@fbp/spec':
+        specifier: ^2.0.0
+        version: 2.0.0
       blocks-schema:
         specifier: workspace:^
         version: link:../blocks-schema/dist
@@ -1571,11 +1571,14 @@ packages:
     cpu: [x64]
     os: [win32]
 
-  '@fbp/evaluator@1.5.0':
-    resolution: {integrity: sha512-LL1KaNeJyfhPyfU2n7Kw0yaMro9k7pCQHDfnsmwhrmuX+/8dxAUTs3TBZeeviqKrNo7regTCIVoEmZ7IVu2ZqA==}
+  '@fbp/evaluator@2.0.0':
+    resolution: {integrity: sha512-c+GOiBBjx0CDU30K/ftShZlNg4GXwg0C/8Fmi+ZvHLFkfKgOFX9uf5FMf40ccllQvoxySxVfwHcmZhPYbU7fdA==}
 
-  '@fbp/types@1.4.0':
-    resolution: {integrity: sha512-GcI+ku2gpHePaTt1yjj5aNhxE/Bp823UEh3onabZXol5GSzzAVrglKgUvfbHJNwKER6DyNkHdRXWUtHF8nPGwg==}
+  '@fbp/spec@2.0.0':
+    resolution: {integrity: sha512-jge8aRTQChw+h9ZGzTCVZiYV9Ub73I1J+LVKoMGtv01rcNqj1SxvRg1sPKA3XBI2JlYcPSHLg5gm8YFBcHQcqw==}
+
+  '@fbp/tree@0.3.0':
+    resolution: {integrity: sha512-rSaoTJro3TqgUS3oKJotW/iZ+N1FxOX+0pwVLZAK4IB8sVoWDAlkYFyMeoqWz2c+l3Q051naSi4hEkpt589JIA==}
 
   '@floating-ui/core@1.8.0':
     resolution: {integrity: sha512-0CIZ5itps/8x7BG8dEIhs53BvCUH2PCoogtakwRTut+Arm58sJooJ0AuZhLw2HJYIR5cMLNPBSS728sPho2khQ==}
@@ -2030,6 +2033,10 @@ packages:
     engines: {node: '>= 10'}
     cpu: [x64]
     os: [win32]
+
+  '@noble/hashes@1.8.0':
+    resolution: {integrity: sha512-jCs9ldd7NwzpgXDIf6P3+NrHh9/sD6CQdxHyjQI+h/6rDNo88ypBxxz45UDuZHz9r3tNz7N/VInSVoVdtXEI4A==}
+    engines: {node: ^14.21.3 || >=16}
 
   '@nodelib/fs.scandir@2.1.5':
     resolution: {integrity: sha512-vq24Bq3ym5HEQm2NKCr3yXDwjc7vTsEThRDnkp2DK9p1uqLR+DHurm/NOTo0KG7HYHU7eppKZj3MyqYuMBf62g==}
@@ -9497,13 +9504,18 @@ snapshots:
   '@esbuild/win32-x64@0.28.1':
     optional: true
 
-  '@fbp/evaluator@1.5.0':
+  '@fbp/evaluator@2.0.0':
     dependencies:
-      '@fbp/types': 1.4.0
+      '@fbp/spec': 2.0.0
 
-  '@fbp/types@1.4.0':
+  '@fbp/spec@2.0.0':
     dependencies:
+      '@fbp/tree': 0.3.0
       schema-typescript: 0.14.4
+
+  '@fbp/tree@0.3.0':
+    dependencies:
+      '@noble/hashes': 1.8.0
 
   '@floating-ui/core@1.8.0':
     dependencies:
@@ -10092,6 +10104,8 @@ snapshots:
 
   '@next/swc-win32-x64-msvc@16.2.10':
     optional: true
+
+  '@noble/hashes@1.8.0': {}
 
   '@nodelib/fs.scandir@2.1.5':
     dependencies:
