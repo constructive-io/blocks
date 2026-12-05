@@ -8,15 +8,21 @@ import { createRoot } from 'react-dom/client';
 import { demoDocument } from './graph';
 import './style.css';
 
-function Layout({ children }: BlockProps) {
-  const [formula, scene] = Children.toArray(children);
+function Layout({ props, children }: BlockProps) {
+  const [formula, plot, scene] = Children.toArray(children);
   return (
     <div className="panels">
       <section>
         <h2>TeX formula</h2>
         <code>latex2js:Tex</code>
         <div className="formula">{formula}</div>
-        <p>Horizontal position of the cube.</p>
+        <p>Horizontal position of the plot's vertex and the cube.</p>
+      </section>
+      <section>
+        <h2>2D graph</h2>
+        <code>latex2js:Tex</code>
+        <div className="plot" key={String(props.plotRevision)}>{plot}</div>
+        <p>The parabola's vertex moves to the computed position.</p>
       </section>
       <section>
         <h2>Vim3D scene</h2>
@@ -45,8 +51,8 @@ function Demo() {
     <main>
       <header>
         <p className="eyebrow">Blocks · Local integration demo</p>
-        <h1>One value, two blocks</h1>
-        <p>Drag the slider to update the formula and move the cube in the scene.</p>
+        <h1>One value, three views</h1>
+        <p>Drag the slider to update the equation, shift the 2D curve, and move the cube.</p>
       </header>
       <label className="control">
         <span>Shared value <i>a</i> <output>{a}</output></span>

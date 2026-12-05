@@ -6,7 +6,7 @@
 }
 * { box-sizing: border-box; }
 body { margin: 0; }
-main { max-width: 980px; margin: auto; padding: 40px 24px; }
+main { max-width: 1180px; margin: auto; padding: 40px 24px; }
 header { margin-bottom: 24px; }
 p { margin: 0; }
 .eyebrow { color: #4743bc; font-size: .8rem; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; }
@@ -16,10 +16,11 @@ h1 { font-size: clamp(2.25rem, 6vw, 3.5rem); line-height: 1.1; letter-spacing: -
 .control span { font-weight: 650; }
 output { margin-left: 8px; padding: 2px 9px; border-radius: 6px; color: #383297; background: #e9e8ff; }
 .control input { width: 100%; }
-.panels { display: grid; grid-template-columns: 1fr 1.25fr; gap: 20px; }
+.panels { display: grid; grid-template-columns: 1fr 1fr 1.25fr; gap: 20px; }
 h2 { font-size: 1.2rem; margin: 0 0 2px; }
 code, section p, footer { color: #4a5970; }
-.formula { min-height: 240px; display: grid; place-items: center; font-size: 1.4rem; }
+.formula, .plot { min-height: 240px; display: grid; place-items: center; }
+.formula { font-size: 1.4rem; }
 .viewport { margin-top: 12px; overflow: hidden; border-radius: 8px; background: #0b1020; }
 footer { margin-top: 16px; font-size: .86rem; }
-@media (max-width: 660px) { .panels { grid-template-columns: 1fr; } .formula { min-height: 140px; } }
+@media (max-width: 960px) { .panels { grid-template-columns: 1fr; } .formula, .plot { min-height: 160px; } }

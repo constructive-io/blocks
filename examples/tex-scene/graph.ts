@@ -56,8 +56,17 @@ const presentation: NodeDefinitionWithImpl = {
   inputs: [{ name: 'a', type: 'number' }],
   outputs: [{ name: 'value', type: 'string' }, { name: 'values', type: 'object' }],
   impl: ({ a }) => {
-    const formula = `$$x = \\frac{${a} - 5}{2} = ${(a - 5) / 2}$$`;
-    return { value: formula, values: { a, formula } };
+    const x = (a - 5) / 2;
+    const formula = `$$x = \\frac{${a} - 5}{2} = ${x}$$`;
+    const plot = [
+      '\\psset{unit=0.85cm}',
+      '\\begin{pspicture}(-3.5,-0.75)(3.5,3.75)',
+      '\\psaxes[labels=none]{->}(0,0)(-3,-0.5)(3,3.5)',
+      `\\psplot[algebraic,linecolor=blue,plotpoints=80]{${Math.max(-3, x - 3)}}{${Math.min(3, x + 3)}}{(x-(${x}))^2/3}`,
+      `\\psdots[linecolor=blue](${x},0)`,
+      '\\end{pspicture}',
+    ].join('\n');
+    return { value: formula, values: { a, formula, plot } };
   },
 };
 
@@ -68,6 +77,7 @@ const paper: Node = {
     { name: 'presentation', type: 'demo:Presentation' },
     output('values', 'object'),
     { name: 'equation', type: 'latex2js:Tex', props: [{ name: 'content', value: { ref: './presentation' } }] },
+    { name: 'plot', type: 'latex2js:Tex', props: [{ name: 'content', value: { ref: './values.plot' } }] },
     { name: 'figure', type: 'scene:orbit', props: [
       { name: 'frame', value: { ref: './localA' } }, { name: 'playing', value: false },
       { name: 'width', value: '100%' }, { name: 'height', value: 280 },
@@ -114,13 +124,14 @@ const renderDefinitions = new Map(
 );
 
 export async function demoDocument(a: number) {
-  const values: { a: number; formula: string } = await evaluate(
+  const values: { a: number; formula: string; plot: string } = await evaluate(
     graph,
     { definitions: [presentation], inputs: { a }, outputNode: paper.name, outputPort: 'values' },
   );
   const localValues = new Map<string, unknown>([
     ['/paper/localA', values.a],
     ['/paper/presentation', values.formula],
+    ['/paper/values.plot', values.plot],
   ]);
   const children: UINode[] = (paper.nodes ?? [])
     .filter(node => node.type === 'latex2js:Tex' || node.type.startsWith('scene:'))
@@ -128,13 +139,17 @@ export async function demoDocument(a: number) {
       const definition = findDefinition(graph, node, paper.context);
       if (!definition) throw new Error(`No definition for ${node.type}`);
       const renderDefinition = renderDefinitions.get(definition);
-      const props = Object.fromEntries((node.props ?? []).map(({ name, value }) => [
-        name, isRef(value) ? localValues.get(resolveRef('/paper', value.ref).path) : value,
-      ]));
+      const props = Object.fromEntries((node.props ?? []).map(({ name, value }) => {
+        if (!isRef(value)) return [name, value];
+        const { path, prop } = resolveRef('/paper', value.ref);
+        return [name, localValues.get(prop === undefined ? path : `${path}.${prop}`)];
+      }));
       return {
         key: node.name, type: node.type, children: [],
         props: { ...props, ...(renderDefinition ? { definition: renderDefinition } : {}) },
       };
     });
-  return createDocument({ key: paper.name, type: 'demo:Layout', props: {}, children }, { id: 'tex-scene' });
+  return createDocument({
+    key: paper.name, type: 'demo:Layout', props: { plotRevision: values.a }, children,
+  }, { id: 'tex-scene' });
 }

@@ -1,10 +1,11 @@
-# One value, two blocks
+# One value, three views
 
 This standalone demo is local only. A slider supplies `a` to an FBP subnet
 in the `js` context. Its output is wired into a `web` subnet, where
-`latex2js:Tex` reads the formula derived from `a` and the authored
-`scene:orbit` reads `a` as its frame. Try **2** and **8**: the equation
-changes and the cube moves from left to right.
+two `latex2js:Tex` blocks render a formula and a PSTricks parabola
+derived from `a`, while the authored `scene:orbit` reads `a` as its
+frame. Try **2** and **8**: the equation changes, and the parabola's
+vertex and the cube move from left to right.
 
 Use Node.js 24+ and pnpm (the version in each repository's `packageManager`).
 If needed, clone the three branches into the same directory:
