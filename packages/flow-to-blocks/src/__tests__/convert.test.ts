@@ -101,19 +101,34 @@ describe('flowToDocument', () => {
 		expect(document.page).toMatchObject({ type: 'Page', key: 'nested' });
 	});
 
-	it.each([{ ref: 'body' }, { literal: { ref: 'body' } }])(
-		'keeps authored Fragment props %j literal without a graph node named body',
-		async (props) => {
-			const flow = graph(
-				[node('fragment', 'ui:Fragment', { key: 'fragment', props }), node('out', 'core:graphOutput')],
-				[edge('fragment', 'node', 'out', 'value')]
-			);
+	it('keeps escaped Fragment props literal without a graph node named body', async () => {
+		const flow = graph(
+			[
+				node('fragment', 'ui:Fragment', { key: 'fragment', props: { literal: { ref: 'body' } } }),
+				node('out', 'core:graphOutput'),
+			],
+			[edge('fragment', 'node', 'out', 'value')]
+		);
 
-			const document = await flowToDocument(flow);
+		const document = await flowToDocument(flow);
 
-			expect(document.page).toMatchObject({ type: 'Fragment', props: { ref: 'body' } });
-		}
-	);
+		expect(document.page).toMatchObject({ type: 'Fragment', props: { ref: 'body' } });
+	});
+
+	it('reads Fragment props from a promoted graph parameter', async () => {
+		const flow = graph(
+			[
+				node('fragmentProps', 'core:graphProp'),
+				node('fragment', 'ui:Fragment', { key: 'fragment', props: { ref: './fragmentProps' } }),
+				node('out', 'core:graphOutput'),
+			],
+			[edge('fragment', 'node', 'out', 'value')]
+		);
+
+		const document = await flowToDocument(flow, { props: { fragmentProps: { ref: 'body' } } });
+
+		expect(document.page).toMatchObject({ type: 'Fragment', props: { ref: 'body' } });
+	});
 
 	it('lets a host replace a node implementation with the same definition identity', async () => {
 		const flow = graph(

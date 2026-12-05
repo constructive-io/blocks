@@ -82,10 +82,10 @@ demo:rows ──▶ (props) ui:DataTable ──▶ core:graphOutput
 `bindings` and `actions` are accepted as objects or JSON strings, since a graph
 editor's prop field hands over text.
 
-For `ui:Fragment`, a static `props` value of `{ ref: 'body' }` names a
-document fragment, not another graph node. The converter escapes it as
-`{ literal: { ref: 'body' } }` before evaluation; you can also author the
-escaped form directly. Wire computed fragment props into the `props` input.
+For `ui:Fragment`, author a static fragment name with the FBP literal
+escape: set the node's `props` value to `{ literal: { ref: 'body' } }`.
+Without the escape, `{ ref: 'body' }` is a graph reference. To compute
+fragment props, use a graph reference or wire a value into the `props` input.
 
 ## Host node definitions
 
