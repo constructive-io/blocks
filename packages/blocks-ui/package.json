@@ -54,8 +54,8 @@
     "clean": "rm -rf dist"
   },
   "peerDependencies": {
-    "@constructive-io/ui": ">=0.12.0",
-    "blocks-renderer": ">=0.4.0",
+    "@constructive-io/ui": ">=0.17.0",
+    "blocks-renderer": ">=0.5.0",
     "blocks-schema": ">=0.5.0",
     "react": "^18.0.0 || ^19.0.0"
   },
