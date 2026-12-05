@@ -35,10 +35,13 @@ If FBP 2.0 has not been published yet, build and pack the
 ```sh
 git clone git@github.com:constructive-io/fbp.git
 (cd fbp && git fetch origin refs/pull/20/head && git switch --detach FETCH_HEAD &&
-  pnpm install --frozen-lockfile && pnpm --filter @fbp/evaluator... build &&
-  (cd packages/spec/dist && npm pkg set version=2.0.0) &&
-  (cd packages/evaluator/dist && npm pkg set version=2.0.0 'dependencies.@fbp/spec=2.0.0') &&
-  npm pack ./packages/spec/dist ./packages/evaluator/dist --ignore-scripts --pack-destination "$packs")
+  pnpm install --frozen-lockfile &&
+  (cd packages/spec && npm pkg set version=2.0.0) &&
+  (cd packages/evaluator && npm pkg set version=2.0.0) &&
+  pnpm --filter @fbp/evaluator... build &&
+  for package in tree spec evaluator; do
+    (cd "packages/$package" && pnpm --config.ignore-scripts=true pack --pack-destination "$packs") || exit
+  done)
 ```
 
 From the parent directory, install the packed builds and start the demo:
@@ -47,7 +50,7 @@ From the parent directory, install the packed builds and start the demo:
 cd blocks/examples/tex-scene
 set -- "$packs"/blocks-renderer-*.tgz "$packs"/latex2react-*.tgz "$packs"/vim3d-core-*.tgz "$packs"/vim3d-react-*.tgz
 if [ -f "$packs/fbp-spec-2.0.0.tgz" ]; then
-  set -- "$@" "$packs/fbp-spec-2.0.0.tgz" "$packs/fbp-evaluator-2.0.0.tgz"
+  set -- "$@" "$packs"/fbp-tree-*.tgz "$packs/fbp-spec-2.0.0.tgz" "$packs/fbp-evaluator-2.0.0.tgz"
 fi
 npm install --no-save --no-package-lock "$@"
 npm run dev
