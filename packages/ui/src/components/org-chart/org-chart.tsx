@@ -183,6 +183,7 @@ function OrgChartInner(props: OrgChartProps) {
 		// Past this the names are unreadable; frame the top of the tree instead of all of it.
 		minFitZoom: compact ? 0.7 : 0.5,
 		inset,
+		pinchOnNodes: true,
 	});
 
 	React.useEffect(() => {
@@ -311,6 +312,14 @@ function OrgChartInner(props: OrgChartProps) {
 		[reparent, select],
 	);
 
+	const overDetails = React.useCallback(
+		(event: PointerEvent) => {
+			const bounds = viewportRef.current?.querySelector('aside[data-no-pan]')?.getBoundingClientRect();
+			return Boolean(bounds && event.clientX >= bounds.left && event.clientX < bounds.right && event.clientY >= bounds.top && event.clientY < bounds.bottom);
+		},
+		[viewportRef],
+	);
+
 	/** Past the drag threshold the pressed card follows the pointer, and the manager under it becomes the target. */
 	const dragTo = React.useCallback(
 		(event: PointerEvent) => {
@@ -331,7 +340,7 @@ function OrgChartInner(props: OrgChartProps) {
 			// Pointer in layout coordinates: canvas units, minus the shift that keeps the anchor still.
 			const x = (event.clientX - frame.left - view.x) / view.zoom - shift.x;
 			const y = (event.clientY - frame.top - view.y) / view.zoom - shift.y;
-			const hit = layout.people.find(
+			const hit = !overDetails(event) && layout.people.find(
 				(person) => !current.blocked.has(person.data.id) && x >= person.x && x <= person.x + person.width && y >= person.y && y <= person.y + person.height,
 			);
 			current.targetId = hit && hit.data.id !== layout.byId.get(current.id)?.parentId ? hit.data.id : null;
@@ -343,7 +352,7 @@ function OrgChartInner(props: OrgChartProps) {
 				blocked: current.blocked,
 			});
 		},
-		[endPress, latest, viewportRef],
+		[endPress, latest, overDetails, viewportRef],
 	);
 
 	const canEdit = Boolean(onEditNode);
@@ -372,9 +381,8 @@ function OrgChartInner(props: OrgChartProps) {
 	const handlers = React.useMemo<NodeHandlers>(
 		() => ({
 			pointerDown(id, event) {
-				// One press at a time: a second finger or button never steals the card from the first.
-				if (press.current || event.button !== 0 || (event.target as Element).closest('button, a, [role="menuitem"], [role="menu"]')) return;
-				const { pointerId } = event;
+				const { pointerId, pointerType, isPrimary } = event;
+				if (press.current || event.button !== 0 || (pointerType === 'touch' && !isPrimary) || (event.target as Element).closest('button, a, [role="menuitem"], [role="menu"]')) return;
 				try {
 					event.currentTarget.setPointerCapture(pointerId);
 				} catch {
@@ -388,8 +396,13 @@ function OrgChartInner(props: OrgChartProps) {
 					if (event.pointerId === pointerId) handler(event);
 				};
 				window.addEventListener('pointermove', own(dragTo), options);
-				window.addEventListener('pointerup', own(() => endPress(true)), options);
+				window.addEventListener('pointerup', own((release) => endPress(!overDetails(release))), options);
 				window.addEventListener('pointercancel', own(() => endPress(false)), options);
+				if (pointerType === 'touch') {
+					window.addEventListener('pointerdown', (next) => {
+						if (next.pointerType === 'touch' && next.pointerId !== pointerId) endPress(false);
+					}, { ...options, capture: true });
+				}
 				window.addEventListener('blur', () => endPress(false), options);
 				window.addEventListener(
 					'keydown',
@@ -458,7 +471,7 @@ function OrgChartInner(props: OrgChartProps) {
 			edit,
 			remove,
 		}),
-		[dragTo, edit, endPress, focusPerson, latest, remove, revealPerson, select, toggle],
+		[dragTo, edit, endPress, focusPerson, latest, overDetails, remove, revealPerson, select, toggle],
 	);
 
 	const manager = selected?.parentId ? index.edges.get(selected.parentId) : undefined;
