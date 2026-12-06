@@ -104,6 +104,37 @@ describe('OrgChart', () => {
 		expect(onReparent).not.toHaveBeenCalled();
 	});
 
+	it('zooms a pinch starting on the reports button without folding the team, but still folds on a tap', async () => {
+		await render(<OrgChart defaultEdges={EDGES} />);
+		const maya = treeitem('Maya Chen')!;
+		const reports = maya.querySelector<HTMLButtonElement>('button[aria-label^="Hide"]')!;
+		const theo = treeitem('Theo Brooks')!;
+		const send = (target: HTMLElement, type: string, id: number, x: number) => {
+			const event = new MouseEvent(type, { bubbles: true, detail: type === 'click' ? 1 : 0, buttons: type === 'pointerup' || type === 'click' ? 0 : 1, clientX: x, clientY: 200 });
+			Object.assign(event, { pointerId: id, pointerType: 'touch', isPrimary: id === 1 });
+			target.dispatchEvent(event);
+		};
+		await act(async () => {
+			send(reports, 'pointerdown', 1, 100);
+			send(theo, 'pointerdown', 2, 200);
+			send(reports, 'pointermove', 1, 96);
+			send(theo, 'pointermove', 2, 204);
+		});
+		expect(container!.querySelector('[aria-label="Zoom 108%, reset to 100%"]')).not.toBeNull();
+		await act(async () => {
+			send(theo, 'pointerup', 2, 204);
+			send(reports, 'pointerup', 1, 96);
+			send(reports, 'click', 1, 96);
+		});
+		expect(maya.getAttribute('aria-expanded')).toBe('true');
+		await act(async () => {
+			send(reports, 'pointerdown', 1, 96);
+			send(reports, 'pointerup', 1, 96);
+			send(reports, 'click', 1, 96);
+		});
+		expect(maya.getAttribute('aria-expanded')).toBe('false');
+	});
+
 	it('does not save a drag dropped on the details overlay, but saves the same drag with the overlay closed', async () => {
 		const onReparent = vi.fn(async () => {});
 		await render(<OrgChart defaultEdges={EDGES} onReparent={onReparent} />);

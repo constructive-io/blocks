@@ -6,7 +6,7 @@ import * as React from 'react';
 import { cn } from '../../lib/utils';
 import { Avatar, AvatarFallback, AvatarImage } from '../avatar';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from '../dropdown-menu';
-import { CANVAS_NODE_ATTRIBUTE, NodeShell } from '../workspace-kit/canvas';
+import { CANVAS_NODE_ATTRIBUTE, CANVAS_PINCH_HANDLE_ATTRIBUTE, NodeShell } from '../workspace-kit/canvas';
 import { focusRingClass, pressClass } from '../workspace-kit/primitives';
 import type { PlacedPerson } from './layout';
 import { springTransition } from './org-chart-spring';
@@ -142,6 +142,7 @@ const OrgCard = React.memo(function OrgCard({ person, selected, editable, draggi
 						type="button"
 						tabIndex={-1}
 						aria-label={`${collapsed ? 'Show' : 'Hide'} ${reportsLabel(data.childCount)} of ${name}`}
+						{...{ [CANVAS_PINCH_HANDLE_ATTRIBUTE]: '' }}
 						onClick={() => handlers.toggle(id)}
 						className={cn(
 							'flex shrink-0 cursor-pointer items-center gap-1.5 border-t border-dashed border-foreground/10 text-left text-muted-foreground hover:bg-overlay-hover hover:text-foreground',
