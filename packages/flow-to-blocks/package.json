@@ -39,8 +39,8 @@
     "renderer"
   ],
   "dependencies": {
-    "@fbp/evaluator": "^2.1.0",
-    "@fbp/spec": "^2.1.0",
+    "@fbp/evaluator": "^2.1.1",
+    "@fbp/spec": "^2.1.1",
     "blocks-schema": "workspace:^",
     "json-schema-to-blocks": "workspace:^"
   },

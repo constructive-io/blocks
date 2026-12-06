@@ -372,11 +372,11 @@ importers:
   packages/flow-to-blocks:
     dependencies:
       '@fbp/evaluator':
-        specifier: ^2.1.0
-        version: 2.1.0
+        specifier: ^2.1.1
+        version: 2.1.1
       '@fbp/spec':
-        specifier: ^2.1.0
-        version: 2.1.0
+        specifier: ^2.1.1
+        version: 2.1.1
       blocks-schema:
         specifier: workspace:^
         version: link:../blocks-schema/dist
@@ -1571,11 +1571,11 @@ packages:
     cpu: [x64]
     os: [win32]
 
-  '@fbp/evaluator@2.1.0':
-    resolution: {integrity: sha512-yvpZUs3ci/BFbf5DGbsQ/EuYvgZ2o/QZ4/afrIFAr+k+r+ijN10uZ0feEJXDPDlDkRilB3uAbjUnF92Wcgt7PA==}
+  '@fbp/evaluator@2.1.1':
+    resolution: {integrity: sha512-r24DsGOu8GJeXtHC+BtQ5pSBKcjbWdQjebAGkv8qzJ3K7Qc+RrkxLthTIuR9GP9ddlSjBd9Rd003gnFzIvcuMg==}
 
-  '@fbp/spec@2.1.0':
-    resolution: {integrity: sha512-HYFR73LDrS3KWe/StLfjliH0S+sHs/zuJtJJ2vyeah+PTK1tBQmMCD6+Eq2TgRR41vwLhkSRQJr4yeMBN+VGtQ==}
+  '@fbp/spec@2.1.1':
+    resolution: {integrity: sha512-L2KIuSv+7TmVzqrsE+Joz4dyuswPUwE0FsHhaSrdx0kSqgGBG5auV4tykk7fSvzbRaVVEA+nQ7cr/Es74rpJvA==}
 
   '@fbp/tree@0.3.0':
     resolution: {integrity: sha512-rSaoTJro3TqgUS3oKJotW/iZ+N1FxOX+0pwVLZAK4IB8sVoWDAlkYFyMeoqWz2c+l3Q051naSi4hEkpt589JIA==}
@@ -9504,11 +9504,11 @@ snapshots:
   '@esbuild/win32-x64@0.28.1':
     optional: true
 
-  '@fbp/evaluator@2.1.0':
+  '@fbp/evaluator@2.1.1':
     dependencies:
-      '@fbp/spec': 2.1.0
+      '@fbp/spec': 2.1.1
 
-  '@fbp/spec@2.1.0':
+  '@fbp/spec@2.1.1':
     dependencies:
       '@fbp/tree': 0.3.0
       schema-typescript: 0.14.4
