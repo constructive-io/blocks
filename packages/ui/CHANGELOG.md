@@ -3,6 +3,17 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+## [0.17.2](https://github.com/constructive-io/blocks/compare/@constructive-io/ui@0.17.1...@constructive-io/ui@0.17.2) (2026-12-06)
+
+
+### Bug Fixes
+
+* **ui:** allow org chart pinches from report footers ([#85](https://github.com/constructive-io/blocks/issues/85)) ([5b96f00](https://github.com/constructive-io/blocks/commit/5b96f0022e5280520244f4eec84625f83cfd58b9))
+
+
+
+
+
 ## [0.17.1](https://github.com/constructive-io/blocks/compare/@constructive-io/ui@0.17.0...@constructive-io/ui@0.17.1) (2026-12-06)
 
 
