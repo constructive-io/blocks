@@ -3,6 +3,17 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+## [0.17.1](https://github.com/constructive-io/blocks/compare/@constructive-io/ui@0.17.0...@constructive-io/ui@0.17.1) (2026-12-06)
+
+
+### Bug Fixes
+
+* **ui:** org chart pinch and drop-through-panel gestures ([#84](https://github.com/constructive-io/blocks/issues/84)) ([ab5406f](https://github.com/constructive-io/blocks/commit/ab5406f2833f4f3faae48ee67e720824ad67b188))
+
+
+
+
+
 # [0.17.0](https://github.com/constructive-io/blocks/compare/@constructive-io/ui@0.16.1...@constructive-io/ui@0.17.0) (2026-12-05)
 
 

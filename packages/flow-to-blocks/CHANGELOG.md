@@ -3,6 +3,14 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+## [0.6.1](https://github.com/constructive-io/blocks/compare/flow-to-blocks@0.6.0...flow-to-blocks@0.6.1) (2026-12-06)
+
+**Note:** Version bump only for package flow-to-blocks
+
+
+
+
+
 # [0.6.0](https://github.com/constructive-io/blocks/compare/flow-to-blocks@0.5.7...flow-to-blocks@0.6.0) (2026-12-05)
 
 
