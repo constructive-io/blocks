@@ -284,6 +284,9 @@ export function useCanvasViewport(contentWidth: number, options: CanvasViewportO
 				setDragging(false);
 			} else {
 				// Re-anchor so lifting one finger of a pinch continues as a pan without a jump.
+				if (pointers.current.size === 1) {
+					for (const pointer of pointers.current.values()) pointer.node = false;
+				}
 				beginGesture(viewRef.current);
 			}
 		},

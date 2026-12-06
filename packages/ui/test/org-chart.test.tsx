@@ -65,7 +65,7 @@ async function press(key: string) {
 }
 
 describe('OrgChart', () => {
-	it('zooms a centered pinch over cards without saving a reporting change', async () => {
+	it('zooms a centered pinch over cards, then pans with the remaining finger without moving a card', async () => {
 		const onReparent = vi.fn(async () => {});
 		await render(<OrgChart defaultEdges={EDGES} onReparent={onReparent} />);
 		const maya = treeitem('Maya Chen')!;
@@ -83,10 +83,24 @@ describe('OrgChart', () => {
 			// Neither event moves the centroid by the three-pixel pan threshold.
 			send(maya, 'pointermove', 1, 96);
 			send(theo, 'pointermove', 2, 204);
-			send(maya, 'pointerup', 1, 96);
-			send(theo, 'pointerup', 2, 204);
 		});
 		expect(container!.querySelector('[aria-label="Zoom 108%, reset to 100%"]')).not.toBeNull();
+		const layer = maya.parentElement!.parentElement!;
+		const x = () => Number(layer.style.transform.match(/translate\(([-.\d]+)px/)![1]);
+		const afterPinch = x();
+		const cardTransform = maya.parentElement!.style.transform;
+		await act(async () => {
+			send(theo, 'pointerup', 2, 204);
+		});
+		await act(async () => {
+			send(maya, 'pointermove', 1, 136);
+		});
+		expect(x()).toBeCloseTo(afterPinch + 40);
+		expect(maya.parentElement!.style.transform).toBe(cardTransform);
+		expect(container!.querySelector('[aria-label="Zoom 108%, reset to 100%"]')).not.toBeNull();
+		await act(async () => {
+			send(maya, 'pointerup', 1, 136);
+		});
 		expect(onReparent).not.toHaveBeenCalled();
 	});
 
