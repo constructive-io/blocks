@@ -46,8 +46,10 @@ const EASE = {
 export const NO_PAN_ATTRIBUTE = 'data-no-pan';
 /** Nodes that handle their own presses (select, drag) but still let the wheel pan and zoom over them. */
 export const CANVAS_NODE_ATTRIBUTE = 'data-canvas-node';
+export const CANVAS_PINCH_HANDLE_ATTRIBUTE = 'data-canvas-pinch-handle';
 const CONTROL_SELECTOR = `button, a, input, textarea, select, [${NO_PAN_ATTRIBUTE}]`;
 const NODE_SELECTOR = `[${CANVAS_NODE_ATTRIBUTE}]`;
+const PINCH_HANDLE_SELECTOR = `[${CANVAS_PINCH_HANDLE_ATTRIBUTE}]`;
 const NO_PAN_SELECTOR = `${CONTROL_SELECTOR}, ${NODE_SELECTOR}`;
 
 function zoomAround(view: Viewport, zoom: number, cx: number, cy: number): Viewport {
@@ -244,7 +246,9 @@ export function useCanvasViewport(contentWidth: number, options: CanvasViewportO
 		onPointerDown(event: React.PointerEvent<HTMLDivElement>) {
 			const target = event.target as Element;
 			const node = Boolean(target.closest(NODE_SELECTOR));
-			if (event.button !== 0 || target.closest(CONTROL_SELECTOR) || (node && (!pinchOnNodes || event.pointerType !== 'touch'))) return;
+			const nodeTouch = node && pinchOnNodes && event.pointerType === 'touch';
+			const control = target.closest(CONTROL_SELECTOR);
+			if (event.button !== 0 || (control && !(nodeTouch && control.matches(PINCH_HANDLE_SELECTOR))) || (node && !nodeTouch)) return;
 			if (!node) event.currentTarget.setPointerCapture(event.pointerId);
 			pointers.current.set(event.pointerId, { x: event.clientX, y: event.clientY, node });
 			if (pointers.current.size === 1) panned.current = false;
@@ -366,6 +370,12 @@ export function CanvasSurface({ viewport, label, layerRef, children, overlay, on
 			aria-roledescription="canvas"
 			aria-label={label}
 			{...viewport.handlers}
+			onClickCapture={(event) => {
+				if ((event.nativeEvent as PointerEvent).pointerType === 'touch' && viewport.wasPanned() && (event.target as Element).closest(PINCH_HANDLE_SELECTOR)) {
+					event.preventDefault();
+					event.stopPropagation();
+				}
+			}}
 			onClick={
 				onPaneClick
 					? (event) => {
