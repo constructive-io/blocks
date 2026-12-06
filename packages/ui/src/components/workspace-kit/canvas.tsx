@@ -32,6 +32,7 @@ export type CanvasViewportOptions = {
 	minFitZoom?: number;
 	/** Room kept clear at the edges when fitting and revealing, e.g. for pinned controls. */
 	inset?: CanvasInset;
+	pinchOnNodes?: boolean;
 };
 
 const ZOOM_STEP = 0.25;
@@ -45,7 +46,9 @@ const EASE = {
 export const NO_PAN_ATTRIBUTE = 'data-no-pan';
 /** Nodes that handle their own presses (select, drag) but still let the wheel pan and zoom over them. */
 export const CANVAS_NODE_ATTRIBUTE = 'data-canvas-node';
-const NO_PAN_SELECTOR = `button, a, input, textarea, select, [${NO_PAN_ATTRIBUTE}], [${CANVAS_NODE_ATTRIBUTE}]`;
+const CONTROL_SELECTOR = `button, a, input, textarea, select, [${NO_PAN_ATTRIBUTE}]`;
+const NODE_SELECTOR = `[${CANVAS_NODE_ATTRIBUTE}]`;
+const NO_PAN_SELECTOR = `${CONTROL_SELECTOR}, ${NODE_SELECTOR}`;
 
 function zoomAround(view: Viewport, zoom: number, cx: number, cy: number): Viewport {
 	const px = (cx - view.x) / view.zoom;
@@ -61,7 +64,7 @@ function zoomAround(view: Viewport, zoom: number, cx: number, cy: number): Viewp
  * the canvas tracks the pointer 1:1.
  */
 export function useCanvasViewport(contentWidth: number, options: CanvasViewportOptions = {}) {
-	const { fit: fitMode = 'width', contentHeight = 0, minZoom = 0.5, maxZoom = 2 } = options;
+	const { fit: fitMode = 'width', contentHeight = 0, minZoom = 0.5, maxZoom = 2, pinchOnNodes = false } = options;
 	const minFitZoom = options.minFitZoom ?? minZoom;
 	const originX = options.contentOrigin?.x ?? 0;
 	const originY = options.contentOrigin?.y ?? 0;
@@ -75,7 +78,7 @@ export function useCanvasViewport(contentWidth: number, options: CanvasViewportO
 		setElement(node);
 	}, []);
 	/** Active pointers by id; one drags, two pinch. */
-	const pointers = React.useRef(new Map<number, { x: number; y: number }>());
+	const pointers = React.useRef(new Map<number, { x: number; y: number; node: boolean }>());
 	const gesture = React.useRef<{ view: Viewport; x: number; y: number; distance: number } | null>(null);
 	const [view, setView] = React.useState<Viewport>({ x: side, y: top, zoom: 1 });
 	const [transition, setTransition] = React.useState<string>('none');
@@ -239,26 +242,31 @@ export function useCanvasViewport(contentWidth: number, options: CanvasViewportO
 
 	const handlers = {
 		onPointerDown(event: React.PointerEvent<HTMLDivElement>) {
-			if (event.button !== 0 || (event.target as Element).closest(NO_PAN_SELECTOR)) return;
-			event.currentTarget.setPointerCapture(event.pointerId);
-			pointers.current.set(event.pointerId, { x: event.clientX, y: event.clientY });
+			const target = event.target as Element;
+			const node = Boolean(target.closest(NODE_SELECTOR));
+			if (event.button !== 0 || target.closest(CONTROL_SELECTOR) || (node && (!pinchOnNodes || event.pointerType !== 'touch'))) return;
+			if (!node) event.currentTarget.setPointerCapture(event.pointerId);
+			pointers.current.set(event.pointerId, { x: event.clientX, y: event.clientY, node });
 			if (pointers.current.size === 1) panned.current = false;
 			beginGesture(viewRef.current);
-			setDragging(true);
+			if (!node || pointers.current.size > 1) setDragging(true);
 		},
 		onPointerMove(event: React.PointerEvent<HTMLDivElement>) {
 			const start = gesture.current;
-			if (!start || !pointers.current.has(event.pointerId)) return;
+			const pointer = pointers.current.get(event.pointerId);
+			if (!start || !pointer) return;
 			// No button held: the release happened somewhere we never heard about (a context menu, another window).
 			if ((event.buttons & 1) === 0) {
 				handlers.onPointerUp(event);
 				return;
 			}
-			pointers.current.set(event.pointerId, { x: event.clientX, y: event.clientY });
+			pointers.current.set(event.pointerId, { ...pointer, x: event.clientX, y: event.clientY });
 			const points = [...pointers.current.values()];
+			if (points.length === 1 && pointer.node) return;
 			const x = points.reduce((sum, point) => sum + point.x, 0) / points.length;
 			const y = points.reduce((sum, point) => sum + point.y, 0) / points.length;
-			if (!panned.current && Math.hypot(x - start.x, y - start.y) < 3) return;
+			const distance = points.length > 1 ? Math.hypot(points[0]!.x - points[1]!.x, points[0]!.y - points[1]!.y) : 0;
+			if (!panned.current && Math.hypot(x - start.x, y - start.y) < 3 && Math.abs(distance - start.distance) < 3) return;
 			panned.current = true;
 			const next = { ...start.view, x: start.view.x + x - start.x, y: start.view.y + y - start.y };
 			if (points.length < 2 || !start.distance) {
@@ -266,7 +274,7 @@ export function useCanvasViewport(contentWidth: number, options: CanvasViewportO
 				return;
 			}
 			const rect = event.currentTarget.getBoundingClientRect();
-			const scale = Math.hypot(points[0]!.x - points[1]!.x, points[0]!.y - points[1]!.y) / start.distance;
+			const scale = distance / start.distance;
 			move(() => zoomAround(next, clampZoom(start.view.zoom * scale), x - rect.left, y - rect.top), null);
 		},
 		onPointerUp(event: React.PointerEvent<HTMLDivElement>) {

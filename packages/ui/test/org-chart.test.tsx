@@ -65,6 +65,67 @@ async function press(key: string) {
 }
 
 describe('OrgChart', () => {
+	it('zooms a centered pinch over cards without saving a reporting change', async () => {
+		const onReparent = vi.fn(async () => {});
+		await render(<OrgChart defaultEdges={EDGES} onReparent={onReparent} />);
+		const maya = treeitem('Maya Chen')!;
+		const theo = treeitem('Theo Brooks')!;
+		const canvas = container!.querySelector<HTMLElement>('[aria-roledescription="canvas"]')!;
+		canvas.setPointerCapture = vi.fn();
+		const send = (target: HTMLElement, type: string, id: number, x: number) => {
+			const event = new MouseEvent(type, { bubbles: true, buttons: type === 'pointerup' ? 0 : 1, clientX: x, clientY: 200 });
+			Object.assign(event, { pointerId: id, pointerType: 'touch', isPrimary: id === 1 });
+			target.dispatchEvent(event);
+		};
+		await act(async () => {
+			send(maya, 'pointerdown', 1, 100);
+			send(theo, 'pointerdown', 2, 200);
+			// Neither event moves the centroid by the three-pixel pan threshold.
+			send(maya, 'pointermove', 1, 96);
+			send(theo, 'pointermove', 2, 204);
+			send(maya, 'pointerup', 1, 96);
+			send(theo, 'pointerup', 2, 204);
+		});
+		expect(container!.querySelector('[aria-label="Zoom 108%, reset to 100%"]')).not.toBeNull();
+		expect(onReparent).not.toHaveBeenCalled();
+	});
+
+	it('does not save a drag dropped on the details overlay, but saves the same drag with the overlay closed', async () => {
+		const onReparent = vi.fn(async () => {});
+		await render(<OrgChart defaultEdges={EDGES} onReparent={onReparent} />);
+		const canvas = container!.querySelector<HTMLElement>('[aria-roledescription="canvas"]')!;
+		const maya = treeitem('Maya Chen')!;
+		const theo = treeitem('Theo Brooks')!;
+		const point = (card: HTMLElement) => {
+			const transform = card.parentElement!.parentElement!.style.transform.match(/translate\(([-.\d]+)px, ([-.\d]+)px\) scale\(([-.\d]+)\)/)!;
+			return [
+				Number(transform[1]) + (parseFloat(card.style.left) + 5) * Number(transform[3]),
+				Number(transform[2]) + (parseFloat(card.style.top) + 5) * Number(transform[3]),
+			];
+		};
+		const send = (target: EventTarget, type: string, [x, y]: number[]) => {
+			const event = new MouseEvent(type, { bubbles: true, buttons: type === 'pointerup' ? 0 : 1, clientX: x, clientY: y });
+			Object.assign(event, { pointerId: 1, pointerType: 'mouse', isPrimary: true });
+			target.dispatchEvent(event);
+		};
+		await act(async () => maya.focus());
+		await press('Enter');
+		const details = canvas.querySelector('aside')!;
+		const [x, y] = point(theo);
+		vi.spyOn(details, 'getBoundingClientRect').mockReturnValue(new DOMRect(x - 10, y - 10, 20, 20));
+		const drag = () => {
+			const target = point(theo);
+			send(maya, 'pointerdown', point(maya));
+			send(window, 'pointermove', target);
+			send(window, 'pointerup', target);
+		};
+		await act(async () => drag());
+		expect(onReparent).not.toHaveBeenCalled();
+		await act(async () => details.querySelector<HTMLButtonElement>('[aria-label="Close details"]')!.click());
+		await act(async () => drag());
+		expect(onReparent).toHaveBeenCalledWith('maya', 'theo', { positionTitle: 'VP of Product' });
+	});
+
 	it('moves through the tree by keyboard and reassigns a manager without dragging', async () => {
 		const onReparent = vi.fn(async () => {});
 		await render(<OrgChart defaultEdges={EDGES} onReparent={onReparent} />);
