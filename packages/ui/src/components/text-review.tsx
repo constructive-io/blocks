@@ -23,8 +23,12 @@ export function textChanges(before: string, after: string, granularity: TextGran
   const options = { timeout: 150, maxEditLength: 3000 };
   // Unicode word boundaries handle both Cyrillic and unspaced CJK prose.
   // Separate line breaks from horizontal whitespace for independent reviews.
-  const segmenter = new Intl.Segmenter(undefined, { granularity: 'word' });
-  const tokens = (text: string) => Array.from(segmenter.segment(text), part => part.segment).flatMap(part => /^\s+$/u.test(part) ? part.match(/\r\n|[\r\n]|[^\S\r\n]+/gu) ?? [] : [part]);
+  const tokens = (text: string) => {
+    const parts = typeof Intl.Segmenter === 'function'
+      ? Array.from(new Intl.Segmenter(undefined, { granularity: 'word' }).segment(text), part => part.segment)
+      : text.match(/[\p{L}\p{M}\p{N}_]+|\s+|[^\p{L}\p{M}\p{N}_\s]/gu) ?? [];
+    return parts.flatMap(part => /^\s+$/u.test(part) ? part.match(/\r\n|[\r\n]|[^\S\r\n]+/gu) ?? [] : [part]);
+  };
   const parts = granularity === 'words'
     ? diffArrays(tokens(before), tokens(after), options)?.map(part => ({ ...part, value: part.value.join('') }))
     : (granularity === 'lines' ? diffLines : diffSentences)(before, after, options);
