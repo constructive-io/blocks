@@ -61,21 +61,24 @@ export type TextDiffProps = {
 export function TextDiff({ before, after, granularity = 'words', view = 'inline', onKeep, onDiscard, keepLabel = 'Keep change', discardLabel = 'Discard change', className }: TextDiffProps) {
   const changes = useMemo(() => textChanges(before, after, granularity), [before, after, granularity]);
   const hasChanges = changes.some((change) => change.changed);
+  const visibleText = (text: string) => text && !text.trim()
+    ? <span title="Whitespace change" aria-label={text.replace(/\n/g, ' newline ').replace(/\t/g, ' tab ').replace(/ /g, ' space ')}>{text.replace(/ /g, '·').replace(/\t/g, '⇥').replace(/\n/g, '↵\n')}</span>
+    : text;
   const actions = (change: TextChange) => (onKeep || onDiscard) && (
     <span className="mx-1 inline-flex items-center gap-0.5 align-middle select-none">
       {onKeep && <Button variant="ghost" size="icon-xs" aria-label={keepLabel} title={keepLabel} onClick={() => onKeep(change)}><Check aria-hidden className="size-3" /></Button>}
       {onDiscard && <Button variant="ghost" size="icon-xs" aria-label={discardLabel} title={discardLabel} onClick={() => onDiscard(change)}><X aria-hidden className="size-3" /></Button>}
     </span>
   );
-  const side = (key: 'before' | 'after') => <div className="min-w-0 whitespace-pre-wrap break-words p-4 leading-8">{changes.map((change) => <span key={change.id} className={cn(change.changed && (key === 'before' ? 'bg-destructive/10 text-destructive' : 'bg-success/15 text-success'))}>{change[key]}</span>)}</div>;
+  const side = (key: 'before' | 'after') => <div className="min-w-0 whitespace-pre-wrap break-words p-4 leading-8">{changes.map((change) => <span key={change.id} className={cn(change.changed && (key === 'before' ? 'bg-destructive/10 text-destructive' : 'bg-success/15 text-success'))}>{change.changed ? visibleText(change[key]) : change[key]}</span>)}</div>;
   return <div data-slot="text-diff" className={cn('text-sm', className)}>
     {!hasChanges && <p className="mb-3 text-xs text-muted-foreground">No changes between these texts.</p>}
     {view === 'split' ? <>
       <div className="grid grid-cols-2 divide-x divide-border overflow-hidden rounded-xl border border-border"><div><div className="border-b border-border px-4 py-2 text-xs text-muted-foreground">Before</div>{side('before')}</div><div><div className="border-b border-border px-4 py-2 text-xs text-muted-foreground">After</div>{side('after')}</div></div>
       {(onKeep || onDiscard) && <ol className="mt-3 space-y-2">{changes.filter((change) => change.changed).map((change, i) => <li key={change.id} className="flex items-center justify-between rounded-lg bg-muted/40 px-3 py-2"><span className="truncate">Change {i + 1}: {change.after || change.before}</span>{actions(change)}</li>)}</ol>}
     </> : <div className="whitespace-pre-wrap break-words leading-8">{changes.map((change) => !change.changed ? <span key={change.id}>{change.after}</span> : <span key={change.id} className={cn('rounded-sm', view === 'unified' && 'my-3 block rounded-lg border border-border p-3')}>
-      {change.before && <del className={cn('bg-destructive/10 text-destructive decoration-destructive/50', view === 'unified' && 'block')}>{change.before}</del>}
-      {change.after && <ins className={cn('bg-success/15 text-success no-underline', view === 'unified' && 'block')}>{change.after}</ins>}
+      {change.before && <del className={cn('bg-destructive/10 text-destructive decoration-destructive/50', view === 'unified' && 'block')}>{visibleText(change.before)}</del>}
+      {change.after && <ins className={cn('bg-success/15 text-success no-underline', view === 'unified' && 'block')}>{visibleText(change.after)}</ins>}
       {actions(change)}
     </span>)}</div>}
   </div>;
