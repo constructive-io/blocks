@@ -12,6 +12,8 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 export const InText: Story = {};
 export const UnicodeWords: Story = { args: { before: 'Это красивый текст.', after: 'Это красочный текст.' } };
+export const UnspacedProse: Story = { args: { before: '私は猫と犬が好きです。', after: '私は鳥と魚が好きです。' } };
+export const WhitespaceReview: Story = { args: { before: 'Hello  \n  world', after: 'Hello \n    world' } };
 export const FinalNewline: Story = { args: { before: 'A final thought.', after: 'A final thought.\n' } };
 export const Unified: Story = { args: { view: 'unified' } };
 export const SideBySide: Story = { args: { view: 'split' } };

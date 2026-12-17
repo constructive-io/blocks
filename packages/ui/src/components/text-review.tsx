@@ -21,9 +21,10 @@ export type TextChange = {
 export function textChanges(before: string, after: string, granularity: TextGranularity = 'words'): TextChange[] {
   // A bounded Myers diff avoids quadratic allocations on unrelated large texts.
   const options = { timeout: 150, maxEditLength: 3000 };
-  // Unicode words stay atomic, including Cyrillic and combining marks. Keep
-  // whitespace tokens intact so joining either side reproduces its input.
-  const tokens = (text: string) => text.match(/[\p{L}\p{M}\p{N}_]+|\s+|[^\p{L}\p{M}\p{N}_\s]/gu) ?? [];
+  // Unicode word boundaries handle both Cyrillic and unspaced CJK prose.
+  // Separate line breaks from horizontal whitespace for independent reviews.
+  const segmenter = new Intl.Segmenter(undefined, { granularity: 'word' });
+  const tokens = (text: string) => Array.from(segmenter.segment(text), part => part.segment).flatMap(part => /^\s+$/u.test(part) ? part.match(/\r\n|[\r\n]|[^\S\r\n]+/gu) ?? [] : [part]);
   const parts = granularity === 'words'
     ? diffArrays(tokens(before), tokens(after), options)?.map(part => ({ ...part, value: part.value.join('') }))
     : (granularity === 'lines' ? diffLines : diffSentences)(before, after, options);
@@ -62,7 +63,7 @@ export function TextDiff({ before, after, granularity = 'words', view = 'inline'
   const changes = useMemo(() => textChanges(before, after, granularity), [before, after, granularity]);
   const hasChanges = changes.some((change) => change.changed);
   const visibleText = (text: string) => text && !text.trim()
-    ? <span title="Whitespace change" aria-label={text.replace(/\n/g, ' newline ').replace(/\t/g, ' tab ').replace(/ /g, ' space ')}>{text.replace(/ /g, '·').replace(/\t/g, '⇥').replace(/\n/g, '↵\n')}</span>
+    ? <span title="Whitespace change" data-whitespace={text.replace(/ /g, '·').replace(/\t/g, '⇥').replace(/\n/g, '↵\n')} className="relative after:pointer-events-none after:absolute after:inset-0 after:select-none after:content-[attr(data-whitespace)]">{text}</span>
     : text;
   const actions = (change: TextChange) => (onKeep || onDiscard) && (
     <span className="mx-1 inline-flex items-center gap-0.5 align-middle select-none">
