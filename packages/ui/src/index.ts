@@ -1,3 +1,4 @@
+export * from './components/text-review';
 // Utilities
 export { cn } from './lib/utils';
 export { Slot, Slottable, composeRefs, mergeProps } from './lib/slot';

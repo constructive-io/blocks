@@ -779,6 +779,16 @@
         "types": "./dist/theme-dials-config.d.cts",
         "default": "./dist/theme-dials-config.cjs"
       }
+    },
+    "./text-review": {
+      "import": {
+        "types": "./dist/components/text-review.d.ts",
+        "default": "./dist/components/text-review.js"
+      },
+      "require": {
+        "types": "./dist/components/text-review.d.cts",
+        "default": "./dist/components/text-review.cjs"
+      }
     }
   },
   "main": "./dist/index.cjs",
@@ -805,6 +815,7 @@
   "dependencies": {
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
+    "diff": "8.0.2",
     "sugar-high": "^1.2.1",
     "tailwind-merge": "^3.4.0"
   },

@@ -5152,6 +5152,26 @@
         "empty"
       ],
       "files": []
+    },
+    {
+      "name": "text-review",
+      "type": "registry:block",
+      "title": "Text review",
+      "description": "Prose diffs, selection actions, proposal review, context chips and immutable version lists.",
+      "dependencies": [
+        "diff@^8.0.2",
+        "lucide-react"
+      ],
+      "registryDependencies": [
+        "button"
+      ],
+      "files": [
+        {
+          "path": "registry/constructive/blocks/text-review.tsx",
+          "type": "registry:component"
+        }
+      ],
+      "docs": "Presentational text review: TextDiff (words/sentences/lines, inline/unified/split), textChanges (UTF-16 offsets), SelectionToolbar, ProposalBar, ContextChip and VersionList. Hosts own storage, selection positioning, agent calls and review mutations. See packages/ui/docs/TEXT_REVIEW.md and Storybook Blocks/Text review."
     }
   ]
 }
