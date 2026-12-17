@@ -11,6 +11,7 @@ const meta: Meta<typeof TextDiff> = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 export const InText: Story = {};
+export const UnicodeWords: Story = { args: { before: 'Это красивый текст.', after: 'Это красочный текст.' } };
 export const Unified: Story = { args: { view: 'unified' } };
 export const SideBySide: Story = { args: { view: 'split' } };
 export const Review: Story = { render: (args) => {

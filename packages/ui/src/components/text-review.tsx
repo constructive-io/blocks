@@ -1,7 +1,7 @@
 'use client';
 
 import { useMemo, useState, type CSSProperties, type ReactNode } from 'react';
-import { diffLines, diffSentences, diffWordsWithSpace } from 'diff';
+import { diffArrays, diffLines, diffSentences } from 'diff';
 import { Check, ChevronLeft, ChevronRight, RotateCcw, Star, X } from 'lucide-react';
 import { Button } from './button';
 import { cn } from '../lib/utils';
@@ -21,7 +21,12 @@ export type TextChange = {
 export function textChanges(before: string, after: string, granularity: TextGranularity = 'words'): TextChange[] {
   // A bounded Myers diff avoids quadratic allocations on unrelated large texts.
   const options = { timeout: 150, maxEditLength: 3000 };
-  const parts = (granularity === 'lines' ? diffLines : granularity === 'sentences' ? diffSentences : diffWordsWithSpace)(before, after, options);
+  // Unicode words stay atomic, including Cyrillic and combining marks. Keep
+  // whitespace tokens intact so joining either side reproduces its input.
+  const tokens = (text: string) => text.match(/[\p{L}\p{M}\p{N}_]+|\s+|[^\p{L}\p{M}\p{N}_\s]/gu) ?? [];
+  const parts = granularity === 'words'
+    ? diffArrays(tokens(before), tokens(after), options)?.map(part => ({ ...part, value: part.value.join('') }))
+    : (granularity === 'lines' ? diffLines : diffSentences)(before, after, options);
   if (!parts) return [{ id: '0:0', before, after, beforeStart: 0, afterStart: 0, changed: before !== after }];
   const result: TextChange[] = [];
   let oldOffset = 0;
