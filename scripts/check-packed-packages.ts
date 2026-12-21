@@ -346,6 +346,7 @@ async function main() {
     HTMLElement: window.HTMLElement,
     Element: window.Element,
     Node: window.Node,
+    EventTarget: window.EventTarget,
     Event: window.Event,
     CustomEvent: window.CustomEvent,
     MutationObserver: window.MutationObserver,
