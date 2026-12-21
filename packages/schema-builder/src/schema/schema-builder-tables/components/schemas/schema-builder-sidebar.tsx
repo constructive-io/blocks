@@ -42,56 +42,11 @@ const SECTION_GAP = 12;
 // Empty state height
 const EMPTY_STATE_HEIGHT = 72;
 
-const TABLE_NAME_ELLIPSIS = '...';
+const OVERFLOW_TOLERANCE_PX = 1;
 const SCROLL_AFFORDANCE_THRESHOLD_PX = 8;
 
-export function truncateMiddleToWidth(text: string, maxWidth: number, measure: (value: string) => number): string {
-	if (!text) return '';
-	if (maxWidth <= 0) return text;
-	if (measure(text) <= maxWidth) return text;
-
-	const ellipsisWidth = measure(TABLE_NAME_ELLIPSIS);
-	if (ellipsisWidth >= maxWidth) return TABLE_NAME_ELLIPSIS;
-
-	let low = 2;
-	let high = text.length;
-	let best = 0;
-
-	while (low <= high) {
-		const keptChars = Math.floor((low + high) / 2);
-		const leftChars = Math.ceil(keptChars / 2);
-		const rightChars = Math.floor(keptChars / 2);
-		const candidate = `${text.slice(0, leftChars)}${TABLE_NAME_ELLIPSIS}${text.slice(text.length - rightChars)}`;
-		const candidateWidth = measure(candidate);
-
-		if (candidateWidth <= maxWidth) {
-			best = keptChars;
-			low = keptChars + 1;
-		} else {
-			high = keptChars - 1;
-		}
-	}
-
-	if (best > 0) {
-		const leftChars = Math.ceil(best / 2);
-		const rightChars = Math.floor(best / 2);
-		return `${text.slice(0, leftChars)}${TABLE_NAME_ELLIPSIS}${text.slice(text.length - rightChars)}`;
-	}
-
-	const oneSideCandidate = `${text.slice(0, 1)}${TABLE_NAME_ELLIPSIS}`;
-	return measure(oneSideCandidate) <= maxWidth ? oneSideCandidate : TABLE_NAME_ELLIPSIS;
-}
-
-export function getTableNameDisplayState(
-	name: string,
-	maxWidth: number,
-	measure: (value: string) => number,
-): { displayName: string; isOverflowing: boolean } {
-	const displayName = truncateMiddleToWidth(name, maxWidth, measure);
-	return {
-		displayName,
-		isOverflowing: displayName !== name,
-	};
+function isTableNameOverflowing(clientWidth: number, scrollWidth: number): boolean {
+	return clientWidth > 0 && scrollWidth - clientWidth > OVERFLOW_TOLERANCE_PX;
 }
 
 export function getScrollAffordanceState({
@@ -715,39 +670,23 @@ interface OverflowAwareTableNameProps {
 }
 
 function OverflowAwareTableName({ name }: OverflowAwareTableNameProps) {
-	const containerRef = useRef<HTMLSpanElement>(null);
-	const measureRef = useRef<HTMLSpanElement>(null);
-	const [displayName, setDisplayName] = useState(name);
+	const textRef = useRef<HTMLSpanElement>(null);
 	const [isOverflowing, setIsOverflowing] = useState(false);
 
 	const recompute = useCallback(() => {
-		const container = containerRef.current;
-		const measureElement = measureRef.current;
-		if (!container || !measureElement) return;
+		const element = textRef.current;
+		if (!element) return;
 
-		const maxWidth = container.clientWidth;
-		if (maxWidth <= 0) {
-			setDisplayName(name);
-			setIsOverflowing(false);
-			return;
-		}
-
-		const measure = (value: string) => {
-			measureElement.textContent = value;
-			return measureElement.scrollWidth;
-		};
-		const next = getTableNameDisplayState(name, maxWidth, measure);
-
-		setDisplayName((prev) => (prev === next.displayName ? prev : next.displayName));
-		setIsOverflowing((prev) => (prev === next.isOverflowing ? prev : next.isOverflowing));
-	}, [name]);
+		const nextOverflowing = isTableNameOverflowing(element.clientWidth, element.scrollWidth);
+		setIsOverflowing((prev) => (prev === nextOverflowing ? prev : nextOverflowing));
+	}, []);
 
 	useLayoutEffect(() => {
 		recompute();
-	}, [recompute]);
+	}, [recompute, name]);
 
 	useEffect(() => {
-		const element = containerRef.current;
+		const element = textRef.current;
 		if (!element || typeof ResizeObserver === 'undefined') return;
 
 		const observer = new ResizeObserver(() => {
@@ -756,20 +695,11 @@ function OverflowAwareTableName({ name }: OverflowAwareTableNameProps) {
 		observer.observe(element);
 
 		return () => observer.disconnect();
-	}, [recompute]);
+	}, [recompute, isOverflowing]);
 
 	const triggerLabel = (
-		<span
-			ref={containerRef}
-			className='relative block max-w-full min-w-0'
-			aria-label={isOverflowing ? name : undefined}
-		>
-			<span className='block max-w-full min-w-0 truncate'>{displayName}</span>
-			<span
-				ref={measureRef}
-				aria-hidden='true'
-				className='pointer-events-none invisible absolute top-0 left-0 whitespace-nowrap'
-			/>
+		<span ref={textRef} className='block w-full min-w-0 truncate'>
+			{name}
 		</span>
 	);
 
