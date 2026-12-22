@@ -53,21 +53,44 @@ const NO_WORKSPACES: readonly Workspace[] = [];
  * Loads the signed-in user's workspaces in a users-table scope (`org` by
  * default) and keeps the active one valid: a choice that is no longer one of
  * them falls back to the personal workspace.
+ *
+ * By default the choice lives in the workspace store. A host that keeps it
+ * elsewhere, such as an app whose URL names the organization
+ * (`/<orgId>/deals`), passes `activeId` and `onSelect`: picking, creating or
+ * falling back calls `onSelect`, and the active workspace changes only when
+ * `activeId` does. The store still remembers the last active one.
  */
 export function WorkspaceProvider({
   scope = 'org',
+  activeId: hostActiveId,
+  onSelect,
   children
-}: Readonly<{ scope?: string; children: React.ReactNode }>) {
+}: Readonly<{
+  scope?: string;
+  /** The active workspace's id, when the host owns the choice. */
+  activeId?: string | null;
+  /** Receives each workspace the user picks or creates; with it, the host owns the choice. */
+  onSelect?: (id: string) => void;
+  children: React.ReactNode;
+}>) {
   const runtime = useScopeRuntime();
   const names = React.useMemo(() => scopeNames(scope), [scope]);
   const userId = runtime.session.status === 'authenticated' ? runtime.session.identity.subjectId : null;
   const [loaded, setLoaded] = React.useState<{ workspaces: readonly Workspace[]; canCreate: boolean } | null>(null);
   const [version, setVersion] = React.useState(0);
-  const activeId = React.useSyncExternalStore(
+  const storedId = React.useSyncExternalStore(
     subscribeWorkspace,
     () => activeWorkspaceId(scope),
     () => null
   );
+  const hostOwned = onSelect !== undefined;
+  const activeId = hostOwned ? hostActiveId ?? null : storedId;
+  const onSelectRef = React.useRef(onSelect);
+  onSelectRef.current = onSelect;
+  const choose = React.useCallback((id: string) => {
+    if (onSelectRef.current) onSelectRef.current(id);
+    else setActiveWorkspace(scope, id);
+  }, [scope]);
 
   React.useEffect(() => setWorkspaceUser(userId), [userId]);
 
@@ -100,8 +123,10 @@ export function WorkspaceProvider({
     workspaces.find((workspace) => workspace.personal) ?? null;
 
   React.useEffect(() => {
-    if (active && active.id !== activeId) setActiveWorkspace(scope, active.id);
-  }, [active, activeId, scope]);
+    if (!active) return;
+    if (active.id !== activeId) choose(active.id);
+    else if (active.id !== storedId) setActiveWorkspace(scope, active.id);
+  }, [active, activeId, storedId, scope, choose]);
 
   const value = React.useMemo<WorkspaceState>(() => ({
     scope,
@@ -109,7 +134,7 @@ export function WorkspaceProvider({
     active,
     canCreate: loaded?.canCreate ?? false,
     loading: loaded === null,
-    select: (id) => setActiveWorkspace(scope, id),
+    select: choose,
     create: async (name) => {
       const created = await createOrganization(runtime, names, name);
       // The store renders apart from React state, so the list must hold the
@@ -119,12 +144,12 @@ export function WorkspaceProvider({
         ...current,
         workspaces: orderedWorkspaces([...current.workspaces.filter((w) => w.id !== created.id), created])
       }));
-      setActiveWorkspace(scope, created.id);
+      choose(created.id);
       setVersion((current) => current + 1);
       return created;
     },
     reload: () => setVersion((current) => current + 1)
-  }), [scope, workspaces, active, loaded, runtime, names]);
+  }), [scope, workspaces, active, loaded, runtime, names, choose]);
 
   return <WorkspaceContext.Provider value={value}>{children}</WorkspaceContext.Provider>;
 }

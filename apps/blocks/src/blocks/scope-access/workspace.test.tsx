@@ -60,21 +60,25 @@ function backend() {
   };
 }
 
-function renderWorkspaces(fetch: typeof globalThis.fetch) {
-  const state: { current?: Workspaces } = {};
+type HostChoice = { activeId: string | null; onSelect: (id: string) => void };
+
+function renderWorkspaces(fetch: typeof globalThis.fetch, host?: HostChoice) {
+  const state: { current?: Workspaces; rerender?: (next: HostChoice) => void } = {};
   function Active() {
     state.current = useWorkspace();
     return <span data-testid='active'>{state.current.active?.name ?? 'none'}</span>;
   }
-  render(
+  const tree = (choice?: HostChoice) => (
     <ScopeAccessProvider
       host={{ endpoints: { admin: '/admin/graphql', auth: '/auth/graphql' }, userId: 'owner-1', getAccessToken: () => 'token', fetch }}
     >
-      <WorkspaceProvider>
+      <WorkspaceProvider activeId={choice?.activeId} onSelect={choice?.onSelect}>
         <Active />
       </WorkspaceProvider>
     </ScopeAccessProvider>
   );
+  const { rerender } = render(tree(host));
+  state.rerender = (next) => rerender(tree(next));
   return state;
 }
 
@@ -118,5 +122,26 @@ describe('WorkspaceProvider', () => {
     });
     expect(activeWorkspaceId('org')).toBe('org-1');
     expect(screen.getByTestId('active')).toHaveTextContent('Acme Ventures');
+  });
+
+  it('leaves the choice to a host that owns it, such as an organization in the URL', async () => {
+    const owner = backend();
+    const picked: string[] = [];
+    const onSelect = (id: string) => picked.push(id);
+    const remembered = activeWorkspaceId('org');
+    const workspaces = renderWorkspaces(owner.fetch, { activeId: 'not-a-member', onSelect });
+
+    // An organization the user isn't in falls back to their personal workspace, through the host.
+    await waitFor(() => expect(picked).toEqual(['owner-1']));
+    expect(activeWorkspaceId('org')).toBe(remembered);
+
+    act(() => workspaces.current!.select('owner-1'));
+    expect(picked).toEqual(['owner-1', 'owner-1']);
+
+    // The host's choice is the active one, and the store remembers it for the next visit.
+    act(() => workspaces.rerender!({ activeId: 'owner-1', onSelect }));
+    expect(screen.getByTestId('active')).toHaveTextContent('Personal');
+    await waitFor(() => expect(activeWorkspaceId('org')).toBe('owner-1'));
+    expect(picked).toEqual(['owner-1', 'owner-1']);
   });
 });
