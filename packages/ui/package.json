@@ -660,6 +660,56 @@
         "default": "./dist/components/workspace-kit/index.cjs"
       }
     },
+    "./billing-kit": {
+      "import": {
+        "types": "./dist/components/billing-kit/index.d.ts",
+        "default": "./dist/components/billing-kit/index.js"
+      },
+      "require": {
+        "types": "./dist/components/billing-kit/index.d.cts",
+        "default": "./dist/components/billing-kit/index.cjs"
+      }
+    },
+    "./billing-account": {
+      "import": {
+        "types": "./dist/components/billing-account/index.d.ts",
+        "default": "./dist/components/billing-account/index.js"
+      },
+      "require": {
+        "types": "./dist/components/billing-account/index.d.cts",
+        "default": "./dist/components/billing-account/index.cjs"
+      }
+    },
+    "./billing-console": {
+      "import": {
+        "types": "./dist/components/billing-console/index.d.ts",
+        "default": "./dist/components/billing-console/index.js"
+      },
+      "require": {
+        "types": "./dist/components/billing-console/index.d.cts",
+        "default": "./dist/components/billing-console/index.cjs"
+      }
+    },
+    "./storage": {
+      "import": {
+        "types": "./dist/components/storage/index.d.ts",
+        "default": "./dist/components/storage/index.js"
+      },
+      "require": {
+        "types": "./dist/components/storage/index.d.cts",
+        "default": "./dist/components/storage/index.cjs"
+      }
+    },
+    "./org-chart": {
+      "import": {
+        "types": "./dist/components/org-chart/index.d.ts",
+        "default": "./dist/components/org-chart/index.js"
+      },
+      "require": {
+        "types": "./dist/components/org-chart/index.d.cts",
+        "default": "./dist/components/org-chart/index.cjs"
+      }
+    },
     "./flow-zoom-panel": {
       "import": {
         "types": "./dist/components/flow-zoom-panel.d.ts",
