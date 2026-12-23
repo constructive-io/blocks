@@ -27,7 +27,7 @@ for (const filePath of distributableFiles) {
 	}
 }
 
-for (const entry of ['index', 'core', 'fields', 'relationships', 'indexes', 'policies', 'tables', 'testing']) {
+for (const entry of ['index', 'core', 'fields', 'relationships', 'indexes', 'policies', 'policies-core', 'tables', 'testing']) {
 	for (const extension of ['js', 'cjs']) {
 		const filePath = join(distributionRoot, `${entry}.${extension}`);
 		const source = await readFile(filePath, 'utf8');

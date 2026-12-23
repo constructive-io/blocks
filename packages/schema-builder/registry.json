@@ -117,6 +117,11 @@
           "type": "registry:lib"
         },
         {
+          "path": "registry/constructive/blocks/schema-builder/policies/core.ts",
+          "target": "@components/schema-builder/policies/core.ts",
+          "type": "registry:lib"
+        },
+        {
           "path": "registry/constructive/blocks/schema-builder/policies/index.ts",
           "target": "@components/schema-builder/policies/index.ts",
           "type": "registry:lib"

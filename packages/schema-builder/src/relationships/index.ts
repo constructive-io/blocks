@@ -1,4 +1,12 @@
-export { RelationshipsView } from '../schema/schema-builder-relationships/components/table-editor/relationships';
+export {
+  RelationshipCard,
+  RelationshipsView
+} from '../schema/schema-builder-relationships/components/table-editor/relationships';
+export { getTableRelationships } from '../schema/schema-builder-relationships/components/table-editor/relationships/relationship-utils';
+export type {
+  RelationProvisionInfo,
+  TableRelationship
+} from '../schema/schema-builder-relationships/components/table-editor/relationships/relationship-utils';
 export {
   useCreateForeignKey,
   useCreateManyToMany,

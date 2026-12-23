@@ -1,4 +1,13 @@
 export { TableEditor } from '../schema/schema-builder-fields/components/table-editor/table-editor';
+export { DraggableFieldType } from '../schema/schema-builder-fields/components/table-editor/draggable-field-type';
+export {
+  ConstraintControls,
+  EnumValuesConstraintControl,
+  LengthConstraintControl,
+  PrecisionConstraintControl,
+  RangeConstraintControl,
+  ScaleConstraintControl
+} from '../schema/schema-builder-fields/components/table-editor/constraint-controls';
 export {
   useCreateField,
   useDeleteField,

@@ -11,6 +11,7 @@ export default defineConfig({
 		relationships: 'src/relationships/index.ts',
 		indexes: 'src/indexes/index.ts',
 		policies: 'src/policies/index.ts',
+		'policies-core': 'src/policies/core.ts',
 		tables: 'src/tables/index.ts',
 		testing: 'src/testing.ts',
 	},
