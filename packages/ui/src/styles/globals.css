@@ -549,7 +549,7 @@
 [data-panel] {
   transition: flex-grow var(--sidebar-resize-dur) var(--ease-smooth-out);
 }
-:root[data-page-switch] [data-panel], :root[data-separator-dragging] [data-panel], [data-panel-no-transition] > [data-panel] {
+:root[data-page-switch] [data-panel], :root[data-separator-dragging] [data-panel], [data-group][data-resizing] > [data-panel], [data-panel-no-transition] > [data-panel] {
   transition: none;
 }
 :root[data-page-switch] .sidebar-morph-expanded, :root[data-page-switch] .sidebar-morph-cap, :root[data-page-switch] .sidebar-morph-rail, :root[data-page-switch] .sidebar-morph-rail [data-rail-body], [data-panel-no-transition] .sidebar-morph-expanded, [data-panel-no-transition] .sidebar-morph-cap, [data-panel-no-transition] .sidebar-morph-rail, [data-panel-no-transition] .sidebar-morph-rail [data-rail-body] {
