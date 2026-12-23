@@ -10,6 +10,8 @@ export type DerivedFromMetadata = {
 export type CategorizedTable = {
 	id: string;
 	name: string;
+	schema?: string;
+	schemaName?: string;
 	category?: string;
 	smartTags?: Record<string, unknown> | null;
 	derivedFrom?: DerivedFromMetadata | string | null;
@@ -78,35 +80,70 @@ function extractDerivedFrom(table: CategorizedTable): DerivedFromMetadata | null
 	return null;
 }
 
+function getTableSchema(table: CategorizedTable, defaultSchemaName?: string): string | undefined {
+	return asNonEmptyString(table.schema ?? table.schemaName) ?? asNonEmptyString(defaultSchemaName);
+}
+
+function matchesExpectedSchema(
+	candidate: CategorizedTable,
+	expectedSchema: string | undefined,
+	defaultSchemaName?: string,
+): boolean {
+	if (!expectedSchema) return true;
+	const candidateSchema = getTableSchema(candidate, defaultSchemaName);
+	if (!candidateSchema) return true;
+	return candidateSchema.toLowerCase() === expectedSchema.toLowerCase();
+}
+
 function resolveDirectParentId<T extends CategorizedTable>(
 	table: T,
 	tablesById: ReadonlyMap<string, T>,
-	tablesByName: ReadonlyMap<string, T>,
-	tablesByLowerName: ReadonlyMap<string, T>,
+	tablesByName: ReadonlyMap<string, T[]>,
+	tablesByLowerName: ReadonlyMap<string, T[]>,
+	defaultSchemaName?: string,
 ): string | null {
 	const meta = extractDerivedFrom(table);
 	if (meta) {
 		const idCandidate = meta.sourceTableId ?? meta.tableId;
-		if (idCandidate && idCandidate !== table.id && tablesById.has(idCandidate)) {
-			return idCandidate;
+		if (idCandidate && idCandidate !== table.id) {
+			const byId = tablesById.get(idCandidate);
+			if (byId && matchesExpectedSchema(byId, meta.schema, defaultSchemaName)) {
+				return byId.id;
+			}
 		}
 		const nameCandidate = meta.table ?? meta.name;
 		if (nameCandidate) {
 			const byId = tablesById.get(nameCandidate);
-			if (byId && byId.id !== table.id) return byId.id;
-			const exact = tablesByName.get(nameCandidate);
-			if (exact && exact.id !== table.id) return exact.id;
-			const lower = tablesByLowerName.get(nameCandidate.toLowerCase());
-			if (lower && lower.id !== table.id) return lower.id;
+			if (byId && byId.id !== table.id && matchesExpectedSchema(byId, meta.schema, defaultSchemaName)) {
+				return byId.id;
+			}
+			const exactCandidates = tablesByName.get(nameCandidate);
+			if (exactCandidates) {
+				const match = exactCandidates.find(
+					(candidate) => candidate.id !== table.id && matchesExpectedSchema(candidate, meta.schema, defaultSchemaName),
+				);
+				if (match) return match.id;
+			}
+			const lowerCandidates = tablesByLowerName.get(nameCandidate.toLowerCase());
+			if (lowerCandidates) {
+				const match = lowerCandidates.find(
+					(candidate) => candidate.id !== table.id && matchesExpectedSchema(candidate, meta.schema, defaultSchemaName),
+				);
+				if (match) return match.id;
+			}
 		}
 	}
 
+	const tableSchema = getTableSchema(table, defaultSchemaName);
 	const lowerName = table.name.toLowerCase();
 	for (const suffix of DERIVATIVE_TABLE_SUFFIXES) {
 		if (lowerName.endsWith(suffix) && table.name.length > suffix.length) {
 			const baseName = table.name.slice(0, -suffix.length);
-			const parent = tablesByName.get(baseName) ?? tablesByLowerName.get(baseName.toLowerCase());
-			if (parent && parent.id !== table.id) {
+			const candidates = tablesByName.get(baseName) ?? tablesByLowerName.get(baseName.toLowerCase());
+			const parent = candidates?.find(
+				(candidate) => candidate.id !== table.id && matchesExpectedSchema(candidate, tableSchema, defaultSchemaName),
+			);
+			if (parent) {
 				return parent.id;
 			}
 		}
@@ -129,6 +166,7 @@ function resolveDirectParentId<T extends CategorizedTable>(
 export function partitionSchemaTables<T extends CategorizedTable>(
 	tables: readonly T[],
 	systemTableIds?: readonly string[],
+	schemaName?: string,
 ): {
 	appTables: T[];
 	systemTables: T[];
@@ -142,22 +180,28 @@ export function partitionSchemaTables<T extends CategorizedTable>(
 	const systemIds = systemTableIds ? new Set(systemTableIds) : null;
 
 	const tablesById = new Map<string, T>();
-	const tablesByName = new Map<string, T>();
-	const tablesByLowerName = new Map<string, T>();
+	const tablesByName = new Map<string, T[]>();
+	const tablesByLowerName = new Map<string, T[]>();
 	for (const table of tables) {
 		tablesById.set(table.id, table);
-		if (!tablesByName.has(table.name)) {
-			tablesByName.set(table.name, table);
+		const byName = tablesByName.get(table.name);
+		if (byName) {
+			byName.push(table);
+		} else {
+			tablesByName.set(table.name, [table]);
 		}
 		const lower = table.name.toLowerCase();
-		if (!tablesByLowerName.has(lower)) {
-			tablesByLowerName.set(lower, table);
+		const byLower = tablesByLowerName.get(lower);
+		if (byLower) {
+			byLower.push(table);
+		} else {
+			tablesByLowerName.set(lower, [table]);
 		}
 	}
 
 	const directParentById = new Map<string, string>();
 	for (const table of tables) {
-		const parentId = resolveDirectParentId(table, tablesById, tablesByName, tablesByLowerName);
+		const parentId = resolveDirectParentId(table, tablesById, tablesByName, tablesByLowerName, schemaName);
 		if (parentId) {
 			directParentById.set(table.id, parentId);
 		}

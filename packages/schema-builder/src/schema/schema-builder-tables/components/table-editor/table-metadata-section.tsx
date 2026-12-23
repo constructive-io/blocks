@@ -189,8 +189,8 @@ function TableMetadataEditable({ currentTable }: { currentTable: { id: string; n
 export function TableMetadataSection({ isEditable = false }: TableMetadataSectionProps) {
 	const { currentSchema, currentTable, selectTable } = useSchemaBuilderSelectors();
 	const { parentByTableId, derivativesByParentId } = useMemo(
-		() => partitionSchemaTables(currentSchema?.tables ?? []),
-		[currentSchema?.tables],
+		() => partitionSchemaTables(currentSchema?.tables ?? [], undefined, currentSchema?.name),
+		[currentSchema?.tables, currentSchema?.name],
 	);
 
 	if (!currentTable?.name || !currentTable?.id) return null;

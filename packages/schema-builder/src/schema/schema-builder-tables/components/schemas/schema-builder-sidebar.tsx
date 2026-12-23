@@ -111,8 +111,8 @@ export function SchemaBuilderMobileNavigation({
 	const tables = currentSchema?.tables ?? [];
 	const selectedTable = tables.find((table) => table.id === selectedTableId) ?? null;
 	const { appGroups, systemGroups } = useMemo(
-		() => partitionSchemaTables(tables, systemTableIds),
-		[tables, systemTableIds],
+		() => partitionSchemaTables(tables, systemTableIds, currentSchema?.name),
+		[tables, systemTableIds, currentSchema?.name],
 	);
 	const visibleGroups = useMemo(() => {
 		if (showSystemTables) {
@@ -220,8 +220,8 @@ export function SchemaBuilderSidebar({
 	const tables = useMemo(() => currentSchema?.tables || [], [currentSchema?.tables]);
 
 	const { appGroups, systemGroups, systemTables, parentByTableId, hasCategoryData } = useMemo(
-		() => partitionSchemaTables(tables, systemTableIds),
-		[tables, systemTableIds],
+		() => partitionSchemaTables(tables, systemTableIds, currentSchema?.name),
+		[tables, systemTableIds, currentSchema?.name],
 	);
 
 	// Parent tables whose derivative twiddle-down is currently expanded (collapsed by default)
