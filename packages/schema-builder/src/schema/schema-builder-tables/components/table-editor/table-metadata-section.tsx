@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Check, CornerDownRight, Loader2, X } from 'lucide-react';
 
+import { useSchemaBuilderConfig } from '@/blocks/schema/schema-builder-core/context/block-config';
 import { useSchemaBuilderSelectors } from '@/blocks/schema/schema-builder-core/lib/gql/hooks/schema-builder';
 import { partitionSchemaTables } from '@/blocks/schema/schema-builder-core/lib/table-partition';
 import { useUpdateTable } from '../../lib/gql/hooks/schema-builder/use-update-table';
@@ -187,10 +188,11 @@ function TableMetadataEditable({ currentTable }: { currentTable: { id: string; n
 }
 
 export function TableMetadataSection({ isEditable = false }: TableMetadataSectionProps) {
+	const { systemTableIds } = useSchemaBuilderConfig();
 	const { currentSchema, currentTable, selectTable } = useSchemaBuilderSelectors();
 	const { parentByTableId, derivativesByParentId } = useMemo(
-		() => partitionSchemaTables(currentSchema?.tables ?? [], undefined, currentSchema?.name),
-		[currentSchema?.tables, currentSchema?.name],
+		() => partitionSchemaTables(currentSchema?.tables ?? [], systemTableIds, currentSchema?.name),
+		[currentSchema?.tables, systemTableIds, currentSchema?.name],
 	);
 
 	if (!currentTable?.name || !currentTable?.id) return null;
