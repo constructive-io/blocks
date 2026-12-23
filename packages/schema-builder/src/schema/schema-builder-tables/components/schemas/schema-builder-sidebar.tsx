@@ -101,7 +101,8 @@ export function SchemaBuilderMobileNavigation({
 	hasSystemTables = false,
 	onShowSystemTablesChange,
 	showSystemTables = false,
-}: Pick<SchemaBuilderSidebarProps, 'showSystemTables'> & {
+	systemTableIds,
+}: Pick<SchemaBuilderSidebarProps, 'showSystemTables' | 'systemTableIds'> & {
 	hasSystemTables?: boolean;
 	onShowSystemTablesChange: (show: boolean) => void;
 }) {
@@ -109,8 +110,10 @@ export function SchemaBuilderMobileNavigation({
 	const { currentSchema, selectedTableId, selectTable } = useSchemaBuilderSelectors();
 	const tables = currentSchema?.tables ?? [];
 	const selectedTable = tables.find((table) => table.id === selectedTableId) ?? null;
+	const { appTables } = useMemo(() => partitionSchemaTables(tables, systemTableIds), [tables, systemTableIds]);
+	const appTableIdSet = useMemo(() => new Set(appTables.map((table) => table.id)), [appTables]);
 	const visibleTables = tables.filter(
-		(table) => showSystemTables || table.category === 'APP' || table.id === selectedTableId,
+		(table) => showSystemTables || appTableIdSet.has(table.id) || table.id === selectedTableId,
 	);
 	const tableOptions = visibleTables.map((table) => ({
 		label: table.label ?? table.name,

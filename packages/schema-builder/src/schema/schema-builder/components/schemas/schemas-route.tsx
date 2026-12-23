@@ -117,6 +117,7 @@ function SchemasWorkspace({
 						hasSystemTables={hasSystemTablesInCurrentSchema}
 						onShowSystemTablesChange={setShowSystemTablesInSidebar}
 						showSystemTables={showSystemTablesInSidebar}
+						systemTableIds={scope.systemTableIds}
 					/>
 					<SchemaBuilderHeader
 						leftPanelVisible={leftPanelVisible}
