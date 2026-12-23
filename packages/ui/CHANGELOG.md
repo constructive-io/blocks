@@ -3,6 +3,18 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+# [0.19.0](https://github.com/constructive-io/blocks/compare/@constructive-io/ui@0.18.0...@constructive-io/ui@0.19.0) (2026-12-23)
+
+
+### Features
+
+* **ui:** export billing, storage, and org-chart subpaths ([#99](https://github.com/constructive-io/blocks/issues/99)) ([381e6ab](https://github.com/constructive-io/blocks/commit/381e6ab693621d4a08c15399622e4568b03a92fd))
+* **ui:** upstream shared Dashboard and Desktop UI/AI primitives ([#100](https://github.com/constructive-io/blocks/issues/100)) ([ea1442a](https://github.com/constructive-io/blocks/commit/ea1442af820b5e6617bf9523d3be42ee238e8ae3))
+
+
+
+
+
 # [0.18.0](https://github.com/constructive-io/blocks/compare/@constructive-io/ui@0.17.2...@constructive-io/ui@0.18.0) (2026-12-23)
 
 

@@ -3,6 +3,17 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+# [0.17.0](https://github.com/constructive-io/blocks/compare/@constructive-io/sheets@0.16.12...@constructive-io/sheets@0.17.0) (2026-12-23)
+
+
+### Features
+
+* **sheets:** upstream shared workspace chrome, table picker, and account menu ([#101](https://github.com/constructive-io/blocks/issues/101)) ([721f785](https://github.com/constructive-io/blocks/commit/721f78529f44369af74b57084c131c1ff48005b5))
+
+
+
+
+
 ## [0.16.12](https://github.com/constructive-io/blocks/compare/@constructive-io/sheets@0.16.11...@constructive-io/sheets@0.16.12) (2026-12-23)
 
 **Note:** Version bump only for package @constructive-io/sheets

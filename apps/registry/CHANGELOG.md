@@ -3,6 +3,17 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+# [0.7.0](https://github.com/constructive-io/blocks/compare/@constructive-io/registry@0.6.1...@constructive-io/registry@0.7.0) (2026-12-23)
+
+
+### Features
+
+* **ui:** upstream shared Dashboard and Desktop UI/AI primitives ([#100](https://github.com/constructive-io/blocks/issues/100)) ([ea1442a](https://github.com/constructive-io/blocks/commit/ea1442af820b5e6617bf9523d3be42ee238e8ae3))
+
+
+
+
+
 ## [0.6.1](https://github.com/constructive-io/blocks/compare/@constructive-io/registry@0.6.0...@constructive-io/registry@0.6.1) (2026-11-23)
 
 **Note:** Version bump only for package @constructive-io/registry

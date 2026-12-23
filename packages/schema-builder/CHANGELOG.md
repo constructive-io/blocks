@@ -3,6 +3,18 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+# [0.13.0](https://github.com/constructive-io/blocks/compare/@constructive-io/schema-builder@0.12.0...@constructive-io/schema-builder@0.13.0) (2026-12-23)
+
+
+### Features
+
+* **schema-builder:** nest derivative tables in collapsed twiddle-down under parent tables ([#98](https://github.com/constructive-io/blocks/issues/98)) ([2d45e6a](https://github.com/constructive-io/blocks/commit/2d45e6a22d61afaa83f6209c06c9b3462a03dba6))
+* **schema-builder:** upstream SchemaVisualizer subpath and policy metadata helpers ([#102](https://github.com/constructive-io/blocks/issues/102)) ([c63dc2e](https://github.com/constructive-io/blocks/commit/c63dc2e3c6e900782612ab8ba7b24ea125ac5f28))
+
+
+
+
+
 # [0.12.0](https://github.com/constructive-io/blocks/compare/@constructive-io/schema-builder@0.11.0...@constructive-io/schema-builder@0.12.0) (2026-12-23)
 
 
