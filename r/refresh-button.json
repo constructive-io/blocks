@@ -1,0 +1,23 @@
+{
+  "$schema": "https://ui.shadcn.com/schema/registry-item.json",
+  "name": "refresh-button",
+  "title": "Refresh Button",
+  "description": "Icon button with minimum-turn spin feedback and tooltip.",
+  "dependencies": [
+    "lucide-react"
+  ],
+  "registryDependencies": [
+    "@constructive/cn",
+    "@constructive/tooltip",
+    "@constructive/constructive-theme"
+  ],
+  "files": [
+    {
+      "path": "registry/constructive/ui/refresh-button.tsx",
+      "content": "'use client';\n\nimport { RotateCw } from 'lucide-react';\nimport { useRef, useState } from 'react';\n\nimport { cn } from '@/lib/utils';\nimport { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';\n\nexport const HEADER_BUTTON =\n\t'flex size-6 shrink-0 items-center justify-center rounded text-muted-foreground hover:bg-accent/50 hover:text-foreground';\n\nconst MIN_TURNS = 2;\nconst SPIN = 'animate-[spin_0.6s_linear_infinite]';\n\nexport interface RefreshButtonProps {\n\tonRefresh: () => void | Promise<unknown>;\n\tdisabled?: boolean;\n\tlabel?: string;\n\tclassName?: string;\n}\n\nexport function RefreshButton({ onRefresh, disabled = false, label = 'Refresh', className }: RefreshButtonProps) {\n\tconst [spinning, setSpinning] = useState(false);\n\tconst turns = useRef(0);\n\tconst running = useRef(false);\n\n\tconst refresh = () => {\n\t\tif (spinning) return;\n\t\tturns.current = 0;\n\t\trunning.current = true;\n\t\tsetSpinning(true);\n\t\tvoid Promise.resolve(onRefresh()).finally(() => {\n\t\t\trunning.current = false;\n\t\t});\n\t};\n\n\tconst turned = () => {\n\t\tturns.current += 1;\n\t\tif (turns.current >= MIN_TURNS && !running.current) setSpinning(false);\n\t};\n\n\treturn (\n\t\t<Tooltip>\n\t\t\t<TooltipTrigger asChild>\n\t\t\t\t<button\n\t\t\t\t\ttype='button'\n\t\t\t\t\taria-label={label}\n\t\t\t\t\taria-busy={spinning}\n\t\t\t\t\tonClick={refresh}\n\t\t\t\t\tdisabled={disabled}\n\t\t\t\t\tclassName={cn(HEADER_BUTTON, 'disabled:pointer-events-none disabled:opacity-50', className)}\n\t\t\t\t>\n\t\t\t\t\t<RotateCw className={cn('size-3.5', spinning && SPIN)} onAnimationIteration={turned} />\n\t\t\t\t</button>\n\t\t\t</TooltipTrigger>\n\t\t\t<TooltipContent side='top' sideOffset={4}>\n\t\t\t\t{label}\n\t\t\t</TooltipContent>\n\t\t</Tooltip>\n\t);\n}\n",
+      "type": "registry:ui",
+      "target": "@ui/refresh-button.tsx"
+    }
+  ],
+  "type": "registry:ui"
+}

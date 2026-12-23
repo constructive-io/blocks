@@ -1,0 +1,19 @@
+{
+  "$schema": "https://ui.shadcn.com/schema/registry-item.json",
+  "name": "key-caps",
+  "title": "Key Caps",
+  "description": "Keyboard shortcut keycap pills.",
+  "registryDependencies": [
+    "@constructive/cn",
+    "@constructive/constructive-theme"
+  ],
+  "files": [
+    {
+      "path": "registry/constructive/ui/key-caps.tsx",
+      "content": "'use client';\n\nimport { cn } from '@/lib/utils';\n\nconst KEY_CLASSES = cn(\n\t'inline-flex h-4.5 min-w-4.5 items-center justify-center rounded-[5px] border border-b-2 px-1',\n\t'font-sans text-[10.5px] font-medium leading-none text-muted-foreground',\n\t'border-[color-mix(in_oklch,var(--foreground)_13%,transparent)] bg-background',\n\t'dark:border-[color-mix(in_oklch,var(--foreground)_12%,transparent)] dark:bg-[color-mix(in_oklch,var(--foreground)_7%,var(--sidebar))]',\n);\n\nexport function KeyCap({ children }: { children: string }) {\n\treturn (\n\t\t<kbd aria-hidden className={KEY_CLASSES}>\n\t\t\t{children}\n\t\t</kbd>\n\t);\n}\n\nexport function KeyCaps({ keys, className }: { keys: readonly string[]; className?: string }) {\n\treturn (\n\t\t<span aria-hidden className={cn('inline-flex shrink-0 items-center gap-[3px]', className)}>\n\t\t\t{keys.map((key, idx) => (\n\t\t\t\t<kbd key={`${key}-${idx}`} className={KEY_CLASSES}>\n\t\t\t\t\t{key}\n\t\t\t\t</kbd>\n\t\t\t))}\n\t\t</span>\n\t);\n}\n",
+      "type": "registry:ui",
+      "target": "@ui/key-caps.tsx"
+    }
+  ],
+  "type": "registry:ui"
+}

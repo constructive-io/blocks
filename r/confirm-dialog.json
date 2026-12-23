@@ -1,0 +1,20 @@
+{
+  "$schema": "https://ui.shadcn.com/schema/registry-item.json",
+  "name": "confirm-dialog",
+  "title": "Confirm Dialog",
+  "description": "Destructive action confirmation dialog built on AlertDialog.",
+  "registryDependencies": [
+    "@constructive/cn",
+    "@constructive/alert-dialog",
+    "@constructive/constructive-theme"
+  ],
+  "files": [
+    {
+      "path": "registry/constructive/ui/confirm-dialog.tsx",
+      "content": "'use client';\n\nimport type { ReactNode } from 'react';\n\nimport { cn } from '@/lib/utils';\nimport {\n\tAlertDialog,\n\tAlertDialogAction,\n\tAlertDialogCancel,\n\tAlertDialogContent,\n\tAlertDialogDescription,\n\tAlertDialogFooter,\n\tAlertDialogHeader,\n\tAlertDialogTitle,\n} from '@/components/ui/alert-dialog';\n\nexport interface ConfirmDialogProps {\n\topen: boolean;\n\tonOpenChange: (open: boolean) => void;\n\ttitle: ReactNode;\n\tdescription: ReactNode;\n\tactionLabel: ReactNode;\n\tcancelLabel?: ReactNode;\n\tonConfirm: () => void;\n}\n\nexport function ConfirmDialog({\n\topen,\n\tonOpenChange,\n\ttitle,\n\tdescription,\n\tactionLabel,\n\tcancelLabel = 'Cancel',\n\tonConfirm,\n}: ConfirmDialogProps) {\n\treturn (\n\t\t<AlertDialog open={open} onOpenChange={onOpenChange}>\n\t\t\t<AlertDialogContent>\n\t\t\t\t<AlertDialogHeader>\n\t\t\t\t\t<AlertDialogTitle>{title}</AlertDialogTitle>\n\t\t\t\t\t<AlertDialogDescription>{description}</AlertDialogDescription>\n\t\t\t\t</AlertDialogHeader>\n\t\t\t\t<AlertDialogFooter>\n\t\t\t\t\t<AlertDialogCancel>{cancelLabel}</AlertDialogCancel>\n\t\t\t\t\t<AlertDialogAction\n\t\t\t\t\t\tclassName={cn(\n\t\t\t\t\t\t\t'bg-destructive text-destructive-foreground hover:bg-destructive/90',\n\t\t\t\t\t\t\t'[--ring:var(--destructive)]',\n\t\t\t\t\t\t)}\n\t\t\t\t\t\tonClick={onConfirm}\n\t\t\t\t\t>\n\t\t\t\t\t\t{actionLabel}\n\t\t\t\t\t</AlertDialogAction>\n\t\t\t\t</AlertDialogFooter>\n\t\t\t</AlertDialogContent>\n\t\t</AlertDialog>\n\t);\n}\n",
+      "type": "registry:ui",
+      "target": "@ui/confirm-dialog.tsx"
+    }
+  ],
+  "type": "registry:ui"
+}

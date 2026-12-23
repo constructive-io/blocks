@@ -5477,6 +5477,7 @@
         "@constructive/kbd",
         "@constructive/fluid-highlight",
         "@constructive/compose-refs",
+        "@constructive/dropdown-menu",
         "@constructive/constructive-theme"
       ],
       "files": [
@@ -5699,6 +5700,31 @@
           "path": "registry/constructive/blocks/ai/use-throttled-text.ts",
           "type": "registry:component",
           "target": "@ui/ai/use-throttled-text.ts"
+        },
+        {
+          "path": "registry/constructive/blocks/ai/approval-options.tsx",
+          "type": "registry:component",
+          "target": "@ui/ai/approval-options.tsx"
+        },
+        {
+          "path": "registry/constructive/blocks/ai/approval-split-button.tsx",
+          "type": "registry:component",
+          "target": "@ui/ai/approval-split-button.tsx"
+        },
+        {
+          "path": "registry/constructive/blocks/ai/code-language.ts",
+          "type": "registry:component",
+          "target": "@ui/ai/code-language.ts"
+        },
+        {
+          "path": "registry/constructive/blocks/ai/json-highlight.ts",
+          "type": "registry:component",
+          "target": "@ui/ai/json-highlight.ts"
+        },
+        {
+          "path": "registry/constructive/blocks/ai/use-armed.ts",
+          "type": "registry:component",
+          "target": "@ui/ai/use-armed.ts"
         }
       ]
     },
@@ -5770,6 +5796,373 @@
         "@constructive/constructive-theme"
       ],
       "files": []
+    },
+    {
+      "name": "constructive-icon",
+      "type": "registry:ui",
+      "title": "Constructive Icon",
+      "description": "Constructive brand mark SVG icon.",
+      "files": [
+        {
+          "path": "registry/constructive/ui/constructive-icon.tsx",
+          "type": "registry:ui",
+          "target": "@ui/constructive-icon.tsx"
+        }
+      ],
+      "registryDependencies": [
+        "@constructive/constructive-theme"
+      ]
+    },
+    {
+      "name": "constructive-loader",
+      "type": "registry:ui",
+      "title": "Constructive Loader",
+      "description": "Animated Constructive cube loader and full-window splash screen.",
+      "registryDependencies": [
+        "@constructive/cn",
+        "@constructive/constructive-theme"
+      ],
+      "files": [
+        {
+          "path": "registry/constructive/ui/constructive-loader.tsx",
+          "type": "registry:ui",
+          "target": "@ui/constructive-loader.tsx"
+        }
+      ]
+    },
+    {
+      "name": "column-top-bar",
+      "type": "registry:ui",
+      "title": "Column Top Bar",
+      "description": "Compact column header bar with title, subtitle, leading slot, and trailing actions.",
+      "registryDependencies": [
+        "@constructive/cn",
+        "@constructive/constructive-theme"
+      ],
+      "files": [
+        {
+          "path": "registry/constructive/ui/column-top-bar.tsx",
+          "type": "registry:ui",
+          "target": "@ui/column-top-bar.tsx"
+        }
+      ]
+    },
+    {
+      "name": "confirm-dialog",
+      "type": "registry:ui",
+      "title": "Confirm Dialog",
+      "description": "Destructive action confirmation dialog built on AlertDialog.",
+      "registryDependencies": [
+        "@constructive/cn",
+        "@constructive/alert-dialog",
+        "@constructive/constructive-theme"
+      ],
+      "files": [
+        {
+          "path": "registry/constructive/ui/confirm-dialog.tsx",
+          "type": "registry:ui",
+          "target": "@ui/confirm-dialog.tsx"
+        }
+      ]
+    },
+    {
+      "name": "key-caps",
+      "type": "registry:ui",
+      "title": "Key Caps",
+      "description": "Keyboard shortcut keycap pills.",
+      "registryDependencies": [
+        "@constructive/cn",
+        "@constructive/constructive-theme"
+      ],
+      "files": [
+        {
+          "path": "registry/constructive/ui/key-caps.tsx",
+          "type": "registry:ui",
+          "target": "@ui/key-caps.tsx"
+        }
+      ]
+    },
+    {
+      "name": "refresh-button",
+      "type": "registry:ui",
+      "title": "Refresh Button",
+      "description": "Icon button with minimum-turn spin feedback and tooltip.",
+      "dependencies": [
+        "lucide-react"
+      ],
+      "registryDependencies": [
+        "@constructive/cn",
+        "@constructive/tooltip",
+        "@constructive/constructive-theme"
+      ],
+      "files": [
+        {
+          "path": "registry/constructive/ui/refresh-button.tsx",
+          "type": "registry:ui",
+          "target": "@ui/refresh-button.tsx"
+        }
+      ]
+    },
+    {
+      "name": "shimmer",
+      "type": "registry:ui",
+      "title": "Shimmer",
+      "description": "Conditional text shimmer wrapper with NoShimmer context override.",
+      "registryDependencies": [
+        "@constructive/cn",
+        "@constructive/ai",
+        "@constructive/constructive-theme"
+      ],
+      "files": [
+        {
+          "path": "registry/constructive/ui/shimmer.tsx",
+          "type": "registry:ui",
+          "target": "@ui/shimmer.tsx"
+        }
+      ]
+    },
+    {
+      "name": "upgrade-button",
+      "type": "registry:ui",
+      "title": "Upgrade Button",
+      "description": "Compact outline button with external link icon for plan upgrade triggers.",
+      "dependencies": [
+        "lucide-react"
+      ],
+      "registryDependencies": [
+        "@constructive/cn",
+        "@constructive/button",
+        "@constructive/constructive-theme"
+      ],
+      "files": [
+        {
+          "path": "registry/constructive/ui/upgrade-button.tsx",
+          "type": "registry:ui",
+          "target": "@ui/upgrade-button.tsx"
+        }
+      ]
+    },
+    {
+      "name": "markdown-editor",
+      "type": "registry:ui",
+      "title": "Markdown Editor",
+      "description": "Toolbar-assisted Markdown editor with Write/Preview tabs and pluggable preview renderer.",
+      "dependencies": [
+        "lucide-react"
+      ],
+      "registryDependencies": [
+        "@constructive/cn",
+        "@constructive/ai",
+        "@constructive/button",
+        "@constructive/tabs",
+        "@constructive/tooltip",
+        "@constructive/constructive-theme"
+      ],
+      "files": [
+        {
+          "path": "registry/constructive/ui/markdown-editor.tsx",
+          "type": "registry:ui",
+          "target": "@ui/markdown-editor.tsx"
+        }
+      ]
+    },
+    {
+      "name": "code-editor",
+      "type": "registry:ui",
+      "title": "Code Editor",
+      "description": "Lazy-loaded Ace code editor with syntax highlighting and language selector.",
+      "dependencies": [
+        "ace-builds",
+        "lucide-react",
+        "react-ace"
+      ],
+      "registryDependencies": [
+        "@constructive/select",
+        "@constructive/constructive-theme"
+      ],
+      "files": [
+        {
+          "path": "registry/constructive/ui/code-editor.tsx",
+          "type": "registry:ui",
+          "target": "@ui/code-editor.tsx"
+        }
+      ]
+    },
+    {
+      "name": "entity-canvas",
+      "type": "registry:block",
+      "title": "Entity Canvas",
+      "description": "Interactive hierarchy canvas built on React Flow with cascade highlighting and depth accents.",
+      "dependencies": [
+        "@remixicon/react",
+        "@xyflow/react",
+        "lucide-react"
+      ],
+      "registryDependencies": [
+        "@constructive/cn",
+        "@constructive/flow-zoom-panel",
+        "@constructive/tooltip",
+        "@constructive/constructive-theme"
+      ],
+      "files": [
+        {
+          "path": "registry/constructive/blocks/entity-canvas/entity-canvas-context.tsx",
+          "type": "registry:component",
+          "target": "@ui/entity-canvas/entity-canvas-context.tsx"
+        },
+        {
+          "path": "registry/constructive/blocks/entity-canvas/entity-canvas.tsx",
+          "type": "registry:component",
+          "target": "@ui/entity-canvas/entity-canvas.tsx"
+        },
+        {
+          "path": "registry/constructive/blocks/entity-canvas/entity-canvas.types.ts",
+          "type": "registry:component",
+          "target": "@ui/entity-canvas/entity-canvas.types.ts"
+        },
+        {
+          "path": "registry/constructive/blocks/entity-canvas/entity-edge.tsx",
+          "type": "registry:component",
+          "target": "@ui/entity-canvas/entity-edge.tsx"
+        },
+        {
+          "path": "registry/constructive/blocks/entity-canvas/entity-node.tsx",
+          "type": "registry:component",
+          "target": "@ui/entity-canvas/entity-node.tsx"
+        },
+        {
+          "path": "registry/constructive/blocks/entity-canvas/entity-themes.ts",
+          "type": "registry:component",
+          "target": "@ui/entity-canvas/entity-themes.ts"
+        },
+        {
+          "path": "registry/constructive/blocks/entity-canvas/index.ts",
+          "type": "registry:component",
+          "target": "@ui/entity-canvas/index.ts"
+        },
+        {
+          "path": "registry/constructive/blocks/entity-canvas/layout.ts",
+          "type": "registry:component",
+          "target": "@ui/entity-canvas/layout.ts"
+        },
+        {
+          "path": "registry/constructive/blocks/entity-canvas/use-cascade-highlight.ts",
+          "type": "registry:component",
+          "target": "@ui/entity-canvas/use-cascade-highlight.ts"
+        }
+      ]
+    },
+    {
+      "name": "entity-shell",
+      "type": "registry:block",
+      "title": "Entity Shell",
+      "description": "Master-detail shell primitives for entity lists, headers, tabs, inspector sections, and hierarchy diagrams.",
+      "dependencies": [
+        "@remixicon/react",
+        "lucide-react",
+        "motion"
+      ],
+      "registryDependencies": [
+        "@constructive/cn",
+        "@constructive/badge",
+        "@constructive/button",
+        "@constructive/entity-canvas",
+        "@constructive/scroll-area",
+        "@constructive/skeleton",
+        "@constructive/workspace-kit",
+        "@constructive/constructive-theme"
+      ],
+      "files": [
+        {
+          "path": "registry/constructive/blocks/entity-shell/content-transition.tsx",
+          "type": "registry:component",
+          "target": "@ui/entity-shell/content-transition.tsx"
+        },
+        {
+          "path": "registry/constructive/blocks/entity-shell/entity-detail-header.tsx",
+          "type": "registry:component",
+          "target": "@ui/entity-shell/entity-detail-header.tsx"
+        },
+        {
+          "path": "registry/constructive/blocks/entity-shell/entity-list-panel.tsx",
+          "type": "registry:component",
+          "target": "@ui/entity-shell/entity-list-panel.tsx"
+        },
+        {
+          "path": "registry/constructive/blocks/entity-shell/entity-page-header.tsx",
+          "type": "registry:component",
+          "target": "@ui/entity-shell/entity-page-header.tsx"
+        },
+        {
+          "path": "registry/constructive/blocks/entity-shell/entity-tab-bar.tsx",
+          "type": "registry:component",
+          "target": "@ui/entity-shell/entity-tab-bar.tsx"
+        },
+        {
+          "path": "registry/constructive/blocks/entity-shell/hierarchy-diagram.tsx",
+          "type": "registry:component",
+          "target": "@ui/entity-shell/hierarchy-diagram.tsx"
+        },
+        {
+          "path": "registry/constructive/blocks/entity-shell/index.ts",
+          "type": "registry:component",
+          "target": "@ui/entity-shell/index.ts"
+        },
+        {
+          "path": "registry/constructive/blocks/entity-shell/inspector-section.tsx",
+          "type": "registry:component",
+          "target": "@ui/entity-shell/inspector-section.tsx"
+        },
+        {
+          "path": "registry/constructive/blocks/entity-shell/narrow-panes.tsx",
+          "type": "registry:component",
+          "target": "@ui/entity-shell/narrow-panes.tsx"
+        }
+      ]
+    },
+    {
+      "name": "app-shell",
+      "type": "registry:block",
+      "title": "App Shell",
+      "description": "Reusable application shell primitives for entity marks, switcher menus, and sidebar level registration.",
+      "dependencies": [
+        "lucide-react"
+      ],
+      "registryDependencies": [
+        "@constructive/cn",
+        "@constructive/constructive-icon",
+        "@constructive/dropdown-menu",
+        "@constructive/skeleton",
+        "@constructive/workspace-kit",
+        "@constructive/constructive-theme"
+      ],
+      "files": [
+        {
+          "path": "registry/constructive/blocks/app-shell/app-shell.types.ts",
+          "type": "registry:component",
+          "target": "@ui/app-shell/app-shell.types.ts"
+        },
+        {
+          "path": "registry/constructive/blocks/app-shell/entity-mark.tsx",
+          "type": "registry:component",
+          "target": "@ui/app-shell/entity-mark.tsx"
+        },
+        {
+          "path": "registry/constructive/blocks/app-shell/index.ts",
+          "type": "registry:component",
+          "target": "@ui/app-shell/index.ts"
+        },
+        {
+          "path": "registry/constructive/blocks/app-shell/sidebar-levels-context.tsx",
+          "type": "registry:component",
+          "target": "@ui/app-shell/sidebar-levels-context.tsx"
+        },
+        {
+          "path": "registry/constructive/blocks/app-shell/switcher-menu.tsx",
+          "type": "registry:component",
+          "target": "@ui/app-shell/switcher-menu.tsx"
+        }
+      ]
     },
     {
       "name": "sheets",

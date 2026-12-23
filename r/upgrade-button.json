@@ -1,0 +1,23 @@
+{
+  "$schema": "https://ui.shadcn.com/schema/registry-item.json",
+  "name": "upgrade-button",
+  "title": "Upgrade Button",
+  "description": "Compact outline button with external link icon for plan upgrade triggers.",
+  "dependencies": [
+    "lucide-react"
+  ],
+  "registryDependencies": [
+    "@constructive/cn",
+    "@constructive/button",
+    "@constructive/constructive-theme"
+  ],
+  "files": [
+    {
+      "path": "registry/constructive/ui/upgrade-button.tsx",
+      "content": "'use client';\n\nimport { ExternalLink } from 'lucide-react';\n\nimport { cn } from '@/lib/utils';\nimport { Button } from '@/components/ui/button';\n\nexport type UpgradeButtonProps = {\n\tonClick?: () => void;\n\tlabel?: string;\n\tclassName?: string;\n};\n\nexport function UpgradeButton({ onClick, label = 'Upgrade', className }: UpgradeButtonProps) {\n\treturn (\n\t\t<Button\n\t\t\ttype='button'\n\t\t\tvariant='outline'\n\t\t\tsize='xs'\n\t\t\tonClick={onClick}\n\t\t\ttabIndex={onClick ? undefined : -1}\n\t\t\tclassName={className}\n\t\t>\n\t\t\t{label}\n\t\t\t<ExternalLink className={cn('size-3')} />\n\t\t</Button>\n\t);\n}\n",
+      "type": "registry:ui",
+      "target": "@ui/upgrade-button.tsx"
+    }
+  ],
+  "type": "registry:ui"
+}

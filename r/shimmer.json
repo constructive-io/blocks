@@ -1,0 +1,20 @@
+{
+  "$schema": "https://ui.shadcn.com/schema/registry-item.json",
+  "name": "shimmer",
+  "title": "Shimmer",
+  "description": "Conditional text shimmer wrapper with NoShimmer context override.",
+  "registryDependencies": [
+    "@constructive/cn",
+    "@constructive/ai",
+    "@constructive/constructive-theme"
+  ],
+  "files": [
+    {
+      "path": "registry/constructive/ui/shimmer.tsx",
+      "content": "'use client';\n\nimport { createContext, type ReactNode, useContext } from 'react';\n\nimport { cn } from '@/lib/utils';\nimport { TextShimmer } from '@/components/ui/ai/text-shimmer';\n\nconst ShimmerEnabled = createContext(true);\n\nexport interface ShimmerProps {\n\tchildren: string;\n\tclassName?: string;\n\tactive?: boolean;\n}\n\nexport function Shimmer({ children, className, active = true }: ShimmerProps) {\n\tconst enabled = useContext(ShimmerEnabled);\n\tif (!active || !enabled) return <span className={className}>{children}</span>;\n\treturn <TextShimmer className={cn('font-normal', className)}>{children}</TextShimmer>;\n}\n\nexport function NoShimmer({ children }: { children: ReactNode }) {\n\treturn <ShimmerEnabled.Provider value={false}>{children}</ShimmerEnabled.Provider>;\n}\n",
+      "type": "registry:ui",
+      "target": "@ui/shimmer.tsx"
+    }
+  ],
+  "type": "registry:ui"
+}
