@@ -1700,12 +1700,14 @@ describe('feature-pack interaction policy', () => {
     );
 
     await user.click(screen.getByRole('tab', { name: /Profiles/ }));
-    expect(screen.getByRole('checkbox', { name: /write_files/ })).toBeInTheDocument();
-    expect(screen.queryByRole('checkbox', { name: /level\.reachable/ })).not.toBeInTheDocument();
+    const profilesPanel = screen.getByRole('tabpanel', { name: /Profiles/ });
+    expect(within(profilesPanel).getByRole('checkbox', { name: /write_files/ })).toBeInTheDocument();
+    expect(within(profilesPanel).queryByRole('checkbox', { name: /level\.reachable/ })).not.toBeInTheDocument();
 
     await user.click(screen.getByRole('tab', { name: /Defaults/ }));
-    expect(screen.getByRole('checkbox', { name: /write_files/ })).toBeInTheDocument();
-    expect(screen.queryByRole('checkbox', { name: /level\.reachable/ })).not.toBeInTheDocument();
+    const defaultsPanel = screen.getByRole('tabpanel', { name: /Defaults/ });
+    expect(within(defaultsPanel).getByRole('checkbox', { name: /write_files/ })).toBeInTheDocument();
+    expect(within(defaultsPanel).queryByRole('checkbox', { name: /level\.reachable/ })).not.toBeInTheDocument();
 
     await user.click(screen.getByRole('tab', { name: /Capabilities/ }));
     expect(screen.getByText('level.reachable')).toBeVisible();

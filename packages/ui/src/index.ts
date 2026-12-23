@@ -232,7 +232,19 @@ export {
 } from './components/accordion';
 export { Collapsible, CollapsibleTrigger, CollapsibleContent } from './components/collapsible';
 export { ScrollArea, ScrollBar } from './components/scroll-area';
-export { ResizablePanelGroup, ResizablePanel, ResizableHandle } from './components/resizable';
+export { ResizablePanelGroup, ResizablePanel, ResizableHandle, usePanelRef } from './components/resizable';
+export {
+	PANEL_SEPARATOR,
+	PANEL_CLIP_STYLE,
+	useCollapsiblePanel,
+	type UseCollapsiblePanelOptions,
+} from './components/collapsible-panel';
+export {
+	SidebarMorph,
+	nextRecordedExpandedWidth,
+	SIDEBAR_MORPH_SETTLE_MS,
+	type SidebarMorphProps,
+} from './components/sidebar-morph';
 export {
 	Table,
 	TableHeader,

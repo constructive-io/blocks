@@ -12,8 +12,8 @@ export function BasicResizableDemo() {
   return (
     <Demo>
       <div className="h-64 w-full max-w-4xl overflow-hidden rounded-lg border bg-background">
-        <ResizablePanelGroup direction="horizontal">
-          <ResizablePanel defaultSize={32} minSize={20}>
+        <ResizablePanelGroup orientation="horizontal">
+          <ResizablePanel defaultSize="32%" minSize="20%">
             <div className="h-full p-4">
               <p className="text-pretty mb-2 text-xs font-medium uppercase tracking-wide text-muted-foreground">Tables</p>
               <ul className="flex flex-col gap-1 text-sm">
@@ -26,7 +26,7 @@ export function BasicResizableDemo() {
             </div>
           </ResizablePanel>
           <ResizableHandle withHandle aria-label="Resize table browser panels" />
-          <ResizablePanel defaultSize={68}>
+          <ResizablePanel defaultSize="68%">
             <div className="flex h-full flex-col p-4">
               <p className="text-pretty text-sm font-medium">users</p>
               <p className="text-pretty mt-1 text-sm text-muted-foreground">
@@ -41,21 +41,21 @@ export function BasicResizableDemo() {
 }
 
 export function ObservedResizableDemo() {
-  const [layout, setLayout] = useState([40, 60]);
+  const [layout, setLayout] = useState<Record<string, number>>({ sidebar: 40, content: 60 });
 
   return (
     <Demo>
       <div className="flex w-full max-w-2xl flex-col gap-3">
         <p className="text-center text-xs text-muted-foreground tabular-nums">
-          Sidebar {Math.round(layout[0] ?? 0)}% · Content {Math.round(layout[1] ?? 0)}%
+          Sidebar {Math.round(layout.sidebar ?? 0)}% · Content {Math.round(layout.content ?? 0)}%
         </p>
         <div className="h-48 overflow-hidden rounded-lg border bg-background">
-          <ResizablePanelGroup direction="horizontal" onLayout={setLayout}>
-            <ResizablePanel defaultSize={40} minSize={20}>
+          <ResizablePanelGroup orientation="horizontal" onLayoutChange={setLayout}>
+            <ResizablePanel id="sidebar" defaultSize="40%" minSize="20%">
               <div className="flex h-full items-center justify-center text-sm text-muted-foreground">Sidebar</div>
             </ResizablePanel>
             <ResizableHandle withHandle aria-label="Resize sidebar and content" />
-            <ResizablePanel defaultSize={60} minSize={30}>
+            <ResizablePanel id="content" defaultSize="60%" minSize="30%">
               <div className="flex h-full items-center justify-center text-sm">Content</div>
             </ResizablePanel>
           </ResizablePanelGroup>
@@ -69,12 +69,12 @@ export function VerticalResizableDemo() {
   return (
     <Demo>
       <div className="h-64 w-full max-w-2xl overflow-hidden rounded-lg border bg-background">
-        <ResizablePanelGroup direction="vertical">
-          <ResizablePanel defaultSize={60} minSize={30}>
+        <ResizablePanelGroup orientation="vertical">
+          <ResizablePanel defaultSize="60%" minSize="30%">
             <div className="flex h-full items-center justify-center text-sm">Query editor</div>
           </ResizablePanel>
           <ResizableHandle withHandle aria-label="Resize editor and results" />
-          <ResizablePanel defaultSize={40} minSize={20}>
+          <ResizablePanel defaultSize="40%" minSize="20%">
             <div className="flex h-full items-center justify-center text-sm text-muted-foreground">Results</div>
           </ResizablePanel>
         </ResizablePanelGroup>
