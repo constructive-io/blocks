@@ -11,6 +11,7 @@ import {
   DialogDescription,
   DialogFooter,
   DialogHeader,
+  DialogPanel,
   DialogTitle
 } from '@constructive-io/ui/dialog';
 import {
@@ -228,7 +229,6 @@ function CreateOrganizationDialog({
     <Dialog onOpenChange={(next) => { onOpenChange(next); if (!next) setError(undefined); }} open={open}>
       <DialogContent>
         <form
-          className='flex flex-col gap-4'
           onSubmit={async (event) => {
             event.preventDefault();
             setPending(true);
@@ -250,8 +250,10 @@ function CreateOrganizationDialog({
             <DialogTitle>New organization</DialogTitle>
             <DialogDescription>Records you add while it is selected belong to it, and its members see them.</DialogDescription>
           </DialogHeader>
-          <Input aria-label='Organization name' autoFocus onChange={(event) => setName(event.target.value)} placeholder='Acme Fund' value={name} />
-          {error ? <p className='text-sm text-destructive' role='alert'>{error}</p> : null}
+          <DialogPanel className='flex flex-col gap-4'>
+            <Input aria-label='Organization name' autoFocus onChange={(event) => setName(event.target.value)} placeholder='Acme Fund' value={name} />
+            {error ? <p className='text-sm text-destructive' role='alert'>{error}</p> : null}
+          </DialogPanel>
           <DialogFooter>
             <Button disabled={pending || !name.trim()} type='submit'>Create organization</Button>
           </DialogFooter>
