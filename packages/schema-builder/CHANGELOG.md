@@ -3,6 +3,17 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+## [0.10.12](https://github.com/constructive-io/blocks/compare/@constructive-io/schema-builder@0.10.11...@constructive-io/schema-builder@0.10.12) (2026-12-23)
+
+
+### Bug Fixes
+
+* **schema-builder:** prevent sidebar table name truncation loop ([#89](https://github.com/constructive-io/blocks/issues/89)) ([3c43c53](https://github.com/constructive-io/blocks/commit/3c43c53b95b9abe09e21550853f5c0f5b875369b))
+
+
+
+
+
 ## [0.10.11](https://github.com/constructive-io/blocks/compare/@constructive-io/schema-builder@0.10.10...@constructive-io/schema-builder@0.10.11) (2026-12-06)
 
 **Note:** Version bump only for package @constructive-io/schema-builder

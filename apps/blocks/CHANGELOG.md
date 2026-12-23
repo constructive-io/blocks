@@ -3,6 +3,24 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+# [0.9.0](https://github.com/constructive-io/blocks/compare/blocks@0.8.2...blocks@0.9.0) (2026-12-23)
+
+
+### Bug Fixes
+
+* **scope-access:** send bucket type alongside isPublic when creating buckets ([#93](https://github.com/constructive-io/blocks/issues/93)) ([865882d](https://github.com/constructive-io/blocks/commit/865882d4c162a998f341008f5f5cb758094753e0))
+* **scope-access:** wrap New organization dialog body in DialogPanel ([#92](https://github.com/constructive-io/blocks/issues/92)) ([30c4241](https://github.com/constructive-io/blocks/commit/30c42415afb445969a01960dcfd8733a73396304))
+
+
+### Features
+
+* derive Constructive logos from brand-kit and add brand-kit skill ([#91](https://github.com/constructive-io/blocks/issues/91)) ([3053f7d](https://github.com/constructive-io/blocks/commit/3053f7df9ecc7e0dc41cd260133c95842bfeda68))
+* **scope-access:** let the host own the active workspace (activeId/onSelect) ([#90](https://github.com/constructive-io/blocks/issues/90)) ([a73deae](https://github.com/constructive-io/blocks/commit/a73deaed942d36be9e1ff44675ec1602282a8344))
+
+
+
+
+
 ## [0.8.2](https://github.com/constructive-io/blocks/compare/blocks@0.8.1...blocks@0.8.2) (2026-12-06)
 
 **Note:** Version bump only for package blocks
