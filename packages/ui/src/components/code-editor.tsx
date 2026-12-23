@@ -105,8 +105,8 @@ export function CodeEditor({
 		setMounted(true);
 	}, []);
 
-	const isControlled = onChange !== undefined;
-	const value = isControlled ? (controlledValue ?? '') : internalValue;
+	const isControlled = controlledValue !== undefined;
+	const value = isControlled ? controlledValue : internalValue;
 	const handleChange = (newValue: string) => {
 		if (!isControlled) {
 			setInternalValue(newValue);
