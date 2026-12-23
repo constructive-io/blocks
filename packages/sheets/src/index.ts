@@ -167,7 +167,13 @@ export type { SheetsStatusBarProps } from './grid/sheets.status-bar';
 export type { SheetsPaginationProps } from './grid/sheets.pagination';
 export { SheetsTableSelector } from './grid/sheets.table-selector';
 export type { TableSelectorProps, TableWithCategory } from './grid/sheets.table-selector';
-export { useShowSystemTables, visibleTables } from './grid/system-tables';
+export { SheetsTablePicker } from './grid/sheets.table-picker';
+export type { SheetsTablePickerItem, SheetsTablePickerProps } from './grid/sheets.table-picker';
+export { SheetsStateMessage } from './grid/sheets.state-message';
+export type { SheetsStateMessageProps } from './grid/sheets.state-message';
+export { SheetsWorkspace, SAFE_SHEETS_CSV_EXPORT } from './grid/sheets.workspace';
+export type { SheetsWorkspaceProps, SheetsRefetchSignal } from './grid/sheets.workspace';
+export { useShowSystemTables, visibleTables, pickDefaultTable } from './grid/system-tables';
 
 // -- Table Model --------------------------------------------------------------
 // One normalized model per table (keys, column kinds and options, write flags,
@@ -363,6 +369,8 @@ export type { ColumnInputResult, ColumnInputOptions } from './cell-types/column-
  */
 export { SheetsAuthGate } from './auth/auth-gate';
 export type { SheetsAuthGateProps } from './auth/auth-gate';
+export { SheetsAccountMenu } from './auth/ui/account-menu';
+export type { SheetsAccountMenuProps } from './auth/ui/account-menu';
 export { useSheetsLogin } from './auth/hooks/use-login';
 export { useSheetsRegister } from './auth/hooks/use-register';
 export { useSheetsForgotPassword } from './auth/hooks/use-forgot-password';

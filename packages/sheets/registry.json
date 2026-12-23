@@ -101,6 +101,11 @@
           "type": "registry:lib"
         },
         {
+          "path": "registry/constructive/blocks/sheets/auth/ui/account-menu.tsx",
+          "target": "@ui/sheets/auth/ui/account-menu.tsx",
+          "type": "registry:component"
+        },
+        {
           "path": "registry/constructive/blocks/sheets/auth/ui/auth-error-alert.tsx",
           "target": "@ui/sheets/auth/ui/auth-error-alert.tsx",
           "type": "registry:component"
@@ -1096,8 +1101,18 @@
           "type": "registry:component"
         },
         {
+          "path": "registry/constructive/blocks/sheets/grid/sheets.state-message.tsx",
+          "target": "@ui/sheets/grid/sheets.state-message.tsx",
+          "type": "registry:component"
+        },
+        {
           "path": "registry/constructive/blocks/sheets/grid/sheets.status-bar.tsx",
           "target": "@ui/sheets/grid/sheets.status-bar.tsx",
+          "type": "registry:component"
+        },
+        {
+          "path": "registry/constructive/blocks/sheets/grid/sheets.table-picker.tsx",
+          "target": "@ui/sheets/grid/sheets.table-picker.tsx",
           "type": "registry:component"
         },
         {
@@ -1124,6 +1139,11 @@
           "path": "registry/constructive/blocks/sheets/grid/sheets.utils.ts",
           "target": "@ui/sheets/grid/sheets.utils.ts",
           "type": "registry:lib"
+        },
+        {
+          "path": "registry/constructive/blocks/sheets/grid/sheets.workspace.tsx",
+          "target": "@ui/sheets/grid/sheets.workspace.tsx",
+          "type": "registry:component"
         },
         {
           "path": "registry/constructive/blocks/sheets/grid/sort/sort-control.tsx",

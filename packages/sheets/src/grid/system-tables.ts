@@ -59,3 +59,12 @@ export function visibleTables<T extends { system?: boolean }>(
 ): T[] {
 	return tables.filter((table) => !table.system || showSystem || isOpen(table));
 }
+
+/** The preferred table while it exists, else the first non-system table, else the first table. */
+export function pickDefaultTable<T extends { name: string; system?: boolean }>(
+	tables: readonly T[],
+	preferred?: string | null,
+): string {
+	if (preferred && tables.some((table) => table.name === preferred)) return preferred;
+	return (tables.find((table) => !table.system) ?? tables[0])?.name ?? '';
+}
