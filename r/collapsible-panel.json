@@ -1,0 +1,26 @@
+{
+  "$schema": "https://ui.shadcn.com/schema/registry-item.json",
+  "name": "collapsible-panel",
+  "title": "Collapsible Panel",
+  "description": "Snap-collapsible resizable panel hook and shared separator styling for react-resizable-panels.",
+  "dependencies": [
+    "react-resizable-panels@^4.0.0"
+  ],
+  "registryDependencies": [
+    "@constructive/cn",
+    "@constructive/constructive-theme"
+  ],
+  "files": [
+    {
+      "path": "registry/constructive/ui/collapsible-panel.ts",
+      "content": "'use client';\n\nimport { type CSSProperties, useCallback, useEffect, useRef, useState } from 'react';\nimport { usePanelRef } from 'react-resizable-panels';\n\nimport { cn } from '@/lib/utils';\n\n/**\n * Shared 1px resizable panel divider with a 9px grab hit area (`::after` reaches\n * 4px past each side so pointer presses near the line never hit neighbor\n * scrollbars) and a 2px primary highlight (`::before`, delayed on hover,\n * immediate during active drag).\n */\nexport const PANEL_SEPARATOR = cn(\n\t'relative z-10 w-px shrink-0 cursor-col-resize',\n\t'after:absolute after:top-0 after:bottom-0 after:-inset-x-1',\n\t'before:absolute before:top-0 before:bottom-0 before:left-1/2 before:w-0.5 before:-translate-x-1/2 before:bg-primary before:opacity-0 before:transition-opacity',\n\t'hover:before:opacity-100 hover:before:delay-150',\n\t'data-[separator=active]:before:opacity-100 data-[separator=active]:before:delay-0',\n);\n\n/**\n * `react-resizable-panels` sets inline `overflow: auto` on a Panel's inner\n * wrapper, which beats `overflow-hidden` classes. Pass this `style` so scroll\n * areas stay strictly inside each pane's own scroll container.\n */\nexport const PANEL_CLIP_STYLE: CSSProperties = { overflow: 'hidden' };\n\nexport interface UseCollapsiblePanelOptions {\n\t/** Whether the panel should start collapsed on mount. */\n\tinitialCollapsed?: boolean;\n\t/** Called whenever the collapsed state changes via drag-snap or imperative toggle. */\n\tonCollapsedChange?: (collapsed: boolean) => void;\n}\n\n/**\n * Coordinates a collapsible `react-resizable-panels` `<Panel>` with React state\n * and `<SidebarMorph>`:\n * - Restores `initialCollapsed` on first native measurement (so StrictMode\n *   registration replays keep the panel's remembered expanded size) while\n *   suppressing the `[data-panel]` flex-grow transition until settled.\n * - Flips `collapsed` synchronously on button toggles so toggle icons and\n *   content morph start in the same frame as the panel slide.\n * - Syncs drag-to-snap collapse/expand transitions back to React state.\n */\nexport function useCollapsiblePanel({\n\tinitialCollapsed = false,\n\tonCollapsedChange,\n}: UseCollapsiblePanelOptions = {}) {\n\tconst panelRef = usePanelRef();\n\tconst [collapsed, setCollapsedState] = useState(initialCollapsed);\n\tconst [initializing, setInitializing] = useState(initialCollapsed);\n\tconst restoreInitialRef = useRef(initialCollapsed);\n\tconst onChangeRef = useRef(onCollapsedChange);\n\tonChangeRef.current = onCollapsedChange;\n\tconst initFramesRef = useRef<{ f1: number; f2: number }>({ f1: 0, f2: 0 });\n\n\tuseEffect(() => {\n\t\tconst frames = initFramesRef.current;\n\t\treturn () => {\n\t\t\tcancelAnimationFrame(frames.f1);\n\t\t\tcancelAnimationFrame(frames.f2);\n\t\t};\n\t}, []);\n\n\tconst scheduleFinishInit = useCallback(() => {\n\t\tconst frames = initFramesRef.current;\n\t\tcancelAnimationFrame(frames.f1);\n\t\tcancelAnimationFrame(frames.f2);\n\t\tframes.f1 = requestAnimationFrame(() => {\n\t\t\tframes.f2 = requestAnimationFrame(() => {\n\t\t\t\tsetInitializing(false);\n\t\t\t});\n\t\t});\n\t}, []);\n\n\tconst commitCollapsed = useCallback((next: boolean) => {\n\t\tsetCollapsedState((prev) => {\n\t\t\tif (prev === next) return prev;\n\t\t\tonChangeRef.current?.(next);\n\t\t\treturn next;\n\t\t});\n\t}, []);\n\n\tconst onResize = useCallback(() => {\n\t\tconst panel = panelRef.current;\n\t\tif (!panel) return;\n\t\tif (restoreInitialRef.current) {\n\t\t\trestoreInitialRef.current = false;\n\t\t\tif (!panel.isCollapsed()) {\n\t\t\t\tpanel.collapse();\n\t\t\t}\n\t\t\tscheduleFinishInit();\n\t\t}\n\t\tcommitCollapsed(panel.isCollapsed());\n\t}, [panelRef, commitCollapsed, scheduleFinishInit]);\n\n\tconst setCollapsed = useCallback(\n\t\t(next: boolean) => {\n\t\t\tconst panel = panelRef.current;\n\t\t\tif (!panel) return;\n\t\t\trestoreInitialRef.current = false;\n\t\t\tsetInitializing(false);\n\t\t\tcommitCollapsed(next);\n\t\t\tif (next) {\n\t\t\t\tif (!panel.isCollapsed()) panel.collapse();\n\t\t\t} else if (panel.isCollapsed()) {\n\t\t\t\tpanel.expand();\n\t\t\t}\n\t\t},\n\t\t[panelRef, commitCollapsed],\n\t);\n\n\tconst toggle = useCallback(() => {\n\t\tconst panel = panelRef.current;\n\t\tif (!panel) return;\n\t\tsetCollapsed(!panel.isCollapsed());\n\t}, [panelRef, setCollapsed]);\n\n\treturn {\n\t\tpanelRef,\n\t\tcollapsed,\n\t\tinitializing,\n\t\tonResize,\n\t\tsetCollapsed,\n\t\ttoggle,\n\t};\n}\n",
+      "type": "registry:ui",
+      "target": "@ui/collapsible-panel.ts"
+    }
+  ],
+  "docs": "Import: `import { PANEL_SEPARATOR, PANEL_CLIP_STYLE, useCollapsiblePanel } from '@/components/ui/collapsible-panel'`",
+  "categories": [
+    "layout"
+  ],
+  "type": "registry:ui"
+}
