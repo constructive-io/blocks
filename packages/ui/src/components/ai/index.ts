@@ -77,6 +77,15 @@ export {
 	type ApprovalQuestion,
 	type ApprovalOption,
 } from './approval-card';
+export { ApprovalOptions, type ApprovalOptionsProps } from './approval-options';
+export {
+	ApprovalSplitButton,
+	type ApprovalConfirmOption,
+	type ApprovalSplitButtonProps,
+} from './approval-split-button';
+export { optionsForLanguage } from './code-language';
+export { highlightJson, isJsonLanguage } from './json-highlight';
+export { useArmed } from './use-armed';
 export { Source, Sources, type SourceProps, type SourcesProps } from './source';
 export { InlineDiff, lineDiff, type InlineDiffProps } from './inline-diff';
 export { StreamingText, type StreamingTextProps, type StreamingTextSource, type StreamToken } from './streaming-text';

@@ -849,6 +849,136 @@
         "types": "./dist/theme-dials-config.d.cts",
         "default": "./dist/theme-dials-config.cjs"
       }
+    },
+    "./column-top-bar": {
+      "import": {
+        "types": "./dist/components/column-top-bar.d.ts",
+        "default": "./dist/components/column-top-bar.js"
+      },
+      "require": {
+        "types": "./dist/components/column-top-bar.d.cts",
+        "default": "./dist/components/column-top-bar.cjs"
+      }
+    },
+    "./confirm-dialog": {
+      "import": {
+        "types": "./dist/components/confirm-dialog.d.ts",
+        "default": "./dist/components/confirm-dialog.js"
+      },
+      "require": {
+        "types": "./dist/components/confirm-dialog.d.cts",
+        "default": "./dist/components/confirm-dialog.cjs"
+      }
+    },
+    "./constructive-icon": {
+      "import": {
+        "types": "./dist/components/constructive-icon.d.ts",
+        "default": "./dist/components/constructive-icon.js"
+      },
+      "require": {
+        "types": "./dist/components/constructive-icon.d.cts",
+        "default": "./dist/components/constructive-icon.cjs"
+      }
+    },
+    "./constructive-loader": {
+      "import": {
+        "types": "./dist/components/constructive-loader.d.ts",
+        "default": "./dist/components/constructive-loader.js"
+      },
+      "require": {
+        "types": "./dist/components/constructive-loader.d.cts",
+        "default": "./dist/components/constructive-loader.cjs"
+      }
+    },
+    "./key-caps": {
+      "import": {
+        "types": "./dist/components/key-caps.d.ts",
+        "default": "./dist/components/key-caps.js"
+      },
+      "require": {
+        "types": "./dist/components/key-caps.d.cts",
+        "default": "./dist/components/key-caps.cjs"
+      }
+    },
+    "./markdown-editor": {
+      "import": {
+        "types": "./dist/components/markdown-editor.d.ts",
+        "default": "./dist/components/markdown-editor.js"
+      },
+      "require": {
+        "types": "./dist/components/markdown-editor.d.cts",
+        "default": "./dist/components/markdown-editor.cjs"
+      }
+    },
+    "./refresh-button": {
+      "import": {
+        "types": "./dist/components/refresh-button.d.ts",
+        "default": "./dist/components/refresh-button.js"
+      },
+      "require": {
+        "types": "./dist/components/refresh-button.d.cts",
+        "default": "./dist/components/refresh-button.cjs"
+      }
+    },
+    "./shimmer": {
+      "import": {
+        "types": "./dist/components/shimmer.d.ts",
+        "default": "./dist/components/shimmer.js"
+      },
+      "require": {
+        "types": "./dist/components/shimmer.d.cts",
+        "default": "./dist/components/shimmer.cjs"
+      }
+    },
+    "./upgrade-button": {
+      "import": {
+        "types": "./dist/components/upgrade-button.d.ts",
+        "default": "./dist/components/upgrade-button.js"
+      },
+      "require": {
+        "types": "./dist/components/upgrade-button.d.cts",
+        "default": "./dist/components/upgrade-button.cjs"
+      }
+    },
+    "./code-editor": {
+      "import": {
+        "types": "./dist/components/code-editor.d.ts",
+        "default": "./dist/components/code-editor.js"
+      },
+      "require": {
+        "types": "./dist/components/code-editor.d.cts",
+        "default": "./dist/components/code-editor.cjs"
+      }
+    },
+    "./entity-canvas": {
+      "import": {
+        "types": "./dist/components/entity-canvas/index.d.ts",
+        "default": "./dist/components/entity-canvas/index.js"
+      },
+      "require": {
+        "types": "./dist/components/entity-canvas/index.d.cts",
+        "default": "./dist/components/entity-canvas/index.cjs"
+      }
+    },
+    "./entity-shell": {
+      "import": {
+        "types": "./dist/components/entity-shell/index.d.ts",
+        "default": "./dist/components/entity-shell/index.js"
+      },
+      "require": {
+        "types": "./dist/components/entity-shell/index.d.cts",
+        "default": "./dist/components/entity-shell/index.cjs"
+      }
+    },
+    "./app-shell": {
+      "import": {
+        "types": "./dist/components/app-shell/index.d.ts",
+        "default": "./dist/components/app-shell/index.js"
+      },
+      "require": {
+        "types": "./dist/components/app-shell/index.d.cts",
+        "default": "./dist/components/app-shell/index.cjs"
+      }
     }
   },
   "main": "./dist/index.cjs",
