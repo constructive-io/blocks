@@ -91,6 +91,16 @@
         "default": "./dist/policies.cjs"
       }
     },
+    "./policies/core": {
+      "import": {
+        "types": "./dist/policies-core.d.ts",
+        "default": "./dist/policies-core.js"
+      },
+      "require": {
+        "types": "./dist/policies-core.d.cts",
+        "default": "./dist/policies-core.cjs"
+      }
+    },
     "./tables": {
       "import": {
         "types": "./dist/tables.d.ts",
