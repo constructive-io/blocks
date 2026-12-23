@@ -140,7 +140,7 @@ function expectsUuidArray(key: string) {
  * Determine if a field key expects UUID type
  */
 function expectsUuid(key: string) {
-	return key.includes('_key') || key.includes('_ref_key');
+	return key.includes('_key') || key.includes('_ref_key') || key === 'ref_column';
 }
 
 /**
@@ -169,8 +169,8 @@ function DependentFieldSelectField({
 	const hasTypeFilter = isUuidField || isUuidArrayField;
 
 	const { fieldOptions, allFieldCount } = useMemo(() => {
-		if (!dependentTableName) return { fieldOptions: [], allFieldCount: 0 };
-		const allFields = getFieldsFromTable(tables, dependentTableName);
+		if (!dependentTableRef) return { fieldOptions: [], allFieldCount: 0 };
+		const allFields = getFieldsFromTable(tables, dependentTableRef);
 		let filtered = allFields;
 
 		if (isUuidArrayField) {
@@ -180,7 +180,7 @@ function DependentFieldSelectField({
 		}
 
 		return { fieldOptions: filtered, allFieldCount: allFields.length };
-	}, [dependentTableName, tables, field.key, isUuidArrayField, isUuidField]);
+	}, [dependentTableRef, tables, field.key, isUuidArrayField, isUuidField]);
 
 	// A value that is not a column of the chosen table (a stale default) must not stay selected.
 	const isStale = Boolean(value) && allFieldCount > 0 && !fieldOptions.some((f) => f.name === value);
