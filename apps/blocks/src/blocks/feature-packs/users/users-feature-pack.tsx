@@ -131,7 +131,12 @@ export type AppCapability = Readonly<{
   name: string;
   description?: string;
   bit?: number;
+  kind?: 'permission' | 'level' | (string & {});
 }>;
+
+function isAssignableCapability(capability: Readonly<{ kind?: string }>): boolean {
+  return capability.kind !== 'level';
+}
 
 export type AppAccessProfile = Readonly<{
   id: string;
@@ -773,9 +778,11 @@ function MemberAccessSheet({
                 description='These grants are independent from the selected profile.'
                 title='Direct capability overrides'
               />
-              {capabilities.length > 0 ? (
+              {(() => {
+                const assignableCapabilities = capabilities.filter(isAssignableCapability);
+                return assignableCapabilities.length > 0 ? (
                 <FeaturePackOptionList>
-                  {capabilities.map((capability) => {
+                  {assignableCapabilities.map((capability) => {
                     const checked = directCapabilityIds.has(capability.id);
                     return (
                       <Field
@@ -812,7 +819,8 @@ function MemberAccessSheet({
                 <p className='text-muted-foreground text-pretty text-[13px]'>
                   The capability catalog is unavailable for this tenant.
                 </p>
-              )}
+              );
+              })()}
             </section>
 
             <section className='flex flex-col gap-2'>
@@ -1426,9 +1434,11 @@ function ProfileCard({
           ) : null}
         </div>
       </div>
-      {capabilities.length > 0 ? (
+      {(() => {
+        const assignableCapabilities = capabilities.filter(isAssignableCapability);
+        return assignableCapabilities.length > 0 ? (
         <div className='grid gap-x-4 gap-y-2.5 border-t border-dashed border-foreground/10 px-4 py-3 @lg/profiles:grid-cols-2'>
-          {capabilities.map((capability) => {
+          {assignableCapabilities.map((capability) => {
             const checked = profileCapabilityIds.has(capability.id);
             return (
               <Field
@@ -1459,7 +1469,8 @@ function ProfileCard({
             );
           })}
         </div>
-      ) : null}
+      ) : null;
+      })()}
       {error ? <p className='text-destructive text-pretty px-4 pb-3 text-sm' role='alert'>{error}</p> : null}
     </li>
   );
@@ -1560,10 +1571,17 @@ function CapabilitiesCatalog({ capabilities }: Readonly<{ capabilities: readonly
           {capabilities.map((capability) => (
             <tr className={tableRowClass} key={capability.id}>
               <td className='max-w-0'>
-                <span className='block truncate font-medium'>{capability.name}</span>
-                <span className='text-muted-foreground block text-pretty text-xs @lg/table:hidden'>{capability.description ?? 'No description'}</span>
+                <div className='flex flex-wrap items-center gap-1.5'>
+                  <span className='truncate font-medium'>{capability.name}</span>
+                  {capability.kind === 'level' ? <ToneBadge tone='neutral'>Trust level</ToneBadge> : null}
+                </div>
+                <span className='text-muted-foreground block text-pretty text-xs @lg/table:hidden'>
+                  {capability.description ?? (capability.kind === 'level' ? 'Earned via trust ladder (not manually assigned).' : 'No description')}
+                </span>
               </td>
-              <td className='text-muted-foreground hidden text-pretty @lg/table:table-cell'>{capability.description ?? 'No description'}</td>
+              <td className='text-muted-foreground hidden text-pretty @lg/table:table-cell'>
+                {capability.description ?? (capability.kind === 'level' ? 'Earned via trust ladder (not manually assigned).' : 'No description')}
+              </td>
               <td className='text-muted-foreground text-right font-mono text-xs tabular-nums'>{capability.bit ?? '—'}</td>
             </tr>
           ))}
@@ -1613,9 +1631,11 @@ function CapabilityDefaults({
         description={`These capabilities apply to new ${noun.long} memberships. Existing members keep their current grants.`}
         title='New-member capability defaults'
       />
-      {capabilities.length > 0 ? (
+      {(() => {
+        const assignableCapabilities = capabilities.filter(isAssignableCapability);
+        return assignableCapabilities.length > 0 ? (
         <FeaturePackOptionList>
-          {capabilities.map((capability) => {
+          {assignableCapabilities.map((capability) => {
             const checked = defaults.has(capability.id);
             return (
               <Field
@@ -1642,7 +1662,8 @@ function CapabilityDefaults({
         <p className='text-muted-foreground text-pretty text-[13px]'>
           Capability defaults require the application capability catalog.
         </p>
-      )}
+      );
+      })()}
       {error ? <p className='text-destructive text-pretty text-sm' role='alert'>{error}</p> : null}
     </div>
   );

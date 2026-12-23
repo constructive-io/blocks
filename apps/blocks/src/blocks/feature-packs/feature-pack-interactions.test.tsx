@@ -1666,4 +1666,49 @@ describe('feature-pack interaction policy', () => {
     expect(screen.getByText('Organization API keys')).toBeVisible();
     expect(screen.queryByText('Machine principals')).toBeNull();
   });
+
+  it('excludes trust-level capabilities from assignable profile and default checkboxes while labeling them in the catalog', async () => {
+    const user = userEvent.setup();
+    render(
+      <UsersFeaturePack
+        actions={{
+          setProfileCapability: vi.fn(),
+          setDefaultCapability: vi.fn()
+        }}
+        policy={{
+          setProfileCapability: true,
+          setDefaultCapability: true
+        }}
+        resource={{
+          status: 'ready',
+          data: {
+            members: [],
+            profiles: [{
+              id: 'profile-editor',
+              name: 'Editor',
+              capabilityIds: ['cap-write'],
+              actionPolicy: { setProfileCapability: true }
+            }],
+            capabilities: [
+              { id: 'cap-write', name: 'write_files', description: 'Upload and update files', kind: 'permission', bit: 1 },
+              { id: 'cap-level', name: 'level.reachable', kind: 'level', bit: 2 }
+            ],
+            defaultCapabilityIds: []
+          }
+        }}
+      />
+    );
+
+    await user.click(screen.getByRole('tab', { name: /Profiles/ }));
+    expect(screen.getByRole('checkbox', { name: /write_files/ })).toBeInTheDocument();
+    expect(screen.queryByRole('checkbox', { name: /level\.reachable/ })).not.toBeInTheDocument();
+
+    await user.click(screen.getByRole('tab', { name: /Defaults/ }));
+    expect(screen.getByRole('checkbox', { name: /write_files/ })).toBeInTheDocument();
+    expect(screen.queryByRole('checkbox', { name: /level\.reachable/ })).not.toBeInTheDocument();
+
+    await user.click(screen.getByRole('tab', { name: /Capabilities/ }));
+    expect(screen.getByText('level.reachable')).toBeVisible();
+    expect(screen.getByText('Trust level')).toBeVisible();
+  });
 });

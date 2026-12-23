@@ -45,7 +45,11 @@ export function ProfilePresets({
   onError?: UsersFeaturePackProps['onError'];
 }>) {
   const [pending, setPending] = React.useState<string | null>(null);
-  const idByName = new Map(capabilities.map((capability) => [capability.name, capability.id] as const));
+  const idByName = new Map(
+    capabilities
+      .filter((capability) => capability.kind !== 'level')
+      .map((capability) => [capability.name, capability.id] as const)
+  );
   const taken = new Set(profiles.map((profile) => profile.slug));
   const offered = PROFILE_PRESETS.filter((preset) =>
     !taken.has(preset.slug) && preset.capabilities.every((name) => idByName.has(name))

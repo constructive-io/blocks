@@ -242,6 +242,10 @@ function DeleteAccessProfileAction({
   );
 }
 
+function isAssignableCapability(capability: Readonly<{ kind?: string }>): boolean {
+  return capability.kind !== 'level';
+}
+
 export function OrganizationProfilesPanel({
   organizationId,
   profiles,
@@ -367,9 +371,11 @@ export function OrganizationProfilesPanel({
                     ) : null}
                   </div>
                 </div>
-                {capabilities.length > 0 ? (
+                {(() => {
+                  const assignableCapabilities = capabilities.filter(isAssignableCapability);
+                  return assignableCapabilities.length > 0 ? (
                   <div className='grid gap-x-4 gap-y-2.5 border-t border-dashed border-foreground/10 px-4 py-3 @lg/profiles:grid-cols-2'>
-                    {capabilities.map((capability) => {
+                    {assignableCapabilities.map((capability) => {
                       const key = `${profile.id}:${capability.id}`;
                       return (
                         <Field
@@ -402,7 +408,8 @@ export function OrganizationProfilesPanel({
                   <p className='text-muted-foreground border-t border-dashed border-foreground/10 px-4 py-3 text-[13px]'>
                     The organization capability catalog is unavailable.
                   </p>
-                )}
+                );
+                })()}
               </section>
             );
           })}
@@ -682,11 +689,13 @@ export function OrganizationMemberAccessDialog({
               </section>
             ) : null}
 
-            {capabilities.length > 0 ? (
+            {(() => {
+              const assignableCapabilities = capabilities.filter(isAssignableCapability);
+              return assignableCapabilities.length > 0 ? (
               <section className='flex flex-col gap-2'>
                 <SectionHeading description='Use direct grants only when a shared access profile would be too broad.' title='Direct capability exceptions' />
                 <FeaturePackOptionList>
-                  {capabilities.map((capability) => {
+                  {assignableCapabilities.map((capability) => {
                     const checked = maskIncludes(member.directCapabilities, capability.bitstr);
                     const enabled = canPerform(policy, 'grantCapability') &&
                       member.actionPolicy?.grantCapability === true &&
@@ -718,7 +727,8 @@ export function OrganizationMemberAccessDialog({
                   })}
                 </FeaturePackOptionList>
               </section>
-            ) : null}
+            ) : null;
+            })()}
 
             <section className='flex flex-col gap-3'>
               <SectionHeading description='This tenant-specific profile is separate from the member’s global account.' title='Organization profile' />
@@ -829,11 +839,17 @@ export function OrganizationCapabilitiesPanel({
                     </p>
                   ) : null}
                 </div>
-                <ToneBadge tone='neutral'>Tenant</ToneBadge>
+                <ToneBadge tone='neutral'>{capability.kind === 'level' ? 'Trust level' : 'Tenant'}</ToneBadge>
               </div>
               <p className='text-muted-foreground mt-2.5 text-xs tabular-nums'>
-                {profileCount} {profileCount === 1 ? 'profile' : 'profiles'} · {directCount}{' '}
-                {directCount === 1 ? 'direct grant' : 'direct grants'}
+                {capability.kind === 'level'
+                  ? 'Earned via trust ladder · not assignable in profiles'
+                  : (
+                    <>
+                      {profileCount} {profileCount === 1 ? 'profile' : 'profiles'} · {directCount}{' '}
+                      {directCount === 1 ? 'direct grant' : 'direct grants'}
+                    </>
+                  )}
               </p>
             </section>
           );

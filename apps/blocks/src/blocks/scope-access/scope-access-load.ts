@@ -119,7 +119,7 @@ function accessSelections(schemas: ScopeSchemas, names: ScopeNames): ScopeAccess
     : [];
 
   const capabilityFields = selectExistingFields(admin, type('Capability'), [
-    'id', 'name', 'description', 'bitnum', 'bitstr'
+    'id', 'name', 'description', 'bitnum', 'bitstr', 'kind'
   ]);
   const capabilities = hasQuery(admin, field('Capabilities')) &&
     capabilityFields.includes('id') && capabilityFields.includes('name') &&
@@ -309,7 +309,8 @@ function scopeAccessOf(rows: AccessRows, selections: ScopeAccessSelections, acto
       id,
       name,
       description: asString(capability.description) ?? undefined,
-      bit: typeof capability.bitnum === 'number' ? capability.bitnum : undefined
+      bit: typeof capability.bitnum === 'number' ? capability.bitnum : undefined,
+      kind: asString(capability.kind) ?? undefined
     }];
   });
 

@@ -389,7 +389,7 @@ function adminDirectorySelections(
   const capabilityFields = connectionSelection(
     schema,
     'OrgCapability',
-    ['id', 'name', 'description', 'bitstr']
+    ['id', 'name', 'description', 'bitstr', 'kind']
   );
   const capabilities = supports(options, 'admin', 'query', 'orgCapabilities') &&
     capabilityFields.includes('name') && capabilityFields.includes('bitstr')
@@ -1108,7 +1108,8 @@ async function loadOrganizations(
           id,
           name,
           description: asString(capability.description) ?? undefined,
-          bitstr
+          bitstr,
+          kind: asString(capability.kind) ?? undefined
         }]
       : [];
   });
