@@ -43,7 +43,7 @@ const DATA: ConstructiveSchemaSnapshot = {
   types: Object.fromEntries([
     objectType('PropertiesBucket', ['id', 'key', 'isPublic']),
     inputType('CreatePropertiesBucketInput', ['propertiesBucket']),
-    inputType('CreatePropertiesBucketInputField', ['key', 'ownerId', 'actorId', 'isPublic'])
+    inputType('CreatePropertiesBucketInputField', ['key', 'ownerId', 'actorId', 'type', 'isPublic'])
   ].map((type) => [type.name, type]))
 };
 
@@ -84,10 +84,17 @@ describe('scope files', () => {
     await view.actions?.createBucket?.({ name: 'inspections', access: 'private' });
     expect(calls[0]?.document).toContain('createPropertiesBucket(input: $input)');
     expect(calls[0]?.variables).toEqual({
-      input: { propertiesBucket: { key: 'inspections', ownerId: 'property-1', actorId: 'manager-1', isPublic: false } }
+      input: { propertiesBucket: { key: 'inspections', ownerId: 'property-1', actorId: 'manager-1', type: 'PRIVATE', isPublic: false } }
     });
     // The panel reloads on the new bucket.
     expect(changes).toEqual(['inspections']);
+
+    calls.length = 0;
+    await view.actions?.createBucket?.({ name: 'brochures', access: 'public' });
+    expect(calls[0]?.variables).toEqual({
+      input: { propertiesBucket: { key: 'brochures', ownerId: 'property-1', actorId: 'manager-1', type: 'PUBLIC', isPublic: true } }
+    });
+    expect(changes).toEqual(['inspections', 'brochures']);
   });
 });
 
