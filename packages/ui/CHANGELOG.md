@@ -3,6 +3,17 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+# [0.18.0](https://github.com/constructive-io/blocks/compare/@constructive-io/ui@0.17.2...@constructive-io/ui@0.18.0) (2026-12-23)
+
+
+### Features
+
+* **ui:** add SidebarMorph and CollapsiblePanel primitives on react-resizable-panels v4 ([#95](https://github.com/constructive-io/blocks/issues/95)) ([1853191](https://github.com/constructive-io/blocks/commit/1853191592201433996372eca673e52d22316ee5))
+
+
+
+
+
 ## [0.17.2](https://github.com/constructive-io/blocks/compare/@constructive-io/ui@0.17.1...@constructive-io/ui@0.17.2) (2026-12-06)
 
 

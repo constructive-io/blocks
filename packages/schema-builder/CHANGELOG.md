@@ -3,6 +3,17 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+# [0.11.0](https://github.com/constructive-io/blocks/compare/@constructive-io/schema-builder@0.10.12...@constructive-io/schema-builder@0.11.0) (2026-12-23)
+
+
+### Features
+
+* **schema-builder:** unify Desktop layout/store fixes and Dashboard Authz policy catalog ([#96](https://github.com/constructive-io/blocks/issues/96)) ([f13466a](https://github.com/constructive-io/blocks/commit/f13466a797a511f86f5b79c3d12045df9b1b84f1))
+
+
+
+
+
 ## [0.10.12](https://github.com/constructive-io/blocks/compare/@constructive-io/schema-builder@0.10.11...@constructive-io/schema-builder@0.10.12) (2026-12-23)
 
 

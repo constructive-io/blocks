@@ -3,6 +3,22 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+# [0.10.0](https://github.com/constructive-io/blocks/compare/blocks@0.9.0...blocks@0.10.0) (2026-12-23)
+
+
+### Bug Fixes
+
+* **blocks:** exclude trust-level capabilities from access profiles and defaults ([#94](https://github.com/constructive-io/blocks/issues/94)) ([99478da](https://github.com/constructive-io/blocks/commit/99478da860afbb84284d8078deb732f81c4a2a8d))
+
+
+### Features
+
+* **ui:** add SidebarMorph and CollapsiblePanel primitives on react-resizable-panels v4 ([#95](https://github.com/constructive-io/blocks/issues/95)) ([1853191](https://github.com/constructive-io/blocks/commit/1853191592201433996372eca673e52d22316ee5))
+
+
+
+
+
 # [0.9.0](https://github.com/constructive-io/blocks/compare/blocks@0.8.2...blocks@0.9.0) (2026-12-23)
 
 
