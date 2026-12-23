@@ -103,6 +103,7 @@ export type OrganizationCapability = Readonly<{
   name: string;
   description?: string;
   bitstr: string;
+  kind?: 'permission' | 'level' | (string & {});
 }>;
 
 export type OrganizationAccessProfile = Readonly<{
