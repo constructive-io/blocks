@@ -344,7 +344,7 @@ export function useCreateTableWithPolicies() {
 						nodes.push(nodeOf(subConfig.dataNodeType, modData));
 					}
 
-					if (subCategory === 'needs-fields') {
+					if (subCategory === 'needs-fields' || subCategory === 'needs-table') {
 						for (const fieldConfig of getFieldsRequiringColumns(subType, subData)) {
 							const resolved = (subData[fieldConfig.key] as string | string[]) || fieldConfig.defaultName;
 							for (const name of Array.isArray(resolved) ? resolved : [resolved as string]) {
