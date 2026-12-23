@@ -5,7 +5,7 @@ import { type ComponentProps, type ReactNode, useEffect, useMemo, useRef, useSta
 
 import type { SheetsConfig, SheetsTransport } from '../context/sheets-context';
 import { SheetsProvider } from '../context/sheets-provider';
-import { sheetsQueryKeys } from '../hooks/query-keys';
+import { sheetsQueryKeys, tableKeySegments } from '../hooks/query-keys';
 import { useSheetsStore } from '../store/sheets-store';
 import { cn } from '../utils/cn';
 import { Sheets } from './sheets';
@@ -74,7 +74,7 @@ function writtenTable(key: readonly unknown[] | undefined): string | null {
 	return typeof key[3] === 'string' ? key[3] : null;
 }
 
-function DraftCountObserver({ onChange }: { onChange: (count: number) => void }) {
+function DraftCountObserver({ onChange }: { onChange: (count: number) => void }): null {
 	const count = useSheetsStore((state) =>
 		Object.values(state.draftRowsByTable).reduce((sum, table) => sum + (table?.order.length ?? 0), 0),
 	);
@@ -140,10 +140,22 @@ export function SheetsWorkspace({
 
 	useEffect(() => {
 		if (!refetchSignal || refetchSignal.nonce === handledNonceRef.current) return;
-		if (refetchSignal.tableName !== selected) return;
 		handledNonceRef.current = refetchSignal.nonce;
-		gridRef.current?.refetch();
-	}, [refetchSignal, selected]);
+		if (refetchSignal.tableName === selected) {
+			gridRef.current?.refetch();
+			return;
+		}
+		const segments = tableKeySegments(refetchSignal.tableName);
+		void queryClient.invalidateQueries({
+			predicate: (query) => {
+				const key = query.queryKey;
+				if (key[0] !== 'sheets') return false;
+				const kind = key[2];
+				if (kind !== 'table' && kind !== 'infinite-table' && kind !== 'cursor-table') return false;
+				return segments.every((segment, index) => key[3 + index] === segment);
+			},
+		});
+	}, [queryClient, refetchSignal, selected]);
 
 	useEffect(() => {
 		if (coveredRef.current && !covered) gridRef.current?.refetch();
