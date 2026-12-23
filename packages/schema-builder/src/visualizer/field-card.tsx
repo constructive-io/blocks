@@ -130,19 +130,29 @@ export const FieldCard: CardComponent<FieldCardProps> = ({
 		);
 	}, [table, editingField]);
 
-	// Helper to convert field names to field IDs
+	const initialDefaultValue = useMemo(
+		() => editingField?.constraints.defaultValue?.toString() || '',
+		[editingField],
+	);
+
+	// Helper to convert field names or IDs to field IDs
+	const fieldIds = useMemo(() => {
+		if (!table) return new Set<string>();
+		return new Set(table.fields.map((f) => f.id));
+	}, [table]);
+
 	const fieldNamesToIds = useMemo(() => {
 		if (!table) return new Map<string, string>();
 		return new Map(table.fields.map((f) => [f.name, f.id]));
 	}, [table]);
 
-	// Get primary key field IDs from constraint field names
+	// Get primary key field IDs from constraint field IDs or names
 	const primaryKeyFieldIds = useMemo(() => {
 		if (!tableConstraints?.primaryKey?.fields) return undefined;
 		return tableConstraints.primaryKey.fields
-			.map((name) => fieldNamesToIds.get(name))
+			.map((entry) => (fieldIds.has(entry) ? entry : fieldNamesToIds.get(entry)))
 			.filter((id): id is string => id !== undefined);
-	}, [tableConstraints?.primaryKey?.fields, fieldNamesToIds]);
+	}, [tableConstraints?.primaryKey?.fields, fieldIds, fieldNamesToIds]);
 
 	const trimmedName = formData.name.trim();
 	const isDuplicate = trimmedName && existingFieldNames.has(trimmedName.toLowerCase());
@@ -181,23 +191,26 @@ export const FieldCard: CardComponent<FieldCardProps> = ({
 			return;
 		}
 
+		const defaultValueUnchanged = isEditMode && formData.defaultValue === initialDefaultValue;
 		const fieldDefinition: FieldDefinition = {
+			...(editingField ?? {}),
 			id: editingField?.id ?? '',
 			name: trimmedName,
 			type: formData.type,
 			constraints: {
+				...(editingField?.constraints ?? {}),
 				nullable: formData.nullable,
 				unique: formData.unique,
 				primaryKey: formData.primaryKey,
-				defaultValue: formData.defaultValue || undefined,
+				defaultValue: defaultValueUnchanged ? undefined : formData.defaultValue || undefined,
 			},
 		};
 
 		try {
 			if (isEditMode && editingField) {
-				// Find unique constraint that includes this field
-				const uniqueConstraint = tableConstraints?.uniqueConstraints?.find((uc) =>
-					uc.fields.includes(editingField.name),
+				// Find unique constraint that includes this field (by ID or name)
+				const uniqueConstraint = tableConstraints?.uniqueConstraints?.find(
+					(uc) => uc.fields.includes(editingField.id) || uc.fields.includes(editingField.name),
 				);
 
 				await updateFieldMutation.mutateAsync({
