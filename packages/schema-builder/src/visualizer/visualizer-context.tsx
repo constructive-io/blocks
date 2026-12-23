@@ -154,13 +154,18 @@ export function VisualizerProvider({ children, schema, dbSchema }: VisualizerPro
 			const sourceTable = dbSchema.tables.find((t) => t.id === relationship.sourceTable);
 			if (!sourceTable?.constraints) return null;
 
-			// Find FK constraint that matches this relationship
+			const sourceFieldId = sourceTable.fields.find(
+				(f) => f.name === relationship.sourceField || f.id === relationship.sourceField,
+			)?.id;
+
+			// Find FK constraint that matches this relationship (by field ID or field name)
 			return (
 				sourceTable.constraints.find(
 					(c): c is ForeignKeyConstraint =>
 						c.type === 'foreign_key' &&
 						c.referencedTable === relationship.targetTable &&
-						c.fields.includes(relationship.sourceField),
+						(c.fields.includes(relationship.sourceField) ||
+							(sourceFieldId !== undefined && c.fields.includes(sourceFieldId))),
 				) ?? null
 			);
 		},
