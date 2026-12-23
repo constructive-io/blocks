@@ -18,13 +18,12 @@ import {
 	Strikethrough,
 	Table,
 } from 'lucide-react';
-import { type ComponentType, type KeyboardEvent, type MouseEvent, type ReactNode, useCallback, useRef, useState } from 'react';
+import { type ComponentType, type KeyboardEvent, type MouseEvent, type ReactNode, type RefObject, useCallback, useRef, useState } from 'react';
 
 import { cn } from '../lib/utils';
 import { Markdown } from './ai/markdown';
 import { Button } from './button';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from './tabs';
-import { Textarea } from './textarea';
 import { Tooltip, TooltipContent, TooltipTrigger } from './tooltip';
 
 export interface MarkdownEditorProps {
@@ -50,15 +49,15 @@ interface ToolbarAction {
 
 function wrapSelection(
 	textarea: HTMLTextAreaElement,
-	value: string,
 	onChange: (v: string) => void,
 	before: string,
 	after: string,
 ) {
+	const text = textarea.value;
 	const start = textarea.selectionStart;
 	const end = textarea.selectionEnd;
-	const selectedText = value.substring(start, end);
-	const newText = value.substring(0, start) + before + selectedText + after + value.substring(end);
+	const selectedText = text.substring(start, end);
+	const newText = text.substring(0, start) + before + selectedText + after + text.substring(end);
 	onChange(newText);
 
 	requestAnimationFrame(() => {
@@ -73,19 +72,19 @@ function wrapSelection(
 
 function insertAtLineStart(
 	textarea: HTMLTextAreaElement,
-	value: string,
 	onChange: (v: string) => void,
 	prefix: string,
 ) {
+	const text = textarea.value;
 	const start = textarea.selectionStart;
 	const end = textarea.selectionEnd;
 
 	let lineStart = start;
-	while (lineStart > 0 && value[lineStart - 1] !== '\n') {
+	while (lineStart > 0 && text[lineStart - 1] !== '\n') {
 		lineStart--;
 	}
 
-	const newText = value.substring(0, lineStart) + prefix + value.substring(lineStart);
+	const newText = text.substring(0, lineStart) + prefix + text.substring(lineStart);
 	onChange(newText);
 
 	requestAnimationFrame(() => {
@@ -96,15 +95,15 @@ function insertAtLineStart(
 
 function insertBlock(
 	textarea: HTMLTextAreaElement,
-	value: string,
 	onChange: (v: string) => void,
 	template: string,
 	cursorOffset = 0,
 ) {
+	const text = textarea.value;
 	const start = textarea.selectionStart;
-	const needsNewlineBefore = start > 0 && value[start - 1] !== '\n';
+	const needsNewlineBefore = start > 0 && text[start - 1] !== '\n';
 	const prefix = needsNewlineBefore ? '\n' : '';
-	const newText = value.substring(0, start) + prefix + template + value.substring(start);
+	const newText = text.substring(0, start) + prefix + template + text.substring(start);
 	onChange(newText);
 
 	requestAnimationFrame(() => {
@@ -119,46 +118,47 @@ const TOOLBAR_ACTIONS: ToolbarAction[] = [
 		icon: Bold,
 		label: 'Bold',
 		shortcut: 'Ctrl+B',
-		action: (t, v, o) => wrapSelection(t, v, o, '**', '**'),
+		action: (t, _v, o) => wrapSelection(t, o, '**', '**'),
 	},
 	{
 		icon: Italic,
 		label: 'Italic',
 		shortcut: 'Ctrl+I',
-		action: (t, v, o) => wrapSelection(t, v, o, '*', '*'),
+		action: (t, _v, o) => wrapSelection(t, o, '*', '*'),
 	},
 	{
 		icon: Strikethrough,
 		label: 'Strikethrough',
-		action: (t, v, o) => wrapSelection(t, v, o, '~~', '~~'),
+		action: (t, _v, o) => wrapSelection(t, o, '~~', '~~'),
 	},
 	{
 		icon: Heading1,
 		label: 'Heading 1',
-		action: (t, v, o) => insertAtLineStart(t, v, o, '# '),
+		action: (t, _v, o) => insertAtLineStart(t, o, '# '),
 	},
 	{
 		icon: Heading2,
 		label: 'Heading 2',
-		action: (t, v, o) => insertAtLineStart(t, v, o, '## '),
+		action: (t, _v, o) => insertAtLineStart(t, o, '## '),
 	},
 	{
 		icon: Heading3,
 		label: 'Heading 3',
-		action: (t, v, o) => insertAtLineStart(t, v, o, '### '),
+		action: (t, _v, o) => insertAtLineStart(t, o, '### '),
 	},
 	{
 		icon: Link,
 		label: 'Link',
 		shortcut: 'Ctrl+K',
-		action: (t, v, o) => {
+		action: (t, _v, o) => {
+			const text = t.value;
 			const start = t.selectionStart;
 			const end = t.selectionEnd;
-			const selectedText = v.substring(start, end);
+			const selectedText = text.substring(start, end);
 			if (selectedText) {
-				wrapSelection(t, v, o, '[', '](url)');
+				wrapSelection(t, o, '[', '](url)');
 			} else {
-				const newText = v.substring(0, start) + '[link text](url)' + v.substring(end);
+				const newText = text.substring(0, start) + '[link text](url)' + text.substring(end);
 				o(newText);
 				requestAnimationFrame(() => {
 					t.focus();
@@ -170,13 +170,15 @@ const TOOLBAR_ACTIONS: ToolbarAction[] = [
 	{
 		icon: Image,
 		label: 'Image',
-		action: (t, v, o) => {
+		action: (t, _v, o) => {
+			const text = t.value;
 			const start = t.selectionStart;
-			const selectedText = v.substring(start, t.selectionEnd);
+			const end = t.selectionEnd;
+			const selectedText = text.substring(start, end);
 			if (selectedText) {
-				wrapSelection(t, v, o, '![', '](url)');
+				wrapSelection(t, o, '![', '](url)');
 			} else {
-				const newText = v.substring(0, start) + '![alt text](url)' + v.substring(t.selectionEnd);
+				const newText = text.substring(0, start) + '![alt text](url)' + text.substring(end);
 				o(newText);
 				requestAnimationFrame(() => {
 					t.focus();
@@ -188,45 +190,44 @@ const TOOLBAR_ACTIONS: ToolbarAction[] = [
 	{
 		icon: List,
 		label: 'Bullet List',
-		action: (t, v, o) => insertAtLineStart(t, v, o, '- '),
+		action: (t, _v, o) => insertAtLineStart(t, o, '- '),
 	},
 	{
 		icon: ListOrdered,
 		label: 'Numbered List',
-		action: (t, v, o) => insertAtLineStart(t, v, o, '1. '),
+		action: (t, _v, o) => insertAtLineStart(t, o, '1. '),
 	},
 	{
 		icon: ListTodo,
 		label: 'Task List',
-		action: (t, v, o) => insertAtLineStart(t, v, o, '- [ ] '),
+		action: (t, _v, o) => insertAtLineStart(t, o, '- [ ] '),
 	},
 	{
 		icon: Code,
 		label: 'Inline Code',
-		action: (t, v, o) => wrapSelection(t, v, o, '`', '`'),
+		action: (t, _v, o) => wrapSelection(t, o, '`', '`'),
 	},
 	{
 		icon: FileCode,
 		label: 'Code Block',
-		action: (t, v, o) => insertBlock(t, v, o, '```\n\n```\n', 4),
+		action: (t, _v, o) => insertBlock(t, o, '```\n\n```\n', 4),
 	},
 	{
 		icon: Quote,
 		label: 'Blockquote',
-		action: (t, v, o) => insertAtLineStart(t, v, o, '> '),
+		action: (t, _v, o) => insertAtLineStart(t, o, '> '),
 	},
 	{
 		icon: Minus,
 		label: 'Horizontal Rule',
-		action: (t, v, o) => insertBlock(t, v, o, '---\n', 4),
+		action: (t, _v, o) => insertBlock(t, o, '---\n', 4),
 	},
 	{
 		icon: Table,
 		label: 'Table',
-		action: (t, v, o) =>
+		action: (t, _v, o) =>
 			insertBlock(
 				t,
-				v,
 				o,
 				'| Header 1 | Header 2 | Header 3 |\n| -------- | -------- | -------- |\n| Cell 1   | Cell 2   | Cell 3   |\n',
 				2,
@@ -236,28 +237,29 @@ const TOOLBAR_ACTIONS: ToolbarAction[] = [
 
 function ToolbarButton({
 	action,
-	textarea,
+	textareaRef,
 	value,
 	onChange,
 	disabled,
 }: {
 	action: ToolbarAction;
-	textarea: HTMLTextAreaElement | null;
+	textareaRef: RefObject<HTMLTextAreaElement | null>;
 	value: string;
 	onChange: (v: string) => void;
 	disabled?: boolean;
 }) {
 	const Icon = action.icon;
 
-	const handleMouseDown = useCallback(
-		(e: MouseEvent) => {
-			e.preventDefault();
-			if (textarea) {
-				action.action(textarea, value, onChange);
-			}
-		},
-		[action, textarea, value, onChange],
-	);
+	const handleMouseDown = useCallback((e: MouseEvent) => {
+		e.preventDefault();
+	}, []);
+
+	const handleClick = useCallback(() => {
+		const textarea = textareaRef.current;
+		if (textarea) {
+			action.action(textarea, value, onChange);
+		}
+	}, [action, textareaRef, value, onChange]);
 
 	return (
 		<Tooltip>
@@ -266,7 +268,9 @@ function ToolbarButton({
 					type='button'
 					variant='ghost'
 					size='xs'
+					aria-label={action.label}
 					onMouseDown={handleMouseDown}
+					onClick={handleClick}
 					disabled={disabled}
 					className='h-7 w-7 p-0'
 				>
@@ -304,19 +308,20 @@ export function MarkdownEditor({
 
 			if (isMod && e.key === 'b') {
 				e.preventDefault();
-				wrapSelection(textareaRef.current, value, onChange, '**', '**');
+				wrapSelection(textareaRef.current, onChange, '**', '**');
 			} else if (isMod && e.key === 'i') {
 				e.preventDefault();
-				wrapSelection(textareaRef.current, value, onChange, '*', '*');
+				wrapSelection(textareaRef.current, onChange, '*', '*');
 			} else if (isMod && e.key === 'k') {
 				e.preventDefault();
+				const text = textareaRef.current.value;
 				const start = textareaRef.current.selectionStart;
 				const end = textareaRef.current.selectionEnd;
-				const selectedText = value.substring(start, end);
+				const selectedText = text.substring(start, end);
 				if (selectedText) {
-					wrapSelection(textareaRef.current, value, onChange, '[', '](url)');
+					wrapSelection(textareaRef.current, onChange, '[', '](url)');
 				} else {
-					const newText = value.substring(0, start) + '[link text](url)' + value.substring(end);
+					const newText = text.substring(0, start) + '[link text](url)' + text.substring(end);
 					onChange(newText);
 					requestAnimationFrame(() => {
 						textareaRef.current?.focus();
@@ -325,7 +330,7 @@ export function MarkdownEditor({
 				}
 			}
 		},
-		[value, onChange],
+		[onChange],
 	);
 
 	const previewContent = !value ? (
@@ -362,7 +367,7 @@ export function MarkdownEditor({
 									<ToolbarButton
 										key={action.label}
 										action={action}
-										textarea={textareaRef.current}
+										textareaRef={textareaRef}
 										value={value}
 										onChange={onChange}
 										disabled={disabled}
@@ -373,7 +378,7 @@ export function MarkdownEditor({
 									<ToolbarButton
 										key={action.label}
 										action={action}
-										textarea={textareaRef.current}
+										textareaRef={textareaRef}
 										value={value}
 										onChange={onChange}
 										disabled={disabled}
@@ -384,7 +389,7 @@ export function MarkdownEditor({
 									<ToolbarButton
 										key={action.label}
 										action={action}
-										textarea={textareaRef.current}
+										textareaRef={textareaRef}
 										value={value}
 										onChange={onChange}
 										disabled={disabled}
@@ -395,7 +400,7 @@ export function MarkdownEditor({
 									<ToolbarButton
 										key={action.label}
 										action={action}
-										textarea={textareaRef.current}
+										textareaRef={textareaRef}
 										value={value}
 										onChange={onChange}
 										disabled={disabled}
@@ -406,7 +411,7 @@ export function MarkdownEditor({
 									<ToolbarButton
 										key={action.label}
 										action={action}
-										textarea={textareaRef.current}
+										textareaRef={textareaRef}
 										value={value}
 										onChange={onChange}
 										disabled={disabled}
@@ -418,15 +423,16 @@ export function MarkdownEditor({
 				</div>
 
 				<TabsContent value='write' className='mt-0 flex-1'>
-					<Textarea
+					<textarea
 						ref={textareaRef}
+						data-slot='textarea'
 						value={value}
 						onChange={(e) => onChange(e.target.value)}
 						onBlur={onBlur}
 						onKeyDown={handleKeyDown}
 						placeholder={placeholder}
 						disabled={disabled}
-						className='min-h-0 resize-none rounded-none border-0 focus-visible:ring-0 focus-visible:ring-offset-0'
+						className='placeholder:text-muted-foreground/72 flex w-full min-h-0 resize-none rounded-none border-0 bg-transparent px-3 py-2 text-base outline-none disabled:cursor-not-allowed disabled:opacity-50 sm:text-sm'
 						style={{ minHeight }}
 						aria-describedby={ariaDescribedBy}
 						aria-invalid={ariaInvalid}
