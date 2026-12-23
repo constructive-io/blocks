@@ -126,6 +126,10 @@ const subpathOnlyModules = new Set([
 	'billing-console',
 	'storage',
 	'org-chart',
+	'code-editor',
+	'entity-canvas',
+	'entity-shell',
+	'app-shell',
 ]);
 const packageModules = sorted(
 	Object.keys(manifest.exports)

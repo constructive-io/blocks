@@ -1,12 +1,31 @@
 'use client';
 
 import { Loader2, type LucideIcon, PanelLeft, X } from 'lucide-react';
+import { motion } from 'motion/react';
 import * as React from 'react';
 
 import { formatCount } from '../../lib/intl';
 import { cn } from '../../lib/utils';
 import { Tooltip, TooltipContent, TooltipTrigger } from '../tooltip';
 import { focusRingClass, TooltipIconButton } from './primitives';
+import { useReducedMotion } from './reduced-motion';
+
+const FADE = { duration: 0.15, ease: [0.42, 0, 0.58, 1] as const } as const;
+
+function RailFade({ collapsed, className, children }: { collapsed: boolean; className?: string; children: React.ReactNode }) {
+	const reduce = useReducedMotion();
+	return (
+		<motion.span
+			aria-hidden={collapsed || undefined}
+			initial={false}
+			animate={{ opacity: collapsed ? 0 : 1 }}
+			transition={reduce ? { duration: 0 } : FADE}
+			className={cn('min-w-0 whitespace-nowrap', collapsed && 'pointer-events-none', className)}
+		>
+			{children}
+		</motion.span>
+	);
+}
 
 const ROW = cn('relative flex h-8 cursor-pointer items-center rounded-md text-start text-sm pointer-coarse:h-10', focusRingClass);
 
@@ -272,5 +291,6 @@ function SidebarFrame({ label, menu, collapsed: collapsedProp, onCollapsedChange
 	);
 }
 
-export { NavCount, NavIcon, NavRow, NavSection, RailTip, SidebarFrame };
+export type NavCountValue = number | string;
+export { NavCount, NavIcon, NavRow, NavSection, RailFade, RailTip, SidebarFrame };
 export type { NavRowLinkProps, NavRowProps, NavSectionProps, SidebarFrameProps };

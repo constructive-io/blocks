@@ -423,3 +423,12 @@ export * from './components/toast';
 
 // AI / agentic surfaces
 export * from './components/ai';
+export * from './components/column-top-bar';
+export * from './components/confirm-dialog';
+export * from './components/constructive-icon';
+export * from './components/constructive-loader';
+export * from './components/key-caps';
+export * from './components/markdown-editor';
+export * from './components/refresh-button';
+export * from './components/shimmer';
+export * from './components/upgrade-button';
