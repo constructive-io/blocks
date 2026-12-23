@@ -29,6 +29,11 @@ const sharedTokens = {
 	'duration-moderate-exit': '120ms',
 	'duration-slow-exit': '160ms',
 	'ease-out': 'cubic-bezier(0.16, 1, 0.3, 1)',
+	'ease-smooth-out': 'cubic-bezier(0.22, 1, 0.36, 1)',
+	'sidebar-resize-dur': '300ms',
+	'sidebar-exit-dur': '150ms',
+	'sidebar-enter-dur': '250ms',
+	'sidebar-enter-delay': '50ms',
 } as const;
 
 /**
@@ -483,6 +488,82 @@ export const constructiveTheme = {
 	globalCss: {
 		'[data-slot="portal-root"] > *': {
 			'pointer-events': 'auto',
+		},
+		'[data-panel]': {
+			transition: 'flex-grow var(--sidebar-resize-dur) var(--ease-smooth-out)',
+		},
+		':root[data-page-switch] [data-panel], :root[data-separator-dragging] [data-panel], [data-panel-no-transition] > [data-panel]': {
+			transition: 'none',
+		},
+		':root[data-page-switch] .sidebar-morph-expanded, :root[data-page-switch] .sidebar-morph-cap, :root[data-page-switch] .sidebar-morph-rail, :root[data-page-switch] .sidebar-morph-rail [data-rail-body], [data-panel-no-transition] .sidebar-morph-expanded, [data-panel-no-transition] .sidebar-morph-cap, [data-panel-no-transition] .sidebar-morph-rail, [data-panel-no-transition] .sidebar-morph-rail [data-rail-body]': {
+			transition: 'none',
+		},
+		'@layer components': {
+			'.sidebar-morph': {
+				'--sidebar-expanded-w': 'initial',
+				'--sidebar-target-w': 'initial',
+			},
+		},
+		'.sidebar-morph': {
+			'--sidebar-shift-dir': '-1',
+		},
+		".sidebar-morph[data-side='right']": {
+			'--sidebar-shift-dir': '1',
+		},
+		'.sidebar-morph > .sidebar-morph-expanded': {
+			width: '100%',
+			opacity: '1',
+			transform: 'none',
+			filter: 'none',
+			visibility: 'visible',
+			transition:
+				'opacity var(--sidebar-enter-dur) var(--ease-smooth-out) var(--sidebar-enter-delay), transform var(--sidebar-enter-dur) var(--ease-smooth-out) var(--sidebar-enter-delay), filter var(--sidebar-enter-dur) var(--ease-smooth-out) var(--sidebar-enter-delay), visibility 0s linear 0s',
+		},
+		".sidebar-morph[data-collapsed='true'] > .sidebar-morph-expanded, .sidebar-morph[data-settling='true'] > .sidebar-morph-expanded": {
+			width: 'max(100%, var(--sidebar-expanded-w, var(--sidebar-target-w, 300px)))',
+			'will-change': 'opacity, transform, filter',
+		},
+		".sidebar-morph[data-collapsed='true'] > .sidebar-morph-expanded": {
+			opacity: '0',
+			transform: 'translateX(calc(8px * var(--sidebar-shift-dir)))',
+			filter: 'blur(2px)',
+			'pointer-events': 'none',
+			visibility: 'hidden',
+			transition:
+				'opacity var(--sidebar-exit-dur) var(--ease-smooth-out) 0s, transform var(--sidebar-exit-dur) var(--ease-smooth-out) 0s, filter var(--sidebar-exit-dur) var(--ease-smooth-out) 0s, visibility 0s linear var(--sidebar-exit-dur)',
+		},
+		'.sidebar-morph > .sidebar-morph-cap': {
+			opacity: '0',
+			transition: 'opacity var(--sidebar-exit-dur) var(--ease-smooth-out) 0s',
+		},
+		'.sidebar-morph > .sidebar-morph-rail': {
+			'pointer-events': 'none',
+			visibility: 'hidden',
+			transition: 'visibility 0s linear var(--sidebar-exit-dur)',
+		},
+		'.sidebar-morph > .sidebar-morph-rail [data-rail-body]': {
+			opacity: '0',
+			transform: 'translateX(calc(4px * var(--sidebar-shift-dir))) scale(0.97)',
+			filter: 'blur(2px)',
+			'will-change': 'opacity, transform, filter',
+			transition:
+				'opacity var(--sidebar-exit-dur) var(--ease-smooth-out) 0s, transform var(--sidebar-exit-dur) var(--ease-smooth-out) 0s, filter var(--sidebar-exit-dur) var(--ease-smooth-out) 0s',
+		},
+		".sidebar-morph[data-collapsed='true'] > .sidebar-morph-cap": {
+			opacity: '1',
+			transition: 'opacity 200ms var(--ease-smooth-out) 20ms',
+		},
+		".sidebar-morph[data-collapsed='true'] > .sidebar-morph-rail": {
+			'pointer-events': 'auto',
+			visibility: 'visible',
+			transition: 'visibility 0s linear 0s',
+		},
+		".sidebar-morph[data-collapsed='true'] > .sidebar-morph-rail [data-rail-body]": {
+			opacity: '1',
+			transform: 'translateX(0) scale(1)',
+			filter: 'blur(0)',
+			transition:
+				'opacity var(--sidebar-enter-dur) var(--ease-smooth-out) var(--sidebar-enter-delay), transform var(--sidebar-enter-dur) var(--ease-smooth-out) var(--sidebar-enter-delay), filter var(--sidebar-enter-dur) var(--ease-smooth-out) var(--sidebar-enter-delay)',
 		},
 	},
 } as const satisfies ConstructiveThemeDefinition;

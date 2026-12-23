@@ -47,16 +47,16 @@ export function SessionLayout({
 
 	const terminalMax = Number.isFinite(height) ? Math.max(15, Math.min(70, 100 - (CHAT_MIN_HEIGHT / height) * 100)) : 70;
 	return (
-		<ResizablePanelGroup direction="vertical" autoSaveId={undefined}>
-			<ResizablePanel id="main" order={1} minSize={30} defaultSize={terminalOpen ? 70 : 100}>
-				<ResizablePanelGroup direction="horizontal">
-					<ResizablePanel id="chat" order={1} minSize={30} defaultSize={panelOpen ? 50 : 100}>
+		<ResizablePanelGroup orientation="vertical">
+			<ResizablePanel id="main" minSize="30%" defaultSize={terminalOpen ? '70%' : '100%'}>
+				<ResizablePanelGroup orientation="horizontal">
+					<ResizablePanel id="chat" minSize="30%" defaultSize={panelOpen ? '50%' : '100%'}>
 						{chat}
 					</ResizablePanel>
 					{panelOpen ? (
 						<>
 							<ResizableHandle className={splitHandleClass} />
-							<ResizablePanel id="panel" order={2} minSize={28} defaultSize={50}>
+							<ResizablePanel id="panel" minSize="28%" defaultSize="50%">
 								{panel}
 							</ResizablePanel>
 						</>
@@ -66,7 +66,12 @@ export function SessionLayout({
 			{terminalOpen ? (
 				<>
 					<ResizableHandle className={splitHandleClass} />
-					<ResizablePanel id="terminal" order={2} minSize={15} maxSize={terminalMax} defaultSize={Math.min(30, terminalMax)}>
+					<ResizablePanel
+						id="terminal"
+						minSize="15%"
+						maxSize={`${terminalMax}%`}
+						defaultSize={`${Math.min(30, terminalMax)}%`}
+					>
 						{terminal}
 					</ResizablePanel>
 				</>
