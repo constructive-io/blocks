@@ -6202,6 +6202,7 @@
         "@constructive/card",
         "@constructive/checkbox",
         "@constructive/collapsible",
+        "@constructive/command",
         "@constructive/dialog",
         "@constructive/dropdown-menu",
         "@constructive/form-control",
@@ -6288,6 +6289,11 @@
           "path": "registry/constructive/blocks/sheets/auth/index.ts",
           "target": "@ui/sheets/auth/index.ts",
           "type": "registry:lib"
+        },
+        {
+          "path": "registry/constructive/blocks/sheets/auth/ui/account-menu.tsx",
+          "target": "@ui/sheets/auth/ui/account-menu.tsx",
+          "type": "registry:component"
         },
         {
           "path": "registry/constructive/blocks/sheets/auth/ui/auth-error-alert.tsx",
@@ -7285,8 +7291,18 @@
           "type": "registry:component"
         },
         {
+          "path": "registry/constructive/blocks/sheets/grid/sheets.state-message.tsx",
+          "target": "@ui/sheets/grid/sheets.state-message.tsx",
+          "type": "registry:component"
+        },
+        {
           "path": "registry/constructive/blocks/sheets/grid/sheets.status-bar.tsx",
           "target": "@ui/sheets/grid/sheets.status-bar.tsx",
+          "type": "registry:component"
+        },
+        {
+          "path": "registry/constructive/blocks/sheets/grid/sheets.table-picker.tsx",
+          "target": "@ui/sheets/grid/sheets.table-picker.tsx",
           "type": "registry:component"
         },
         {
@@ -7313,6 +7329,11 @@
           "path": "registry/constructive/blocks/sheets/grid/sheets.utils.ts",
           "target": "@ui/sheets/grid/sheets.utils.ts",
           "type": "registry:lib"
+        },
+        {
+          "path": "registry/constructive/blocks/sheets/grid/sheets.workspace.tsx",
+          "target": "@ui/sheets/grid/sheets.workspace.tsx",
+          "type": "registry:component"
         },
         {
           "path": "registry/constructive/blocks/sheets/grid/sort/sort-control.tsx",
@@ -7914,6 +7935,7 @@
         "@pgsql/types@17.6.2",
         "@remixicon/react",
         "@tanstack/react-query",
+        "@xyflow/react",
         "clsx",
         "lucide-react",
         "motion",
@@ -7925,6 +7947,7 @@
       "registryDependencies": [
         "@constructive/alert",
         "@constructive/alert-dialog",
+        "@constructive/badge",
         "@constructive/button",
         "@constructive/checkbox",
         "@constructive/collapsible",
@@ -7932,6 +7955,7 @@
         "@constructive/combobox",
         "@constructive/dropdown-menu",
         "@constructive/field",
+        "@constructive/flow-zoom-panel",
         "@constructive/input",
         "@constructive/input-group",
         "@constructive/label",
@@ -7941,6 +7965,7 @@
         "@constructive/responsive-diagram",
         "@constructive/scroll-area",
         "@constructive/select",
+        "@constructive/separator",
         "@constructive/sidebar-morph",
         "@constructive/stack",
         "@constructive/stepper",
@@ -8070,6 +8095,11 @@
         {
           "path": "registry/constructive/blocks/schema-builder/schema/schema-builder-core/components/policies/condition-builder/types.ts",
           "target": "@components/schema-builder/schema/schema-builder-core/components/policies/condition-builder/types.ts",
+          "type": "registry:lib"
+        },
+        {
+          "path": "registry/constructive/blocks/schema-builder/schema/schema-builder-core/components/policies/policy-colors.ts",
+          "target": "@components/schema-builder/schema/schema-builder-core/components/policies/policy-colors.ts",
           "type": "registry:lib"
         },
         {
@@ -9061,6 +9091,71 @@
           "path": "registry/constructive/blocks/schema-builder/types.ts",
           "target": "@components/schema-builder/types.ts",
           "type": "registry:lib"
+        },
+        {
+          "path": "registry/constructive/blocks/schema-builder/visualizer/context-menus.tsx",
+          "target": "@components/schema-builder/visualizer/context-menus.tsx",
+          "type": "registry:component"
+        },
+        {
+          "path": "registry/constructive/blocks/schema-builder/visualizer/field-card.tsx",
+          "target": "@components/schema-builder/visualizer/field-card.tsx",
+          "type": "registry:component"
+        },
+        {
+          "path": "registry/constructive/blocks/schema-builder/visualizer/field-constraint-icons.tsx",
+          "target": "@components/schema-builder/visualizer/field-constraint-icons.tsx",
+          "type": "registry:component"
+        },
+        {
+          "path": "registry/constructive/blocks/schema-builder/visualizer/index.ts",
+          "target": "@components/schema-builder/visualizer/index.ts",
+          "type": "registry:lib"
+        },
+        {
+          "path": "registry/constructive/blocks/schema-builder/visualizer/inline-editable-name.tsx",
+          "target": "@components/schema-builder/visualizer/inline-editable-name.tsx",
+          "type": "registry:component"
+        },
+        {
+          "path": "registry/constructive/blocks/schema-builder/visualizer/inspector-panel.tsx",
+          "target": "@components/schema-builder/visualizer/inspector-panel.tsx",
+          "type": "registry:component"
+        },
+        {
+          "path": "registry/constructive/blocks/schema-builder/visualizer/schema-data.ts",
+          "target": "@components/schema-builder/visualizer/schema-data.ts",
+          "type": "registry:lib"
+        },
+        {
+          "path": "registry/constructive/blocks/schema-builder/visualizer/schema-edge.tsx",
+          "target": "@components/schema-builder/visualizer/schema-edge.tsx",
+          "type": "registry:component"
+        },
+        {
+          "path": "registry/constructive/blocks/schema-builder/visualizer/schema-picker.tsx",
+          "target": "@components/schema-builder/visualizer/schema-picker.tsx",
+          "type": "registry:component"
+        },
+        {
+          "path": "registry/constructive/blocks/schema-builder/visualizer/schema-table-node.tsx",
+          "target": "@components/schema-builder/visualizer/schema-table-node.tsx",
+          "type": "registry:component"
+        },
+        {
+          "path": "registry/constructive/blocks/schema-builder/visualizer/schema-visualizer.tsx",
+          "target": "@components/schema-builder/visualizer/schema-visualizer.tsx",
+          "type": "registry:component"
+        },
+        {
+          "path": "registry/constructive/blocks/schema-builder/visualizer/visualizer-context.tsx",
+          "target": "@components/schema-builder/visualizer/visualizer-context.tsx",
+          "type": "registry:component"
+        },
+        {
+          "path": "registry/constructive/blocks/schema-builder/visualizer/visualizer-toolbar.tsx",
+          "target": "@components/schema-builder/visualizer/visualizer-toolbar.tsx",
+          "type": "registry:component"
         }
       ]
     },
