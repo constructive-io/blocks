@@ -13,6 +13,7 @@ export default defineConfig({
 		policies: 'src/policies/index.ts',
 		'policies-core': 'src/policies/core.ts',
 		tables: 'src/tables/index.ts',
+		visualizer: 'src/visualizer/index.ts',
 		testing: 'src/testing.ts',
 	},
 	format: ['esm', 'cjs'],

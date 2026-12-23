@@ -21,6 +21,7 @@
         "@pgsql/types@17.6.2",
         "@remixicon/react",
         "@tanstack/react-query",
+        "@xyflow/react",
         "clsx",
         "lucide-react",
         "motion",
@@ -149,6 +150,11 @@
         {
           "path": "registry/constructive/blocks/schema-builder/schema/schema-builder-core/components/policies/condition-builder/types.ts",
           "target": "@components/schema-builder/schema/schema-builder-core/components/policies/condition-builder/types.ts",
+          "type": "registry:lib"
+        },
+        {
+          "path": "registry/constructive/blocks/schema-builder/schema/schema-builder-core/components/policies/policy-colors.ts",
+          "target": "@components/schema-builder/schema/schema-builder-core/components/policies/policy-colors.ts",
           "type": "registry:lib"
         },
         {
@@ -1140,6 +1146,71 @@
           "path": "registry/constructive/blocks/schema-builder/types.ts",
           "target": "@components/schema-builder/types.ts",
           "type": "registry:lib"
+        },
+        {
+          "path": "registry/constructive/blocks/schema-builder/visualizer/context-menus.tsx",
+          "target": "@components/schema-builder/visualizer/context-menus.tsx",
+          "type": "registry:component"
+        },
+        {
+          "path": "registry/constructive/blocks/schema-builder/visualizer/field-card.tsx",
+          "target": "@components/schema-builder/visualizer/field-card.tsx",
+          "type": "registry:component"
+        },
+        {
+          "path": "registry/constructive/blocks/schema-builder/visualizer/field-constraint-icons.tsx",
+          "target": "@components/schema-builder/visualizer/field-constraint-icons.tsx",
+          "type": "registry:component"
+        },
+        {
+          "path": "registry/constructive/blocks/schema-builder/visualizer/index.ts",
+          "target": "@components/schema-builder/visualizer/index.ts",
+          "type": "registry:lib"
+        },
+        {
+          "path": "registry/constructive/blocks/schema-builder/visualizer/inline-editable-name.tsx",
+          "target": "@components/schema-builder/visualizer/inline-editable-name.tsx",
+          "type": "registry:component"
+        },
+        {
+          "path": "registry/constructive/blocks/schema-builder/visualizer/inspector-panel.tsx",
+          "target": "@components/schema-builder/visualizer/inspector-panel.tsx",
+          "type": "registry:component"
+        },
+        {
+          "path": "registry/constructive/blocks/schema-builder/visualizer/schema-data.ts",
+          "target": "@components/schema-builder/visualizer/schema-data.ts",
+          "type": "registry:lib"
+        },
+        {
+          "path": "registry/constructive/blocks/schema-builder/visualizer/schema-edge.tsx",
+          "target": "@components/schema-builder/visualizer/schema-edge.tsx",
+          "type": "registry:component"
+        },
+        {
+          "path": "registry/constructive/blocks/schema-builder/visualizer/schema-picker.tsx",
+          "target": "@components/schema-builder/visualizer/schema-picker.tsx",
+          "type": "registry:component"
+        },
+        {
+          "path": "registry/constructive/blocks/schema-builder/visualizer/schema-table-node.tsx",
+          "target": "@components/schema-builder/visualizer/schema-table-node.tsx",
+          "type": "registry:component"
+        },
+        {
+          "path": "registry/constructive/blocks/schema-builder/visualizer/schema-visualizer.tsx",
+          "target": "@components/schema-builder/visualizer/schema-visualizer.tsx",
+          "type": "registry:component"
+        },
+        {
+          "path": "registry/constructive/blocks/schema-builder/visualizer/visualizer-context.tsx",
+          "target": "@components/schema-builder/visualizer/visualizer-context.tsx",
+          "type": "registry:component"
+        },
+        {
+          "path": "registry/constructive/blocks/schema-builder/visualizer/visualizer-toolbar.tsx",
+          "target": "@components/schema-builder/visualizer/visualizer-toolbar.tsx",
+          "type": "registry:component"
         }
       ]
     }

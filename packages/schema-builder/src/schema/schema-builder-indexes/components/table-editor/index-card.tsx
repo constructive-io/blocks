@@ -17,7 +17,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Switch } from '@constructive-io/ui/switch';
 import { toast } from '@constructive-io/ui/toast';
 
-import type { IndexDefinition, IndexType } from '@/blocks/schema/schema-builder-core/lib/schema';
+import type { IndexDefinition, IndexType, TableDefinition } from '@/blocks/schema/schema-builder-core/lib/schema';
 import { INDEX_TYPE_LABELS } from '@/blocks/schema/schema-builder-core/lib/schema';
 import { IndexDiagram } from './index-diagram';
 
@@ -47,10 +47,12 @@ function generateIndexName(tableName: string, existingIndexes: IndexDefinition[]
 
 export type IndexCardProps = {
 	editingIndex: IndexDefinition | null;
+	table?: TableDefinition | null;
 };
 
-export const IndexCard: CardComponent<IndexCardProps> = ({ editingIndex: initialEditingIndex, card }) => {
-	const { currentTable } = useSchemaBuilderSelectors();
+export const IndexCard: CardComponent<IndexCardProps> = ({ editingIndex: initialEditingIndex, table: tableProp, card }) => {
+	const { currentTable: selectedTable } = useSchemaBuilderSelectors();
+	const currentTable = tableProp ?? selectedTable;
 
 	const createIndexMutation = useCreateIndex();
 	const updateIndexMutation = useUpdateIndex();
