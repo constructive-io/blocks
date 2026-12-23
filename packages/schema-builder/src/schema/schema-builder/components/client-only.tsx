@@ -1,6 +1,10 @@
 'use client';
 
-import { useEffect, useState, type ReactNode } from 'react';
+import { useSyncExternalStore, type ReactNode } from 'react';
+
+const subscribe = () => () => {};
+const clientSnapshot = () => true;
+const serverSnapshot = () => false;
 
 interface ClientOnlyProps {
 	children: ReactNode;
@@ -15,15 +19,9 @@ interface ClientOnlyProps {
  * which generate dynamic IDs that can differ between server and client.
  */
 export function ClientOnly({ children, fallback = null }: ClientOnlyProps) {
-	const [hasMounted, setHasMounted] = useState(false);
-
-	useEffect(() => {
-		setHasMounted(true);
-	}, []);
-
-	if (!hasMounted) {
-		return <>{fallback}</>;
-	}
+	// Client-only route chunks are already hydrated; do not show their fallback for another turn.
+	const hasMounted = useSyncExternalStore(subscribe, clientSnapshot, serverSnapshot);
+	if (!hasMounted) return <>{fallback}</>;
 
 	return <>{children}</>;
 }

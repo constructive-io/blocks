@@ -12,10 +12,13 @@ import {
 	getPolicyCategory as sharedGetPolicyCategory,
 	injectSchemaFields as sharedInjectSchemaFields,
 	sanitizePolicyData as sharedSanitizePolicyData,
+	toPolicyData as sharedToPolicyData,
+	fromPolicyData as sharedFromPolicyData,
 } from '../../lib/data';
 
 import { MEMBERSHIP_TYPES } from '../../lib/constants/membership-types';
 
+import { AUTHZ_POLICY_UI_CONFIG } from './policy-config-authz';
 import type { CompositePolicyData } from './composite-policy-builder/types';
 import type {
 	FieldOverride,
@@ -262,17 +265,13 @@ export const POLICY_TYPE_UI_CONFIG: Record<string, PolicyTypeUIConfig> = {
 		category: 'needs-table',
 		hasDataNode: false,
 		fieldOverrides: {
-			owned_schema: {
-				hidden: true,
-				// Injected dynamically from current database context at submit time
-			},
-			owned_table: {
+			owned_table_id: {
 				type: 'string',
 				required: true,
 				component: 'table-select',
 				label: 'Related Table',
 				placeholder: 'groups',
-				description: paramOf(NodeTypes.AuthzRelatedMemberList)?.owned_table?.description,
+				description: paramOf(NodeTypes.AuthzRelatedMemberList)?.owned_table_id?.description,
 			},
 			owned_table_key: {
 				type: 'uuid',
@@ -280,7 +279,7 @@ export const POLICY_TYPE_UI_CONFIG: Record<string, PolicyTypeUIConfig> = {
 				label: 'Member List Column',
 				placeholder: 'member_ids',
 				description: paramOf(NodeTypes.AuthzRelatedMemberList)?.owned_table_key?.description,
-				dependsOn: 'owned_table',
+				dependsOn: 'owned_table_id',
 			},
 			owned_table_ref_key: {
 				type: 'uuid',
@@ -288,10 +287,11 @@ export const POLICY_TYPE_UI_CONFIG: Record<string, PolicyTypeUIConfig> = {
 				label: 'Reference Key',
 				placeholder: 'id',
 				description: paramOf(NodeTypes.AuthzRelatedMemberList)?.owned_table_ref_key?.description,
-				dependsOn: 'owned_table',
+				dependsOn: 'owned_table_id',
 			},
 			this_object_key: {
 				type: 'uuid',
+				pgType: 'uuid',
 				required: true,
 				label: 'Foreign Key',
 				placeholder: 'group_id',
@@ -309,6 +309,7 @@ export const POLICY_TYPE_UI_CONFIG: Record<string, PolicyTypeUIConfig> = {
 		fieldOverrides: {
 			entity_field: {
 				type: 'uuid',
+				pgType: 'uuid',
 				required: true,
 				label: 'Foreign Key Field',
 				description: paramOf(NodeTypes.AuthzRelatedEntityMembership)?.entity_field?.description,
@@ -320,23 +321,19 @@ export const POLICY_TYPE_UI_CONFIG: Record<string, PolicyTypeUIConfig> = {
 				label: 'Membership Scope',
 				description: paramOf(NodeTypes.AuthzRelatedEntityMembership)?.membership_type?.description,
 			},
-			obj_schema: {
-				hidden: true,
-				// Injected dynamically from current database context at submit time
-			},
-			obj_table: {
+			obj_table_id: {
 				type: 'string',
 				required: true,
 				component: 'table-select',
 				label: 'Linked Table',
-				description: paramOf(NodeTypes.AuthzRelatedEntityMembership)?.obj_table?.description,
+				description: paramOf(NodeTypes.AuthzRelatedEntityMembership)?.obj_table_id?.description,
 			},
 			obj_field: {
 				type: 'uuid',
 				required: true,
 				label: 'Entity Field on Linked Table',
 				description: paramOf(NodeTypes.AuthzRelatedEntityMembership)?.obj_field?.description,
-				dependsOn: 'obj_table',
+				dependsOn: 'obj_table_id',
 			},
 			capabilities: {
 				type: 'string[]',
@@ -433,6 +430,10 @@ export const POLICY_TYPE_UI_CONFIG: Record<string, PolicyTypeUIConfig> = {
 		category: 'no-fields',
 		hasDataNode: false,
 	},
+
+	// === NEWER AUTHZ TYPES ===
+
+	...AUTHZ_POLICY_UI_CONFIG,
 };
 
 /**
@@ -656,6 +657,21 @@ export function sanitizePolicyData(data: Record<string, unknown>): Record<string
 }
 
 /**
+ * Map flat form values to the `data` shape the backend stores.
+ * Types without a mapper keep their values unchanged.
+ */
+export function toPolicyData(policyType: string, values: Record<string, unknown>): Record<string, unknown> {
+	return sharedToPolicyData(policyType, values);
+}
+
+/**
+ * Map stored policy `data` back to flat form values for editing.
+ */
+export function fromPolicyData(policyType: string, data: Record<string, unknown>): Record<string, unknown> {
+	return sharedFromPolicyData(policyType, data);
+}
+
+/**
  * Build node data from policy data for the provision call.
  *
  * Some node types need specific configuration from the policy data
@@ -733,8 +749,9 @@ export function getPolicyCategory(policyType: string): PolicyCategory {
  */
 export function getFieldsRequiringColumns(
 	policyType: string,
+	values: Record<string, unknown> = {},
 ): { key: string; defaultName: string | string[]; pgType: NonNullable<FieldOverride['pgType']> }[] {
-	return sharedGetFieldsRequiringColumns(policyType);
+	return sharedGetFieldsRequiringColumns(policyType, values);
 }
 
 /**

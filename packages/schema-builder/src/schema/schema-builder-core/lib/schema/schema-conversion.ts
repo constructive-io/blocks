@@ -14,6 +14,8 @@ import type {
 } from './types';
 import { ForeignKeyActions } from './types';
 
+type ForeignKeyTarget = { targetTable: string; targetField: string };
+
 /**
  * Position cache to avoid recalculating positions on every render.
  * Keyed by table ID - positions persist across schema updates.
@@ -91,6 +93,21 @@ export function dbLightToSchemaData(
 	// Build set of visible table IDs for edge filtering
 	const visibleTableIds = new Set(filteredTables.map((t) => t.id));
 
+	// Real FK facts, keyed by owning table id → FK field name. The relationships
+	// come from actual constraints for provisioned databases; only schemas
+	// without any (pure drafts) fall back to `_id`-suffix name inference.
+	const tableNamesById = new Map(dbSchema.tables.map((t) => [t.id, t.name]));
+	const foreignKeyTargets = new Map<string, Map<string, ForeignKeyTarget>>();
+	for (const relationship of dbSchema.relationships || []) {
+		const targets = foreignKeyTargets.get(relationship.sourceTable) ?? new Map<string, ForeignKeyTarget>();
+		targets.set(relationship.sourceField, {
+			targetTable: tableNamesById.get(relationship.targetTable) ?? relationship.targetTable,
+			targetField: relationship.targetField,
+		});
+		foreignKeyTargets.set(relationship.sourceTable, targets);
+	}
+	const hasRelationshipFacts = foreignKeyTargets.size > 0;
+
 	// Convert tables to nodes with cached or auto-generated positions
 	const nodes: TableNode[] = filteredTables.map((table, index) => {
 		const position = getOrCreatePosition(table.id, index, filteredTables.length);
@@ -101,7 +118,9 @@ export function dbLightToSchemaData(
 			position,
 			data: {
 				label: table.name,
-				fields: table.fields.map(fieldDefinitionToTableField),
+				fields: table.fields.map((field) =>
+					fieldDefinitionToTableField(field, foreignKeyTargets.get(table.id), hasRelationshipFacts),
+				),
 				selected: false,
 			},
 		};
@@ -215,10 +234,25 @@ export function schemaDataToDbLight(schemaData: SchemaData): DbLightSchema {
 }
 
 /**
- * Converts a FieldDefinition (builder) to TableField (visualizer)
+ * Converts a FieldDefinition (builder) to TableField (visualizer).
+ * Foreign-key status comes from the schema's relationship facts (real FK
+ * constraints on provisioned databases) first, then from draft metadata.
+ * The `_id`-suffix name guess survives only for schemas that carry no
+ * relationship facts at all — a pure draft never provisioned.
  */
-export function fieldDefinitionToTableField(field: FieldDefinition): TableField {
-	const isForeign = isFieldForeign(field);
+export function fieldDefinitionToTableField(
+	field: FieldDefinition,
+	constraintTargets?: Map<string, ForeignKeyTarget>,
+	hasRelationshipFacts: boolean = false,
+): TableField {
+	const declaredTarget: ForeignKeyTarget | undefined = field.metadata?.targetTable
+		? {
+				targetTable: field.metadata.targetTable,
+				targetField: field.metadata.targetField || 'id',
+			}
+		: undefined;
+	const foreignKey = constraintTargets?.get(field.name) ?? declaredTarget;
+	const isForeign = !!foreignKey || (!hasRelationshipFacts && field.name.endsWith('_id'));
 
 	return {
 		name: field.name,
@@ -229,12 +263,7 @@ export function fieldDefinitionToTableField(field: FieldDefinition): TableField 
 		isUnique: field.constraints.unique || false,
 		isNullable: field.constraints.nullable ?? true, // Default to nullable if not specified
 		// FK metadata for tooltip
-		foreignKey: isForeign && field.metadata?.targetTable
-			? {
-					targetTable: field.metadata.targetTable,
-					targetField: field.metadata.targetField || 'id',
-				}
-			: undefined,
+		foreignKey,
 	};
 }
 

@@ -25,6 +25,7 @@ import { ChevronRight, Database, Eye, EyeOff, MoreHorizontal, PanelLeft, Plus, T
 import { AnimatePresence, motion } from 'motion/react';
 
 import { useSchemaBuilderSelectors } from '@/blocks/schema/schema-builder-core/lib/gql/hooks/schema-builder';
+import { partitionSchemaTables } from '@/blocks/schema/schema-builder-core/lib/table-partition';
 import { durations, easings, springs } from '@/blocks/schema/schema-builder-core/lib/motion/motion-config';
 import type { TableDefinition } from '@/blocks/schema/schema-builder-core/lib/schema';
 import { CARD_WIDTHS } from '@/blocks/schema/schema-builder-core/lib/stack/card-widths';
@@ -75,6 +76,7 @@ export function getScrollAffordanceState({
 interface SchemaBuilderSidebarProps {
 	onTableSelect?: (tableId: string) => void;
 	showSystemTables?: boolean;
+	systemTableIds?: readonly string[];
 	/** Hides the sidebar; shown as a control in the sidebar header when set. */
 	onHide?: () => void;
 }
@@ -165,7 +167,12 @@ export function SchemaBuilderMobileNavigation({
 	);
 }
 
-export function SchemaBuilderSidebar({ onTableSelect, showSystemTables = false, onHide }: SchemaBuilderSidebarProps) {
+export function SchemaBuilderSidebar({
+	onTableSelect,
+	showSystemTables = false,
+	systemTableIds,
+	onHide,
+}: SchemaBuilderSidebarProps) {
 	const containerRef = useRef<HTMLDivElement>(null);
 	const [containerHeight, setContainerHeight] = useState(0);
 
@@ -191,27 +198,10 @@ export function SchemaBuilderSidebar({ onTableSelect, showSystemTables = false, 
 
 	const tables = useMemo(() => currentSchema?.tables || [], [currentSchema?.tables]);
 
-	// Check if any tables have category data
-	const hasCategoryData = useMemo(() => {
-		return tables.some((table) => table.category !== undefined);
-	}, [tables]);
-
-	// Split tables by category: APP vs CORE + MODULE (system)
-	const { appTables, systemTables } = useMemo(() => {
-		const app: TableDefinition[] = [];
-		const system: TableDefinition[] = [];
-
-		tables.forEach((table) => {
-			if (table.category === 'APP') {
-				app.push(table);
-			} else {
-				// CORE + MODULE go to system tables
-				system.push(table);
-			}
-		});
-
-		return { appTables: app, systemTables: system };
-	}, [tables]);
+	const { appTables, systemTables, hasCategoryData } = useMemo(
+		() => partitionSchemaTables(tables, systemTableIds),
+		[tables, systemTableIds],
+	);
 
 	// Measure container height on mount and resize
 	useEffect(() => {
@@ -341,7 +331,7 @@ export function SchemaBuilderSidebar({ onTableSelect, showSystemTables = false, 
 			<div
 				data-chat-component='schema-builder-sidebar'
 				data-chat-table-count={String(tables.length)}
-				className='border-sidebar-border bg-sidebar hidden h-full w-60 shrink-0 flex-col overflow-hidden border-r sm:flex 2xl:w-64'
+				className='bg-sidebar flex h-full w-full shrink-0 flex-col overflow-hidden'
 			>
 				<h1 className='sr-only'>Schema Builder</h1>
 

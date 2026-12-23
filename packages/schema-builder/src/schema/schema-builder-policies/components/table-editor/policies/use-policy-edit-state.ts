@@ -19,20 +19,23 @@ interface UsePolicyEditStateReturn {
 	reset: () => void;
 }
 
-function getInitialState(policy: DatabasePolicy): PolicyEditState {
+type PolicyDataReader = (data: Record<string, unknown>) => Record<string, unknown>;
+
+function getInitialState(policy: DatabasePolicy, readData?: PolicyDataReader): PolicyEditState {
+	const data = (policy.data as Record<string, unknown>) ?? {};
 	return {
 		roleName: policy.granteeName ?? 'authenticated',
 		isPermissive: policy.permissive ?? true,
 		isEnabled: !(policy.disabled ?? false),
-		policyData: (policy.data as Record<string, unknown>) ?? {},
+		policyData: readData ? readData(data) : data,
 	};
 }
 
 /**
  * Hook for managing policy edit form state and change detection
  */
-export function usePolicyEditState(policy: DatabasePolicy): UsePolicyEditStateReturn {
-	const [state, setState] = useState<PolicyEditState>(() => getInitialState(policy));
+export function usePolicyEditState(policy: DatabasePolicy, readData?: PolicyDataReader): UsePolicyEditStateReturn {
+	const [state, setState] = useState<PolicyEditState>(() => getInitialState(policy, readData));
 
 	const updateState = useCallback((updates: Partial<PolicyEditState>) => {
 		setState((prev) => ({ ...prev, ...updates }));
@@ -46,18 +49,18 @@ export function usePolicyEditState(policy: DatabasePolicy): UsePolicyEditStateRe
 	}, []);
 
 	const reset = useCallback(() => {
-		setState(getInitialState(policy));
-	}, [policy]);
+		setState(getInitialState(policy, readData));
+	}, [policy, readData]);
 
 	const hasChanges = useMemo(() => {
-		const original = getInitialState(policy);
+		const original = getInitialState(policy, readData);
 		return (
 			state.roleName !== original.roleName ||
 			state.isPermissive !== original.isPermissive ||
 			state.isEnabled !== original.isEnabled ||
 			JSON.stringify(state.policyData) !== JSON.stringify(original.policyData)
 		);
-	}, [policy, state]);
+	}, [policy, readData, state]);
 
 	return {
 		state,

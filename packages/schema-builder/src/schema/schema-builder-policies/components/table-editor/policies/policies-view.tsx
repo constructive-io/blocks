@@ -6,11 +6,9 @@ import { useQueryClient } from '@tanstack/react-query';
 import { ShieldCheck } from 'lucide-react';
 
 import { schemaBuilderQueryKey, useSchemaBuilderRuntime } from '@/blocks/schema/schema-builder-core/context/block-config';
-import { useSchemaBuilderSelectors } from '@/blocks/schema/schema-builder-core/lib/gql/hooks/schema-builder';
+import { useSchemaBuilderSelectors } from '@/blocks/schema/schema-builder-core/lib/gql/hooks/schema-builder/use-schema-builder-selectors';
 import type { DatabasePolicy } from '@/blocks/schema/schema-builder-core/lib/gql/hooks/schema-builder/policies/use-database-policies';
-import {
-	useDatabasePolicies,
-} from '@/blocks/schema/schema-builder-core/lib/gql/hooks/schema-builder/policies/use-database-policies';
+import { useDatabasePolicies } from '@/blocks/schema/schema-builder-core/lib/gql/hooks/schema-builder/policies/use-database-policies';
 import { CARD_WIDTHS } from '@/blocks/schema/schema-builder-core/lib/stack/card-widths';
 import { EditorView, InlineCode, NoTableSelectedState } from '@/blocks/schema/schema-builder-core/components/table-editor/editor-view';
 

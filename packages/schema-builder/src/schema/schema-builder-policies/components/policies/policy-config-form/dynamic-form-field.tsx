@@ -1,6 +1,6 @@
 'use client';
 
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import {
 	Combobox,
 	ComboboxEmpty,
@@ -29,6 +29,7 @@ import type { CapabilityKind, CapabilityNode } from '../../../lib/gql/hooks/sche
 import { useCapabilities } from '../../../lib/gql/hooks/schema-builder/policies/use-capabilities';
 
 import { MultiValueFieldEditor } from '../multi-value-field-editor';
+import { StringListInput } from './string-list-input';
 import type { FormFieldSchema } from '@/blocks/schema/schema-builder-core/components/policies/policy-types';
 
 interface DynamicFormFieldProps {
@@ -64,8 +65,11 @@ const isUuidArrayType = (type: string | null | undefined) => {
 	return t === 'uuid[]' || t === 'uuid[]!' || t.startsWith('uuid[');
 };
 
+const findTable = (tables: PolicyTableData[], nameOrId: string) =>
+	tables.find((t) => t.id === nameOrId) ?? tables.find((t) => t.name === nameOrId);
+
 function getFieldsFromTable(tables: PolicyTableData[], tableName: string) {
-	const table = tables.find((t) => t.name === tableName);
+	const table = findTable(tables, tableName);
 	return (
 		table?.fields
 			?.slice()
@@ -95,7 +99,8 @@ function TableSelectField({
 		[tables],
 	);
 
-	const selectedTable = tables.find((t) => t.name === value);
+	const storesTableId = field.key.endsWith('_table_id');
+	const selectedTable = findTable(tables, value);
 	const selectedOption = tableOptions.find((o) => o.value === selectedTable?.id) ?? null;
 
 	return (
@@ -105,7 +110,7 @@ function TableSelectField({
 			onValueChange={(next) => {
 				if (next) {
 					const table = tables.find((t) => t.id === next.value);
-					if (table) onChange(table.name);
+					if (table) onChange(storesTableId ? table.id : table.name);
 				}
 			}}
 		>
@@ -156,7 +161,8 @@ function DependentFieldSelectField({
 	tables: PolicyTableData[];
 	formData: Record<string, unknown>;
 }) {
-	const dependentTableName = field.dependsOn ? (formData[field.dependsOn] as string) : '';
+	const dependentTableRef = field.dependsOn ? (formData[field.dependsOn] as string) : '';
+	const dependentTableName = dependentTableRef ? (findTable(tables, dependentTableRef)?.name ?? dependentTableRef) : '';
 
 	const isUuidArrayField = expectsUuidArray(field.key);
 	const isUuidField = expectsUuid(field.key) && !isUuidArrayField;
@@ -176,14 +182,20 @@ function DependentFieldSelectField({
 		return { fieldOptions: filtered, allFieldCount: allFields.length };
 	}, [dependentTableName, tables, field.key, isUuidArrayField, isUuidField]);
 
+	// A value that is not a column of the chosen table (a stale default) must not stay selected.
+	const isStale = Boolean(value) && allFieldCount > 0 && !fieldOptions.some((f) => f.name === value);
+	useEffect(() => {
+		if (isStale) onChange('');
+	}, [isStale, onChange]);
+
 	const isDisabled = disabled || !dependentTableName;
-	const placeholder = !dependentTableName ? 'Select table first' : (field.placeholder ?? 'Select field');
+	const placeholder = !dependentTableName ? 'Select table first' : 'Select field';
 
 	const typeLabel = isUuidArrayField ? 'UUID array' : 'UUID';
 	const hasHiddenFields = hasTypeFilter && allFieldCount > fieldOptions.length;
 
 	return (
-		<Select value={value || ''} onValueChange={onChange} disabled={isDisabled}>
+		<Select value={isStale ? '' : value || ''} onValueChange={onChange} disabled={isDisabled}>
 			<SelectTrigger>
 				<SelectValue placeholder={placeholder} />
 			</SelectTrigger>
@@ -372,6 +384,11 @@ export function DynamicFormField({ field, value, onChange, disabled, tables, for
 					/>
 				);
 
+			case 'string-list':
+				return (
+					<StringListInput value={value} onChange={onChange} placeholder={field.placeholder} disabled={disabled} />
+				);
+
 			case 'membership-type-select':
 				return (
 					<Select
@@ -387,7 +404,7 @@ export function DynamicFormField({ field, value, onChange, disabled, tables, for
 							</SelectValue>
 						</SelectTrigger>
 						<SelectContent>
-							{MEMBERSHIP_TYPE_OPTIONS.map((opt) => (
+							{(field.options ?? MEMBERSHIP_TYPE_OPTIONS).map((opt) => (
 								<SelectRichItem key={opt.value} value={opt.value} label={opt.label} description={opt.description} />
 							))}
 						</SelectContent>

@@ -147,13 +147,33 @@
           "type": "registry:lib"
         },
         {
+          "path": "registry/constructive/blocks/schema-builder/schema/schema-builder-core/components/policies/policy-config-authz.ts",
+          "target": "@components/schema-builder/schema/schema-builder-core/components/policies/policy-config-authz.ts",
+          "type": "registry:lib"
+        },
+        {
           "path": "registry/constructive/blocks/schema-builder/schema/schema-builder-core/components/policies/policy-config.ts",
           "target": "@components/schema-builder/schema/schema-builder-core/components/policies/policy-config.ts",
           "type": "registry:lib"
         },
         {
+          "path": "registry/constructive/blocks/schema-builder/schema/schema-builder-core/components/policies/policy-diagram/authz-policy-diagram.tsx",
+          "target": "@components/schema-builder/schema/schema-builder-core/components/policies/policy-diagram/authz-policy-diagram.tsx",
+          "type": "registry:component"
+        },
+        {
+          "path": "registry/constructive/blocks/schema-builder/schema/schema-builder-core/components/policies/policy-diagram/authz-policy-visuals.ts",
+          "target": "@components/schema-builder/schema/schema-builder-core/components/policies/policy-diagram/authz-policy-visuals.ts",
+          "type": "registry:lib"
+        },
+        {
           "path": "registry/constructive/blocks/schema-builder/schema/schema-builder-core/components/policies/policy-diagram/diagram-themes.ts",
           "target": "@components/schema-builder/schema/schema-builder-core/components/policies/policy-diagram/diagram-themes.ts",
+          "type": "registry:lib"
+        },
+        {
+          "path": "registry/constructive/blocks/schema-builder/schema/schema-builder-core/components/policies/policy-diagram/policy-theme.ts",
+          "target": "@components/schema-builder/schema/schema-builder-core/components/policies/policy-diagram/policy-theme.ts",
           "type": "registry:lib"
         },
         {
@@ -222,6 +242,26 @@
           "type": "registry:lib"
         },
         {
+          "path": "registry/constructive/blocks/schema-builder/schema/schema-builder-core/lib/data/policy-data-mappers.ts",
+          "target": "@components/schema-builder/schema/schema-builder-core/lib/data/policy-data-mappers.ts",
+          "type": "registry:lib"
+        },
+        {
+          "path": "registry/constructive/blocks/schema-builder/schema/schema-builder-core/lib/data/policy-provisioning-authz-shared.ts",
+          "target": "@components/schema-builder/schema/schema-builder-core/lib/data/policy-provisioning-authz-shared.ts",
+          "type": "registry:lib"
+        },
+        {
+          "path": "registry/constructive/blocks/schema-builder/schema/schema-builder-core/lib/data/policy-provisioning-authz-values.ts",
+          "target": "@components/schema-builder/schema/schema-builder-core/lib/data/policy-provisioning-authz-values.ts",
+          "type": "registry:lib"
+        },
+        {
+          "path": "registry/constructive/blocks/schema-builder/schema/schema-builder-core/lib/data/policy-provisioning-authz.ts",
+          "target": "@components/schema-builder/schema/schema-builder-core/lib/data/policy-provisioning-authz.ts",
+          "type": "registry:lib"
+        },
+        {
           "path": "registry/constructive/blocks/schema-builder/schema/schema-builder-core/lib/data/policy-provisioning.ts",
           "target": "@components/schema-builder/schema/schema-builder-core/lib/data/policy-provisioning.ts",
           "type": "registry:lib"
@@ -230,6 +270,11 @@
           "path": "registry/constructive/blocks/schema-builder/schema/schema-builder-core/lib/gql/auth-error-handler.tsx",
           "target": "@components/schema-builder/schema/schema-builder-core/lib/gql/auth-error-handler.tsx",
           "type": "registry:component"
+        },
+        {
+          "path": "registry/constructive/blocks/schema-builder/schema/schema-builder-core/lib/gql/auth-query-cleanup.ts",
+          "target": "@components/schema-builder/schema/schema-builder-core/lib/gql/auth-query-cleanup.ts",
+          "type": "registry:lib"
         },
         {
           "path": "registry/constructive/blocks/schema-builder/schema/schema-builder-core/lib/gql/hooks/dashboard/dashboard-query-keys.ts",
@@ -379,6 +424,11 @@
         {
           "path": "registry/constructive/blocks/schema-builder/schema/schema-builder-core/lib/stack/card-widths.ts",
           "target": "@components/schema-builder/schema/schema-builder-core/lib/stack/card-widths.ts",
+          "type": "registry:lib"
+        },
+        {
+          "path": "registry/constructive/blocks/schema-builder/schema/schema-builder-core/lib/table-partition.ts",
+          "target": "@components/schema-builder/schema/schema-builder-core/lib/table-partition.ts",
           "type": "registry:lib"
         },
         {
@@ -562,9 +612,29 @@
           "type": "registry:component"
         },
         {
+          "path": "registry/constructive/blocks/schema-builder/schema/schema-builder-policies/components/policies/policy-config-form/string-list-input.tsx",
+          "target": "@components/schema-builder/schema/schema-builder-policies/components/policies/policy-config-form/string-list-input.tsx",
+          "type": "registry:component"
+        },
+        {
+          "path": "registry/constructive/blocks/schema-builder/schema/schema-builder-policies/components/policies/policy-content-authz.ts",
+          "target": "@components/schema-builder/schema/schema-builder-policies/components/policies/policy-content-authz.ts",
+          "type": "registry:lib"
+        },
+        {
           "path": "registry/constructive/blocks/schema-builder/schema/schema-builder-policies/components/policies/policy-content.ts",
           "target": "@components/schema-builder/schema/schema-builder-policies/components/policies/policy-content.ts",
           "type": "registry:lib"
+        },
+        {
+          "path": "registry/constructive/blocks/schema-builder/schema/schema-builder-policies/components/policies/policy-diagram/diagram-adapter-utils.ts",
+          "target": "@components/schema-builder/schema/schema-builder-policies/components/policies/policy-diagram/diagram-adapter-utils.ts",
+          "type": "registry:lib"
+        },
+        {
+          "path": "registry/constructive/blocks/schema-builder/schema/schema-builder-policies/components/policies/policy-diagram/diagram-adapters-authz.tsx",
+          "target": "@components/schema-builder/schema/schema-builder-policies/components/policies/policy-diagram/diagram-adapters-authz.tsx",
+          "type": "registry:component"
         },
         {
           "path": "registry/constructive/blocks/schema-builder/schema/schema-builder-policies/components/policies/policy-diagram/diagram-adapters.tsx",
@@ -592,6 +662,16 @@
           "type": "registry:component"
         },
         {
+          "path": "registry/constructive/blocks/schema-builder/schema/schema-builder-policies/components/policies/policy-diagram/generated/authz-app-member-owner-dark.tsx",
+          "target": "@components/schema-builder/schema/schema-builder-policies/components/policies/policy-diagram/generated/authz-app-member-owner-dark.tsx",
+          "type": "registry:component"
+        },
+        {
+          "path": "registry/constructive/blocks/schema-builder/schema/schema-builder-policies/components/policies/policy-diagram/generated/authz-app-member-owner-light.tsx",
+          "target": "@components/schema-builder/schema/schema-builder-policies/components/policies/policy-diagram/generated/authz-app-member-owner-light.tsx",
+          "type": "registry:component"
+        },
+        {
           "path": "registry/constructive/blocks/schema-builder/schema/schema-builder-policies/components/policies/policy-diagram/generated/authz-app-membership-dark.tsx",
           "target": "@components/schema-builder/schema/schema-builder-policies/components/policies/policy-diagram/generated/authz-app-membership-dark.tsx",
           "type": "registry:component"
@@ -602,6 +682,16 @@
           "type": "registry:component"
         },
         {
+          "path": "registry/constructive/blocks/schema-builder/schema/schema-builder-policies/components/policies/policy-diagram/generated/authz-column-security-dark.tsx",
+          "target": "@components/schema-builder/schema/schema-builder-policies/components/policies/policy-diagram/generated/authz-column-security-dark.tsx",
+          "type": "registry:component"
+        },
+        {
+          "path": "registry/constructive/blocks/schema-builder/schema/schema-builder-policies/components/policies/policy-diagram/generated/authz-column-security-light.tsx",
+          "target": "@components/schema-builder/schema/schema-builder-policies/components/policies/policy-diagram/generated/authz-column-security-light.tsx",
+          "type": "registry:component"
+        },
+        {
           "path": "registry/constructive/blocks/schema-builder/schema/schema-builder-policies/components/policies/policy-diagram/generated/authz-composite-dark.tsx",
           "target": "@components/schema-builder/schema/schema-builder-policies/components/policies/policy-diagram/generated/authz-composite-dark.tsx",
           "type": "registry:component"
@@ -609,6 +699,16 @@
         {
           "path": "registry/constructive/blocks/schema-builder/schema/schema-builder-policies/components/policies/policy-diagram/generated/authz-composite-light.tsx",
           "target": "@components/schema-builder/schema/schema-builder-policies/components/policies/policy-diagram/generated/authz-composite-light.tsx",
+          "type": "registry:component"
+        },
+        {
+          "path": "registry/constructive/blocks/schema-builder/schema/schema-builder-policies/components/policies/policy-diagram/generated/authz-database-claim-dark.tsx",
+          "target": "@components/schema-builder/schema/schema-builder-policies/components/policies/policy-diagram/generated/authz-database-claim-dark.tsx",
+          "type": "registry:component"
+        },
+        {
+          "path": "registry/constructive/blocks/schema-builder/schema/schema-builder-policies/components/policies/policy-diagram/generated/authz-database-claim-light.tsx",
+          "target": "@components/schema-builder/schema/schema-builder-policies/components/policies/policy-diagram/generated/authz-database-claim-light.tsx",
           "type": "registry:component"
         },
         {
@@ -652,6 +752,26 @@
           "type": "registry:component"
         },
         {
+          "path": "registry/constructive/blocks/schema-builder/schema/schema-builder-policies/components/policies/policy-diagram/generated/authz-file-path-dark.tsx",
+          "target": "@components/schema-builder/schema/schema-builder-policies/components/policies/policy-diagram/generated/authz-file-path-dark.tsx",
+          "type": "registry:component"
+        },
+        {
+          "path": "registry/constructive/blocks/schema-builder/schema/schema-builder-policies/components/policies/policy-diagram/generated/authz-file-path-light.tsx",
+          "target": "@components/schema-builder/schema/schema-builder-policies/components/policies/policy-diagram/generated/authz-file-path-light.tsx",
+          "type": "registry:component"
+        },
+        {
+          "path": "registry/constructive/blocks/schema-builder/schema/schema-builder-policies/components/policies/policy-diagram/generated/authz-human-only-dark.tsx",
+          "target": "@components/schema-builder/schema/schema-builder-policies/components/policies/policy-diagram/generated/authz-human-only-dark.tsx",
+          "type": "registry:component"
+        },
+        {
+          "path": "registry/constructive/blocks/schema-builder/schema/schema-builder-policies/components/policies/policy-diagram/generated/authz-human-only-light.tsx",
+          "target": "@components/schema-builder/schema/schema-builder-policies/components/policies/policy-diagram/generated/authz-human-only-light.tsx",
+          "type": "registry:component"
+        },
+        {
           "path": "registry/constructive/blocks/schema-builder/schema/schema-builder-policies/components/policies/policy-diagram/generated/authz-member-list-dark.tsx",
           "target": "@components/schema-builder/schema/schema-builder-policies/components/policies/policy-diagram/generated/authz-member-list-dark.tsx",
           "type": "registry:component"
@@ -662,6 +782,26 @@
           "type": "registry:component"
         },
         {
+          "path": "registry/constructive/blocks/schema-builder/schema/schema-builder-policies/components/policies/policy-diagram/generated/authz-member-owner-dark.tsx",
+          "target": "@components/schema-builder/schema/schema-builder-policies/components/policies/policy-diagram/generated/authz-member-owner-dark.tsx",
+          "type": "registry:component"
+        },
+        {
+          "path": "registry/constructive/blocks/schema-builder/schema/schema-builder-policies/components/policies/policy-diagram/generated/authz-member-owner-light.tsx",
+          "target": "@components/schema-builder/schema/schema-builder-policies/components/policies/policy-diagram/generated/authz-member-owner-light.tsx",
+          "type": "registry:component"
+        },
+        {
+          "path": "registry/constructive/blocks/schema-builder/schema/schema-builder-policies/components/policies/policy-diagram/generated/authz-not-read-only-dark.tsx",
+          "target": "@components/schema-builder/schema/schema-builder-policies/components/policies/policy-diagram/generated/authz-not-read-only-dark.tsx",
+          "type": "registry:component"
+        },
+        {
+          "path": "registry/constructive/blocks/schema-builder/schema/schema-builder-policies/components/policies/policy-diagram/generated/authz-not-read-only-light.tsx",
+          "target": "@components/schema-builder/schema/schema-builder-policies/components/policies/policy-diagram/generated/authz-not-read-only-light.tsx",
+          "type": "registry:component"
+        },
+        {
           "path": "registry/constructive/blocks/schema-builder/schema/schema-builder-policies/components/policies/policy-diagram/generated/authz-org-hierarchy-dark.tsx",
           "target": "@components/schema-builder/schema/schema-builder-policies/components/policies/policy-diagram/generated/authz-org-hierarchy-dark.tsx",
           "type": "registry:component"
@@ -669,6 +809,16 @@
         {
           "path": "registry/constructive/blocks/schema-builder/schema/schema-builder-policies/components/policies/policy-diagram/generated/authz-org-hierarchy-light.tsx",
           "target": "@components/schema-builder/schema/schema-builder-policies/components/policies/policy-diagram/generated/authz-org-hierarchy-light.tsx",
+          "type": "registry:component"
+        },
+        {
+          "path": "registry/constructive/blocks/schema-builder/schema/schema-builder-policies/components/policies/policy-diagram/generated/authz-peer-ownership-dark.tsx",
+          "target": "@components/schema-builder/schema/schema-builder-policies/components/policies/policy-diagram/generated/authz-peer-ownership-dark.tsx",
+          "type": "registry:component"
+        },
+        {
+          "path": "registry/constructive/blocks/schema-builder/schema/schema-builder-policies/components/policies/policy-diagram/generated/authz-peer-ownership-light.tsx",
+          "target": "@components/schema-builder/schema/schema-builder-policies/components/policies/policy-diagram/generated/authz-peer-ownership-light.tsx",
           "type": "registry:component"
         },
         {
@@ -702,6 +852,36 @@
           "type": "registry:component"
         },
         {
+          "path": "registry/constructive/blocks/schema-builder/schema/schema-builder-policies/components/policies/policy-diagram/generated/authz-related-member-owner-dark.tsx",
+          "target": "@components/schema-builder/schema/schema-builder-policies/components/policies/policy-diagram/generated/authz-related-member-owner-dark.tsx",
+          "type": "registry:component"
+        },
+        {
+          "path": "registry/constructive/blocks/schema-builder/schema/schema-builder-policies/components/policies/policy-diagram/generated/authz-related-member-owner-light.tsx",
+          "target": "@components/schema-builder/schema/schema-builder-policies/components/policies/policy-diagram/generated/authz-related-member-owner-light.tsx",
+          "type": "registry:component"
+        },
+        {
+          "path": "registry/constructive/blocks/schema-builder/schema/schema-builder-policies/components/policies/policy-diagram/generated/authz-related-peer-ownership-dark.tsx",
+          "target": "@components/schema-builder/schema/schema-builder-policies/components/policies/policy-diagram/generated/authz-related-peer-ownership-dark.tsx",
+          "type": "registry:component"
+        },
+        {
+          "path": "registry/constructive/blocks/schema-builder/schema/schema-builder-policies/components/policies/policy-diagram/generated/authz-related-peer-ownership-light.tsx",
+          "target": "@components/schema-builder/schema/schema-builder-policies/components/policies/policy-diagram/generated/authz-related-peer-ownership-light.tsx",
+          "type": "registry:component"
+        },
+        {
+          "path": "registry/constructive/blocks/schema-builder/schema/schema-builder-policies/components/policies/policy-diagram/generated/authz-system-only-dark.tsx",
+          "target": "@components/schema-builder/schema/schema-builder-policies/components/policies/policy-diagram/generated/authz-system-only-dark.tsx",
+          "type": "registry:component"
+        },
+        {
+          "path": "registry/constructive/blocks/schema-builder/schema/schema-builder-policies/components/policies/policy-diagram/generated/authz-system-only-light.tsx",
+          "target": "@components/schema-builder/schema/schema-builder-policies/components/policies/policy-diagram/generated/authz-system-only-light.tsx",
+          "type": "registry:component"
+        },
+        {
           "path": "registry/constructive/blocks/schema-builder/schema/schema-builder-policies/components/policies/policy-diagram/generated/authz-temporal-dark.tsx",
           "target": "@components/schema-builder/schema/schema-builder-policies/components/policies/policy-diagram/generated/authz-temporal-dark.tsx",
           "type": "registry:component"
@@ -709,6 +889,36 @@
         {
           "path": "registry/constructive/blocks/schema-builder/schema/schema-builder-policies/components/policies/policy-diagram/generated/authz-temporal-light.tsx",
           "target": "@components/schema-builder/schema/schema-builder-policies/components/policies/policy-diagram/generated/authz-temporal-light.tsx",
+          "type": "registry:component"
+        },
+        {
+          "path": "registry/constructive/blocks/schema-builder/schema/schema-builder-policies/components/policies/policy-diagram/generated/authz-value-allowed-dark.tsx",
+          "target": "@components/schema-builder/schema/schema-builder-policies/components/policies/policy-diagram/generated/authz-value-allowed-dark.tsx",
+          "type": "registry:component"
+        },
+        {
+          "path": "registry/constructive/blocks/schema-builder/schema/schema-builder-policies/components/policies/policy-diagram/generated/authz-value-allowed-light.tsx",
+          "target": "@components/schema-builder/schema/schema-builder-policies/components/policies/policy-diagram/generated/authz-value-allowed-light.tsx",
+          "type": "registry:component"
+        },
+        {
+          "path": "registry/constructive/blocks/schema-builder/schema/schema-builder-policies/components/policies/policy-diagram/generated/authz-value-exists-dark.tsx",
+          "target": "@components/schema-builder/schema/schema-builder-policies/components/policies/policy-diagram/generated/authz-value-exists-dark.tsx",
+          "type": "registry:component"
+        },
+        {
+          "path": "registry/constructive/blocks/schema-builder/schema/schema-builder-policies/components/policies/policy-diagram/generated/authz-value-exists-light.tsx",
+          "target": "@components/schema-builder/schema/schema-builder-policies/components/policies/policy-diagram/generated/authz-value-exists-light.tsx",
+          "type": "registry:component"
+        },
+        {
+          "path": "registry/constructive/blocks/schema-builder/schema/schema-builder-policies/components/policies/policy-diagram/generated/authz-value-match-dark.tsx",
+          "target": "@components/schema-builder/schema/schema-builder-policies/components/policies/policy-diagram/generated/authz-value-match-dark.tsx",
+          "type": "registry:component"
+        },
+        {
+          "path": "registry/constructive/blocks/schema-builder/schema/schema-builder-policies/components/policies/policy-diagram/generated/authz-value-match-light.tsx",
+          "target": "@components/schema-builder/schema/schema-builder-policies/components/policies/policy-diagram/generated/authz-value-match-light.tsx",
           "type": "registry:component"
         },
         {

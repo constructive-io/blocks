@@ -49,7 +49,7 @@ export const PolicyKnowMoreCard: CardComponent<PolicyKnowMoreCardProps> = ({ pol
 					{/* Policy Diagram */}
 					{policyType.diagramKey && (
 						<div className='flex h-36 items-center justify-center'>
-							<ResponsiveDiagram className='h-full w-full [&>div]:border-0'>
+							<ResponsiveDiagram className='h-full w-full py-1 [&>div]:border-0'>
 								<PolicyDiagramByKey diagramKey={policyType.diagramKey} tableName='table' />
 							</ResponsiveDiagram>
 						</div>

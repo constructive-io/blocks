@@ -1,6 +1,10 @@
 'use client';
 
+import { useSchemaBuilderRuntime } from '@/blocks/schema/schema-builder-core/context/block-config';
+import { AuthzPolicyDiagram } from '@/blocks/schema/schema-builder-core/components/policies/policy-diagram/authz-policy-diagram';
+import { getAuthzPolicyVisual } from '@/blocks/schema/schema-builder-core/components/policies/policy-diagram/authz-policy-visuals';
 import type { MergedPolicyType } from '@/blocks/schema/schema-builder-core/components/policies/policy-types';
+import { cn } from '@/lib/utils';
 import {
 	AllowAllDiagram,
 	CompositeDiagram,
@@ -16,6 +20,24 @@ import {
 	RelatedMemberListDiagram,
 	TemporalDiagram,
 } from './diagram-adapters';
+import {
+	AppMemberOwnerDiagram,
+	ColumnSecurityDiagram,
+	DatabaseClaimDiagram,
+	FilePathDiagram,
+	HumanOnlyDiagram,
+	MemberOwnerDiagram,
+	NotReadOnlyDiagram,
+	PeerOwnershipDiagram,
+	RelatedMemberOwnerDiagram,
+	RelatedPeerOwnershipDiagram,
+	SystemOnlyDiagram,
+	ValueAllowedDiagram,
+	ValueExistsDiagram,
+	ValueMatchDiagram,
+} from './diagram-adapters-authz';
+
+const ARTWORK_CENTER_SHIFT = 'translate-y-[3px]';
 
 /**
  * Registry of diagram components keyed by policy type ID (Authz* keys from POLICY_TYPE_UI_CONFIG)
@@ -46,6 +68,22 @@ export const DIAGRAM_COMPONENTS: Record<
 
 	// Composite
 	AuthzComposite: CompositeDiagram,
+
+	// Newer patterns
+	AuthzAppMemberOwner: AppMemberOwnerDiagram,
+	AuthzColumnSecurity: ColumnSecurityDiagram,
+	AuthzDatabaseClaim: DatabaseClaimDiagram,
+	AuthzFilePath: FilePathDiagram,
+	AuthzHumanOnly: HumanOnlyDiagram,
+	AuthzMemberOwner: MemberOwnerDiagram,
+	AuthzNotReadOnly: NotReadOnlyDiagram,
+	AuthzPeerOwnership: PeerOwnershipDiagram,
+	AuthzRelatedMemberOwner: RelatedMemberOwnerDiagram,
+	AuthzRelatedPeerOwnership: RelatedPeerOwnershipDiagram,
+	AuthzSystemOnly: SystemOnlyDiagram,
+	AuthzValueAllowed: ValueAllowedDiagram,
+	AuthzValueExists: ValueExistsDiagram,
+	AuthzValueMatch: ValueMatchDiagram,
 };
 
 interface PolicyDiagramProps {
@@ -62,16 +100,7 @@ export function PolicyDiagram({ policyType, tableName, config }: PolicyDiagramPr
 		return null;
 	}
 
-	const DiagramComponent = DIAGRAM_COMPONENTS[policyType.diagramKey];
-	if (!DiagramComponent) {
-		return null;
-	}
-
-	return (
-		<div className='policy-diagram flex items-center justify-center'>
-			<DiagramComponent tableName={tableName || 'table'} config={config} />
-		</div>
-	);
+	return <PolicyDiagramByKey config={config} diagramKey={policyType.diagramKey} tableName={tableName} />;
 }
 
 /**
@@ -86,14 +115,31 @@ export function PolicyDiagramByKey({
 	tableName: string;
 	config?: Record<string, unknown>;
 }) {
-	const DiagramComponent = DIAGRAM_COMPONENTS[diagramKey];
-	if (!DiagramComponent) {
+	const DiagramComponent = Object.hasOwn(DIAGRAM_COMPONENTS, diagramKey) ? DIAGRAM_COMPONENTS[diagramKey] : undefined;
+	if (!DiagramComponent && !getAuthzPolicyVisual(diagramKey)) {
 		return null;
 	}
 
 	return (
-		<div className='policy-diagram flex items-center justify-center'>
-			<DiagramComponent tableName={tableName || 'table'} config={config} />
+		<div className={cn('policy-diagram flex items-center justify-center', DiagramComponent && ARTWORK_CENTER_SHIFT)}>
+			{DiagramComponent ? (
+				<DiagramComponent tableName={tableName || 'table'} config={config} />
+			) : (
+				<DisplayOnlyDiagram config={config} diagramKey={diagramKey} tableName={tableName || 'table'} />
+			)}
 		</div>
 	);
+}
+
+function DisplayOnlyDiagram({
+	config,
+	diagramKey,
+	tableName,
+}: {
+	config: Record<string, unknown>;
+	diagramKey: string;
+	tableName: string;
+}) {
+	const { colorMode } = useSchemaBuilderRuntime();
+	return <AuthzPolicyDiagram config={config} mode={colorMode === 'dark' ? 'dark' : 'light'} policyType={diagramKey} tableName={tableName} />;
 }

@@ -42,8 +42,8 @@ export function FlatConditionList({
 							if (!isAny) onToggleOperator();
 						}}
 						className={cn(
-							`min-h-10 min-w-10 cursor-pointer rounded-md px-2 py-1 transition-[background-color,color,scale]
-							duration-(--duration-moderate) ease-out motion-safe:active:scale-[0.96] disabled:pointer-events-none disabled:opacity-64`,
+							`h-7 min-w-7 cursor-pointer rounded-md px-2 py-0.5 transition-[background-color,color,scale]
+							duration-150 ease-out motion-safe:active:scale-[0.96] disabled:pointer-events-none disabled:opacity-50 pointer-coarse:min-h-11`,
 							isAny ? 'bg-amber-500 text-white' : 'text-muted-foreground bg-transparent',
 						)}
 					>
@@ -57,8 +57,8 @@ export function FlatConditionList({
 							if (!isAll) onToggleOperator();
 						}}
 						className={cn(
-							`min-h-10 min-w-10 cursor-pointer rounded-md px-2 py-1 transition-[background-color,color,scale]
-							duration-(--duration-moderate) ease-out motion-safe:active:scale-[0.96] disabled:pointer-events-none disabled:opacity-64`,
+							`h-7 min-w-7 cursor-pointer rounded-md px-2 py-0.5 transition-[background-color,color,scale]
+							duration-150 ease-out motion-safe:active:scale-[0.96] disabled:pointer-events-none disabled:opacity-50 pointer-coarse:min-h-11`,
 							isAll ? 'bg-primary text-primary-foreground' : 'text-muted-foreground bg-transparent',
 						)}
 					>
@@ -86,9 +86,9 @@ export function FlatConditionList({
 							onClick={() => onDeleteCondition(leaf.id)}
 							disabled={disabled}
 							aria-label='Delete condition'
-							className='text-muted-foreground/60 hover:text-destructive hover:bg-destructive/10 grid size-10 shrink-0 cursor-pointer
-								place-items-center rounded-lg transition-[background-color,color,scale] duration-(--duration-moderate) ease-out motion-safe:active:scale-[0.96]
-								disabled:pointer-events-none disabled:opacity-64'
+							className='text-muted-foreground/60 hover:text-destructive hover:bg-destructive/10 grid size-7 shrink-0 cursor-pointer
+								place-items-center rounded-md transition-[background-color,color,scale] duration-150 ease-out motion-safe:active:scale-[0.96]
+								disabled:pointer-events-none disabled:opacity-50 pointer-coarse:size-11'
 						>
 							<RiCloseLine className='size-4' />
 						</button>
@@ -101,8 +101,8 @@ export function FlatConditionList({
 				type='button'
 				onClick={onAddCondition}
 				disabled={disabled}
-				className='text-primary hover:text-primary/80 min-h-10 cursor-pointer rounded-lg px-2 text-xs font-medium
-					transition-[color,scale] duration-(--duration-moderate) ease-out motion-safe:active:scale-[0.96] disabled:pointer-events-none disabled:opacity-64'
+				className='text-primary hover:text-primary/80 h-7 cursor-pointer rounded-md px-2 text-xs font-medium
+					transition-[color,scale] duration-150 ease-out motion-safe:active:scale-[0.96] disabled:pointer-events-none disabled:opacity-50 pointer-coarse:min-h-11'
 			>
 				+ Add Condition
 			</button>

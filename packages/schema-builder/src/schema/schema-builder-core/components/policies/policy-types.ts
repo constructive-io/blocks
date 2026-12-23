@@ -147,12 +147,14 @@ export interface CreateTableWithPoliciesInput {
 /**
  * Primitive data type for a field override. Determines the default form component.
  */
+export type PgType = 'uuid' | 'uuid[]' | 'timestamptz' | 'boolean' | 'text' | 'text[]';
+
 export type FieldType = 'string' | 'string[]' | 'boolean' | 'integer' | 'uuid' | 'uuid[]';
 
 /**
  * Specialized form component override. Takes priority over type-based resolution.
  */
-export type FieldComponent = 'table-select' | 'membership-type-select' | 'capability-select' | 'level-select';
+export type FieldComponent = 'table-select' | 'membership-type-select' | 'capability-select' | 'level-select' | 'string-list';
 
 /**
  * Field override for customizing how a policy parameter is displayed in the form.
@@ -169,10 +171,14 @@ export interface FieldOverride {
 	defaultValue?: unknown;
 	/** Whether this field is required */
 	required?: boolean;
+	/** Field may stay empty even when it has no default value */
+	optional?: boolean;
 	/** Hide this field from the form (it will still use defaultValue if provided) */
 	hidden?: boolean;
 	/** PostgreSQL type - if set, a column will be created for this field */
-	pgType?: 'uuid' | 'uuid[]' | 'timestamptz' | 'boolean';
+	pgType?: PgType;
+	/** Column type that depends on the other form values; wins over pgType */
+	pgTypeFor?: (values: Record<string, unknown>) => PgType;
 	/** If set, this field depends on another field (e.g. a table-select) for populating dropdown options */
 	dependsOn?: string;
 	/** Fixed options for select dropdown (e.g. direction: up/down) */
@@ -213,6 +219,18 @@ export interface PolicyTypeUIConfig {
 	advancedFields?: string[];
 	/** Hide this policy type from the UI entirely */
 	disabled?: boolean;
+	/** Keep this type out of the table wizard while its existing policies still show and edit */
+	hiddenFromPicker?: boolean;
+	/** Keep this type out of the composite builder (its data needs toPolicyData) */
+	excludeFromComposite?: boolean;
+	/** A limit type: it narrows access that another policy grants, so it is added with permissive: false */
+	restrictive?: boolean;
+	/** Operations the type may cover; omitted means all */
+	allowedOperations?: CrudOperation[];
+	/** Maps the flat form values to the `data` shape that the backend stores */
+	toPolicyData?: (values: Record<string, unknown>) => Record<string, unknown>;
+	/** Inverse of toPolicyData: maps stored `data` to flat form values */
+	fromPolicyData?: (data: Record<string, unknown>) => Record<string, unknown>;
 }
 
 /**
@@ -253,6 +271,13 @@ export interface MergedPolicyType {
 	advancedFields?: string[];
 	/** Diagram key — derived from the config object key (always equals `name`) */
 	diagramKey: string;
+	toPolicyData?: PolicyTypeUIConfig['toPolicyData'];
+	fromPolicyData?: PolicyTypeUIConfig['fromPolicyData'];
+	hiddenFromPicker?: boolean;
+	excludeFromComposite?: boolean;
+	restrictive?: boolean;
+	/** Operations the type may cover; omitted means all */
+	allowedOperations?: CrudOperation[];
 }
 
 /**
@@ -266,6 +291,7 @@ export type FormFieldType =
 	| 'membership-type-select'
 	| 'capability-select'
 	| 'level-select'
+	| 'string-list'
 	| 'boolean'
 	| 'number';
 
@@ -276,6 +302,7 @@ export interface FormFieldSchema {
 	description?: string;
 	placeholder?: string;
 	required: boolean;
+	optional?: boolean;
 	defaultValue?: unknown;
 	dependsOn?: string;
 	options?: { value: string; label: string; description?: string }[];

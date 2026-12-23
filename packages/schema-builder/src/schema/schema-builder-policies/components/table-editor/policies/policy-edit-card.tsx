@@ -1,6 +1,6 @@
 'use client';
 
-import { useMemo, useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 import { Button } from '@constructive-io/ui/button';
 import { ResponsiveDiagram } from '@constructive-io/ui/responsive-diagram';
 import { ScrollArea } from '@constructive-io/ui/scroll-area';
@@ -10,15 +10,15 @@ import { showErrorToast, showSuccessToast } from '@constructive-io/ui/toast';
 import { useDeletePolicyMutation, useUpdatePolicyMutation } from '@/generated/schema-builder';
 import { Loader2Icon, Pencil, Plus, Search, Trash2 } from 'lucide-react';
 
-import { useSchemaBuilderSelectors } from '@/blocks/schema/schema-builder-core/lib/gql/hooks/schema-builder';
+import { useSchemaBuilderSelectors } from '@/blocks/schema/schema-builder-core/lib/gql/hooks/schema-builder/use-schema-builder-selectors';
 import type { DatabasePolicy } from '@/blocks/schema/schema-builder-core/lib/gql/hooks/schema-builder/policies/use-database-policies';
 import { mapConditionNodeToAst } from '@/blocks/schema/schema-builder-core/lib/policies/ast-helpers';
 import { mapAstToConditionNode } from '@/blocks/schema/schema-builder-core/lib/policies/rls-parser';
 import { CompositePolicyBuilder, type CompositePolicyData } from '../../policies/composite-policy-builder';
-import { injectSchemaFields } from '@/blocks/schema/schema-builder-core/components/policies/policy-config';
+import { fromPolicyData, injectSchemaFields, toPolicyData } from '@/blocks/schema/schema-builder-core/components/policies/policy-config';
 import { PolicyConfigForm } from '../../policies/policy-config-form';
 import { PolicyDiagramByKey } from '../../policies/policy-diagram';
-import { usePolicyType, usePolicyTypes } from '../../policies/policy-hooks';
+import { hasRequiredFieldsMissing, usePolicyType, usePolicyTypes } from '../../policies/policy-hooks';
 
 import { usePolicyEditState } from './use-policy-edit-state';
 
@@ -70,7 +70,11 @@ export const PolicyEditCard: CardComponent<PolicyEditCardProps> = ({ policy, tab
 
 	const isCompositePolicy = policy.policyType === 'AuthzComposite';
 
-	const { state, updateState, updatePolicyData, hasChanges } = usePolicyEditState(policy);
+	const readPolicyData = useCallback(
+		(data: Record<string, unknown>) => fromPolicyData(policy.policyType ?? '', data),
+		[policy.policyType],
+	);
+	const { state, updateState, updatePolicyData, hasChanges } = usePolicyEditState(policy, readPolicyData);
 
 	// For composite policies, parse AST data to condition tree (memoized initial value)
 	const initialCompositeData = useMemo(() => {
@@ -98,7 +102,7 @@ export const PolicyEditCard: CardComponent<PolicyEditCardProps> = ({ policy, tab
 			const dataToSubmit =
 				isCompositePolicy && compositeData
 					? (mapConditionNodeToAst(compositeData) ?? {})
-					: injectSchemaFields(state.policyData, schemaId, policyType.name);
+					: injectSchemaFields(toPolicyData(policyType.name, state.policyData), schemaId, policyType.name);
 
 			await updatePolicyMutation.mutateAsync({
 				id: policy.id,
@@ -153,6 +157,7 @@ export const PolicyEditCard: CardComponent<PolicyEditCardProps> = ({ policy, tab
 
 	const hasAnyChanges = isCompositePolicy ? compositeDataChanged || hasChanges : hasChanges;
 	const isLoading = updatePolicyMutation.isPending || deletePolicyMutation.isPending;
+	const requiredFieldsMissing = !isCompositePolicy && hasRequiredFieldsMissing(policyType, state.policyData);
 
 	if (isPolicyTypeLoading) {
 		return (
@@ -278,7 +283,7 @@ export const PolicyEditCard: CardComponent<PolicyEditCardProps> = ({ policy, tab
 					<Button type='button' variant='outline' onClick={() => card.close()} disabled={isLoading}>
 						Cancel
 					</Button>
-					<Button type='submit' disabled={isLoading || !hasAnyChanges}>
+					<Button type='submit' disabled={isLoading || !hasAnyChanges || requiredFieldsMissing}>
 						{updatePolicyMutation.isPending && <Loader2Icon className='mr-2 h-4 w-4 animate-spin' />}
 						{updatePolicyMutation.isPending ? 'Saving...' : 'Save'}
 					</Button>
