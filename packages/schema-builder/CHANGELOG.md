@@ -3,6 +3,17 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+# [0.12.0](https://github.com/constructive-io/blocks/compare/@constructive-io/schema-builder@0.11.0...@constructive-io/schema-builder@0.12.0) (2026-12-23)
+
+
+### Features
+
+* **schema-builder:** export subpath primitives and policies/core for host consumers ([#97](https://github.com/constructive-io/blocks/issues/97)) ([217bc70](https://github.com/constructive-io/blocks/commit/217bc700a9b95c0ab8a12331adb411c7b8ae6c91))
+
+
+
+
+
 # [0.11.0](https://github.com/constructive-io/blocks/compare/@constructive-io/schema-builder@0.10.12...@constructive-io/schema-builder@0.11.0) (2026-12-23)
 
 
