@@ -114,29 +114,26 @@ export function SchemaBuilderMobileNavigation({
 		() => partitionSchemaTables(tables, systemTableIds, currentSchema?.name),
 		[tables, systemTableIds, currentSchema?.name],
 	);
-	const visibleGroups = useMemo(() => {
-		if (showSystemTables) {
-			return [...appGroups, ...systemGroups];
+	const tableOptions = useMemo(() => {
+		const groupsToRender = showSystemTables ? [...appGroups, ...systemGroups] : appGroups;
+		const options = groupsToRender.flatMap((group) => [
+			{
+				label: group.table.label ?? group.table.name,
+				value: group.table.id,
+			},
+			...group.derivatives.map((derivative) => ({
+				label: `↳ ${derivative.label ?? derivative.name}`,
+				value: derivative.id,
+			})),
+		]);
+		if (!showSystemTables && selectedTable && !options.some((option) => option.value === selectedTable.id)) {
+			options.push({
+				label: selectedTable.label ?? selectedTable.name,
+				value: selectedTable.id,
+			});
 		}
-		if (!selectedTableId) {
-			return appGroups;
-		}
-		const selectedSystemGroup = systemGroups.find(
-			(group) =>
-				group.table.id === selectedTableId || group.derivatives.some((derivative) => derivative.id === selectedTableId),
-		);
-		return selectedSystemGroup ? [...appGroups, selectedSystemGroup] : appGroups;
-	}, [appGroups, systemGroups, showSystemTables, selectedTableId]);
-	const tableOptions = visibleGroups.flatMap((group) => [
-		{
-			label: group.table.label ?? group.table.name,
-			value: group.table.id,
-		},
-		...group.derivatives.map((derivative) => ({
-			label: `↳ ${derivative.label ?? derivative.name}`,
-			value: derivative.id,
-		})),
-	]);
+		return options;
+	}, [appGroups, systemGroups, showSystemTables, selectedTable]);
 
 	function handleTableSelect(tableId: string) {
 		const table = tables.find((candidate) => candidate.id === tableId);
