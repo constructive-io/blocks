@@ -113,6 +113,10 @@ export function useRelationProvision(options?: { skipTableSelect?: boolean }) {
 				if (nodes.length > 0) {
 					derivedNodes = nodes;
 				}
+
+				if (input.policyTypeObj?.toPolicyData) {
+					resolvedPolicyData = input.policyTypeObj.toPolicyData(resolvedPolicyData);
+				}
 			}
 
 			const result = await createProvisionMutation.mutateAsync({
