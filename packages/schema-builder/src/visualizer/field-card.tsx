@@ -197,6 +197,7 @@ export const FieldCard: CardComponent<FieldCardProps> = ({
 			id: editingField?.id ?? '',
 			name: trimmedName,
 			type: formData.type,
+			isRequired: !formData.nullable,
 			constraints: {
 				...(editingField?.constraints ?? {}),
 				nullable: formData.nullable,
@@ -208,9 +209,11 @@ export const FieldCard: CardComponent<FieldCardProps> = ({
 
 		try {
 			if (isEditMode && editingField) {
-				// Find unique constraint that includes this field (by ID or name)
+				// Find single-column unique constraint for this field (by ID or name); leave composite constraints intact
 				const uniqueConstraint = tableConstraints?.uniqueConstraints?.find(
-					(uc) => uc.fields.includes(editingField.id) || uc.fields.includes(editingField.name),
+					(uc) =>
+						uc.fields.length === 1 &&
+						(uc.fields.includes(editingField.id) || uc.fields.includes(editingField.name)),
 				);
 
 				await updateFieldMutation.mutateAsync({

@@ -98,12 +98,8 @@ function fieldDefinitionToCreateInput(field: FieldDefinition, tableId: string, d
 }
 
 function fieldDefinitionToPatch(field: FieldDefinition) {
-	let defaultValue = field.constraints.defaultValue?.toString() || undefined;
-
+	const defaultValue = field.constraints.defaultValue?.toString() || undefined;
 	const backendType = cellTypeToBackendType(field.type);
-	if (backendType === 'uuid' && field.constraints.primaryKey && !defaultValue) {
-		defaultValue = 'uuidv7()';
-	}
 
 	const { smartTags, chk, chkExpr, ...constraintFields } = mapConstraintsToFieldPatch(field);
 	return {
