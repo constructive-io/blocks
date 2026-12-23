@@ -100,6 +100,7 @@ function resolveDirectParentId<T extends CategorizedTable>(
 	tablesById: ReadonlyMap<string, T>,
 	tablesByName: ReadonlyMap<string, T[]>,
 	tablesByLowerName: ReadonlyMap<string, T[]>,
+	isSystemTable: (candidate: T) => boolean,
 	defaultSchemaName?: string,
 ): string | null {
 	const meta = extractDerivedFrom(table);
@@ -135,13 +136,17 @@ function resolveDirectParentId<T extends CategorizedTable>(
 	}
 
 	const tableSchema = getTableSchema(table, defaultSchemaName);
+	const tableIsSystem = isSystemTable(table);
 	const lowerName = table.name.toLowerCase();
 	for (const suffix of DERIVATIVE_TABLE_SUFFIXES) {
 		if (lowerName.endsWith(suffix) && table.name.length > suffix.length) {
 			const baseName = table.name.slice(0, -suffix.length);
 			const candidates = tablesByName.get(baseName) ?? tablesByLowerName.get(baseName.toLowerCase());
 			const parent = candidates?.find(
-				(candidate) => candidate.id !== table.id && matchesExpectedSchema(candidate, tableSchema, defaultSchemaName),
+				(candidate) =>
+					candidate.id !== table.id &&
+					matchesExpectedSchema(candidate, tableSchema, defaultSchemaName) &&
+					(tableIsSystem || !isSystemTable(candidate)),
 			);
 			if (parent) {
 				return parent.id;
@@ -199,9 +204,19 @@ export function partitionSchemaTables<T extends CategorizedTable>(
 		}
 	}
 
+	const isSystemTable = (candidate: T): boolean =>
+		systemIds ? systemIds.has(candidate.id) : candidate.category !== 'APP';
+
 	const directParentById = new Map<string, string>();
 	for (const table of tables) {
-		const parentId = resolveDirectParentId(table, tablesById, tablesByName, tablesByLowerName, schemaName);
+		const parentId = resolveDirectParentId(
+			table,
+			tablesById,
+			tablesByName,
+			tablesByLowerName,
+			isSystemTable,
+			schemaName,
+		);
 		if (parentId) {
 			directParentById.set(table.id, parentId);
 		}
@@ -248,7 +263,7 @@ export function partitionSchemaTables<T extends CategorizedTable>(
 
 	for (const table of tables) {
 		if (parentByTableId.has(table.id)) continue;
-		const isSystem = systemIds ? systemIds.has(table.id) : table.category !== 'APP';
+		const isSystem = isSystemTable(table);
 		const group: TableGroup<T> = {
 			table,
 			derivatives: derivativesByParentId.get(table.id) ?? [],
