@@ -18,6 +18,8 @@ export {
 	policyCanBeNodeless,
 	policyRequiresDataNode,
 	sanitizePolicyData,
+	toPolicyData,
+	fromPolicyData,
 	POLICY_PROVISIONING_CONFIG,
 	DATA_NODE_GENERATED_FIELDS,
 } from './policy-provisioning';

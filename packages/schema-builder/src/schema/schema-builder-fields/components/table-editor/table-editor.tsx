@@ -1,6 +1,9 @@
 'use client';
 
 import { Button } from '@constructive-io/ui/button';
+import { PANEL_CLIP_STYLE, PANEL_SEPARATOR, useCollapsiblePanel } from '@constructive-io/ui/collapsible-panel';
+import { ResizableHandle, ResizablePanel, ResizablePanelGroup } from '@constructive-io/ui/resizable';
+import { SidebarMorph } from '@constructive-io/ui/sidebar-morph';
 import { TooltipProvider } from '@constructive-io/ui/tooltip';
 import { DndContext, DragOverlay } from '@dnd-kit/core';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
@@ -8,10 +11,10 @@ import { AnimatePresence, motion } from 'motion/react';
 
 import { useSchemaBuilderSelectors } from '@/blocks/schema/schema-builder-core/lib/gql/hooks/schema-builder';
 import { durations, easings, springs } from '@/blocks/schema/schema-builder-core/lib/motion/motion-config';
-import type { TableDefinition } from '@/blocks/schema/schema-builder-core/lib/schema';
+import type { FieldDefinition, TableDefinition } from '@/blocks/schema/schema-builder-core/lib/schema';
 import { FIELD_TYPE_CATEGORIES } from '@/blocks/schema/schema-builder-core/lib/schema';
 import { cn } from '@/lib/utils';
-import { useToggleTypesLibraryExpanded, useTypesLibraryExpanded } from '@/blocks/schema/schema-builder-core/store/app-store';
+import { useSetTypesLibraryExpanded, useTypesLibraryExpanded } from '@/blocks/schema/schema-builder-core/store/app-store';
 
 import { DraggableFieldType } from './draggable-field-type';
 import { DraggableFieldTypeIcon } from './draggable-field-type-icon';
@@ -23,14 +26,10 @@ import { TypesLibraryRail } from './types-library-rail';
 import { DEFAULT_DROP_ANIMATION, useFieldDnD } from './use-field-dnd';
 
 // Constants for panel widths
-const PANEL_WIDTH_EXPANDED = 320;
+const PANEL_WIDTH_EXPANDED = 380;
+const PANEL_WIDTH_MIN = 240;
+const PANEL_WIDTH_MAX = 480;
 const PANEL_WIDTH_COLLAPSED = 56;
-
-// Shared tween config for synchronized content crossfades
-const tweenConfig = {
-	duration: durations.normal,
-	ease: easings.easeOut,
-};
 
 // Get total count of available field types
 const totalTypesCount = FIELD_TYPE_CATEGORIES.reduce((sum, cat) => sum + cat.types.length, 0);
@@ -74,6 +73,88 @@ function CollapsedHeader({ onToggle }: CollapsedHeaderProps) {
 	);
 }
 
+interface TableEditorWithTypesProps {
+	tableName: string;
+	onAddFieldRef: (fn: (field: FieldDefinition) => void) => void;
+}
+
+function TableEditorWithTypes({ tableName, onAddFieldRef }: TableEditorWithTypesProps) {
+	const storedExpanded = useTypesLibraryExpanded();
+	const setStoredExpanded = useSetTypesLibraryExpanded();
+
+	const typesPanel = useCollapsiblePanel({
+		initialCollapsed: !storedExpanded,
+		onCollapsedChange: (collapsed) => setStoredExpanded(!collapsed),
+	});
+	const panelExpanded = !typesPanel.collapsed;
+
+	return (
+		<ResizablePanelGroup
+			orientation='horizontal'
+			disableCursor
+			data-chat-component='table-editor'
+			data-chat-table-name={tableName}
+			data-panel-no-transition={typesPanel.initializing ? '' : undefined}
+			className='relative flex min-h-0 min-w-0 flex-1 overflow-hidden'
+		>
+			<ResizablePanel
+				id='table-editor-fields'
+				minSize='120px'
+				className='flex min-h-0 min-w-0 flex-col'
+				style={PANEL_CLIP_STYLE}
+			>
+				<div className='scrollbar-neutral-thin relative min-h-0 w-full min-w-0 flex-1 overflow-auto'>
+					<div className='mx-auto flex min-h-full w-full max-w-4xl min-w-0 flex-col gap-5 px-3 py-5 pb-10 sm:px-6'>
+						<TableMetadataSection />
+						<FieldsSection onAddFieldRef={onAddFieldRef} />
+					</div>
+				</div>
+			</ResizablePanel>
+
+			<ResizableHandle
+				aria-label='Resize types library'
+				className={cn('hidden sm:flex', PANEL_SEPARATOR, 'bg-sidebar-border')}
+			/>
+
+			<ResizablePanel
+				id='table-editor-types'
+				panelRef={typesPanel.panelRef}
+				defaultSize={`${PANEL_WIDTH_EXPANDED}px`}
+				minSize={`${PANEL_WIDTH_MIN}px`}
+				maxSize={`${PANEL_WIDTH_MAX}px`}
+				collapsible
+				collapsedSize={`${PANEL_WIDTH_COLLAPSED}px`}
+				groupResizeBehavior='preserve-pixel-size'
+				onResize={typesPanel.onResize}
+				className='hidden overflow-hidden sm:block'
+				style={PANEL_CLIP_STYLE}
+			>
+				<SidebarMorph
+					collapsed={typesPanel.collapsed}
+					side='right'
+					expandedWidth={PANEL_WIDTH_EXPANDED}
+					minExpandedWidth={PANEL_WIDTH_MIN}
+					className='bg-sidebar'
+					expanded={
+						<div className='flex h-full flex-col overflow-hidden'>
+							<TypesLibraryHeader isExpanded={panelExpanded} onToggle={typesPanel.toggle} />
+							<div className='min-h-0 flex-1 overflow-hidden'>
+								<TypesLibrary />
+							</div>
+						</div>
+					}
+					rail={
+						<div className='flex h-full flex-col'>
+							<CollapsedHeader onToggle={typesPanel.toggle} />
+							<TypesLibraryRail className='min-h-0 flex-1 py-2' />
+						</div>
+					}
+				/>
+			</ResizablePanel>
+		</ResizablePanelGroup>
+	);
+}
+
 export function TableEditor() {
 	const { currentTable } = useSchemaBuilderSelectors();
 
@@ -90,10 +171,6 @@ export function TableEditor() {
 		dragSource,
 	} = useFieldDnD(currentTable as TableDefinition | null);
 
-	// Panel state: expanded (full panel) or collapsed (icon rail) - persisted via zustand
-	const panelExpanded = useTypesLibraryExpanded();
-	const togglePanel = useToggleTypesLibraryExpanded();
-
 	return (
 		<TooltipProvider delayDuration={300}>
 			<DndContext
@@ -103,78 +180,19 @@ export function TableEditor() {
 				onDragEnd={handleDragEnd}
 				onDragCancel={handleDragCancel}
 			>
-				{/* Container with relative positioning for the absolute panel */}
-				<div
-					data-chat-component='table-editor'
-					data-chat-table-name={currentTable?.name ?? ''}
-					className='relative flex min-h-0 min-w-0 flex-1 overflow-hidden'
-				>
-					{/* Main content area - add right padding to make room for collapsed panel */}
+				{currentTable ? (
+					<TableEditorWithTypes tableName={currentTable.name} onAddFieldRef={handleAddFieldRef} />
+				) : (
 					<div
-						className={cn(
-							'scrollbar-neutral-thin relative min-h-0 w-full min-w-0 flex-1 overflow-auto !pr-0',
-							currentTable && (panelExpanded ? 'sm:!pr-[320px]' : 'sm:!pr-14'),
-						)}
-						style={{
-							paddingRight: currentTable ? (panelExpanded ? PANEL_WIDTH_EXPANDED : PANEL_WIDTH_COLLAPSED) : 0,
-						}}
+						data-chat-component='table-editor'
+						data-chat-table-name=''
+						className='scrollbar-neutral-thin relative flex min-h-0 min-w-0 flex-1 overflow-auto'
 					>
-						{currentTable ? (
-							<div className='mx-auto flex min-h-full w-full max-w-4xl min-w-0 flex-col gap-5 px-3 py-5 pb-10 sm:px-6'>
-								<TableMetadataSection />
-								<FieldsSection onAddFieldRef={handleAddFieldRef} />
-							</div>
-						) : (
-							<div className='flex min-h-full min-w-full items-start justify-center p-6 pb-12'>
-								<NoTableSelectedView className='mt-20' />
-							</div>
-						)}
-					</div>
-
-					{/* Right panel - Types Library - hidden when no table selected */}
-					{currentTable && (
-						<div
-							data-state={panelExpanded ? 'expanded' : 'collapsed'}
-							className='bg-sidebar border-sidebar-border absolute top-0 right-0 z-10 hidden h-full flex-col border-l sm:flex'
-							style={{
-								width: panelExpanded ? PANEL_WIDTH_EXPANDED : PANEL_WIDTH_COLLAPSED,
-							}}
-						>
-							{/* Panel content - both layers always mounted, crossfade via opacity */}
-							<div className='relative flex h-full min-h-0 flex-1 flex-col overflow-hidden'>
-								{/* Collapsed layer: Icon rail with header - always rendered */}
-								<motion.div
-									className='absolute inset-0 flex h-full flex-col'
-									style={{ pointerEvents: panelExpanded ? 'none' : 'auto' }}
-									initial={false}
-									animate={{
-										opacity: panelExpanded ? 0 : 1,
-									}}
-									transition={tweenConfig}
-								>
-									<CollapsedHeader onToggle={togglePanel} />
-									<TypesLibraryRail className='min-h-0 flex-1 py-2' />
-								</motion.div>
-
-								{/* Expanded layer: Full Types Library panel - always rendered */}
-								<motion.div
-									className='absolute inset-0 flex h-full flex-col overflow-hidden'
-									style={{ pointerEvents: panelExpanded ? 'auto' : 'none' }}
-									initial={false}
-									animate={{
-										opacity: panelExpanded ? 1 : 0,
-									}}
-									transition={tweenConfig}
-								>
-									<TypesLibraryHeader isExpanded={panelExpanded} onToggle={togglePanel} />
-									<div className='min-h-0 flex-1 overflow-hidden'>
-										<TypesLibrary />
-									</div>
-								</motion.div>
-							</div>
+						<div className='flex min-h-full min-w-full items-start justify-center p-6 pb-12'>
+							<NoTableSelectedView className='mt-20' />
 						</div>
-					)}
-				</div>
+					</div>
+				)}
 
 				{/* Drag Overlay */}
 				<DragOverlay dropAnimation={DEFAULT_DROP_ANIMATION}>

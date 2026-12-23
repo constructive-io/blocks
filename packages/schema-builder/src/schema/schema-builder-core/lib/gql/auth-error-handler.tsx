@@ -7,6 +7,7 @@ import { RiLockLine } from '@remixicon/react';
 import { cn } from '@/lib/utils';
 
 import { ConstructiveError, isAuthenticationError, parseError } from '../data';
+import { clearSchemaBuilderAuthQueries } from './auth-query-cleanup';
 
 // ============================================================================
 // Auth Error Detection
@@ -39,7 +40,7 @@ export function AuthErrorBanner({ error, message, className }: AuthErrorBannerPr
 	const queryClient = useQueryClient();
 
 	useEffect(() => {
-		queryClient.clear();
+		clearSchemaBuilderAuthQueries(queryClient);
 	}, [queryClient]);
 
 	const normalizedError = error instanceof ConstructiveError ? error : parseError(error);

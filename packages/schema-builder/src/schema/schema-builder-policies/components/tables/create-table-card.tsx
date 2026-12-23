@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Alert, AlertDescription, AlertTitle } from '@constructive-io/ui/alert';
 import { Button } from '@constructive-io/ui/button';
 import { Field } from '@constructive-io/ui/field';
 import { Input } from '@constructive-io/ui/input';
@@ -9,10 +10,12 @@ import { ScrollArea } from '@constructive-io/ui/scroll-area';
 import { useCardStack, type CardComponent, type CardId } from '@constructive-io/ui/stack';
 import { Stepper, StepperIndicator, StepperItem, StepperTitle } from '@constructive-io/ui/stepper';
 import { showErrorToast, showSuccessToast } from '@constructive-io/ui/toast';
-import { Check, Circle, Grid3X3, Loader2Icon } from 'lucide-react';
+import { Check, Circle, Grid3X3, Loader2Icon, TriangleAlert } from 'lucide-react';
 
-import { useSchemaBuilderSelectors } from '@/blocks/schema/schema-builder-core/lib/gql/hooks/schema-builder';
+import { useSchemaBuilderSelectors } from '@/blocks/schema/schema-builder-core/lib/gql/hooks/schema-builder/use-schema-builder-selectors';
+import { useDatabasePolicies } from '@/blocks/schema/schema-builder-core/lib/gql/hooks/schema-builder/policies/use-database-policies';
 import { useCreateTable } from '../../lib/gql/hooks/schema-builder/use-create-table';
+import { crudOpsToPrivileges } from '@/blocks/schema/schema-builder-core/lib/policies/provision-helpers';
 import { mapConditionNodeToAst } from '@/blocks/schema/schema-builder-core/lib/policies/ast-helpers';
 import { cn } from '@/lib/utils';
 // Note: Using string for selectedModel since policy types come from dynamic registry
@@ -26,12 +29,13 @@ import {
 	getFieldsRequiringColumns,
 	injectSchemaFields,
 	injectSchemaFieldsIntoCompositeTree,
+	toPolicyData,
 } from '@/blocks/schema/schema-builder-core/components/policies/policy-config';
 import { PolicyConfigContent } from '../policies/policy-config-card';
 import { PolicyDiagramByKey } from '../policies/policy-diagram';
-import { getDefaultFormValues, useCreateTableWithPolicies, usePolicyTypes } from '../policies/policy-hooks';
+import { getDefaultFormValues, hasRequiredFieldsMissing, useCreateTableWithPolicies, usePolicyTypes } from '../policies/policy-hooks';
 import { PolicyKnowMoreCard, type PolicyKnowMoreCardProps } from '../policies/policy-know-more-card';
-import type { CrudOperation, MergedPolicyType } from '@/blocks/schema/schema-builder-core/components/policies/policy-types';
+import { CRUD_OPERATIONS, OPERATION_LABELS, type CrudOperation, type MergedPolicyType } from '@/blocks/schema/schema-builder-core/components/policies/policy-types';
 import { useCrudPolicyState } from '../policies/use-crud-policy-state';
 
 export interface CreateTableCardProps {
@@ -93,7 +97,7 @@ function PolicyTypeCard({ policyType, tableName, isSelected, onSelect, onKnowMor
 			<div className='pointer-events-none relative z-10 contents'>
 			{/* Diagram on top - fixed height for consistency */}
 			<div className='flex h-28 items-center justify-center'>
-				<ResponsiveDiagram className='h-full w-full [&>div]:border-0'>
+				<ResponsiveDiagram className='h-full w-full py-1 [&>div]:border-0'>
 					<PolicyDiagramByKey diagramKey={policyType.diagramKey ?? 'AuthzAllowAll'} tableName={tableName || 'table'} />
 				</ResponsiveDiagram>
 			</div>
@@ -104,16 +108,21 @@ function PolicyTypeCard({ policyType, tableName, isSelected, onSelect, onKnowMor
 
 				<div className='min-w-0 flex-1'>
 					<p className={cn('text-sm font-semibold', isSelected && 'text-link')}>{policyType.title}</p>
-					<p className='text-muted-foreground mt-0.5 line-clamp-2 text-pretty text-xs leading-relaxed'>{policyType.description}</p>
+					<p
+						className='text-muted-foreground mt-0.5 line-clamp-2 text-pretty text-xs leading-relaxed'
+						title={policyType.description}
+					>
+						{policyType.description}
+					</p>
 					<button
 						type='button'
 						data-testid={`policy-know-more-${policyType.name}`}
 						onClick={handleKnowMoreClick}
-						className='text-link hover:text-link/80 pointer-events-auto relative z-20 mt-1 inline-flex min-h-10 cursor-pointer
-							items-center gap-1 rounded-lg pr-2 text-xs font-medium transition-[color,scale] duration-(--duration-moderate) ease-out
-							motion-safe:active:scale-[0.96]'
+						className='text-primary hover:text-primary/80 pointer-events-auto relative z-20 mt-1 inline-flex h-7 cursor-pointer
+							items-center gap-1 rounded-md pr-2 text-xs font-medium transition-[color,scale] duration-150 ease-out
+							motion-safe:active:scale-[0.96] pointer-coarse:min-h-11'
 					>
-						Know More →
+						Know more →
 					</button>
 				</div>
 
@@ -242,6 +251,11 @@ export const CreateTableCard: CardComponent<CreateTableCardProps> = ({
 	const createTableMutation = useCreateTable();
 	const { policyTypes, error: policyTypesError } = usePolicyTypes();
 	const { createTableWithPolicies, isCreating } = useCreateTableWithPolicies();
+	const { data: policyTables } = useDatabasePolicies(databaseId, { enabled: isAddPoliciesMode });
+	const grantedOperations = useMemo(() => {
+		const granted = new Set(policyTables?.find((t) => t.id === tableId)?.grantedPrivileges ?? []);
+		return CRUD_OPERATIONS.filter((op) => granted.has(crudOpsToPrivileges([op])[0]));
+	}, [policyTables, tableId]);
 
 	// CRUD policy state management - if preSelectedOperation is set, only enable that operation
 	const { defaults, operations, updateDefaults, getEnabledOperations } = useCrudPolicyState(
@@ -256,6 +270,16 @@ export const CreateTableCard: CardComponent<CreateTableCardProps> = ({
 	);
 
 	const isCompositePolicy = selectedModel === 'AuthzComposite';
+	const disallowedOperations =
+		isAddPoliciesMode && selectedPolicyType?.allowedOperations
+			? getEnabledOperations().filter((op) => !selectedPolicyType.allowedOperations?.includes(op))
+			: [];
+	// A restrictive type only narrows another policy, so every operation it covers needs a grant already.
+	const ungrantedOperations =
+		isAddPoliciesMode && selectedPolicyType?.restrictive
+			? getEnabledOperations().filter((op) => !grantedOperations.includes(op) && !disallowedOperations.includes(op))
+			: [];
+	const operationsBlocked = ungrantedOperations.length > 0 || disallowedOperations.length > 0;
 
 	// Initialize defaults.policyData with default values when policyType loads
 	useEffect(() => {
@@ -306,7 +330,7 @@ export const CreateTableCard: CardComponent<CreateTableCardProps> = ({
 		if (!selectedPolicyType || !databaseId || !schemaId) return;
 
 		const enabledOps = getEnabledOperations();
-		if (enabledOps.length === 0) return;
+		if (enabledOps.length === 0 || operationsBlocked) return;
 
 		// Validate composite policy has at least one condition
 		if (isCompositePolicy && !hasValidCompositeConditions) return;
@@ -325,7 +349,7 @@ export const CreateTableCard: CardComponent<CreateTableCardProps> = ({
 
 		// Extract field name overrides for 'needs-fields' category policies
 		const fieldNameOverrides: Record<string, string | string[]> = {};
-		if (selectedPolicyType.category === 'needs-fields') {
+		if (selectedPolicyType.category === 'needs-fields' || selectedPolicyType.category === 'needs-table') {
 			const fieldsToCreate = getFieldsRequiringColumns(selectedPolicyType.name);
 			for (const field of fieldsToCreate) {
 				const customName = defaults.policyData[field.key];
@@ -342,7 +366,11 @@ export const CreateTableCard: CardComponent<CreateTableCardProps> = ({
 		const enrichedTree = isCompositePolicy ? injectSchemaFieldsIntoCompositeTree(compositeData, schemaId) : undefined;
 		const sharedPolicyData = isCompositePolicy
 			? (mapConditionNodeToAst(enrichedTree!) ?? {})
-			: injectSchemaFields(defaults.policyData, schemaId, selectedPolicyType.name);
+			: injectSchemaFields(
+					toPolicyData(selectedPolicyType.name, defaults.policyData),
+					schemaId,
+					selectedPolicyType.name,
+				);
 
 		try {
 			const result = await createTableWithPolicies({
@@ -393,6 +421,7 @@ export const CreateTableCard: CardComponent<CreateTableCardProps> = ({
 		getEnabledOperations,
 		isCompositePolicy,
 		hasValidCompositeConditions,
+		operationsBlocked,
 		operations,
 		defaults.policyData,
 		createTableWithPolicies,
@@ -514,20 +543,24 @@ export const CreateTableCard: CardComponent<CreateTableCardProps> = ({
 	};
 
 	const isLoading = createTableMutation.isPending || isCreating;
+	const requiredFieldsMissing = hasRequiredFieldsMissing(selectedPolicyType ?? null, defaults.policyData);
 
 	// Determine button text and disabled state based on wizard step
 	const getButtonConfig = () => {
 		if (wizardStep === 'config') {
 			return {
-				text: isAddPoliciesMode ? 'Create Policy' : 'Create Table',
-				disabled: isLoading || (isCompositePolicy && !hasValidCompositeConditions),
+				text: isAddPoliciesMode ? 'Create policy' : 'Create table',
+				disabled:
+					isLoading ||
+					operationsBlocked ||
+					(isCompositePolicy ? !hasValidCompositeConditions : requiredFieldsMissing),
 				action: handleCreateWithPolicies,
 			};
 		}
 		// Select step
 		if (selectedModel === 'blank' && !isAddPoliciesMode) {
 			return {
-				text: 'Create Table',
+				text: 'Create table',
 				disabled: !canProceed || isLoading,
 				action: handleSubmit,
 			};
@@ -549,7 +582,7 @@ export const CreateTableCard: CardComponent<CreateTableCardProps> = ({
 					<StepperItem step={1}>
 						<div className='flex flex-col items-center gap-1'>
 							<StepperIndicator />
-							<StepperTitle className='text-xs whitespace-nowrap'>Select Policy</StepperTitle>
+							<StepperTitle className='text-xs whitespace-nowrap'>Choose access</StepperTitle>
 						</div>
 					</StepperItem>
 					{/* Connector line - vertically centered with indicators (size-6 = 24px, center at 12px) */}
@@ -557,7 +590,7 @@ export const CreateTableCard: CardComponent<CreateTableCardProps> = ({
 					<StepperItem step={2}>
 						<div className='flex flex-col items-center gap-1'>
 							<StepperIndicator />
-							<StepperTitle className='text-xs whitespace-nowrap'>Configure Policy</StepperTitle>
+							<StepperTitle className='text-xs whitespace-nowrap'>Configure</StepperTitle>
 						</div>
 					</StepperItem>
 				</Stepper>
@@ -567,7 +600,7 @@ export const CreateTableCard: CardComponent<CreateTableCardProps> = ({
 			{wizardStep === 'select' && !isAddPoliciesMode && (
 				<div className={cn('bg-card relative z-10 px-6 pt-6 pb-4 transition-shadow', isScrolled && 'shadow-md')}>
 					<Field
-						label='Table Name'
+						label='Table name'
 						required
 						htmlFor='table-name'
 						error={tableNameTouched ? (tableNameError ?? undefined) : undefined}
@@ -592,7 +625,7 @@ export const CreateTableCard: CardComponent<CreateTableCardProps> = ({
 					<div className='space-y-6 p-6 pt-2'>
 						{/* Access Model Selection */}
 						<div className='space-y-3'>
-							<p className='text-muted-foreground text-xs font-semibold tracking-wide uppercase'>Select Access Model</p>
+							<p className='text-foreground text-[13px] font-medium'>Access model</p>
 
 							{/* Show error only if no fallback data available */}
 							{policyTypesError && policyTypes.length === 0 && (
@@ -603,16 +636,18 @@ export const CreateTableCard: CardComponent<CreateTableCardProps> = ({
 
 							{/* Always show policy types (fallback data provides immediate availability) */}
 							<div className='grid min-w-0 grid-cols-[minmax(0,1fr)] gap-3 sm:grid-cols-2'>
-								{policyTypes.map((policyType) => (
-									<PolicyTypeCard
-										key={policyType.name}
-										policyType={policyType}
-										tableName={effectiveTableName.trim()}
-										isSelected={selectedModel === policyType.name}
-										onSelect={() => setSelectedModel(policyType.name)}
-										onKnowMore={() => handleKnowMore(policyType)}
-									/>
-								))}
+								{policyTypes
+									.filter((policyType) => !policyType.hiddenFromPicker && (isAddPoliciesMode || !policyType.restrictive))
+									.map((policyType) => (
+										<PolicyTypeCard
+											key={policyType.name}
+											policyType={policyType}
+											tableName={effectiveTableName.trim()}
+											isSelected={selectedModel === policyType.name}
+											onSelect={() => setSelectedModel(policyType.name)}
+											onKnowMore={() => handleKnowMore(policyType)}
+										/>
+									))}
 								{/* Blank table option - only in create-table mode */}
 								{!isAddPoliciesMode && (
 									<BlankTableCard isSelected={selectedModel === 'blank'} onSelect={() => setSelectedModel('blank')} />
@@ -621,7 +656,29 @@ export const CreateTableCard: CardComponent<CreateTableCardProps> = ({
 						</div>
 					</div>
 				) : (
-					<div className='p-6'>
+					<div className='space-y-4 p-6'>
+						{selectedPolicyType && ungrantedOperations.length > 0 && (
+							<Alert variant='warning'>
+								<TriangleAlert />
+								<AlertTitle>
+									{ungrantedOperations.map((op) => OPERATION_LABELS[op]).join(', ')}{' '}
+									{ungrantedOperations.length > 1 ? 'need' : 'needs'} a policy that grants access first
+								</AlertTitle>
+								<AlertDescription>
+									{selectedPolicyType.title} can&apos;t grant access on its own.
+								</AlertDescription>
+							</Alert>
+						)}
+						{selectedPolicyType && disallowedOperations.length > 0 && (
+							<Alert variant='warning'>
+								<TriangleAlert />
+								<AlertTitle>
+									{selectedPolicyType.title} can&apos;t be added to{' '}
+									{disallowedOperations.map((op) => OPERATION_LABELS[op]).join(', ')}
+								</AlertTitle>
+								<AlertDescription>It only blocks changes.</AlertDescription>
+							</Alert>
+						)}
 						{selectedPolicyType && (
 							<PolicyConfigContent
 								policyType={selectedPolicyType}

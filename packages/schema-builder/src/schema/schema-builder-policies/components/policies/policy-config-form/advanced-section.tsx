@@ -20,8 +20,8 @@ export function AdvancedSection({ children, defaultOpen = false }: AdvancedSecti
 		<div className='mt-6 border-t pt-4'>
 			<button
 				type='button'
-				className='text-muted-foreground hover:text-foreground flex min-h-10 items-center gap-2 rounded-lg px-2 text-sm font-medium
-					transition-[color,scale] duration-(--duration-moderate) ease-out motion-safe:active:scale-[0.96]'
+				className='text-muted-foreground hover:text-foreground flex h-7 items-center gap-2 rounded-md px-2 text-sm font-medium
+					transition-[color,scale] duration-150 ease-out motion-safe:active:scale-[0.96] pointer-coarse:min-h-11'
 				aria-expanded={isOpen}
 				onClick={() => setIsOpen(!isOpen)}
 			>

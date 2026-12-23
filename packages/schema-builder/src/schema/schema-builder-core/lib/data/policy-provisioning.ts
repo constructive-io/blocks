@@ -1,4 +1,8 @@
 // Vendored from @constructive-io/data — trimmed to the surface the schema-builder blocks use. Do not edit to track upstream.
+import { sanitizePolicyData, type PolicyDataMapper } from './policy-data-mappers';
+import { AUTHZ_PROVISIONING_CONFIG } from './policy-provisioning-authz';
+
+export { sanitizePolicyData };
 
 const MEMBERSHIP_TYPES = {
 	APP: 1,
@@ -6,12 +10,14 @@ const MEMBERSHIP_TYPES = {
 	GROUP: 3,
 } as const;
 
+export type PolicyPgType = 'uuid' | 'uuid[]' | 'timestamptz' | 'boolean' | 'text' | 'text[]';
 export type PolicyFieldType = 'string' | 'string[]' | 'boolean' | 'integer' | 'uuid' | 'uuid[]';
 export type PolicyFieldComponent =
 	| 'table-select'
 	| 'membership-type-select'
 	| 'capability-select'
-	| 'level-select';
+	| 'level-select'
+	| 'string-list';
 export type PolicyProvisioningCategory = 'has-module' | 'needs-fields' | 'needs-table' | 'no-fields';
 
 export interface PolicyFieldOverride {
@@ -22,8 +28,10 @@ export interface PolicyFieldOverride {
 	description?: string;
 	defaultValue?: unknown;
 	required?: boolean;
+	optional?: boolean;
 	hidden?: boolean;
-	pgType?: 'uuid' | 'uuid[]' | 'timestamptz' | 'boolean';
+	pgType?: PolicyPgType;
+	pgTypeFor?: (values: Record<string, unknown>) => PolicyPgType;
 	dependsOn?: string;
 	options?: { value: string; label: string; description?: string }[];
 }
@@ -34,6 +42,13 @@ export interface PolicyProvisioningConfig {
 	dataNodeType?: string;
 	fieldOverrides?: Record<string, PolicyFieldOverride>;
 	disabled?: boolean;
+	toPolicyData?: PolicyDataMapper;
+	fromPolicyData?: PolicyDataMapper;
+	hiddenFromPicker?: boolean;
+	excludeFromComposite?: boolean;
+	restrictive?: boolean;
+	/** Operations the type may cover; omitted means all */
+	allowedOperations?: ('create' | 'read' | 'update' | 'delete')[];
 }
 
 export interface GeneratedField {
@@ -223,10 +238,7 @@ export const POLICY_PROVISIONING_CONFIG: Record<string, PolicyProvisioningConfig
 		category: 'needs-table',
 		hasDataNode: false,
 		fieldOverrides: {
-			owned_schema: {
-				hidden: true,
-			},
-			owned_table: {
+			owned_table_id: {
 				type: 'string',
 				required: true,
 				component: 'table-select',
@@ -240,7 +252,7 @@ export const POLICY_PROVISIONING_CONFIG: Record<string, PolicyProvisioningConfig
 				label: 'Member List Column',
 				placeholder: 'member_ids',
 				description: 'List column in related table',
-				dependsOn: 'owned_table',
+				dependsOn: 'owned_table_id',
 			},
 			owned_table_ref_key: {
 				type: 'uuid',
@@ -248,10 +260,11 @@ export const POLICY_PROVISIONING_CONFIG: Record<string, PolicyProvisioningConfig
 				label: 'Reference Key',
 				placeholder: 'id',
 				description: 'FK column in related table',
-				dependsOn: 'owned_table',
+				dependsOn: 'owned_table_id',
 			},
 			this_object_key: {
 				type: 'uuid',
+				pgType: 'uuid',
 				required: true,
 				label: 'Foreign Key',
 				placeholder: 'group_id',
@@ -265,6 +278,7 @@ export const POLICY_PROVISIONING_CONFIG: Record<string, PolicyProvisioningConfig
 		fieldOverrides: {
 			entity_field: {
 				type: 'uuid',
+				pgType: 'uuid',
 				required: true,
 				label: 'Foreign Key Field',
 				description: 'Field on this table referencing the linked table',
@@ -275,10 +289,7 @@ export const POLICY_PROVISIONING_CONFIG: Record<string, PolicyProvisioningConfig
 				component: 'membership-type-select',
 				label: 'Membership Scope',
 			},
-			obj_schema: {
-				hidden: true,
-			},
-			obj_table: {
+			obj_table_id: {
 				type: 'string',
 				required: true,
 				component: 'table-select',
@@ -290,7 +301,7 @@ export const POLICY_PROVISIONING_CONFIG: Record<string, PolicyProvisioningConfig
 				required: true,
 				label: 'Entity Field on Linked Table',
 				description: 'Field containing entity ID for membership check',
-				dependsOn: 'obj_table',
+				dependsOn: 'obj_table_id',
 			},
 			capabilities: {
 				type: 'string[]',
@@ -367,6 +378,7 @@ export const POLICY_PROVISIONING_CONFIG: Record<string, PolicyProvisioningConfig
 		category: 'no-fields',
 		hasDataNode: false,
 	},
+	...AUTHZ_PROVISIONING_CONFIG,
 };
 
 export const DATA_NODE_GENERATED_FIELDS: Record<string, GeneratedField[]> = {
@@ -464,6 +476,10 @@ export function getPolicyCategory(policyType: string): PolicyProvisioningCategor
 	return POLICY_PROVISIONING_CONFIG[policyType]?.category ?? 'no-fields';
 }
 
+export function isRestrictivePolicyType(policyType: string): boolean {
+	return POLICY_PROVISIONING_CONFIG[policyType]?.restrictive === true;
+}
+
 export function getDataNodeForPolicy(policyType: string): string | undefined {
 	return POLICY_PROVISIONING_CONFIG[policyType]?.dataNodeType;
 }
@@ -486,15 +502,17 @@ export function hasGeneratedFields(dataNodeType: string): boolean {
 
 export function getFieldsRequiringColumns(
 	policyType: string,
-): { key: string; defaultName: string | string[]; pgType: NonNullable<PolicyFieldOverride['pgType']> }[] {
+	values: Record<string, unknown> = {},
+): { key: string; defaultName: string | string[]; pgType: PolicyPgType }[] {
 	const config = POLICY_PROVISIONING_CONFIG[policyType];
 	if (!config?.fieldOverrides) {
 		return [];
 	}
 
-	const result: { key: string; defaultName: string | string[]; pgType: NonNullable<PolicyFieldOverride['pgType']> }[] = [];
+	const result: { key: string; defaultName: string | string[]; pgType: PolicyPgType }[] = [];
 	for (const [key, override] of Object.entries(config.fieldOverrides)) {
-		if (!override.pgType) {
+		const pgType = override.pgTypeFor ? override.pgTypeFor(values) : override.pgType;
+		if (!pgType) {
 			continue;
 		}
 
@@ -504,34 +522,20 @@ export function getFieldsRequiringColumns(
 				? override.defaultValue
 				: key;
 
-		result.push({
-			key,
-			defaultName,
-			pgType: override.pgType,
-		});
+		result.push({ key, defaultName, pgType });
 	}
 
 	return result;
 }
 
-export function sanitizePolicyData(data: Record<string, unknown>): Record<string, unknown> {
-	const sanitized: Record<string, unknown> = {};
+export function toPolicyData(policyType: string, values: Record<string, unknown>): Record<string, unknown> {
+	const mapper = POLICY_PROVISIONING_CONFIG[policyType]?.toPolicyData;
+	return mapper ? mapper(values) : values;
+}
 
-	for (const [key, value] of Object.entries(data)) {
-		if (value === undefined || value === null) {
-			continue;
-		}
-		if (typeof value === 'string' && value.trim() === '') {
-			continue;
-		}
-		if (Array.isArray(value) && value.length === 0) {
-			continue;
-		}
-
-		sanitized[key] = value;
-	}
-
-	return sanitized;
+export function fromPolicyData(policyType: string, data: Record<string, unknown>): Record<string, unknown> {
+	const mapper = POLICY_PROVISIONING_CONFIG[policyType]?.fromPolicyData;
+	return mapper ? mapper(data) : data;
 }
 
 export function injectSchemaFields(

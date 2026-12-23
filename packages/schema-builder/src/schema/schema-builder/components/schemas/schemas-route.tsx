@@ -1,10 +1,14 @@
 'use client';
 
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef } from 'react';
 import type { ReactNode } from 'react';
+import { PANEL_CLIP_STYLE, PANEL_SEPARATOR, useCollapsiblePanel } from '@constructive-io/ui/collapsible-panel';
+import { ResizableHandle, ResizablePanel, ResizablePanelGroup } from '@constructive-io/ui/resizable';
+import { SidebarMorph } from '@constructive-io/ui/sidebar-morph';
 import { TooltipProvider } from '@constructive-io/ui/tooltip';
 
 import { useSchemaBuilderSelectors } from '@/blocks/schema/schema-builder-core/lib/gql/hooks/schema-builder';
+import { partitionSchemaTables } from '@/blocks/schema/schema-builder-core/lib/table-partition';
 import { NoDatabasesEmptyState } from '@/blocks/schema/schema-builder-core/components/databases';
 import { ContentFadeIn, SchemaBuilderSkeleton } from '@/blocks/schema/schema-builder-core/components/skeletons';
 import { TableEditor } from '@/blocks/schema/schema-builder-fields/components/table-editor/table-editor';
@@ -22,15 +26,134 @@ import { SchemaStateDisplay } from '@/blocks/schema/schema-builder-core/componen
 import {
 	useSchemaBuilderRuntime,
 	useSchemaBuilderRuntimeStore,
+	type SchemaBuilderColorMode,
+	type SchemaBuilderScope,
+	type SchemaBuilderTab,
 } from '@/blocks/schema/schema-builder-core/context/block-config';
+import { cn } from '@/lib/utils';
+
+const TABLES_SIDEBAR_DEFAULT_PX = 256;
+const TABLES_SIDEBAR_MIN_PX = 160;
+const TABLES_SIDEBAR_MAX_PX = 420;
+
+interface SchemasWorkspaceProps {
+	activeTab: string;
+	setActiveTab: (tab: string) => void;
+	showSystemTablesInSidebar: boolean;
+	setShowSystemTablesInSidebar: (show: boolean) => void;
+	hasSystemTablesInCurrentSchema: boolean;
+	tabs: readonly SchemaBuilderTab[];
+	extensionTab: SchemaBuilderTab | undefined;
+	scope: SchemaBuilderScope;
+	colorMode: SchemaBuilderColorMode;
+	selectedTableId: string | null;
+}
+
+function SchemasWorkspace({
+	activeTab,
+	setActiveTab,
+	showSystemTablesInSidebar,
+	setShowSystemTablesInSidebar,
+	hasSystemTablesInCurrentSchema,
+	tabs,
+	extensionTab,
+	scope,
+	colorMode,
+	selectedTableId,
+}: SchemasWorkspaceProps) {
+	const leftSidebarPanel = useCollapsiblePanel({ initialCollapsed: false });
+	const leftPanelVisible = !leftSidebarPanel.collapsed;
+
+	return (
+		<ContentFadeIn className='flex min-h-0 min-w-0 flex-1'>
+			<ResizablePanelGroup
+				orientation='horizontal'
+				disableCursor
+				data-panel-no-transition={leftSidebarPanel.initializing ? '' : undefined}
+				className='flex min-h-0 min-w-0 flex-1'
+			>
+				<ResizablePanel
+					id='schemas-tables'
+					panelRef={leftSidebarPanel.panelRef}
+					defaultSize={`${TABLES_SIDEBAR_DEFAULT_PX}px`}
+					minSize={`${TABLES_SIDEBAR_MIN_PX}px`}
+					maxSize={`${TABLES_SIDEBAR_MAX_PX}px`}
+					collapsible
+					collapsedSize='0px'
+					groupResizeBehavior='preserve-pixel-size'
+					onResize={leftSidebarPanel.onResize}
+					className='hidden overflow-hidden sm:block'
+					style={PANEL_CLIP_STYLE}
+				>
+					<SidebarMorph
+						collapsed={leftSidebarPanel.collapsed}
+						side='left'
+						minExpandedWidth={TABLES_SIDEBAR_MIN_PX}
+						expandedWidth={TABLES_SIDEBAR_DEFAULT_PX}
+						expanded={
+							<SchemaBuilderSidebar
+								onHide={() => leftSidebarPanel.setCollapsed(true)}
+								showSystemTables={showSystemTablesInSidebar}
+								systemTableIds={scope.systemTableIds}
+							/>
+						}
+					/>
+				</ResizablePanel>
+				<ResizableHandle
+					aria-label='Resize tables sidebar'
+					className={cn(
+						'hidden sm:flex',
+						PANEL_SEPARATOR,
+						leftPanelVisible ? 'bg-sidebar-border' : 'bg-transparent',
+					)}
+				/>
+				<ResizablePanel
+					id='schemas-main'
+					minSize='80px'
+					className='flex min-h-0 min-w-0 flex-col overflow-hidden'
+					style={PANEL_CLIP_STYLE}
+				>
+					<SchemaBuilderMobileNavigation
+						hasSystemTables={hasSystemTablesInCurrentSchema}
+						onShowSystemTablesChange={setShowSystemTablesInSidebar}
+						showSystemTables={showSystemTablesInSidebar}
+						systemTableIds={scope.systemTableIds}
+					/>
+					<SchemaBuilderHeader
+						leftPanelVisible={leftPanelVisible}
+						setLeftPanelVisible={(visible) => leftSidebarPanel.setCollapsed(!visible)}
+						activeTab={activeTab}
+						setActiveTab={setActiveTab}
+						showSystemTablesInSidebar={showSystemTablesInSidebar}
+						setShowSystemTablesInSidebar={setShowSystemTablesInSidebar}
+						hasSystemTablesInCurrentSchema={hasSystemTablesInCurrentSchema}
+						tabs={tabs}
+					/>
+
+					<div className='flex min-h-0 flex-1 flex-col overflow-hidden'>
+						{activeTab === 'editor' && <TableEditor />}
+
+						{activeTab === 'relationships' && <RelationshipsView />}
+
+						{activeTab === 'indexes' && <IndexesView />}
+
+						{activeTab === 'security' && <PoliciesView />}
+
+						{extensionTab?.render({ scope, colorMode, selectedTableId })}
+					</div>
+				</ResizablePanel>
+			</ResizablePanelGroup>
+		</ContentFadeIn>
+	);
+}
 
 export function SchemasRoute({ emptyState }: { emptyState?: ReactNode } = {}) {
-	const [leftPanelVisible, setLeftPanelVisible] = useState(true);
 	const activeTab = useSchemaBuilderRuntimeStore((state) => state.activeTab);
 	const showSystemTablesInSidebar = useSchemaBuilderRuntimeStore(
 		(state) => state.preferences.showSystemTablesInSidebar,
 	);
 	const { colorMode, scope, tabs = [], setActiveTab, setPreferences } = useSchemaBuilderRuntime();
+	const systemTableIds = scope.systemTableIds;
 	const setShowSystemTablesInSidebar = (show: boolean) =>
 		setPreferences((preferences) => ({ ...preferences, showSystemTablesInSidebar: show }));
 
@@ -44,24 +167,24 @@ export function SchemasRoute({ emptyState }: { emptyState?: ReactNode } = {}) {
 		refetch,
 	} = useSchemaBuilderSelectors();
 
-	const hasSystemTablesInCurrentSchema = useMemo(() => {
-		const tables = currentSchema?.tables ?? [];
-		if (tables.length === 0) return false;
+	const { appTables, systemTables, hasCategoryData } = useMemo(
+		() => partitionSchemaTables(currentSchema?.tables ?? [], systemTableIds),
+		[currentSchema?.tables, systemTableIds],
+	);
 
-		const hasCategoryData = tables.some((table) => table.category !== undefined);
-		if (!hasCategoryData) return false;
+	const hasSystemTablesInCurrentSchema = hasCategoryData && systemTables.length > 0;
 
-		return tables.some((table) => table.category !== 'APP');
-	}, [currentSchema?.tables]);
+	const selectTableRef = useRef(selectTable);
+	selectTableRef.current = selectTable;
 
 	useEffect(() => {
 		if (!currentSchema || currentTable) return;
 
-		const firstAppTable = currentSchema.tables.find((table) => table.category === 'APP');
+		const firstAppTable = appTables[0];
 		if (firstAppTable) {
-			selectTable(firstAppTable.id, firstAppTable.name);
+			selectTableRef.current(firstAppTable.id, firstAppTable.name);
 		}
-	}, [currentSchema, currentTable, selectTable]);
+	}, [currentSchema, currentTable, appTables]);
 
 	const databaseSchemas = availableSchemas.filter((s) => s.source === 'database');
 	const hasDatabases = databaseSchemas.length > 0;
@@ -98,41 +221,18 @@ export function SchemasRoute({ emptyState }: { emptyState?: ReactNode } = {}) {
 					{!remoteSchemasError && !showSkeleton && !hasDatabases && (emptyState ?? <NoDatabasesEmptyState />)}
 
 					{!remoteSchemasError && !showSkeleton && hasDatabases && (
-						<ContentFadeIn className='flex min-h-0 min-w-0 flex-1'>
-							{leftPanelVisible && (
-								<SchemaBuilderSidebar onHide={() => setLeftPanelVisible(false)} showSystemTables={showSystemTablesInSidebar} />
-							)}
-
-							<div className='flex min-h-0 min-w-0 flex-1 flex-col'>
-								<SchemaBuilderMobileNavigation
-									hasSystemTables={hasSystemTablesInCurrentSchema}
-									onShowSystemTablesChange={setShowSystemTablesInSidebar}
-									showSystemTables={showSystemTablesInSidebar}
-								/>
-								<SchemaBuilderHeader
-									leftPanelVisible={leftPanelVisible}
-									setLeftPanelVisible={setLeftPanelVisible}
-									activeTab={activeTab}
-									setActiveTab={setActiveTab}
-									showSystemTablesInSidebar={showSystemTablesInSidebar}
-									setShowSystemTablesInSidebar={setShowSystemTablesInSidebar}
-									hasSystemTablesInCurrentSchema={hasSystemTablesInCurrentSchema}
-									tabs={tabs}
-								/>
-
-								<div className='flex min-h-0 flex-1 flex-col overflow-hidden'>
-									{activeTab === 'editor' && <TableEditor />}
-
-									{activeTab === 'relationships' && <RelationshipsView />}
-
-									{activeTab === 'indexes' && <IndexesView />}
-
-									{activeTab === 'security' && <PoliciesView />}
-
-									{extensionTab?.render({ scope, colorMode, selectedTableId: currentTable?.id ?? null })}
-								</div>
-							</div>
-						</ContentFadeIn>
+						<SchemasWorkspace
+							activeTab={activeTab}
+							setActiveTab={setActiveTab}
+							showSystemTablesInSidebar={showSystemTablesInSidebar}
+							setShowSystemTablesInSidebar={setShowSystemTablesInSidebar}
+							hasSystemTablesInCurrentSchema={hasSystemTablesInCurrentSchema}
+							tabs={tabs}
+							extensionTab={extensionTab}
+							scope={scope}
+							colorMode={colorMode}
+							selectedTableId={currentTable?.id ?? null}
+						/>
 					)}
 				</div>
 			</TooltipProvider>

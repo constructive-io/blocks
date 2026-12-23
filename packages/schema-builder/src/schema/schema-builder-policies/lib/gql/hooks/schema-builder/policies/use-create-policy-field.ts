@@ -7,7 +7,7 @@ import { useCreateFieldMutation } from '@/generated/schema-builder';
 import { fieldTypeToTypeName, toFieldType } from '@/blocks/schema/schema-builder-core/lib/gql/hooks/schema-builder/transformers/field-type-mapper';
 import { databasePoliciesQueryKeys } from '@/blocks/schema/schema-builder-core/lib/gql/hooks/schema-builder/policies/use-database-policies';
 
-export type PolicyFieldType = 'uuid' | 'uuid[]' | 'timestamptz' | 'boolean';
+export type PolicyFieldType = 'uuid' | 'uuid[]' | 'timestamptz' | 'boolean' | 'text' | 'text[]';
 
 export interface CreatePolicyFieldInput {
 	name: string;

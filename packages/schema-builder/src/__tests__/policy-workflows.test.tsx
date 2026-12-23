@@ -31,7 +31,7 @@ const ownerPolicy = {
   policyType: 'AuthzDirectOwner', data: { entity_field: 'owner_id' }, disabled: false,
   permissive: true, granteeName: 'authenticated', createdAt: null, updatedAt: null,
 };
-const companion = { ...ownerPolicy, id: 'backend-companion', name: 'companion', policyType: 'AuthzNotReadOnly' };
+const companion = { ...ownerPolicy, id: 'backend-companion', name: 'select_read_only_restriction', policyType: 'AuthzNotReadOnly' };
 const clients: QueryClient[] = [];
 
 beforeEach(() => {
@@ -174,7 +174,7 @@ describe('policy adapter and UI integration', () => {
       ...ownerPolicy, id: 'policy-member', name: 'member_read', policyType: 'AuthzEntityMembership',
       data: { entity_field: 'organization_id', membership_type: 2, capabilities: ['read_reports'], levels: ['verified_member'] },
     }] } });
-    fireEvent.click(screen.getByRole('button', { name: 'Create Policy' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Create policy' }));
     await waitFor(() => expect(provision).toHaveBeenCalledTimes(1));
     expect(provision.mock.calls[0][1].scope).toEqual(scope);
     expect(provision.mock.calls[0][0]).toEqual({
@@ -191,7 +191,7 @@ describe('policy adapter and UI integration', () => {
     expect(screen.getByRole('heading', { name: 'Create 0' })).toBeTruthy();
     expect(screen.getByRole('heading', { name: 'Update 0' })).toBeTruthy();
     expect(screen.getByRole('heading', { name: 'Delete 0' })).toBeTruthy();
-    await waitFor(() => expect(screen.queryByRole('button', { name: 'Create Policy' })).toBeNull());
+    await waitFor(() => expect(screen.queryByRole('button', { name: 'Create policy' })).toBeNull());
     fireEvent.click(screen.getByRole('button', { name: 'Edit Entity Membership' }));
     const savedField = await screen.findByRole('textbox');
     expect((savedField as HTMLInputElement).value).toBe('organization_id');

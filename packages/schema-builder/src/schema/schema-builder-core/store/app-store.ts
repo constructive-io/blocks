@@ -46,6 +46,15 @@ export const useShowSystemTablesInVisualizer = () =>
 export const useTypesLibraryExpanded = () =>
   useSchemaBuilderRuntimeStore((state) => state.preferences.typesLibraryExpanded);
 
+export const useSetTypesLibraryExpanded = () => {
+  const { setPreferences } = useSchemaBuilderRuntime();
+  return (expanded: boolean) =>
+    setPreferences((preferences: SchemaBuilderPreferences) => ({
+      ...preferences,
+      typesLibraryExpanded: expanded
+    }));
+};
+
 export const useToggleTypesLibraryExpanded = () => {
   const { setPreferences } = useSchemaBuilderRuntime();
   return () =>

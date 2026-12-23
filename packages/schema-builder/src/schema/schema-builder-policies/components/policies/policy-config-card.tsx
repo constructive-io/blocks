@@ -8,7 +8,7 @@ import { type CardComponent } from '@constructive-io/ui/stack';
 import { showErrorToast, showSuccessToast } from '@constructive-io/ui/toast';
 import { Loader2Icon } from 'lucide-react';
 
-import { useSchemaBuilderSelectors } from '@/blocks/schema/schema-builder-core/lib/gql/hooks/schema-builder';
+import { useSchemaBuilderSelectors } from '@/blocks/schema/schema-builder-core/lib/gql/hooks/schema-builder/use-schema-builder-selectors';
 import { mapConditionNodeToAst } from '@/blocks/schema/schema-builder-core/lib/policies/ast-helpers';
 
 import {

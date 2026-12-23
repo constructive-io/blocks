@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import { Button } from '@constructive-io/ui/button';
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@constructive-io/ui/collapsible';
+import { ResponsiveDiagram } from '@constructive-io/ui/responsive-diagram';
 import { ChevronDown, Eye, Pencil, Plus, PlusCircle, Trash2 } from 'lucide-react';
 import { useSchemaBuilderRuntime } from '@/blocks/schema/schema-builder-core/context/block-config';
 
@@ -124,7 +125,7 @@ export function PolicyOperationGroup({
 				{/* Expanded diagrams */}
 				{hasPolicies && (
 					<CollapsibleContent innerClassName='px-4 pb-4 pt-0'>
-						<div className='flex flex-col gap-2'>
+						<div className='@container flex flex-col gap-2'>
 							{visiblePolicies.map((policy) => (
 								<PolicyDetailRow
 									key={policy.id}
@@ -157,24 +158,33 @@ function PolicyDetailRow({
 	const { title, description, Icon, theme, diagramKey, disabled } = policyPresentation(policy, mode);
 	return (
 		<div
-			className={cn('group/diagram flex w-full items-stretch overflow-hidden rounded-lg border text-left', disabled && 'opacity-60')}
+			className={cn(
+				'group/diagram flex w-full flex-col items-stretch overflow-hidden rounded-lg border text-left @xl:flex-row',
+				disabled && 'opacity-60',
+			)}
 			style={{ borderColor: theme.border }}
 		>
-			<div className='flex w-1/2 items-center justify-center p-3' style={{ backgroundColor: theme.fill + '30' }}>
+			<div className='flex w-full min-w-0 items-center justify-center p-3 @xl:w-1/2' style={{ backgroundColor: theme.fill + '30' }}>
 				{diagramKey ? (
-					<PolicyDiagramByKey config={(policy.data as Record<string, unknown>) ?? {}} diagramKey={diagramKey} tableName={tableName} />
+					<ResponsiveDiagram className='w-full border-0 bg-transparent p-0 dark:bg-transparent'>
+						<PolicyDiagramByKey
+							config={(policy.data as Record<string, unknown>) ?? {}}
+							diagramKey={diagramKey}
+							tableName={tableName}
+						/>
+					</ResponsiveDiagram>
 				) : (
 					<span className='text-muted-foreground text-[13px]'>{title}</span>
 				)}
 			</div>
 
-			<div className='flex w-1/2 flex-col justify-center gap-1.5 px-4 py-3'>
+			<div className='flex w-full flex-col justify-center gap-1.5 px-4 py-3 @xl:w-1/2'>
 				<div className='flex items-center justify-between gap-2'>
 					<div className='flex min-w-0 items-center gap-2'>
 						<span className='grid size-6 shrink-0 place-items-center rounded-md' style={{ backgroundColor: theme.fill, color: theme.primary }}>
 							<Icon aria-hidden='true' className='size-3.5' />
 						</span>
-						<span className='truncate text-[13px] font-medium' style={{ color: theme.primary }}>
+						<span className='min-w-0 break-words text-[13px] font-medium' style={{ color: theme.primary }}>
 							{title}
 						</span>
 						{disabled ? <span className='text-muted-foreground text-[10px] uppercase'>Off</span> : null}

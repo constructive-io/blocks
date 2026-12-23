@@ -32,6 +32,7 @@ export interface SchemaBuilderScope {
 	orgId: string;
 	databaseId: string;
 	userId?: string | null;
+	systemTableIds?: readonly string[];
 }
 
 export type SchemaBuilderColorMode = 'light' | 'dark';

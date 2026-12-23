@@ -7,8 +7,6 @@
  * Each adapter reads the theme to pick light/dark variant.
  */
 
-import { useSchemaBuilderRuntime } from '@/blocks/schema/schema-builder-core/context/block-config';
-
 import {
 	AuthzAllowAllDark,
 	AuthzAllowAllLight,
@@ -37,31 +35,7 @@ import {
 	AuthzTemporalDark,
 	AuthzTemporalLight,
 } from './generated';
-
-// ---------------------------------------------------------------------------
-// Theme resolution
-// ---------------------------------------------------------------------------
-
-function useMode(): 'light' | 'dark' {
-	const { colorMode: resolvedTheme } = useSchemaBuilderRuntime();
-	return resolvedTheme === 'dark' ? 'dark' : 'light';
-}
-
-// ---------------------------------------------------------------------------
-// Shared helpers
-// ---------------------------------------------------------------------------
-
-interface DiagramProps {
-	tableName: string;
-	config: Record<string, unknown>;
-}
-
-const getMembershipLabel = (value: unknown) => {
-	if (value === 1) return 'App';
-	if (value === 2) return 'Org';
-	if (value === 3) return 'Group';
-	return 'scope';
-};
+import { getMembershipLabel, useMode, useTableName, type DiagramProps } from './diagram-adapter-utils';
 
 // ---------------------------------------------------------------------------
 // Adapters
@@ -106,7 +80,7 @@ export function MembershipDiagram({ tableName, config }: DiagramProps) {
 	const mode = useMode();
 	const accessParts: string[] = [];
 	if (config.is_admin) accessParts.push('Admin');
-	if (config.capability) accessParts.push(config.capability as string);
+	if (config.permission) accessParts.push(config.permission as string);
 	const access = accessParts.length > 0 ? accessParts.join(' / ') : 'access';
 	const C = mode === 'dark' ? AuthzAppMembershipDark : AuthzAppMembershipLight;
 	return <C table={tableName} scope='App' access={access} />;
@@ -128,7 +102,7 @@ export function MemberListDiagram({ tableName, config }: DiagramProps) {
 
 export function RelatedMemberListDiagram({ tableName, config }: DiagramProps) {
 	const mode = useMode();
-	const joinTable = (config.owned_table as string) || 'table';
+	const joinTable = useTableName(config.owned_table_id ?? config.owned_table, 'table');
 	const arrayField = (config.owned_table_key as string) || 'members[]';
 	const fk = (config.this_object_key as string) || 'field';
 	const C = mode === 'dark' ? AuthzRelatedMemberListDark : AuthzRelatedMemberListLight;
@@ -137,8 +111,8 @@ export function RelatedMemberListDiagram({ tableName, config }: DiagramProps) {
 
 export function RelatedEntityMembershipDiagram({ tableName, config }: DiagramProps) {
 	const mode = useMode();
-	const scope = getMembershipLabel(config.membership_type);
-	const joinTable = (config.obj_table as string) || 'table';
+	const scope = getMembershipLabel(config);
+	const joinTable = useTableName(config.obj_table_id ?? config.obj_table, 'table');
 	const owner = (config.obj_field as string) || 'owner';
 	const fk = (config.entity_field as string) || 'field';
 	const C = mode === 'dark' ? AuthzRelatedEntityMembershipDark : AuthzRelatedEntityMembershipLight;

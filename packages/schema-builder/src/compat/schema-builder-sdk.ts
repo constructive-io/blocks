@@ -122,8 +122,16 @@ export const domainKeys = {
   all: ['schema-builder', 'domains'] as const,
   lists: () => ['schema-builder', 'domains', 'list'] as const
 };
+export const fieldKeys = { all: ['schema-builder', 'fields'] as const };
+export const foreignKeyConstraintKeys = { all: ['schema-builder', 'foreign-key-constraints'] as const };
+export const indexKeys = { all: ['schema-builder', 'indexes'] as const };
+export const policyKeys = { all: ['schema-builder', 'policies'] as const };
+export const primaryKeyConstraintKeys = { all: ['schema-builder', 'primary-key-constraints'] as const };
 export const schemaKeys = { all: ['schema-builder', 'schemas'] as const };
 export const siteKeys = { all: ['schema-builder', 'sites'] as const };
+export const tableGrantKeys = { all: ['schema-builder', 'table-grants'] as const };
+export const tableKeys = { all: ['schema-builder', 'tables'] as const };
+export const uniqueConstraintKeys = { all: ['schema-builder', 'unique-constraints'] as const };
 
 export const useCreateFieldMutation = (options?: unknown) => useGeneratedMutation('createField', options);
 export const useCreateForeignKeyConstraintMutation = (options?: unknown) =>

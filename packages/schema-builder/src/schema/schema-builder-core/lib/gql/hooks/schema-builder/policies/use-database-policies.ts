@@ -37,10 +37,11 @@ interface PolicyNode {
 	updatedAt: string | null;
 }
 
-// Policy types auto-injected by the backend as companions to user-selected
-// policies (e.g. AuthzNotReadOnly alongside AuthzEntityMembership). Users don't
-// create or manage these, so they're filtered out of all UI reads.
-const BACKEND_MANAGED_POLICY_TYPES = new Set(['AuthzNotReadOnly']);
+// The backend adds a restrictive "<op> read only" companion beside policies that grant access.
+// Users don't manage these, so they're filtered out of all UI reads. A Not Read-Only policy that
+// a user created is shown.
+const isBackendManagedPolicy = (policy: { name?: string | null; policyType?: string | null }) =>
+	policy.policyType === 'AuthzNotReadOnly' && (policy.name ?? '').endsWith('_read_only_restriction');
 
 type TableCategory = string | null;
 
@@ -57,6 +58,8 @@ export interface PolicyTableData {
 	fields: TableField[];
 	schema: SchemaNode | null;
 	category: TableCategory;
+	/** Lowercase privileges (select, insert, ...) that have at least one permissive policy, hidden ones included */
+	grantedPrivileges: string[];
 }
 
 export const databasePoliciesQueryKeys = {
@@ -141,9 +144,15 @@ export function useDatabasePolicies(databaseId: string, options: UseDatabasePoli
 			}
 
 			const policiesByTable = new Map<string, PolicyNode[]>();
+			const grantedByTable = new Map<string, Set<string>>();
 			for (const policy of policiesResult.policies?.nodes ?? []) {
 				if (!policy.tableId) continue;
-				if (policy.policyType && BACKEND_MANAGED_POLICY_TYPES.has(policy.policyType)) continue;
+				if (policy.permissive !== false && policy.disabled !== true && policy.privilege) {
+					const granted = grantedByTable.get(policy.tableId) ?? new Set<string>();
+					granted.add(policy.privilege.toLowerCase());
+					grantedByTable.set(policy.tableId, granted);
+				}
+				if (isBackendManagedPolicy(policy)) continue;
 				const existing = policiesByTable.get(policy.tableId) ?? [];
 				existing.push({
 					id: policy.id ?? '',
@@ -169,6 +178,7 @@ export function useDatabasePolicies(databaseId: string, options: UseDatabasePoli
 				fields: fieldsByTable.get(table.id ?? '') ?? [],
 				schema: table.schemaId ? schemaMap.get(table.schemaId) ?? null : null,
 				category: (table.category as TableCategory) ?? null,
+				grantedPrivileges: [...(grantedByTable.get(table.id ?? '') ?? [])],
 			}));
 		},
 		enabled: isEnabled,

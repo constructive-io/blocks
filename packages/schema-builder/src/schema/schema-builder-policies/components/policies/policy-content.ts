@@ -1,3 +1,4 @@
+import { AUTHZ_POLICY_KNOW_MORE_CONTENT } from './policy-content-authz';
 import type { PolicyKnowMoreContent } from '@/blocks/schema/schema-builder-core/components/policies/policy-types';
 
 /**
@@ -105,6 +106,8 @@ export const POLICY_KNOW_MORE_CONTENT: Record<string, PolicyKnowMoreContent> = {
 		securityFeatures: ['Flexible Logic', 'Multi-Condition Rules', 'Complex Access Patterns'],
 		useCases: ['Owner + Published Content', 'Membership + Temporal Access', 'Multi-tenant with Ownership'],
 	},
+
+	...AUTHZ_POLICY_KNOW_MORE_CONTENT,
 };
 
 /**

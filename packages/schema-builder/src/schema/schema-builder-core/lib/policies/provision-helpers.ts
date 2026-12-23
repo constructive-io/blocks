@@ -94,16 +94,18 @@ export interface OperationGroup {
 export function groupOperationsByConfig(
 	enabledOperations: readonly CrudOperation[],
 	operations: CrudPolicyConfigs,
+	options: { restrictive?: boolean } = {},
 ): OperationGroup[] {
 	const groupMap = new Map<string, OperationGroup>();
 
 	for (const op of enabledOperations) {
 		const config = operations[op];
-		const key = `${config.roleName}:${config.isPermissive}`;
+		const isPermissive = options.restrictive ? false : config.isPermissive;
+		const key = `${config.roleName}:${isPermissive}`;
 
 		let group = groupMap.get(key);
 		if (!group) {
-			group = { roleName: config.roleName, isPermissive: config.isPermissive, privileges: [] };
+			group = { roleName: config.roleName, isPermissive, privileges: [] };
 			groupMap.set(key, group);
 		}
 		group.privileges.push(...crudOpsToPrivileges([op]));

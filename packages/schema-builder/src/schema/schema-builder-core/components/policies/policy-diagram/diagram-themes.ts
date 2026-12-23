@@ -83,6 +83,10 @@ export const DIAGRAM_THEMES: Record<string, PolicyTheme> = {
 		light: { primary: '#EC4899', fill: '#FCE7F3', border: '#F9A8D4', connector: '#EC4899', connectorLight: '#FBCFE8', ...AMBIENT_LIGHT },
 		dark: { primary: '#F472B6', fill: '#500724', border: '#9D174D', connector: '#F472B6', connectorLight: '#BE185D', ...AMBIENT_DARK },
 	},
+	AuthzPeerOwnership: {
+		light: { primary: '#0891B2', fill: '#CFFAFE', border: '#67E8F9', connector: '#06B6D4', connectorLight: '#A5F3FC', ...AMBIENT_LIGHT },
+		dark: { primary: '#22D3EE', fill: '#083344', border: '#0E7490', connector: '#22D3EE', connectorLight: '#0891B2', ...AMBIENT_DARK },
+	},
 	AuthzComposite: {
 		light: { primary: '#7C3AED', fill: '#EDE9FE', border: '#A78BFA', connector: '#7C3AED', connectorLight: '#DDD6FE', ...AMBIENT_LIGHT },
 		dark: { primary: '#A78BFA', fill: '#2E1065', border: '#5B21B6', connector: '#A78BFA', connectorLight: '#7C3AED', ...AMBIENT_DARK },

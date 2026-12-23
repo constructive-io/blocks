@@ -2,7 +2,7 @@
 
 import { useMemo } from 'react';
 
-import { useSchemaBuilderSelectors } from '@/blocks/schema/schema-builder-core/lib/gql/hooks/schema-builder';
+import { useSchemaBuilderSelectors } from '@/blocks/schema/schema-builder-core/lib/gql/hooks/schema-builder/use-schema-builder-selectors';
 import { useDatabasePolicies } from '@/blocks/schema/schema-builder-core/lib/gql/hooks/schema-builder/policies/use-database-policies';
 
 import { getGeneratedFieldMappings } from '@/blocks/schema/schema-builder-core/components/policies/policy-config';

@@ -56,10 +56,11 @@ export function CompositePolicyBuilder({
 	const [editingLeafId, setEditingLeafId] = useState<string | null>(null);
 	const editingLeafIdRef = useRef<string | null>(null);
 
-	// Filter out composite policy type (no nesting allowed)
+	// Composite can't nest. Every other type resolves saved conditions, but only some can be added.
+	const knownPolicyTypes = useMemo(() => policyTypes.filter((pt) => pt.name !== 'AuthzComposite'), [policyTypes]);
 	const availablePolicyTypes = useMemo(
-		() => policyTypes.filter((pt) => pt.name !== 'AuthzComposite'),
-		[policyTypes],
+		() => knownPolicyTypes.filter((pt) => !pt.excludeFromComposite && !pt.hiddenFromPicker),
+		[knownPolicyTypes],
 	);
 
 	// Default policy type for new conditions
@@ -104,7 +105,7 @@ export function CompositePolicyBuilder({
 		safeValue.children.length > 0 &&
 		safeValue.children.every((child) => {
 			if (child.type !== 'condition') return true;
-			const pt = availablePolicyTypes.find((p) => p.name === child.data.policyType);
+			const pt = knownPolicyTypes.find((p) => p.name === child.data.policyType);
 			return pt ? !hasRequiredFieldsMissing(pt, child.data.data) : false;
 		});
 
@@ -201,7 +202,7 @@ export function CompositePolicyBuilder({
 
 	const handleEditCondition = useCallback(
 		(leafId: string, leafData: CompositeConditionData) => {
-			const policyType = availablePolicyTypes.find((pt) => pt.name === leafData.policyType);
+			const policyType = knownPolicyTypes.find((pt) => pt.name === leafData.policyType);
 			if (!policyType) return;
 
 			// Toggle: clicking the same condition closes the card
@@ -241,13 +242,13 @@ export function CompositePolicyBuilder({
 			editingLeafIdRef.current = leafId;
 			setEditingLeafId(leafId);
 		},
-		[availablePolicyTypes, stack],
+		[knownPolicyTypes, stack],
 	);
 
 	// Render function for each leaf condition
 	const renderCondition = useCallback(
 		(leaf: ConditionLeafNode<CompositeConditionData>) => {
-			const policyType = availablePolicyTypes.find((pt) => pt.name === leaf.data.policyType);
+			const policyType = knownPolicyTypes.find((pt) => pt.name === leaf.data.policyType);
 			const PolicyIcon = policyType?.icon;
 			const needsConfig = hasRequiredFieldsMissing(policyType ?? null, leaf.data.data);
 
@@ -289,9 +290,9 @@ export function CompositePolicyBuilder({
 						onClick={() => handleEditCondition(leaf.id, leaf.data)}
 						disabled={disabled}
 						aria-label={`Configure ${policyType?.title ?? 'policy'} condition`}
-						className='text-muted-foreground/80 hover:text-foreground hover:bg-muted relative grid size-10 shrink-0 cursor-pointer
-							place-items-center rounded-lg transition-[background-color,color,scale] duration-(--duration-moderate) ease-out motion-safe:active:scale-[0.96]
-							disabled:pointer-events-none disabled:opacity-64'
+						className='text-muted-foreground/80 hover:text-foreground hover:bg-muted relative grid size-7 shrink-0 cursor-pointer
+							place-items-center rounded-md transition-[background-color,color,scale] duration-150 ease-out motion-safe:active:scale-[0.96]
+							disabled:pointer-events-none disabled:opacity-50 pointer-coarse:size-11'
 					>
 						<Settings className='size-4' />
 						{needsConfig && <span className='absolute -top-0.5 -right-0.5 size-1.5 rounded-full bg-amber-400' />}
@@ -299,7 +300,7 @@ export function CompositePolicyBuilder({
 				</div>
 			);
 		},
-		[availablePolicyTypes, handlePolicyTypeChange, handleEditCondition, disabled],
+		[availablePolicyTypes, knownPolicyTypes, handlePolicyTypeChange, handleEditCondition, disabled],
 	);
 
 	return (

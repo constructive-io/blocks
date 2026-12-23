@@ -4,13 +4,10 @@ import {
 } from '@/generated/modules';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 
-import { useSchemaBuilderSelectors } from '@/blocks/schema/schema-builder-core/lib/gql/hooks/schema-builder';
+import { useSchemaBuilderSdkClient } from '@/blocks/schema/schema-builder-core/context/block-config';
+import { toFieldType } from '@/blocks/schema/schema-builder-core/lib/gql/hooks/schema-builder/transformers/field-type-mapper';
+import { useSchemaBuilderSelectors } from '@/blocks/schema/schema-builder-core/lib/gql/hooks/schema-builder/use-schema-builder-selectors';
 import { invalidateDatabaseEntities } from '@/blocks/schema/schema-builder-core/lib/gql/hooks/schema-builder/modules/invalidate-database-entities';
-import {
-	useCreatePolicyField,
-	type PolicyFieldType,
-} from '../../lib/gql/hooks/schema-builder/policies/use-create-policy-field';
-import { addPoliciesToExistingTable } from '@/blocks/schema/schema-builder-core/lib/policies/add-policies-to-table';
 import {
 	buildGrants,
 	buildPolicyEntry,
@@ -35,6 +32,16 @@ import type {
 } from '@/blocks/schema/schema-builder-core/components/policies/policy-types';
 import { CRUD_OPERATIONS } from '@/blocks/schema/schema-builder-core/components/policies/policy-types';
 
+async function fetchColumnNames(
+	client: Pick<ReturnType<typeof useSchemaBuilderSdkClient>, 'fetchFieldsQuery'>,
+	tableId: string,
+): Promise<Set<string>> {
+	const result = await client.fetchFieldsQuery({
+		selection: { fields: { name: true }, where: { tableId: { equalTo: tableId } } },
+	});
+	return new Set((result.fields?.nodes ?? []).map((field) => field?.name).filter((name): name is string => Boolean(name)));
+}
+
 // ============================================================================
 // POLICY TYPES HOOKS
 // ============================================================================
@@ -55,6 +62,12 @@ function buildPolicyTypesFromUIConfig(): MergedPolicyType[] {
 		fieldOverrides: uiConfig.fieldOverrides,
 		advancedFields: uiConfig.advancedFields,
 		diagramKey: name,
+		toPolicyData: uiConfig.toPolicyData,
+		fromPolicyData: uiConfig.fromPolicyData,
+		hiddenFromPicker: uiConfig.hiddenFromPicker,
+		excludeFromComposite: uiConfig.excludeFromComposite,
+		restrictive: uiConfig.restrictive,
+		allowedOperations: uiConfig.allowedOperations,
 	}));
 }
 
@@ -140,6 +153,7 @@ function buildFormFields(overrides?: Record<string, FieldOverride>): FormFieldSc
 			description: override.description,
 			placeholder: override.placeholder,
 			required: override.required ?? false,
+			optional: override.optional,
 			defaultValue: override.defaultValue,
 			dependsOn: override.dependsOn,
 			options: override.options,
@@ -236,7 +250,7 @@ export function hasRequiredFieldsMissing(
 		// Booleans are always valid (false is a valid value)
 		if (field.type === 'boolean') continue;
 		// Capability and level selects are optional
-		if (field.type === 'capability-select' || field.type === 'level-select') continue;
+		if (field.optional || field.type === 'capability-select' || field.type === 'level-select') continue;
 
 		const value = data[field.key];
 		const isEmpty =
@@ -266,23 +280,18 @@ export function hasRequiredFieldsMissing(
 /**
  * Hook to create a table with CRUD policies via `secure_table_provision`.
  *
- * One provision call now carries all grants + all policies for a table atomically,
- * so operations grouped by (role, permissive) become separate `policies[]` entries
- * in a single call rather than a sequence of calls.
- *
- * - Standard (has-module / no-fields / needs-table): single call.
- * - Needs-fields: table-creation call, per-field createField calls, then single policy call.
- * - Composite: table-creation call bundles all sub-policy data nodes, per-leaf createField calls
- *   for needs-fields leaves, then single composite-policy call.
+ * One provision call carries the table, its columns, its data nodes, its grants and all of its
+ * policies. The backend creates the columns before the policies, so a rejection leaves nothing
+ * behind. Operations grouped by (role, permissive) become separate `policies[]` entries.
  */
 export function useCreateTableWithPolicies() {
 	const queryClient = useQueryClient();
 	const { selectTable } = useSchemaBuilderSelectors();
+	const sdkClient = useSchemaBuilderSdkClient();
 
 	const createProvision = useCreateSecureTableProvisionMutation({
 		selection: { fields: { id: true, tableId: true, tableName: true } },
 	});
-	const createField = useCreatePolicyField();
 
 	const mutation = useMutation({
 		mutationFn: async (input: CreateTableWithPoliciesInput): Promise<CreateTableWithPolicyResult> => {
@@ -301,216 +310,103 @@ export function useCreateTableWithPolicies() {
 				compositeTree,
 			} = input;
 
-			const category = getPolicyCategory(policyType);
-			let tableId = existingTableId;
+			const existingColumns = existingTableId ? await fetchColumnNames(sdkClient, existingTableId) : new Set<string>();
+			const nodeOf = (type: string, data: Record<string, unknown>) => ({
+				$type: type,
+				...(Object.keys(data).length > 0 ? { data } : {}),
+			});
 
-			// ── AuthzComposite ──────────────────────────────────────────
+			const provisionInput: Record<string, unknown> = {
+				databaseId,
+				schemaId,
+				grants: buildGrants(),
+				...(existingTableId ? { tableId: existingTableId } : { tableName }),
+			};
+			let nodes: Record<string, unknown>[] = [];
+			const columns: { name: string; type: unknown }[] = [];
+			const addColumn = (name: string, pgType: string) => {
+				if (existingColumns.has(name) || columns.some((column) => column.name === name)) return;
+				columns.push({ name, type: toFieldType(pgType) });
+			};
+
 			if (policyType === 'AuthzComposite' && compositeTree) {
 				const leaves = compositeTree.children.filter((c) => c.type === 'condition');
 				const seenModules = new Set<string>();
-				const seenFields = new Set<string>();
-
-				// Find first has-module leaf to bundle with Step 1
-				const firstModuleLeaf = leaves.find((leaf) => {
-					const subCategory = getPolicyCategory(leaf.data.policyType);
-					const subConfig = POLICY_TYPE_UI_CONFIG[leaf.data.policyType];
-					return subCategory === 'has-module' && subConfig?.dataNodeType;
-				});
-
-				// Step 1: Create table (if new) + first node module + grants
-				const step1Input: Record<string, unknown> = {
-					databaseId,
-					schemaId,
-					grants: buildGrants(),
-				};
-
-				if (tableId) {
-					step1Input.tableId = tableId;
-				} else {
-					step1Input.tableName = tableName;
-				}
-
-				if (firstModuleLeaf) {
-					const subConfig = POLICY_TYPE_UI_CONFIG[firstModuleLeaf.data.policyType];
-					if (subConfig?.dataNodeType) {
-						seenModules.add(subConfig.dataNodeType);
-						const modData = buildNodeData(firstModuleLeaf.data.data, { dataNodeType: subConfig.dataNodeType } as MergedPolicyType);
-						const moduleNode = { $type: subConfig.dataNodeType, ...(Object.keys(modData).length > 0 ? { data: modData } : {}) };
-						step1Input.nodes = !tableId ? [{ $type: 'DataId' }, moduleNode] : [moduleNode];
-					}
-				}
-
-				const r = await createProvision.mutateAsync(
-					step1Input as Parameters<typeof createProvision.mutateAsync>[0],
-				);
-				if (!tableId) {
-					tableId = r.createSecureTableProvision?.secureTableProvision?.tableId ?? undefined;
-					if (!tableId) throw new Error('Provision failed: no tableId returned');
-				}
-
-				// Step 2: Add each additional sub-policy's data nodes / fields
 				for (const leaf of leaves) {
 					const subType = leaf.data.policyType;
 					const subData = leaf.data.data;
-					const subCategory = getPolicyCategory(subType);
 					const subConfig = POLICY_TYPE_UI_CONFIG[subType];
+					const subCategory = getPolicyCategory(subType);
 
 					if (subCategory === 'has-module' && subConfig?.dataNodeType && !seenModules.has(subConfig.dataNodeType)) {
 						seenModules.add(subConfig.dataNodeType);
 						const modData = buildNodeData(subData, { dataNodeType: subConfig.dataNodeType } as MergedPolicyType);
-						await createProvision.mutateAsync({
-							databaseId,
-							schemaId,
-							tableId,
-							nodes: [{ $type: subConfig.dataNodeType, ...(Object.keys(modData).length > 0 ? { data: modData } : {}) }] as unknown as Record<string, unknown>,
-						});
+						nodes.push(nodeOf(subConfig.dataNodeType, modData));
 					}
 
-					if (subCategory === 'needs-fields') {
-						for (const fieldConfig of getFieldsRequiringColumns(subType)) {
+					if (subCategory === 'needs-fields' || subCategory === 'needs-table') {
+						for (const fieldConfig of getFieldsRequiringColumns(subType, subData)) {
 							const resolved = (subData[fieldConfig.key] as string | string[]) || fieldConfig.defaultName;
-							const names = Array.isArray(resolved) ? resolved : [resolved as string];
-							for (const name of names) {
-								if (!seenFields.has(name)) {
-									seenFields.add(name);
-									await createField.mutateAsync({
-										name,
-										tableId,
-										databaseId,
-										fieldType: fieldConfig.pgType as PolicyFieldType,
-									});
-								}
+							for (const name of Array.isArray(resolved) ? resolved : [resolved as string]) {
+								addColumn(name, fieldConfig.pgType);
 							}
 						}
 					}
 				}
 
-				// Step 3: Create the composite policy
-				const firstOp = enabledOperations[0];
-				const config = operations[firstOp];
-
-				await createProvision.mutateAsync({
-					databaseId,
-					schemaId,
-					tableId,
-					policies: [
-						buildPolicyEntry('AuthzComposite', {
-							privileges: crudOpsToPrivileges(enabledOperations),
-							policy_role: config.roleName,
-							permissive: config.isPermissive,
-							data: sharedPolicyData,
-						}),
-					] as unknown as Record<string, unknown>,
-				});
-
-				return { tableId, tableName, policyIds: [] };
-			}
-
-			// ── needs-fields category ───────────────────────────────────
-			if (category === 'needs-fields') {
-				if (!tableId) {
-					const r = await createProvision.mutateAsync({
-						databaseId,
-						schemaId,
-						tableName,
-						grants: buildGrants() as unknown as Record<string, unknown>,
-					});
-					tableId = r.createSecureTableProvision?.secureTableProvision?.tableId ?? undefined;
-					if (!tableId) throw new Error('Provision failed: no tableId returned');
-				}
-
+				const config = operations[enabledOperations[0]];
+				provisionInput.policies = [
+					buildPolicyEntry('AuthzComposite', {
+						privileges: crudOpsToPrivileges(enabledOperations),
+						policy_role: config.roleName,
+						permissive: config.isPermissive,
+						data: sharedPolicyData,
+					}),
+				];
+			} else {
 				const createdFieldNames: Record<string, string | string[]> = {};
-				const fieldsToCreate = getFieldsRequiringColumns(policyType);
-
-				for (const fieldConfig of fieldsToCreate) {
-					const override = fieldNameOverrides?.[fieldConfig.key];
-					const resolved = override || fieldConfig.defaultName;
+				for (const fieldConfig of getFieldsRequiringColumns(policyType, sharedPolicyData)) {
+					const resolved = fieldNameOverrides?.[fieldConfig.key] || fieldConfig.defaultName;
 					const fieldNames = Array.isArray(resolved) ? resolved : [resolved];
-
-					for (const name of fieldNames) {
-						await createField.mutateAsync({
-							name,
-							tableId,
-							databaseId,
-							fieldType: fieldConfig.pgType as PolicyFieldType,
-						});
-					}
+					for (const name of fieldNames) addColumn(name, fieldConfig.pgType);
 					createdFieldNames[fieldConfig.key] = Array.isArray(fieldConfig.defaultName) ? fieldNames : fieldNames[0];
 				}
 
-				const policyData = { ...sharedPolicyData, ...createdFieldNames };
-				const groups = groupOperationsByConfig(enabledOperations, operations);
+				const hasDataMapper = Boolean(POLICY_TYPE_UI_CONFIG[policyType]?.toPolicyData);
+				const policyData: Record<string, unknown> = { ...sharedPolicyData };
+				for (const [key, name] of Object.entries(createdFieldNames)) {
+					if (!hasDataMapper || key in sharedPolicyData) policyData[key] = name;
+				}
 
-				await createProvision.mutateAsync({
-					databaseId,
-					schemaId,
-					tableId,
-					policies: groups.map((group) =>
-						buildPolicyEntry(policyType, {
-							privileges: group.privileges,
-							policy_role: group.roleName,
-							permissive: group.isPermissive,
-							data: policyData,
-							// Disambiguate multi-group case so auto-derived policy_name does not collide.
-							policy_name: group.privileges.join('_'),
-						}),
-					) as unknown as Record<string, unknown>,
+				if (dataNodeType) nodes = [nodeOf(dataNodeType, nodeData)];
+
+				provisionInput.policies = groupOperationsByConfig(enabledOperations, operations, {
+					restrictive: POLICY_TYPE_UI_CONFIG[policyType]?.restrictive,
+				}).map((group) => {
+					const ops = group.privileges.join('_');
+					return buildPolicyEntry(policyType, {
+						privileges: group.privileges,
+						policy_role: group.roleName,
+						permissive: group.isPermissive,
+						data: policyData,
+						// A table can get several policies of one type, so the names must not collide.
+						policy_name: existingTableId ? `${ops}_${Math.random().toString(36).slice(2, 8)}` : ops,
+					});
 				});
-
-				return { tableId, tableName, policyIds: [] };
 			}
 
-			// ── Standard case (has-module, no-fields, needs-table) ──────
-			if (tableId) {
-				// Existing table → reuse non-React core for parity with the chat agent path.
-				await addPoliciesToExistingTable({
-					createSecureTableProvision: (input) =>
-						createProvision.mutateAsync(input as Parameters<typeof createProvision.mutateAsync>[0]),
-					databaseId,
-					schemaId,
-					tableId,
-					policies: [
-						{ policyType, dataNodeType, nodeData, sharedPolicyData, operations, enabledOperations },
-					],
-				});
-				return { tableId, tableName, policyIds: [] };
-			}
-
-			// New-table case stays inline because it carries the DataId prefix node and
-			// returns the freshly-created tableId from the provision result.
-			const groups = groupOperationsByConfig(enabledOperations, operations);
-			const policiesArray = groups.map((group) =>
-				buildPolicyEntry(policyType, {
-					privileges: group.privileges,
-					policy_role: group.roleName,
-					permissive: group.isPermissive,
-					data: sharedPolicyData,
-					policy_name: group.privileges.join('_'),
-				}),
-			);
-
-			const provisionInput: Record<string, unknown> = {
-				databaseId,
-				schemaId,
-				tableName,
-				grants: buildGrants(),
-				policies: policiesArray,
-			};
-
-			if (dataNodeType) {
-				provisionInput.nodes = [
-					{ $type: 'DataId' },
-					{ $type: dataNodeType, ...(Object.keys(nodeData).length > 0 ? { data: nodeData } : {}) },
-				];
-			}
+			// A new table gets its primary key from the DataId node, whatever the policy type.
+			if (!existingTableId) nodes = [{ $type: 'DataId' }, ...nodes];
+			if (nodes.length > 0) provisionInput.nodes = nodes;
+			if (columns.length > 0) provisionInput.fields = columns;
 
 			const r = await createProvision.mutateAsync(
 				provisionInput as Parameters<typeof createProvision.mutateAsync>[0],
 			);
+			if (existingTableId) return { tableId: existingTableId, tableName, policyIds: [] };
 
 			const newTableId = r.createSecureTableProvision?.secureTableProvision?.tableId ?? undefined;
 			if (!newTableId) throw new Error('Provision failed: no tableId returned');
-
 			return { tableId: newTableId, tableName, policyIds: [] };
 		},
 		onSuccess: async (result, variables) => {
@@ -530,3 +426,4 @@ export function useCreateTableWithPolicies() {
 		error: mutation.error,
 	};
 }
+
