@@ -140,7 +140,7 @@ function expectsUuidArray(key: string) {
  * Determine if a field key expects UUID type
  */
 function expectsUuid(key: string) {
-	return key.includes('_key') || key.includes('_ref_key') || key === 'ref_column';
+	return key.includes('_key') || key.includes('_ref_key');
 }
 
 /**
