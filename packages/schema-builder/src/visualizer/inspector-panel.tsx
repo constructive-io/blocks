@@ -132,7 +132,7 @@ function TableDetailsPanel({ table, onClose }: TableDetailsPanelProps) {
 			id: `edit-relationship-${constraint.id}`,
 			title: 'Edit relationship',
 			Component: RelationshipCard,
-			props: { editingRelationship: tableRelationship },
+			props: { editingRelationship: tableRelationship, sourceTable: table },
 			width: CARD_WIDTHS.medium,
 		});
 	};
@@ -142,7 +142,7 @@ function TableDetailsPanel({ table, onClose }: TableDetailsPanelProps) {
 			id: `edit-index-${index.id}`,
 			title: 'Edit index',
 			Component: IndexCard,
-			props: { editingIndex: index },
+			props: { editingIndex: index, table },
 			width: CARD_WIDTHS.medium,
 		});
 	};
