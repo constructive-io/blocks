@@ -1,5 +1,6 @@
 export { SchemaBuilder } from './components/schema-builder';
 export {
+  SchemaBuilderDataProvider,
   SchemaBuilderProvider,
   createSchemaBuilderStore,
   defineSchemaBuilderAdapter,
@@ -12,6 +13,7 @@ export {
 } from './core';
 export type {
   SchemaBuilderContextValue,
+  SchemaBuilderDataProviderProps,
   SchemaBuilderMutationOptions,
   SchemaBuilderProviderProps,
   SchemaBuilderStoreState
