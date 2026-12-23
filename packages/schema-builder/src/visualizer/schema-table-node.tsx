@@ -41,6 +41,18 @@ function TableNodeComponent({ id, data }: NodeProps<TableNodeType>) {
             variant='ghost'
             className='text-muted-foreground hover:text-foreground'
             aria-label='Open edit menu'
+            onClick={(event) => {
+              event.stopPropagation();
+              const rect = event.currentTarget.getBoundingClientRect();
+              event.currentTarget.dispatchEvent(
+                new MouseEvent('contextmenu', {
+                  bubbles: true,
+                  cancelable: true,
+                  clientX: rect.left,
+                  clientY: rect.bottom,
+                }),
+              );
+            }}
           >
             <Ellipsis className='size-3.5' aria-hidden='true' />
           </Button>
