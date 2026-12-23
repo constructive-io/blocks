@@ -1,14 +1,18 @@
 'use client';
 
-import { useEffect, useState } from 'react';
-import { Check, Loader2, X } from 'lucide-react';
+import { useEffect, useMemo, useState } from 'react';
+import { Check, CornerDownRight, Loader2, X } from 'lucide-react';
 
+import { useSchemaBuilderConfig } from '@/blocks/schema/schema-builder-core/context/block-config';
 import { useSchemaBuilderSelectors } from '@/blocks/schema/schema-builder-core/lib/gql/hooks/schema-builder';
+import { partitionSchemaTables } from '@/blocks/schema/schema-builder-core/lib/table-partition';
 import { useUpdateTable } from '../../lib/gql/hooks/schema-builder/use-update-table';
 import { Button } from '@constructive-io/ui/button';
 import { Input } from '@constructive-io/ui/input';
 import { toast } from '@constructive-io/ui/toast';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@constructive-io/ui/tooltip';
+import { focusRingClass } from '@constructive-io/ui/workspace-kit';
+import { cn } from '@/lib/utils';
 
 export interface TableMetadataSectionProps {
 	/**
@@ -18,13 +22,49 @@ export interface TableMetadataSectionProps {
 	isEditable?: boolean;
 }
 
-function TableMetadataReadOnly({ tableName, description }: { tableName: string; description?: string }) {
+function TableMetadataReadOnly({
+	tableName,
+	description,
+	derivativeCount,
+	parentTable,
+	onSelectParent,
+}: {
+	tableName: string;
+	description?: string;
+	derivativeCount: number;
+	parentTable: { id: string; name: string } | null;
+	onSelectParent?: (tableId: string, tableName: string) => void;
+}) {
 	return (
 		<div className='min-w-0'>
-			<h2 className='text-foreground truncate text-base font-medium tracking-tight'>
-				<span className='sr-only'>Table </span>
-				{tableName}
-			</h2>
+			<div className='flex flex-wrap items-center gap-2'>
+				<h2 className='text-foreground truncate text-base font-medium tracking-tight'>
+					<span className='sr-only'>Table </span>
+					{tableName}
+				</h2>
+				{derivativeCount > 0 ? (
+					<span
+						data-testid='table-derived-count-badge'
+						className='bg-primary/10 text-primary inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium tabular-nums'
+					>
+						{derivativeCount} derived
+					</span>
+				) : null}
+				{parentTable ? (
+					<button
+						type='button'
+						data-testid='table-derived-from-badge'
+						onClick={() => onSelectParent?.(parentTable.id, parentTable.name)}
+						className={cn(
+							'inline-flex cursor-pointer items-center gap-1 rounded-full bg-violet-500/10 px-2 py-0.5 text-xs font-medium text-violet-700 transition-colors hover:bg-violet-500/15 dark:text-violet-300',
+							focusRingClass,
+						)}
+					>
+						<CornerDownRight aria-hidden='true' className='size-3' />
+						<span>Derived from {parentTable.name}</span>
+					</button>
+				) : null}
+			</div>
 			{description ? <p className='text-muted-foreground mt-0.5 text-pretty text-[13px]'>{description}</p> : null}
 		</div>
 	);
@@ -148,11 +188,27 @@ function TableMetadataEditable({ currentTable }: { currentTable: { id: string; n
 }
 
 export function TableMetadataSection({ isEditable = false }: TableMetadataSectionProps) {
-	const { currentTable } = useSchemaBuilderSelectors();
+	const { systemTableIds } = useSchemaBuilderConfig();
+	const { currentSchema, currentTable, selectTable } = useSchemaBuilderSelectors();
+	const { parentByTableId, derivativesByParentId } = useMemo(
+		() => partitionSchemaTables(currentSchema?.tables ?? [], systemTableIds, currentSchema?.name),
+		[currentSchema?.tables, systemTableIds, currentSchema?.name],
+	);
+
 	if (!currentTable?.name || !currentTable?.id) return null;
 
 	if (!isEditable) {
-		return <TableMetadataReadOnly description={currentTable.description} tableName={currentTable.name} />;
+		const parentTable = parentByTableId.get(currentTable.id) ?? null;
+		const derivativeCount = derivativesByParentId.get(currentTable.id)?.length ?? 0;
+		return (
+			<TableMetadataReadOnly
+				description={currentTable.description}
+				tableName={currentTable.name}
+				derivativeCount={derivativeCount}
+				parentTable={parentTable ? { id: parentTable.id, name: parentTable.name } : null}
+				onSelectParent={selectTable}
+			/>
+		);
 	}
 
 	return <TableMetadataEditable currentTable={{ id: currentTable.id, name: currentTable.name }} />;

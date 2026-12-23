@@ -168,8 +168,8 @@ export function SchemasRoute({ emptyState }: { emptyState?: ReactNode } = {}) {
 	} = useSchemaBuilderSelectors();
 
 	const { appTables, systemTables, hasCategoryData } = useMemo(
-		() => partitionSchemaTables(currentSchema?.tables ?? [], systemTableIds),
-		[currentSchema?.tables, systemTableIds],
+		() => partitionSchemaTables(currentSchema?.tables ?? [], systemTableIds, currentSchema?.name),
+		[currentSchema?.tables, systemTableIds, currentSchema?.name],
 	);
 
 	const hasSystemTablesInCurrentSchema = hasCategoryData && systemTables.length > 0;

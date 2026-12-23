@@ -161,7 +161,15 @@ export interface TableDefinition {
 	indexes?: IndexDefinition[];
 	constraints?: TableConstraint[];
 	category?: 'CORE' | 'MODULE' | 'APP'; // Table category from schema-builder
-	smartTags?: Record<string, unknown>; // Smart tags for table-level metadata (e.g., formBuilderConfig)
+	smartTags?: Record<string, unknown>; // Smart tags for table-level metadata (e.g., formBuilderConfig, @derivedFrom)
+	derivedFrom?: {
+		kind?: string;
+		table?: string;
+		name?: string;
+		schema?: string;
+		tableId?: string;
+		sourceTableId?: string;
+	} | string | null;
 }
 
 export const INDEX_TYPE_LABELS = {
