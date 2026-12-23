@@ -111,6 +111,16 @@
         "default": "./dist/tables.cjs"
       }
     },
+    "./visualizer": {
+      "import": {
+        "types": "./dist/visualizer.d.ts",
+        "default": "./dist/visualizer.js"
+      },
+      "require": {
+        "types": "./dist/visualizer.d.cts",
+        "default": "./dist/visualizer.cjs"
+      }
+    },
     "./styles.css": "./src/styles.css",
     "./testing": {
       "import": {
@@ -138,8 +148,14 @@
     "@constructive-io/data": "workspace:*",
     "@constructive-io/ui": "workspace:*",
     "@tanstack/react-query": "^5.0.0",
+    "@xyflow/react": "^12.0.0",
     "react": "^18.0.0 || ^19.0.0",
     "react-dom": "^18.0.0 || ^19.0.0"
+  },
+  "peerDependenciesMeta": {
+    "@xyflow/react": {
+      "optional": true
+    }
   },
   "devDependencies": {
     "@tanstack/react-query": "^5.90.16",
@@ -147,6 +163,7 @@
     "@types/node": "^24.10.1",
     "@types/react": "^19.3.0",
     "@types/react-dom": "^19.2.0",
+    "@xyflow/react": "^12.10.0",
     "jsdom": "^26.1.0",
     "react": "^19.3.0",
     "react-dom": "^19.3.0",

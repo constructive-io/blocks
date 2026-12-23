@@ -15,6 +15,10 @@ export type { ColorTheme } from '../schema/schema-builder-core/components/polici
 export { PolicyKnowMoreCard } from '../schema/schema-builder-policies/components/policies/policy-know-more-card';
 export type { PolicyKnowMoreCardProps } from '../schema/schema-builder-policies/components/policies/policy-know-more-card';
 export {
+  POLICY_KNOW_MORE_CONTENT,
+  getPolicyKnowMoreContent
+} from '../schema/schema-builder-policies/components/policies/policy-content';
+export {
   getDefaultFormValues,
   hasRequiredFieldsMissing,
   useFormSchema,

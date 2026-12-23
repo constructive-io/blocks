@@ -7,6 +7,10 @@ export {
 } from '../schema/schema-builder-core/components/policies/policy-config';
 export type { PolicyTypeId } from '../schema/schema-builder-core/components/policies/policy-config';
 export {
+  policyColor,
+  policyPillStyle
+} from '../schema/schema-builder-core/components/policies/policy-colors';
+export {
   CRUD_OPERATIONS,
   POLICY_PRIVILEGES,
   POLICY_ROLES
@@ -17,6 +21,7 @@ export type {
   MergedPolicyType,
   OperationPolicyConfig,
   PolicyCategory,
+  PolicyKnowMoreContent,
   PolicyStatus
 } from '../schema/schema-builder-core/components/policies/policy-types';
 export type {

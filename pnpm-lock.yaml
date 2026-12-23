@@ -524,6 +524,9 @@ importers:
       '@types/react-dom':
         specifier: ^19.2.0
         version: 19.2.3(@types/react@19.3.0)
+      '@xyflow/react':
+        specifier: ^12.10.0
+        version: 12.11.2(@types/react-dom@19.2.3(@types/react@19.3.0))(@types/react@19.3.0)(react-dom@19.3.0(react@19.3.0))(react@19.3.0)
       jsdom:
         specifier: ^26.1.0
         version: 26.1.0

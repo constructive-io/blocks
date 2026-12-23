@@ -69,6 +69,7 @@ buildSourceRegistry({
 		'@pgsql/types@17.6.2',
 		'@remixicon/react',
 		'@tanstack/react-query',
+		'@xyflow/react',
 		'clsx',
 		'lucide-react',
 		'motion',
