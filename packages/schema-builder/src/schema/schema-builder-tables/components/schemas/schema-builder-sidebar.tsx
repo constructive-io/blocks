@@ -21,11 +21,11 @@ import {
 import { useCardStack } from '@constructive-io/ui/stack';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@constructive-io/ui/tooltip';
 import { focusRingClass, TooltipIconButton } from '@constructive-io/ui/workspace-kit';
-import { ChevronRight, Database, Eye, EyeOff, MoreHorizontal, PanelLeft, Plus, Trash2 } from 'lucide-react';
+import { ChevronDown, ChevronRight, Database, Eye, EyeOff, MoreHorizontal, PanelLeft, Plus, Trash2 } from 'lucide-react';
 import { AnimatePresence, motion } from 'motion/react';
 
 import { useSchemaBuilderSelectors } from '@/blocks/schema/schema-builder-core/lib/gql/hooks/schema-builder';
-import { partitionSchemaTables } from '@/blocks/schema/schema-builder-core/lib/table-partition';
+import { partitionSchemaTables, type TableGroup } from '@/blocks/schema/schema-builder-core/lib/table-partition';
 import { durations, easings, springs } from '@/blocks/schema/schema-builder-core/lib/motion/motion-config';
 import type { TableDefinition } from '@/blocks/schema/schema-builder-core/lib/schema';
 import { CARD_WIDTHS } from '@/blocks/schema/schema-builder-core/lib/stack/card-widths';
@@ -110,15 +110,33 @@ export function SchemaBuilderMobileNavigation({
 	const { currentSchema, selectedTableId, selectTable } = useSchemaBuilderSelectors();
 	const tables = currentSchema?.tables ?? [];
 	const selectedTable = tables.find((table) => table.id === selectedTableId) ?? null;
-	const { appTables } = useMemo(() => partitionSchemaTables(tables, systemTableIds), [tables, systemTableIds]);
-	const appTableIdSet = useMemo(() => new Set(appTables.map((table) => table.id)), [appTables]);
-	const visibleTables = tables.filter(
-		(table) => showSystemTables || appTableIdSet.has(table.id) || table.id === selectedTableId,
+	const { appGroups, systemGroups } = useMemo(
+		() => partitionSchemaTables(tables, systemTableIds),
+		[tables, systemTableIds],
 	);
-	const tableOptions = visibleTables.map((table) => ({
-		label: table.label ?? table.name,
-		value: table.id,
-	}));
+	const visibleGroups = useMemo(() => {
+		if (showSystemTables) {
+			return [...appGroups, ...systemGroups];
+		}
+		if (!selectedTableId) {
+			return appGroups;
+		}
+		const selectedSystemGroup = systemGroups.find(
+			(group) =>
+				group.table.id === selectedTableId || group.derivatives.some((derivative) => derivative.id === selectedTableId),
+		);
+		return selectedSystemGroup ? [...appGroups, selectedSystemGroup] : appGroups;
+	}, [appGroups, systemGroups, showSystemTables, selectedTableId]);
+	const tableOptions = visibleGroups.flatMap((group) => [
+		{
+			label: group.table.label ?? group.table.name,
+			value: group.table.id,
+		},
+		...group.derivatives.map((derivative) => ({
+			label: `↳ ${derivative.label ?? derivative.name}`,
+			value: derivative.id,
+		})),
+	]);
 
 	function handleTableSelect(tableId: string) {
 		const table = tables.find((candidate) => candidate.id === tableId);
@@ -201,9 +219,54 @@ export function SchemaBuilderSidebar({
 
 	const tables = useMemo(() => currentSchema?.tables || [], [currentSchema?.tables]);
 
-	const { appTables, systemTables, hasCategoryData } = useMemo(
+	const { appGroups, systemGroups, systemTables, parentByTableId, hasCategoryData } = useMemo(
 		() => partitionSchemaTables(tables, systemTableIds),
 		[tables, systemTableIds],
+	);
+
+	// Parent tables whose derivative twiddle-down is currently expanded (collapsed by default)
+	const [expandedParentIds, setExpandedParentIds] = useState<ReadonlySet<string>>(() => new Set());
+
+	useEffect(() => {
+		if (!selectedTableId) return;
+		const parent = parentByTableId.get(selectedTableId);
+		if (!parent) return;
+		setExpandedParentIds((prev) => {
+			if (prev.has(parent.id)) return prev;
+			const next = new Set(prev);
+			next.add(parent.id);
+			return next;
+		});
+	}, [selectedTableId, parentByTableId]);
+
+	const handleToggleParent = useCallback((parentId: string) => {
+		setExpandedParentIds((prev) => {
+			const next = new Set(prev);
+			if (next.has(parentId)) {
+				next.delete(parentId);
+			} else {
+				next.add(parentId);
+			}
+			return next;
+		});
+	}, []);
+
+	const topVisibleRowCount = useMemo(
+		() =>
+			appGroups.reduce(
+				(count, group) => count + 1 + (expandedParentIds.has(group.table.id) ? group.derivatives.length : 0),
+				0,
+			),
+		[appGroups, expandedParentIds],
+	);
+
+	const bottomVisibleRowCount = useMemo(
+		() =>
+			systemGroups.reduce(
+				(count, group) => count + 1 + (expandedParentIds.has(group.table.id) ? group.derivatives.length : 0),
+				0,
+			),
+		[systemGroups, expandedParentIds],
 	);
 
 	// Measure container height on mount and resize
@@ -238,11 +301,11 @@ export function SchemaBuilderSidebar({
 		const availableHeight = containerHeight - headersHeight;
 		const halfAvailable = availableHeight / 2;
 
-		// Calculate natural content heights
-		const topContentHeight = appTables.length > 0 ? appTables.length * TABLE_ITEM_HEIGHT : EMPTY_STATE_HEIGHT;
+		// Calculate natural content heights (including any expanded derivative rows)
+		const topContentHeight = topVisibleRowCount > 0 ? topVisibleRowCount * TABLE_ITEM_HEIGHT : EMPTY_STATE_HEIGHT;
 		const bottomContentHeight = showSystemSection
-			? systemTables.length > 0
-				? systemTables.length * TABLE_ITEM_HEIGHT
+			? bottomVisibleRowCount > 0
+				? bottomVisibleRowCount * TABLE_ITEM_HEIGHT
 				: EMPTY_STATE_HEIGHT
 			: 0;
 
@@ -288,8 +351,8 @@ export function SchemaBuilderSidebar({
 		};
 	}, [
 		containerHeight,
-		appTables.length,
-		systemTables.length,
+		topVisibleRowCount,
+		bottomVisibleRowCount,
 		showSystemSection,
 		sidebarSections.app,
 		sidebarSections.system,
@@ -356,7 +419,9 @@ export function SchemaBuilderSidebar({
 					{/* Your Tables Section - APP tables, expanded by default */}
 					<TableListByCategory
 						title='Your Tables'
-						tables={appTables}
+						groups={appGroups}
+						expandedParentIds={expandedParentIds}
+						onToggleParent={handleToggleParent}
 						selectedTableId={selectedTableId}
 						isExpanded={sidebarSections.app}
 						onToggleExpand={() => toggleSidebarSection('app')}
@@ -371,7 +436,9 @@ export function SchemaBuilderSidebar({
 					{showSystemSection && (
 						<TableListByCategory
 							title='System Tables'
-							tables={systemTables}
+							groups={systemGroups}
+							expandedParentIds={expandedParentIds}
+							onToggleParent={handleToggleParent}
 							selectedTableId={selectedTableId}
 							isExpanded={sidebarSections.system}
 							onToggleExpand={() => toggleSidebarSection('system')}
@@ -397,7 +464,9 @@ export function SchemaBuilderSidebar({
 
 interface TableListByCategoryProps {
 	title: string;
-	tables: TableDefinition[];
+	groups: TableGroup<TableDefinition>[];
+	expandedParentIds: ReadonlySet<string>;
+	onToggleParent: (parentId: string) => void;
 	selectedTableId: string | null;
 	isExpanded: boolean;
 	onToggleExpand: () => void;
@@ -411,7 +480,9 @@ interface TableListByCategoryProps {
 
 function TableListByCategory({
 	title,
-	tables,
+	groups,
+	expandedParentIds,
+	onToggleParent,
 	selectedTableId,
 	isExpanded,
 	onToggleExpand,
@@ -421,8 +492,14 @@ function TableListByCategory({
 	maxContentHeight,
 	onCreate,
 }: TableListByCategoryProps) {
-	// Check if this section contains the selected item
-	const hasSelectedItem = selectedTableId ? tables.some((t) => t.id === selectedTableId) : false;
+	// Check if this section contains the selected item (parent or nested derivative)
+	const hasSelectedItem = selectedTableId
+		? groups.some(
+				(group) =>
+					group.table.id === selectedTableId ||
+					group.derivatives.some((derivative) => derivative.id === selectedTableId),
+			)
+		: false;
 	const scrollViewportRef = useRef<HTMLDivElement>(null);
 	const [affordanceState, setAffordanceState] = useState({
 		hasOverflow: false,
@@ -451,7 +528,7 @@ function TableListByCategory({
 	}, []);
 
 	useEffect(() => {
-		if (!isExpanded || tables.length === 0) return;
+		if (!isExpanded || groups.length === 0) return;
 
 		const viewport = scrollViewportRef.current;
 		if (!viewport) return;
@@ -482,7 +559,7 @@ function TableListByCategory({
 			cancelAnimationFrame(rafId);
 			window.clearTimeout(timeoutId);
 		};
-	}, [isExpanded, tables.length, maxContentHeight, recomputeAffordanceState]);
+	}, [isExpanded, groups.length, expandedParentIds, maxContentHeight, recomputeAffordanceState]);
 
 	return (
 		<Collapsible open={isExpanded} onOpenChange={onToggleExpand} className='flex min-h-0 shrink-0 flex-col'>
@@ -504,7 +581,7 @@ function TableListByCategory({
 					<span className='text-subtle-foreground ml-auto flex items-center gap-1.5 tabular-nums'>
 						{/* When collapsed over the selected table, the heading carries the selection. */}
 						{!isExpanded && hasSelectedItem ? <span className='sr-only'>Contains the selected table</span> : null}
-						<span className={cn(!isExpanded && hasSelectedItem && 'text-foreground font-medium')}>{tables.length}</span>
+						<span className={cn(!isExpanded && hasSelectedItem && 'text-foreground font-medium')}>{groups.length}</span>
 					</span>
 				</CollapsibleTrigger>
 				{onCreate ? (
@@ -527,7 +604,7 @@ function TableListByCategory({
 						}}
 						className='min-h-0 overflow-hidden'
 					>
-						{tables.length > 0 ? (
+						{groups.length > 0 ? (
 							<div className='relative mt-0.5 min-h-0'>
 								<div
 									ref={scrollViewportRef}
@@ -536,15 +613,50 @@ function TableListByCategory({
 								>
 									{/* One guide line down the list; the current table is a blue segment on it. */}
 									<div className='border-sidebar-border ml-[11px] flex flex-col gap-0.5 border-l py-0.5 pl-1.5'>
-										{tables.map((table) => (
-											<TableItem
-												key={table.id}
-												table={table}
-												isSelected={selectedTableId === table.id}
-												onSelect={onTableSelect}
-												onDelete={onTableDelete}
-											/>
-										))}
+										{groups.map((group) => {
+											const isParentExpanded = expandedParentIds.has(group.table.id);
+											return (
+												<div key={group.table.id} className='flex flex-col gap-0.5'>
+													<TableItem
+														table={group.table}
+														isSelected={selectedTableId === group.table.id}
+														derivativeCount={group.derivatives.length}
+														isDerivativesExpanded={isParentExpanded}
+														onToggleDerivatives={() => onToggleParent(group.table.id)}
+														onSelect={onTableSelect}
+														onDelete={onTableDelete}
+													/>
+													<AnimatePresence initial={false}>
+														{group.derivatives.length > 0 && isParentExpanded && (
+															<motion.div
+																data-testid={`derivative-tables-${group.table.name}`}
+																initial={{ opacity: 0, height: 0 }}
+																animate={{ opacity: 1, height: 'auto' }}
+																exit={{ opacity: 0, height: 0 }}
+																transition={{
+																	duration: durations.fast,
+																	ease: easings.easeOut,
+																}}
+																className='overflow-hidden'
+															>
+																<div className='border-sidebar-border ml-3 flex flex-col gap-0.5 border-l py-0.5 pl-2'>
+																	{group.derivatives.map((derivative) => (
+																		<TableItem
+																			key={derivative.id}
+																			table={derivative}
+																			isSelected={selectedTableId === derivative.id}
+																			isDerivative
+																			onSelect={onTableSelect}
+																			onDelete={onTableDelete}
+																		/>
+																	))}
+																</div>
+															</motion.div>
+														)}
+													</AnimatePresence>
+												</div>
+											);
+										})}
 									</div>
 								</div>
 								{affordanceState.showTopBlur && (
@@ -578,28 +690,45 @@ function TableListByCategory({
 interface TableItemProps {
 	table: TableDefinition;
 	isSelected: boolean;
+	isDerivative?: boolean;
+	derivativeCount?: number;
+	isDerivativesExpanded?: boolean;
+	onToggleDerivatives?: () => void;
 	onSelect: (tableId: string) => void;
 	onDelete: (tableId: string, tableName: string) => void;
 }
 
-function TableItem({ table, isSelected, onSelect, onDelete }: TableItemProps) {
+function TableItem({
+	table,
+	isSelected,
+	isDerivative = false,
+	derivativeCount = 0,
+	isDerivativesExpanded = false,
+	onToggleDerivatives,
+	onSelect,
+	onDelete,
+}: TableItemProps) {
 	const [isMenuOpen, setIsMenuOpen] = useState(false);
 	const fieldCount = table.fields.length;
+	const hasDerivatives = derivativeCount > 0;
 
 	return (
 		<div
 			data-testid='table-item'
+			data-derivative={isDerivative ? 'true' : undefined}
 			role='button'
 			tabIndex={0}
 			aria-current={isSelected ? 'page' : undefined}
 			aria-label={table.name}
 			className={cn(
-				'group relative flex h-8 shrink-0 cursor-pointer items-center gap-2 rounded-md pr-1 pl-2 text-[13px] pointer-coarse:h-10',
+				'group relative flex h-8 shrink-0 cursor-pointer items-center gap-1.5 rounded-md pr-1 pl-2 text-[13px] pointer-coarse:h-10',
 				'transition-[background-color,color] duration-(--duration-fast)',
 				focusRingClass,
 				isSelected
 					? 'bg-sidebar-accent text-foreground font-medium'
-					: 'text-sidebar-foreground hover:bg-overlay-hover',
+					: isDerivative
+						? 'text-muted-foreground hover:text-foreground hover:bg-overlay-hover'
+						: 'text-sidebar-foreground hover:bg-overlay-hover',
 			)}
 			onClick={() => onSelect(table.id)}
 			onKeyDown={(event) => {
@@ -608,22 +737,28 @@ function TableItem({ table, isSelected, onSelect, onDelete }: TableItemProps) {
 		>
 			<span
 				aria-hidden='true'
-				className={cn('absolute inset-y-1.5 -left-[7.5px] w-0.5 rounded-full', isSelected ? 'bg-primary' : 'bg-transparent')}
+				className={cn(
+					'absolute inset-y-1.5 w-0.5 rounded-full',
+					isDerivative ? '-left-[9.5px]' : '-left-[7.5px]',
+					isSelected ? 'bg-primary' : 'bg-transparent',
+				)}
 			/>
 			<div className='flex min-w-0 flex-1 items-center'>
 				<OverflowAwareTableName name={table.name} />
 			</div>
-			{/* Field count at rest; the actions menu takes its place on hover or focus. */}
-			<span
-				aria-hidden='true'
-				className={cn(
-					'text-subtle-foreground shrink-0 pr-1.5 text-xs tabular-nums',
-					'group-hover:hidden group-focus-within:hidden pointer-coarse:hidden',
-					isMenuOpen && 'hidden',
-				)}
-			>
-				{fieldCount}
-			</span>
+			{/* Ordinary tables show field count at rest; parents with derivatives show the twiddle-down count pill. */}
+			{!hasDerivatives && (
+				<span
+					aria-hidden='true'
+					className={cn(
+						'text-subtle-foreground shrink-0 pr-1.5 text-xs tabular-nums',
+						'group-hover:hidden group-focus-within:hidden pointer-coarse:hidden',
+						isMenuOpen && 'hidden',
+					)}
+				>
+					{fieldCount}
+				</span>
+			)}
 			<DropdownMenu open={isMenuOpen} onOpenChange={setIsMenuOpen}>
 				<DropdownMenuTrigger asChild>
 					<Button
@@ -654,6 +789,37 @@ function TableItem({ table, isSelected, onSelect, onDelete }: TableItemProps) {
 					</DropdownMenuItem>
 				</DropdownMenuContent>
 			</DropdownMenu>
+			{hasDerivatives && (
+				<button
+					type='button'
+					data-testid='derivative-toggle'
+					aria-expanded={isDerivativesExpanded}
+					aria-label={`${isDerivativesExpanded ? 'Collapse' : 'Expand'} ${derivativeCount} derived ${derivativeCount === 1 ? 'table' : 'tables'} for ${table.name}`}
+					onClick={(e) => {
+						e.stopPropagation();
+						onToggleDerivatives?.();
+					}}
+					onKeyDown={(e) => {
+						if (e.key === 'Enter' || e.key === ' ') {
+							e.stopPropagation();
+						}
+					}}
+					className={cn(
+						'inline-flex h-5 shrink-0 cursor-pointer items-center gap-0.5 rounded-full px-1.5 text-[11px] font-medium tabular-nums transition-colors duration-(--duration-fast)',
+						focusRingClass,
+						isDerivativesExpanded
+							? 'bg-primary/12 text-primary hover:bg-primary/18'
+							: 'bg-foreground/[0.06] text-muted-foreground hover:bg-foreground/[0.1] hover:text-foreground',
+					)}
+				>
+					{isDerivativesExpanded ? (
+						<ChevronDown aria-hidden='true' className='size-3' />
+					) : (
+						<ChevronRight aria-hidden='true' className='size-3' />
+					)}
+					<span>{isDerivativesExpanded ? derivativeCount : `+${derivativeCount}`}</span>
+				</button>
+			)}
 		</div>
 	);
 }

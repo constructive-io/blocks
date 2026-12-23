@@ -1,5 +1,5 @@
 import type { ReactElement, ReactNode } from 'react';
-import { act, cleanup, render, screen, within } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type { DbLightSchema, TableDefinition } from '../schema/schema-builder-core/lib/schema';
@@ -159,5 +159,102 @@ describe('SchemaBuilderSidebar table names', () => {
 			MockResizeObserver.triggerFor(remountedLongLabel);
 		});
 		expect(within(longItem).queryByRole('tooltip')).toBeNull();
+	});
+
+	it('nests derivative tables in a collapsed twiddle-down under their parent while keeping system tables separate', () => {
+		sidebarMocks.selectTable.mockReset();
+
+		const tables: TableDefinition[] = [
+			makeTable('t-docs', 'documents'),
+			makeTable('t-docs-artifacts', 'documents_artifacts'),
+			{
+				...makeTable('t-docs-chunks', 'documents_chunks'),
+				smartTags: { '@derivedFrom': { kind: 'embedding_chunks', table: 'documents', schema: 'app_public' } },
+			},
+			makeTable('t-docs-translations', 'documents_translations'),
+			makeTable('t-docs-history', 'documents_history'),
+			{
+				...makeTable('t-docs-custom', 'doc_search_index'),
+				smartTags: { '@derivedFrom': { kind: 'search', table: 'documents', schema: 'app_public' } },
+			},
+			makeTable('t-users', 'users'),
+			{ id: 't-api-keys', name: 'api_keys', category: 'CORE', fields: [] },
+			{ id: 't-users-secrets', name: 'users_secrets', category: 'MODULE', fields: [] },
+		];
+
+		sidebarMocks.selectors = {
+			...sidebarMocks.selectors,
+			currentSchema: {
+				id: 'schema-1',
+				name: 'app_public',
+				version: '1',
+				tables,
+				relationships: [],
+			},
+			currentTable: tables[0],
+			selectedTableId: tables[0].id,
+		} as unknown as UseSchemaBuilderSelectorsResult;
+
+		// Even if the host marks generated _chunks tables in systemTableIds, derivatives of an APP parent stay nested under that parent.
+		render(<SchemaBuilderSidebar showSystemTables systemTableIds={['t-docs-chunks', 't-api-keys', 't-users-secrets']} />);
+
+		// Only primary tables are visible while collapsed, preserving data-testid="table-item".
+		const collapsedItems = screen.getAllByTestId('table-item');
+		expect(collapsedItems.map((el) => el.getAttribute('aria-label'))).toEqual(['documents', 'users']);
+
+		const documentsRow = screen.getByRole('button', { name: 'documents' });
+		const toggleButton = within(documentsRow).getByTestId('derivative-toggle');
+		expect(toggleButton.getAttribute('aria-expanded')).toBe('false');
+		expect(toggleButton.textContent).toContain('+5');
+
+		// Expanding reveals all 5 derivative rows without changing selection.
+		fireEvent.click(toggleButton);
+		expect(sidebarMocks.selectTable).not.toHaveBeenCalled();
+		expect(toggleButton.getAttribute('aria-expanded')).toBe('true');
+		expect(toggleButton.textContent).toBe('5');
+
+		const derivativeContainer = screen.getByTestId('derivative-tables-documents');
+		const derivativeItems = within(derivativeContainer).getAllByTestId('table-item');
+		expect(derivativeItems.map((el) => el.getAttribute('aria-label'))).toEqual([
+			'documents_artifacts',
+			'documents_chunks',
+			'documents_translations',
+			'documents_history',
+			'doc_search_index',
+		]);
+
+		// Clicking a derivative selects it via the standard table-item row.
+		fireEvent.click(within(derivativeContainer).getByRole('button', { name: 'documents_chunks' }));
+		expect(sidebarMocks.selectTable).toHaveBeenCalledWith('t-docs-chunks', 'documents_chunks');
+
+		// System Tables remains its own section with only true system tables (not documents_chunks).
+		const systemHeading = screen.getByText('System Tables').closest('button');
+		expect(systemHeading).not.toBeNull();
+		expect(systemHeading?.textContent).toContain('2');
+	});
+
+	it('auto-expands the parent twiddle-down when a derivative table is selected', () => {
+		const tables: TableDefinition[] = [
+			makeTable('t-docs', 'documents'),
+			makeTable('t-docs-chunks', 'documents_chunks'),
+		];
+
+		sidebarMocks.selectors = {
+			...sidebarMocks.selectors,
+			currentSchema: {
+				id: 'schema-1',
+				name: 'app_public',
+				version: '1',
+				tables,
+				relationships: [],
+			},
+			currentTable: tables[1],
+			selectedTableId: tables[1].id,
+		} as unknown as UseSchemaBuilderSelectorsResult;
+
+		render(<SchemaBuilderSidebar />);
+
+		const derivativeRow = screen.getByRole('button', { name: 'documents_chunks' });
+		expect(derivativeRow.getAttribute('aria-current')).toBe('page');
 	});
 });
