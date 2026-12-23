@@ -257,6 +257,7 @@ function bucketCreator(
   return async ({ name, access }) => {
     const bucket: Record<string, unknown> = { key: name, ...(entityId ? { ownerId: entityId } : {}) };
     if (actorId && accepts(['actorId'])) bucket.actorId = actorId;
+    if (accepts(['type'])) bucket.type = access === 'public' ? 'PUBLIC' : 'PRIVATE';
     if (accepts(['isPublic'])) bucket.isPublic = access === 'public';
     await executeConstructiveGraphQL(runtime, 'data', scopeMutationDocument(names, 'create', 'Bucket'), {
       input: { [scopeField(names, 'Bucket')]: bucket }
