@@ -930,11 +930,18 @@ function ConstructiveBillingConsoleInner({
 				if (!meter) {
 					throw new Error(`Unknown meter "${request.meterSlug}"`);
 				}
+				const expiresAt =
+					request.expiresInDays != null && request.expiresInDays > 0
+						? new Date(Date.now() + request.expiresInDays * 86_400_000).toISOString()
+						: undefined;
+				const reason = request.reason.trim() || undefined;
 				await createMeterCreditMutation.mutateAsync({
 					entityId: request.customerId,
 					meterId: meter.id,
 					amount: String(request.amount),
 					creditType: request.creditType,
+					...(expiresAt ? { expiresAt } : {}),
+					...(reason ? { reason } : {}),
 				});
 				await queryClient.invalidateQueries({ queryKey: usageSdk.meterCreditKeys.all });
 				onNotice?.(`Granted ${request.amount} credits`);
