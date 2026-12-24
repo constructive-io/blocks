@@ -370,8 +370,8 @@ function ConstructiveStorageBrowserInner({
 
 	const handleBulkDelete = React.useCallback(
 		async (ids: string[]) => {
-			const visibleIds = new Set(objects.map((obj) => obj.id));
-			const scopedIds = ids.filter((id) => visibleIds.has(id));
+			const bucketIds = new Set((filesQuery.data?.files?.nodes ?? []).map((file) => file.id));
+			const scopedIds = ids.filter((id) => bucketIds.has(id));
 			if (scopedIds.length === 0) return;
 			const failed: string[] = [];
 			setBulkDeleteProgress({ done: 0, total: scopedIds.length, failed: [] });
@@ -394,7 +394,7 @@ function ConstructiveStorageBrowserInner({
 				onNotice?.(`Deleted ${scopedIds.length} files`);
 			}
 		},
-		[objects, deleteFileMutation, queryClient, onNotice, onError],
+		[filesQuery.data, deleteFileMutation, queryClient, onNotice, onError],
 	);
 
 	const handleCreateBucket = React.useCallback(
