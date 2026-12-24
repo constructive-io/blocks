@@ -105,15 +105,17 @@ const [manifestSource, registrySource, indexSource, globalsSource] = await Promi
 const manifest = JSON.parse(manifestSource) as PackageManifest;
 const registry = JSON.parse(registrySource) as RegistryManifest;
 const rootModules = collectRootComponentModules(indexSource);
-// Data/config subpaths ship runtime modules that are not components: they are
-// exported from the package root already but carry no `./components/*` module
-// and have no registry item, so component parity does not apply to them.
+// Data/config subpaths and npm-only connected containers over `@constructive-io/react`
+// ship runtime modules that are not copy-paste shadcn registry primitives, so
+// component/registry parity does not apply to them (they still require built outputs
+// and a `'use client'` directive).
 const nonComponentSubpaths = new Set([
 	'./globals.css',
 	'./theme',
 	'./theme-tuning',
 	'./theme-presets',
 	'./theme-dials-config',
+	'./connected',
 ]);
 // Subpaths whose runtime statically imports an optional peer (or a peer subpath newer than the declared range)
 // stay out of the root barrel, so importing `@constructive-io/ui` never requires it. They still ship a subpath,

@@ -14,6 +14,7 @@ export default defineConfig({
 		'policies-core': 'src/policies/core.ts',
 		tables: 'src/tables/index.ts',
 		visualizer: 'src/visualizer/index.ts',
+		connected: 'src/connected/index.ts',
 		testing: 'src/testing.ts',
 	},
 	format: ['esm', 'cjs'],

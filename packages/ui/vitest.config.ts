@@ -9,11 +9,19 @@ export default defineConfig({
 	resolve: {
 		alias: {
 			'@constructive-io/ui/portal': fileURLToPath(new URL('./src/components/portal.tsx', import.meta.url)),
+			'@constructive-io/react': fileURLToPath(
+				new URL('./node_modules/@constructive-io/react/esm/index.js', import.meta.url),
+			),
 		},
 	},
 	test: {
 		...affectedTests(import.meta.url),
 		environment: 'jsdom',
+		server: {
+			deps: {
+				inline: ['@constructive-io/react'],
+			},
+		},
 		include: ['test/**/*.{test,spec}.{ts,tsx}'],
 		exclude: ['**/node_modules/**', '**/dist/**'],
 	},

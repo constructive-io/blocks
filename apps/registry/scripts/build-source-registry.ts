@@ -12,7 +12,7 @@ import { collectModuleSpecifiers, type Registry, type RegistryFile, type Registr
 
 const sourceFilePattern = /\.[cm]?[jt]sx?$/;
 const excludedFilePattern = /(?:^|\.)(?:test|spec|stories)\.[cm]?[jt]sx?$/;
-const excludedDirectoryNames = new Set(['__golden__', '__tests__', 'stories', 'testing', 'type-tests']);
+const excludedDirectoryNames = new Set(['__golden__', '__tests__', 'connected', 'stories', 'testing', 'type-tests']);
 
 export type SourceRegistryOptions = {
 	packageRoot: string;
