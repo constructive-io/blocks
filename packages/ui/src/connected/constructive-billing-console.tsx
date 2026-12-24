@@ -17,16 +17,22 @@ import type { EntitlementGroup } from '../components/billing-kit/catalog';
 import type { GrantCreditsRequest } from '../components/billing-kit/customers';
 import type { BillingProviderDescriptor } from '../components/billing-kit/providers';
 import type {
+	Balance,
 	BillingHealth,
 	BillingInterval,
 	BillingLifecycle,
 	BillingScope,
 	CreditCode,
 	CreditCodeDraft,
+	CreditGrant,
+	CreditGrantSource,
 	CreditPack,
 	CreditType,
+	CustomerDetail,
 	CustomerSummary,
 	DatabaseStanding,
+	Invoice,
+	InvoiceStatus,
 	Meter,
 	MeterType,
 	Plan,
@@ -137,6 +143,46 @@ function toLifecycle(value?: string | null): BillingLifecycle {
 	return 'active';
 }
 
+function toInvoiceStatus(value?: string | null): InvoiceStatus {
+	if (
+		value === 'draft' ||
+		value === 'open' ||
+		value === 'paid' ||
+		value === 'void' ||
+		value === 'uncollectible'
+	) {
+		return value;
+	}
+	return 'open';
+}
+
+function toInvoiceReason(value?: string | null): Invoice['billingReason'] {
+	if (
+		value === 'subscription_cycle' ||
+		value === 'subscription_create' ||
+		value === 'subscription_update' ||
+		value === 'credit_pack' ||
+		value === 'manual'
+	) {
+		return value;
+	}
+	return 'manual';
+}
+
+function toGrantSource(value?: string | null): CreditGrantSource {
+	if (
+		value === 'plan' ||
+		value === 'purchase' ||
+		value === 'code' ||
+		value === 'admin' ||
+		value === 'rollover' ||
+		value === 'refund'
+	) {
+		return value;
+	}
+	return 'admin';
+}
+
 function parseReadinessChecks(raw: unknown): ReadinessCheck[] {
 	if (!Array.isArray(raw)) return [];
 	const checks: ReadinessCheck[] = [];
@@ -189,6 +235,7 @@ function ConstructiveBillingConsoleInner({
 	className,
 }: Omit<ConstructiveBillingConsoleProps, 'client' | 'config'>) {
 	const queryClient = useQueryClient();
+	const [selectedCustomerId, setSelectedCustomerId] = React.useState<string | null>(null);
 
 	const mergedSettings: BillingConsoleSettings = React.useMemo(
 		() => ({ ...DEFAULT_SETTINGS, ...settingsOverride }),
@@ -340,6 +387,67 @@ function ConstructiveBillingConsoleInner({
 			...(databaseId ? { where: { databaseId: { equalTo: databaseId } } } : {}),
 			first: 1,
 		},
+	});
+
+	const customerBalancesQuery = usageSdk.useBillingBalancesQuery({
+		selection: {
+			fields: {
+				id: true,
+				meterSlug: true,
+				currentUsage: true,
+				planLimit: true,
+				purchasedCredits: true,
+				effectiveLimit: true,
+				periodCredits: true,
+				rolloverCredits: true,
+				nextExpiresAt: true,
+			},
+			where: selectedCustomerId ? { entityId: { equalTo: selectedCustomerId } } : undefined,
+			first: 100,
+		},
+		enabled: Boolean(selectedCustomerId),
+	});
+
+	const customerCreditsQuery = usageSdk.useMeterCreditsQuery({
+		selection: {
+			fields: {
+				id: true,
+				amount: true,
+				remaining: true,
+				creditType: true,
+				ledgerEntryType: true,
+				reason: true,
+				createdAt: true,
+				expiresAt: true,
+				meter: { select: { slug: true } },
+			},
+			where: selectedCustomerId ? { entityId: { equalTo: selectedCustomerId } } : undefined,
+			first: 100,
+		},
+		enabled: Boolean(selectedCustomerId),
+	});
+
+	const customerInvoicesQuery = usageSdk.useBillingInvoicesQuery({
+		selection: {
+			fields: {
+				id: true,
+				externalInvoiceId: true,
+				status: true,
+				amountDue: true,
+				amountPaid: true,
+				currency: true,
+				periodStart: true,
+				periodEnd: true,
+				createdAt: true,
+				paidAt: true,
+				billingReason: true,
+				hostedInvoiceUrl: true,
+				invoicePdf: true,
+			},
+			where: selectedCustomerId ? { entityId: { equalTo: selectedCustomerId } } : undefined,
+			first: 50,
+		},
+		enabled: Boolean(selectedCustomerId),
 	});
 
 	const updatePlanMutation = usageSdk.useUpdatePlanMutation({
@@ -508,20 +616,101 @@ function ConstructiveBillingConsoleInner({
 		[codesQuery.data, rawAppLimitDefaults],
 	);
 
+	const selectedCustomerDetail: CustomerDetail | undefined = React.useMemo(() => {
+		if (!selectedCustomerId) return undefined;
+		if (
+			customerBalancesQuery.isLoading ||
+			customerCreditsQuery.isLoading ||
+			customerInvoicesQuery.isLoading
+		) {
+			return undefined;
+		}
+		const balances: Balance[] = (customerBalancesQuery.data?.billingBalances?.nodes ?? []).map(
+			(b) => ({
+				meterSlug: b.meterSlug || 'universal',
+				currentUsage: toFiniteNumber(b.currentUsage) ?? 0,
+				planLimit: toFiniteNumber(b.planLimit) ?? 0,
+				purchasedCredits: toFiniteNumber(b.purchasedCredits) ?? 0,
+				effectiveLimit: toFiniteNumber(b.effectiveLimit) ?? 0,
+				periodCredits: toFiniteNumber(b.periodCredits) ?? 0,
+				rolloverCredits: toFiniteNumber(b.rolloverCredits) ?? 0,
+				nextExpiresAt: b.nextExpiresAt ?? undefined,
+			}),
+		);
+		const grants: CreditGrant[] = (customerCreditsQuery.data?.meterCredits?.nodes ?? []).map(
+			(g) => {
+				const amount = toFiniteNumber(g.amount) ?? 0;
+				return {
+					id: g.id,
+					meterSlug: g.meter?.slug || 'universal',
+					amount,
+					remaining: toFiniteNumber(g.remaining) ?? amount,
+					creditType: toCreditType(g.creditType),
+					source: toGrantSource(g.ledgerEntryType),
+					reason: g.reason ?? undefined,
+					createdAt: g.createdAt || new Date().toISOString(),
+					expiresAt: g.expiresAt ?? undefined,
+				};
+			},
+		);
+		const invoices: Invoice[] = (customerInvoicesQuery.data?.billingInvoices?.nodes ?? []).map(
+			(inv) => {
+				const currency = inv.currency || mergedSettings.currency;
+				const fallbackDate = inv.createdAt || new Date().toISOString();
+				return {
+					id: inv.id,
+					number: inv.externalInvoiceId || inv.id,
+					status: toInvoiceStatus(inv.status),
+					amountDue: { amountMinor: toFiniteNumber(inv.amountDue) ?? 0, currency },
+					amountPaid: { amountMinor: toFiniteNumber(inv.amountPaid) ?? 0, currency },
+					periodStart: inv.periodStart || fallbackDate,
+					periodEnd: inv.periodEnd || fallbackDate,
+					createdAt: fallbackDate,
+					paidAt: inv.paidAt ?? undefined,
+					billingReason: toInvoiceReason(inv.billingReason),
+					hostedUrl: inv.hostedInvoiceUrl ?? undefined,
+					pdfUrl: inv.invoicePdf ?? undefined,
+					externalId: inv.externalInvoiceId ?? undefined,
+				};
+			},
+		);
+		return {
+			balances,
+			grants,
+			overrides: [],
+			rateWindows: [],
+			operations: [],
+			invoices,
+		};
+	}, [
+		selectedCustomerId,
+		customerBalancesQuery.isLoading,
+		customerBalancesQuery.data,
+		customerCreditsQuery.isLoading,
+		customerCreditsQuery.data,
+		customerInvoicesQuery.isLoading,
+		customerInvoicesQuery.data,
+		mergedSettings.currency,
+	]);
+
 	const customers: CustomerSummary[] = React.useMemo(
 		() =>
-			(customersQuery.data?.billingCustomerOverview?.nodes ?? []).map((row) => ({
-				id: row.entityId || row.externalCustomerId || 'unknown',
-				name: row.entityId || row.externalCustomerId || 'Customer',
-				kind: 'organization',
-				planId: row.planId || '',
-				lifecycle: toLifecycle(row.lifecycle),
-				mrr: { amountMinor: 0, currency: mergedSettings.currency },
-				usagePeak: toFiniteNumber(row.usagePeak) ?? 0,
-				since: row.customerSince || new Date().toISOString(),
-				externalId: row.externalCustomerId ?? undefined,
-			})),
-		[customersQuery.data, mergedSettings.currency],
+			(customersQuery.data?.billingCustomerOverview?.nodes ?? []).map((row) => {
+				const id = row.entityId || row.externalCustomerId || 'unknown';
+				return {
+					id,
+					name: row.entityId || row.externalCustomerId || 'Customer',
+					kind: 'organization',
+					planId: row.planId || '',
+					lifecycle: toLifecycle(row.lifecycle),
+					mrr: { amountMinor: 0, currency: mergedSettings.currency },
+					usagePeak: toFiniteNumber(row.usagePeak) ?? 0,
+					since: row.customerSince || new Date().toISOString(),
+					externalId: row.externalCustomerId ?? undefined,
+					detail: id === selectedCustomerId ? selectedCustomerDetail : undefined,
+				};
+			}),
+		[customersQuery.data, mergedSettings.currency, selectedCustomerId, selectedCustomerDetail],
 	);
 
 	const health: BillingHealth = React.useMemo(() => {
@@ -794,6 +983,8 @@ function ConstructiveBillingConsoleInner({
 					})
 					.then(() => queryClient.invalidateQueries({ queryKey: usageSdk.appLimitCreditCodeKeys.all }))
 					.catch((err) => onError?.(toError(err)));
+			} else if (action.type === 'open-customer') {
+				setSelectedCustomerId(action.customerId);
 			}
 		},
 		[
