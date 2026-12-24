@@ -634,7 +634,9 @@ function ConstructiveBillingConsoleInner({
 				await queryClient.invalidateQueries({ queryKey: usageSdk.planKeys.all });
 				onNotice?.('Saved plan entitlements');
 			} catch (err) {
-				onError?.(toError(err));
+				const error = toError(err);
+				onError?.(error);
+				throw error;
 			}
 		},
 		[
@@ -668,7 +670,9 @@ function ConstructiveBillingConsoleInner({
 						: `Created ${drafts.length} credit codes`,
 				);
 			} catch (err) {
-				onError?.(toError(err));
+				const error = toError(err);
+				onError?.(error);
+				throw error;
 			}
 		},
 		[createCodeMutation, queryClient, onNotice, onError],
@@ -690,7 +694,9 @@ function ConstructiveBillingConsoleInner({
 				await queryClient.invalidateQueries({ queryKey: usageSdk.meterCreditKeys.all });
 				onNotice?.(`Granted ${request.amount} credits`);
 			} catch (err) {
-				onError?.(toError(err));
+				const error = toError(err);
+				onError?.(error);
+				throw error;
 			}
 		},
 		[rawMeters, createMeterCreditMutation, queryClient, onNotice, onError],
