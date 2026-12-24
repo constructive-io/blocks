@@ -135,10 +135,14 @@ await writeFile(
         react: '^19.0.0',
         'react-dom': '^19.0.0',
         // Optional peer of the subpath-only @constructive-io/ui/phone-input; auto-install-peers skips optional peers.
-        'react-phone-number-input': '^3.4.18'
+        'react-phone-number-input': '^3.4.18',
+        // Optional peers of the subpath-only ./connected entrypoints.
+        '@constructive-io/react': '^1.24.0',
+        '@tanstack/react-query': '^5.90.16'
       },
       devDependencies: {
         '@tailwindcss/postcss': '^4.1.0',
+        '@types/node': '^24.0.0',
         '@types/react': '^19.0.0',
         '@types/react-dom': '^19.0.0',
         jsdom: '^26.1.0',
@@ -180,6 +184,8 @@ import { createCommandRegistry, kbd } from '@constructive-io/command-palette';
 import { META_CONTRACT_VERSION, selectConsoleDataTables } from '@constructive-io/data';
 import { Sheets, SheetsProvider } from '@constructive-io/sheets';
 import { SchemaBuilder, DEFAULT_SCHEMA_BUILDER_PREFERENCES } from '@constructive-io/schema-builder';
+import { ConstructiveSchemaBuilder, createConstructiveSchemaBuilderAdapter } from '@constructive-io/schema-builder/connected';
+import { ConstructiveBillingConsole, ConstructiveOrgMembers, ConstructiveStorageBrowser } from '@constructive-io/ui/connected';
 import * as Core from '@constructive-io/schema-builder/core';
 import * as Fields from '@constructive-io/schema-builder/fields';
 import * as Relationships from '@constructive-io/schema-builder/relationships';
@@ -189,7 +195,7 @@ import * as Tables from '@constructive-io/schema-builder/tables';
 
 const element = <Button>Package consumer</Button>;
 const commandRegistry = createCommandRegistry({ groups: [], commands: [] });
-const publicSurface = [UI, FlowZoomPanel, commandRegistry, kbd('k', 'mod'), META_CONTRACT_VERSION, selectConsoleDataTables, Sheets, SheetsProvider, SchemaBuilder, DEFAULT_SCHEMA_BUILDER_PREFERENCES, Core, Fields, Relationships, Indexes, Policies, Tables];
+const publicSurface = [UI, FlowZoomPanel, commandRegistry, kbd('k', 'mod'), META_CONTRACT_VERSION, selectConsoleDataTables, Sheets, SheetsProvider, SchemaBuilder, DEFAULT_SCHEMA_BUILDER_PREFERENCES, ConstructiveSchemaBuilder, createConstructiveSchemaBuilderAdapter, ConstructiveBillingConsole, ConstructiveOrgMembers, ConstructiveStorageBrowser, Core, Fields, Relationships, Indexes, Policies, Tables];
 void element;
 void publicSurface;
 `

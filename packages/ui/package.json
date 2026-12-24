@@ -979,6 +979,16 @@
         "types": "./dist/components/app-shell/index.d.cts",
         "default": "./dist/components/app-shell/index.cjs"
       }
+    },
+    "./connected": {
+      "import": {
+        "types": "./dist/connected/index.d.ts",
+        "default": "./dist/connected/index.js"
+      },
+      "require": {
+        "types": "./dist/connected/index.d.cts",
+        "default": "./dist/connected/index.cjs"
+      }
     }
   },
   "main": "./dist/index.cjs",
@@ -1010,8 +1020,10 @@
   },
   "peerDependencies": {
     "@base-ui/react": "^1.0.0",
+    "@constructive-io/react": "^1.24.0",
     "@internationalized/date": "^3.0.0",
     "@remixicon/react": "^4.0.0",
+    "@tanstack/react-query": "^5.0.0",
     "@use-gesture/react": "^10.0.0",
     "@xyflow/react": "^12.0.0",
     "ace-builds": "^1.0.0",
@@ -1031,6 +1043,12 @@
     "vaul": "^1.0.0"
   },
   "peerDependenciesMeta": {
+    "@constructive-io/react": {
+      "optional": true
+    },
+    "@tanstack/react-query": {
+      "optional": true
+    },
     "ace-builds": {
       "optional": true
     },
@@ -1043,6 +1061,7 @@
   },
   "devDependencies": {
     "@base-ui/react": "^1.0.0",
+    "@constructive-io/react": "^1.24.0",
     "@hookform/resolvers": "^5.2.2",
     "@internationalized/date": "^3.10.1",
     "@pierre/diffs": "~1.5.2",

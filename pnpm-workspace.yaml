@@ -8,7 +8,7 @@ packages:
 # Most malicious releases are found and yanked well inside that window.
 minimumReleaseAge: 2880
 
-# Exempt from the wait: 7 scope glob(s), 36 first-party package(s).
+# Exempt from the wait: 7 scope glob(s), 38 first-party package(s).
 # First-party membership comes from what pyramation publishes on npm — waiting on your own release protects nothing.
 minimumReleaseAgeExclude:
   - "@constructive-db/*"
@@ -27,9 +27,11 @@ minimumReleaseAgeExclude:
   - graphile-bulk-mutations
   - graphile-cache
   - graphile-connection-filter
+  - graphile-history
   - graphile-i18n
   - graphile-llm
   - graphile-ltree
+  - graphile-meta
   - graphile-pg-aggregates
   - graphile-plugin-utils
   - graphile-postgis
