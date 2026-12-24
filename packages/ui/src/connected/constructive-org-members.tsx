@@ -190,13 +190,21 @@ function ConstructiveOrgMembersInner({
 		});
 	}, [memberships, search]);
 
+	const edgeRowIdByChildId = React.useMemo(() => {
+		const map = new Map<string, string>();
+		for (const edge of rawEdges) {
+			map.set(edge.childId ?? edge.id, edge.id);
+		}
+		return map;
+	}, [rawEdges]);
+
 	const orgChartEdges: OrgChartEdge[] = React.useMemo(
 		() =>
 			rawEdges.map((edge) => {
 				const childId = edge.childId ?? edge.id;
 				const profile = profileByActorId.get(childId);
 				return {
-					id: edge.id,
+					id: childId,
 					childId,
 					parentId: edge.parentId ?? null,
 					positionTitle: edge.positionTitle ?? profile?.title ?? null,
@@ -275,10 +283,12 @@ function ConstructiveOrgMembersInner({
 	);
 
 	const handleReparentEdge = React.useCallback(
-		async (edgeId: string, newParentId: string | null) => {
+		async (childId: string, newParentId: string | null) => {
+			const rowId = edgeRowIdByChildId.get(childId);
+			if (!rowId) return;
 			try {
 				await updateEdgeMutation.mutateAsync({
-					id: edgeId,
+					id: rowId,
 					orgChartEdgePatch: { parentId: newParentId },
 				});
 				await queryClient.invalidateQueries({ queryKey: adminSdk.orgChartEdgeKeys.all });
@@ -287,20 +297,22 @@ function ConstructiveOrgMembersInner({
 				onError?.(toError(err));
 			}
 		},
-		[updateEdgeMutation, queryClient, onNotice, onError],
+		[edgeRowIdByChildId, updateEdgeMutation, queryClient, onNotice, onError],
 	);
 
 	const handleRemoveEdge = React.useCallback(
 		async (edge: OrgChartEdge) => {
+			const rowId = edgeRowIdByChildId.get(edge.id);
+			if (!rowId) return;
 			try {
-				await deleteEdgeMutation.mutateAsync({ id: edge.id });
+				await deleteEdgeMutation.mutateAsync({ id: rowId });
 				await queryClient.invalidateQueries({ queryKey: adminSdk.orgChartEdgeKeys.all });
 				onNotice?.('Removed node from org chart');
 			} catch (err) {
 				onError?.(toError(err));
 			}
 		},
-		[deleteEdgeMutation, queryClient, onNotice, onError],
+		[edgeRowIdByChildId, deleteEdgeMutation, queryClient, onNotice, onError],
 	);
 
 	return (
