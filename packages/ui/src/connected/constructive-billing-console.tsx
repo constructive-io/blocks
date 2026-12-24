@@ -378,6 +378,9 @@ function ConstructiveBillingConsoleInner({
 	const createCodeItemMutation = usageSdk.useCreateAppLimitCreditCodeItemMutation({
 		selection: { fields: { id: true, creditCodeId: true, defaultLimitId: true, amount: true } },
 	});
+	const updateCodeMutation = usageSdk.useUpdateAppLimitCreditCodeMutation({
+		selection: { fields: { id: true, expiresAt: true } },
+	});
 	const createMeterCreditMutation = usageSdk.useCreateMeterCreditMutation({
 		selection: { fields: { id: true, amount: true } },
 	});
@@ -489,7 +492,7 @@ function ConstructiveBillingConsoleInner({
 				maxRedemptions: toFiniteNumber(code.maxRedemptions) ?? null,
 				redemptions: toFiniteNumber(code.currentRedemptions) ?? 0,
 				expiresAt: code.expiresAt ?? undefined,
-				active: true,
+				active: !code.expiresAt || Date.parse(code.expiresAt) > Date.now(),
 				items: (code.appLimitCreditCodeItemsByCreditCodeId?.nodes ?? []).map((item) => {
 					const matchedDefault = rawAppLimitDefaults.find((d) => d.id === item.defaultLimitId);
 					return {
@@ -781,6 +784,16 @@ function ConstructiveBillingConsoleInner({
 					.mutateAsync({ id: action.packId, creditPackPatch: { isActive: action.active } })
 					.then(() => queryClient.invalidateQueries({ queryKey: usageSdk.creditPackKeys.all }))
 					.catch((err) => onError?.(toError(err)));
+			} else if (action.type === 'toggle-code') {
+				void updateCodeMutation
+					.mutateAsync({
+						id: action.codeId,
+						appLimitCreditCodePatch: {
+							expiresAt: action.active ? null : new Date(0).toISOString(),
+						},
+					})
+					.then(() => queryClient.invalidateQueries({ queryKey: usageSdk.appLimitCreditCodeKeys.all }))
+					.catch((err) => onError?.(toError(err)));
 			}
 		},
 		[
@@ -789,6 +802,7 @@ function ConstructiveBillingConsoleInner({
 			updatePlanPricingMutation,
 			updateMeterMutation,
 			updatePackMutation,
+			updateCodeMutation,
 			rawMeters,
 			queryClient,
 			onError,
