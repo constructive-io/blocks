@@ -433,7 +433,14 @@ main().catch((error) => {
 `
 );
 
-await run('pnpm', ['install', '--ignore-workspace', '--frozen-lockfile=false']);
+await run('pnpm', [
+  'install',
+  '--ignore-workspace',
+  '--frozen-lockfile=false',
+  // This throwaway consumer installs @constructive-io/react releases that can be
+  // minutes old, so the workspace's release-age wait would fail the check.
+  '--config.minimum-release-age=0'
+]);
 await Promise.all([
   access(path.join(consumer, 'node_modules', '@constructive-io', 'ui', 'LICENSE')),
   access(path.join(consumer, 'node_modules', '@constructive-io', 'data', 'LICENSE')),
