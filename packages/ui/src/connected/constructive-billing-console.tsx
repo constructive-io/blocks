@@ -94,6 +94,15 @@ function toError(err: unknown): Error {
 	return err instanceof Error ? err : new Error(String(err));
 }
 
+function toFiniteNumber(value: unknown): number | undefined {
+	if (typeof value === 'number' && Number.isFinite(value)) return value;
+	if (typeof value === 'string' && value.trim() !== '') {
+		const parsed = Number(value);
+		if (Number.isFinite(parsed)) return parsed;
+	}
+	return undefined;
+}
+
 function toBillingInterval(value?: string | null): BillingInterval {
 	if (value === 'year' || value === 'one_time' || value === 'month') return value;
 	return 'month';
@@ -371,10 +380,10 @@ function ConstructiveBillingConsoleInner({
 					interval: toBillingInterval(p.billingInterval),
 					usageType: toUsageType(p.usageType),
 					amount: {
-						amountMinor: typeof p.price === 'number' ? p.price : 0,
+						amountMinor: toFiniteNumber(p.price) ?? 0,
 						currency: p.currency || mergedSettings.currency,
 					},
-					discountPercent: typeof p.discountPercent === 'number' ? p.discountPercent : undefined,
+					discountPercent: toFiniteNumber(p.discountPercent),
 					active: p.isActive !== false,
 				}));
 
@@ -449,7 +458,7 @@ function ConstructiveBillingConsoleInner({
 					meterSlug: pack.meter?.slug || 'universal',
 					creditType: toCreditType(pack.creditType),
 					price: {
-						amountMinor: typeof pack.price === 'number' ? pack.price : 0,
+						amountMinor: toFiniteNumber(pack.price) ?? 0,
 						currency: pack.currency || mergedSettings.currency,
 					},
 					active: pack.isActive !== false,
@@ -463,8 +472,8 @@ function ConstructiveBillingConsoleInner({
 			(codesQuery.data?.appLimitCreditCodes?.nodes ?? []).map((code) => ({
 				id: code.id,
 				code: code.code ?? code.id,
-				maxRedemptions: typeof code.maxRedemptions === 'number' ? code.maxRedemptions : null,
-				redemptions: typeof code.currentRedemptions === 'number' ? code.currentRedemptions : 0,
+				maxRedemptions: toFiniteNumber(code.maxRedemptions) ?? null,
+				redemptions: toFiniteNumber(code.currentRedemptions) ?? 0,
 				expiresAt: code.expiresAt ?? undefined,
 				active: true,
 				items: (code.appLimitCreditCodeItemsByCreditCodeId?.nodes ?? []).map((item) => ({
@@ -485,7 +494,7 @@ function ConstructiveBillingConsoleInner({
 				planId: row.planId || '',
 				lifecycle: toLifecycle(row.lifecycle),
 				mrr: { amountMinor: 0, currency: mergedSettings.currency },
-				usagePeak: typeof row.usagePeak === 'number' ? row.usagePeak : 0,
+				usagePeak: toFiniteNumber(row.usagePeak) ?? 0,
 				since: row.customerSince || new Date().toISOString(),
 				externalId: row.externalCustomerId ?? undefined,
 			})),
