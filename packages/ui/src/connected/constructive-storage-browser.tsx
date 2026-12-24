@@ -51,6 +51,8 @@ export interface ConstructiveStorageBrowserProps {
 	onSelectBucket?: (bucketId: string) => void;
 	/** Disable bucket creation UI when false. Default: true (when `actorId` is provided). */
 	allowCreateBucket?: boolean;
+	/** Optional default permanent destination bucket ID when creating `temp` buckets. */
+	defaultTempDestinationBucketId?: string;
 	/** Optional header title. */
 	title?: string;
 	framed?: boolean;
@@ -105,6 +107,7 @@ function ConstructiveStorageBrowserInner({
 	selectedBucketId: controlledBucketId,
 	onSelectBucket,
 	allowCreateBucket,
+	defaultTempDestinationBucketId,
 	title,
 	framed,
 	className,
@@ -400,6 +403,18 @@ function ConstructiveStorageBrowserInner({
 				onError?.(new Error('Creating a bucket requires an `actorId` prop.'));
 				return;
 			}
+			const isTemp = value.visibility === 'temp';
+			const destinationBucketId = isTemp
+				? (defaultTempDestinationBucketId ??
+					(activeBucket && activeBucket.visibility !== 'temp' ? activeBucket.id : undefined) ??
+					buckets.find((bucket) => bucket.visibility !== 'temp')?.id)
+				: undefined;
+			if (isTemp && !destinationBucketId) {
+				onError?.(
+					new Error('Creating a temporary bucket requires at least one permanent destination bucket.'),
+				);
+				return;
+			}
 			try {
 				const result = await createBucketMutation.mutateAsync({
 					databaseId,
@@ -412,6 +427,9 @@ function ConstructiveStorageBrowserInner({
 					maxFileSize: value.maxFileSize != null ? String(value.maxFileSize) : undefined,
 					allowedOrigins: value.allowedOrigins.length > 0 ? value.allowedOrigins : undefined,
 					description: value.description || undefined,
+					...(isTemp && destinationBucketId
+						? { destinationBucketId, stagingTtl: { hours: 24 } }
+						: {}),
 				});
 				await queryClient.invalidateQueries({ queryKey: storageSdk.bucketKeys.all });
 				const createdId = result?.createBucket?.bucket?.id;
@@ -424,7 +442,18 @@ function ConstructiveStorageBrowserInner({
 				onError?.(toError(err));
 			}
 		},
-		[actorId, createBucketMutation, databaseId, handleSelectBucket, queryClient, onNotice, onError],
+		[
+			actorId,
+			activeBucket,
+			buckets,
+			defaultTempDestinationBucketId,
+			createBucketMutation,
+			databaseId,
+			handleSelectBucket,
+			queryClient,
+			onNotice,
+			onError,
+		],
 	);
 
 	const handleUploadFiles = React.useCallback(
