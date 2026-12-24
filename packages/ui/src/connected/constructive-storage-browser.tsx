@@ -250,6 +250,11 @@ function ConstructiveStorageBrowserInner({
 		},
 	});
 
+	React.useEffect(() => {
+		setSelectedIds([]);
+		setDetailObject(null);
+	}, [activeBucketId]);
+
 	const handleSelectBucket = React.useCallback(
 		(bucketId: string) => {
 			if (controlledBucketId === undefined) {
@@ -362,29 +367,31 @@ function ConstructiveStorageBrowserInner({
 
 	const handleBulkDelete = React.useCallback(
 		async (ids: string[]) => {
-			if (ids.length === 0) return;
+			const visibleIds = new Set(objects.map((obj) => obj.id));
+			const scopedIds = ids.filter((id) => visibleIds.has(id));
+			if (scopedIds.length === 0) return;
 			const failed: string[] = [];
-			setBulkDeleteProgress({ done: 0, total: ids.length, failed: [] });
+			setBulkDeleteProgress({ done: 0, total: scopedIds.length, failed: [] });
 			let done = 0;
-			for (const id of ids) {
+			for (const id of scopedIds) {
 				try {
 					await deleteFileMutation.mutateAsync({ id });
 				} catch {
 					failed.push(id);
 				}
 				done += 1;
-				setBulkDeleteProgress({ done, total: ids.length, failed: [...failed] });
+				setBulkDeleteProgress({ done, total: scopedIds.length, failed: [...failed] });
 			}
 			await queryClient.invalidateQueries({ queryKey: storageSdk.fileKeys.all });
 			setSelectedIds(failed);
 			setBulkDeleteProgress(undefined);
 			if (failed.length > 0) {
-				onError?.(new Error(`Failed to delete ${failed.length} of ${ids.length} files`));
+				onError?.(new Error(`Failed to delete ${failed.length} of ${scopedIds.length} files`));
 			} else {
-				onNotice?.(`Deleted ${ids.length} files`);
+				onNotice?.(`Deleted ${scopedIds.length} files`);
 			}
 		},
-		[deleteFileMutation, queryClient, onNotice, onError],
+		[objects, deleteFileMutation, queryClient, onNotice, onError],
 	);
 
 	const handleCreateBucket = React.useCallback(
