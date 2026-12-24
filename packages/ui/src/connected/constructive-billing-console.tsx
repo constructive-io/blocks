@@ -305,6 +305,16 @@ function ConstructiveBillingConsoleInner({
 		},
 	});
 
+	const appLimitDefaultsQuery = usageSdk.useAppLimitDefaultsQuery({
+		selection: {
+			fields: {
+				id: true,
+				name: true,
+			},
+			first: 100,
+		},
+	});
+
 	const customersQuery = usageSdk.useBillingCustomerOverviewQuery({
 		selection: {
 			fields: {
@@ -365,12 +375,16 @@ function ConstructiveBillingConsoleInner({
 	const createCodeMutation = usageSdk.useCreateAppLimitCreditCodeMutation({
 		selection: { fields: { id: true, code: true } },
 	});
+	const createCodeItemMutation = usageSdk.useCreateAppLimitCreditCodeItemMutation({
+		selection: { fields: { id: true, creditCodeId: true, defaultLimitId: true, amount: true } },
+	});
 	const createMeterCreditMutation = usageSdk.useCreateMeterCreditMutation({
 		selection: { fields: { id: true, amount: true } },
 	});
 
 	const rawPlans = plansQuery.data?.plans?.nodes ?? [];
 	const rawMeters = metersQuery.data?.meters?.nodes ?? [];
+	const rawAppLimitDefaults = appLimitDefaultsQuery.data?.appLimitDefaults?.nodes ?? [];
 
 	const plans: Plan[] = React.useMemo(
 		() =>
@@ -476,13 +490,19 @@ function ConstructiveBillingConsoleInner({
 				redemptions: toFiniteNumber(code.currentRedemptions) ?? 0,
 				expiresAt: code.expiresAt ?? undefined,
 				active: true,
-				items: (code.appLimitCreditCodeItemsByCreditCodeId?.nodes ?? []).map((item) => ({
-					target: { kind: 'limit' as const, key: item.defaultLimitId || item.id },
-					amount: item.amount != null ? Number(item.amount) : 0,
-					creditType: toCreditType(item.creditType),
-				})),
+				items: (code.appLimitCreditCodeItemsByCreditCodeId?.nodes ?? []).map((item) => {
+					const matchedDefault = rawAppLimitDefaults.find((d) => d.id === item.defaultLimitId);
+					return {
+						target: {
+							kind: 'limit' as const,
+							key: matchedDefault?.name || item.defaultLimitId || item.id,
+						},
+						amount: toFiniteNumber(item.amount) ?? 0,
+						creditType: toCreditType(item.creditType),
+					};
+				}),
 			})),
-		[codesQuery.data],
+		[codesQuery.data, rawAppLimitDefaults],
 	);
 
 	const customers: CustomerSummary[] = React.useMemo(
@@ -656,12 +676,45 @@ function ConstructiveBillingConsoleInner({
 	const handleCreateCodes = React.useCallback(
 		async (drafts: CreditCodeDraft[]) => {
 			try {
-				for (const draft of drafts) {
-					await createCodeMutation.mutateAsync({
+				const resolvedByDraft = drafts.map((draft) => {
+					const items = draft.items.map((item) => {
+						const matched = rawAppLimitDefaults.find(
+							(d) => d.name === item.target.key || d.id === item.target.key,
+						);
+						if (!matched) {
+							throw new Error(
+								`No app limit default found for credit item "${item.target.key}".`,
+							);
+						}
+						return {
+							defaultLimitId: matched.id,
+							amount: String(item.amount),
+							creditType: item.creditType,
+						};
+					});
+					return { draft, items };
+				});
+
+				for (const { draft, items } of resolvedByDraft) {
+					const created = await createCodeMutation.mutateAsync({
 						code: draft.code,
 						maxRedemptions: draft.maxRedemptions ?? undefined,
 						expiresAt: draft.expiresAt,
 					});
+					const creditCodeId = created?.createAppLimitCreditCode?.appLimitCreditCode?.id;
+					if (items.length > 0) {
+						if (!creditCodeId) {
+							throw new Error(`Created credit code "${draft.code}" without returning an id.`);
+						}
+						for (const item of items) {
+							await createCodeItemMutation.mutateAsync({
+								creditCodeId,
+								defaultLimitId: item.defaultLimitId,
+								amount: item.amount,
+								creditType: item.creditType,
+							});
+						}
+					}
 				}
 				await queryClient.invalidateQueries({ queryKey: usageSdk.appLimitCreditCodeKeys.all });
 				onNotice?.(
@@ -675,7 +728,7 @@ function ConstructiveBillingConsoleInner({
 				throw error;
 			}
 		},
-		[createCodeMutation, queryClient, onNotice, onError],
+		[rawAppLimitDefaults, createCodeMutation, createCodeItemMutation, queryClient, onNotice, onError],
 	);
 
 	const handleGrantCredits = React.useCallback(
