@@ -216,7 +216,7 @@ const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 // ---------------------------------------------------------------------------
 
 describe('import', () => {
-	it.each(['create', 'partial-create', 'upsert', 'none'])('uses the real bulk adapter only for tables exposing a bulk mutation (%s)', async (mode) => {
+	it.each(['create', 'partial-create', 'rejected-create', 'upsert', 'none'])('uses the real bulk adapter only for tables exposing a bulk mutation (%s)', async (mode) => {
 		const introspection = mode !== 'none' ? introspectionFromSchema(extendSchema(buildClientSchema(tortureIntrospection('v2')), parse(`
 			input CountryBulkValue { isoCode: String!, name: String! }
 			input BulkCreateCountryInput { values: [CountryBulkValue!]! }
@@ -241,6 +241,12 @@ describe('import', () => {
 					throw withResponseErrors(new Error(message), {
 						bulkCreateCountries: { affectedCount: 2, returning: [{ name: null }] },
 					}, [{ message, path: ['bulkCreateCountries', 'returning', 0, 'name'] }]);
+				}
+				if (mode === 'rejected-create') {
+					const message = 'duplicate key value violates unique constraint "countries_pkey"';
+					throw withResponseErrors(Object.assign(new Error(message), { code: '23505' }), {
+						bulkCreateCountries: null,
+					}, [{ message, path: ['bulkCreateCountries'], extensions: { code: '23505' } }]);
 				}
 				return { [operation]: { affectedCount: 2, returning: [] } };
 			},
@@ -271,7 +277,7 @@ describe('import', () => {
 					...(mode === 'upsert' ? { onConflict: { constraint: 'COUNTRIES_PKEY', updateColumns: ['NAME'] } } : {}),
 				},
 			});
-			expect(creates(backend, 'Country')).toHaveLength(0);
+			expect(creates(backend, 'Country')).toHaveLength(mode === 'rejected-create' ? 2 : 0);
 		} else {
 			expect(bulkWrite).not.toHaveBeenCalled();
 			expect(creates(backend, 'Country')).toHaveLength(2);

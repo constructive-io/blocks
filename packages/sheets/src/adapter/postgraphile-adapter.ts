@@ -24,7 +24,7 @@ import type {
 } from '@constructive-io/data';
 import type { MatchKeySpec } from '@constructive-io/tabular-import';
 
-import { partialResultOf, type SheetsExecuteFn } from '../context/sheets-execute';
+import { partialResultOf, responseErrorsOf, type SheetsExecuteFn } from '../context/sheets-execute';
 import { sheetsIdentifierToRowKey, type SheetsRowIdentifier } from '../row-identity';
 import type {
 	AdapterListQuery,
@@ -105,15 +105,18 @@ function upsertConflict(model: TableModel, key: MatchKeySpec, updateColumns: rea
 }
 
 async function bulkAffectedCount(document: BulkMutationDocument, execute: SheetsExecuteFn): Promise<number> {
+	let data: unknown;
 	try {
-		const result = document.read(await execute(document.document, document.variables));
-		// An unknown outcome must not trigger the writer's single-row retry.
-		return result.affectedCount ?? Number.NaN;
+		data = await execute(document.document, document.variables);
 	} catch (error) {
-		const partial = partialResultOf(error);
-		if (!partial) throw error;
-		return document.read(partial.data).affectedCount ?? Number.NaN;
+		data = partialResultOf(error)?.data;
+		const count = document.read(data).affectedCount;
+		if (count !== null) return count;
+		// A payload field failed after the mutation ran, possibly nulling the payload.
+		if (responseErrorsOf(error)?.some(({ path }) => path && path.length > 1)) return Number.NaN;
+		throw error;
 	}
+	return document.read(data).affectedCount ?? Number.NaN;
 }
 
 export function createPostGraphileAdapter(): SheetsBackendAdapter {
