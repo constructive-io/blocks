@@ -229,7 +229,7 @@ export function useImportRecords(model: TableModel | null): UseImportRecordsResu
 			describeError: (error) => writeErrorMessages(error, 'create').join(' '),
 			onProgress: (progress) => setPhase((current) => (current.step === 'running' ? { ...current, progress } : current)),
 		});
-		if (result.created > 0 || (result.updated ?? 0) > 0) {
+		if (result.created > 0 || (result.updated ?? 0) > 0 || (result.upserted ?? 0) > 0) {
 			// Every cached page of the table, in each paging mode. A bare table name is a prefix of each schema's entries.
 			for (const queryKey of [
 				sheetsQueryKeys.table(scopeKey, model.name),

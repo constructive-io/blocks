@@ -20,6 +20,7 @@ import { createTortureBackend, tortureIntrospection, tortureMeta, type TortureBa
 import { SheetsProvider } from '../../context/sheets-provider';
 import { withResponseErrors, type SheetsExecuteFn } from '../../context/sheets-execute';
 import { useTableModel } from '../../hooks/use-table-model';
+import { sheetsQueryKeys } from '../../hooks/query-keys';
 import { Sheets } from '../../grid/sheets';
 import type { SheetsHandle } from '../../grid/sheets.types';
 import { ExportViewControl, ImportRecordsControl } from '../index';
@@ -246,13 +247,23 @@ describe('import', () => {
 		});
 		await paste('isoCode,name\nXY,First country\nXZ,Second country');
 		await click(await button('Check rows'));
+		const scope = { databaseId: null, endpoint: 'mock://sheets', identityKey: 'user-1' };
+		const cachedPages = [
+			sheetsQueryKeys.tableRows(scope, 'Country'),
+			sheetsQueryKeys.infiniteTablePage(scope, 'Country', 0, {}),
+			sheetsQueryKeys.cursorTable(scope, 'Country', {}),
+		];
 		if (mode === 'upsert') {
+			for (const key of cachedPages) queryClient.setQueryData(key, []);
 			const trigger = await waitUntil(() => document.querySelector<HTMLElement>('[aria-label="Duplicate records"]'));
 			await choose(trigger, 'Update matching records');
 		}
 		await click(await button('Import 2 rows'));
 		const summary = mode === 'upsert' ? '2 records were added or updated.' : '2 records were added.';
 		expect((await status(/^2 records were added/)).textContent).toBe(summary);
+		if (mode === 'upsert') {
+			for (const key of cachedPages) expect(queryClient.getQueryState(key)?.isInvalidated).toBe(true);
+		}
 		if (mode !== 'none') {
 			expect(bulkWrite).toHaveBeenCalledExactlyOnceWith({
 				input: {
