@@ -462,20 +462,30 @@ GROUP BY 1, 2`}</pre>
     case 'diff-table':
       return (
         <Frame>
-          <DiffTable
-            title="Proposed menu cleanup"
-            variant="borderless"
-            animate
-            columns={[
-              { id: 'f', header: 'Flavor', cell: (r: { flavor: string }) => r.flavor },
-              { id: 'c', header: 'Category', cell: (r: { category: string }) => r.category },
-            ]}
-            rows={[
-              { id: '1', flavor: 'Rocky Road', category: 'Classic', removed: true },
-              { id: '2', flavor: 'Mint Chip', category: 'Classic' },
-            ]}
-            addedRows={[{ id: 'a', cells: ['Pistachio', 'Seasonal'] }]}
-          />
+          <div className="space-y-6">
+            {([
+              { variant: 'card', label: 'Boxed (default)' },
+              { variant: 'borderless', label: 'Borderless' },
+            ] as const).map(({ variant, label }) => (
+              <section key={variant} className="space-y-2">
+                <h3 className="text-sm font-medium text-foreground">{label}</h3>
+                <DiffTable
+                  title="Proposed menu cleanup"
+                  variant={variant}
+                  animate
+                  columns={[
+                    { id: 'f', header: 'Flavor', cell: (r: { flavor: string }) => r.flavor },
+                    { id: 'c', header: 'Category', cell: (r: { category: string }) => r.category },
+                  ]}
+                  rows={[
+                    { id: '1', flavor: 'Rocky Road', category: 'Classic', removed: true },
+                    { id: '2', flavor: 'Mint Chip', category: 'Classic' },
+                  ]}
+                  addedRows={[{ id: 'a', cells: ['Pistachio', 'Seasonal'] }]}
+                />
+              </section>
+            ))}
+          </div>
         </Frame>
       );
     case 'streaming-text':

@@ -86,7 +86,7 @@ function DiffTable<T extends DiffTableRowBase>({
 				</div>
 			) : null}
 			<div className="overflow-x-auto">
-				<table className={cn('w-full text-start text-[0.8125rem]', borderless ? 'table-fixed border-separate border-spacing-y-0.5' : 'border-collapse')}>
+				<table className={cn('w-full table-fixed text-start text-[0.8125rem]', borderless ? 'border-separate border-spacing-y-0.5' : 'border-collapse')}>
 					<thead>
 						<tr className={borderless ? undefined : 'border-b border-border'}>
 							{columns.map((col) => (
