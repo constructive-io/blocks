@@ -87,6 +87,27 @@ jobs:
           VITEST_CHANGED: ${{ github.event_name == 'pull_request' && 'HEAD^1' || '' }}
         run: ${{ matrix.run }}
 
+  browser-tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Setup
+        uses: ./.github/actions/setup
+
+      - name: Install Playwright browsers
+        run: pnpm --filter blocks exec playwright install --with-deps chromium webkit
+
+      - name: Build packages
+        run: pnpm build:packages
+
+      - name: Run Blocks browser tests
+        run: pnpm --filter blocks test:e2e
+
   registry-smoke:
     name: registry-smoke (${{ matrix.cases }})
     runs-on: ubuntu-latest
