@@ -122,6 +122,7 @@ await writeFile(
       type: 'module',
       pnpm: {
         overrides: {
+          '@constructive-io/data': `file:${dataTarball}`,
           // csstype 3.2.4 adds CSS pathLength, conflicting with Motion's SVG pathLength.
           csstype: '3.2.3'
         }
@@ -549,9 +550,10 @@ async function checkPackedDocumentPackages(): Promise<void> {
           '@types/react': '^19.0.0',
           tsx: '4.23.1'
         },
-        // The packed dependents resolve the packed schema, not the registry copy.
+        // The packed dependents resolve local tarballs, not registry copies.
         pnpm: {
           overrides: {
+            '@constructive-io/data': `file:${dataTarball}`,
             'json-renderer': `file:${coreTarball}`,
             'blocks-schema': `file:${schemaTarball}`,
             'json-schema-to-blocks': `file:${jsonSchemaTarball}`
@@ -759,6 +761,9 @@ async function checkPackedSheets(): Promise<void> {
         name: 'constructive-sheets-package-consumer',
         private: true,
         type: 'module',
+        pnpm: {
+          overrides: { '@constructive-io/data': `file:${dataTarball}` }
+        },
         dependencies: {
           '@constructive-io/data': `file:${dataTarball}`,
           '@constructive-io/ui': `file:${uiTarball}`,
