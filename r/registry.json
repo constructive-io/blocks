@@ -4033,11 +4033,6 @@
           "target": "@ui/agents-builder/agent-run-panel.tsx"
         },
         {
-          "path": "registry/constructive/blocks/agents-builder/agent-status.tsx",
-          "type": "registry:component",
-          "target": "@ui/agents-builder/agent-status.tsx"
-        },
-        {
           "path": "registry/constructive/blocks/agents-builder/agent-view.tsx",
           "type": "registry:component",
           "target": "@ui/agents-builder/agent-view.tsx"
@@ -5515,6 +5510,11 @@
           "path": "registry/constructive/blocks/ai/agent-loader.tsx",
           "type": "registry:component",
           "target": "@ui/ai/agent-loader.tsx"
+        },
+        {
+          "path": "registry/constructive/blocks/ai/agent-status.tsx",
+          "type": "registry:component",
+          "target": "@ui/ai/agent-status.tsx"
         },
         {
           "path": "registry/constructive/blocks/ai/approval-card.tsx",
