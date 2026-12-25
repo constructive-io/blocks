@@ -220,7 +220,7 @@ const installedGlobals = await readFile(new URL('./node_modules/@constructive-io
 assert.doesNotMatch(installedGlobals, /tw-animate-css/);
 const result = await postcss([tailwindcss()]).process(source, { from: from.pathname });
 assert.match(result.css, /--background:/);
-assert.match(result.css, /\\.react-flow/);
+assert.doesNotMatch(result.css, /\\.react-flow/);
 console.log('Published stylesheets processed with Tailwind CSS.');
 `
 );

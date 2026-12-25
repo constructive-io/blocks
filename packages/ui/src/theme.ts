@@ -72,7 +72,7 @@ const darkElevationShadows = {
 } as const;
 
 export const constructiveTheme = {
-	npmImports: ['tailwindcss', '@xyflow/react/dist/style.css'],
+	npmImports: ['tailwindcss'],
 	npmSource: '../../dist',
 	darkVariant: '&:is(.dark *)',
 	light: {

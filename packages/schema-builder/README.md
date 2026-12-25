@@ -51,3 +51,11 @@ const adapter = defineSchemaBuilderAdapter({
 The installed root exports the full adapter, store, and editor surface. The
 host adapter keeps generated SDKs, endpoints, authenticated operations, and
 cache invalidation in the consuming application.
+
+The `@constructive-io/schema-builder/visualizer` entry renders with React Flow.
+Its styles are not part of the Constructive stylesheets, so import them once in
+your application:
+
+```ts
+import '@xyflow/react/dist/style.css';
+```
