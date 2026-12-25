@@ -236,7 +236,7 @@ function minimalServerIntrospection(): IntrospectionQuery {
 	for (const { typeName, fields } of Object.values(META_OPTIONAL_CAPABILITIES)) {
 		optional.set(typeName, new Set([...(optional.get(typeName) ?? []), ...fields]));
 	}
-	const dropped = new Set(['MetaFileField', 'MetaStorageUpload']);
+	const dropped = new Set(['MetaFileField', 'MetaScope', 'MetaStorageUpload']);
 	const types = v2Introspection.__schema.types
 		.filter((type) => !dropped.has(type.name))
 		.map((type) => {
@@ -262,11 +262,29 @@ describe('table model over the captured torture schema', () => {
 		}
 		expect(queries.get(minimal)).toBe(buildMetaQuerySource(emptyMetaCapabilities()));
 		expect(queries.get(minimal)).not.toContain('columnName');
+		expect(queries.get(minimal)).not.toContain('scope');
 		expect(queries.get(schema)).toContain('columnName');
 		expect(queries.get(v2Schema)).toContain('columnName');
+		expect(queries.get(v2Schema)).toContain('scope {');
 		expect(queries.get(schema)).not.toContain('remoteKeys');
 		expect(queries.get(v2Schema)).toContain('remoteKeys');
 		expect(queries.get(v2Schema)).toContain('isComputed');
+	});
+
+	it('loads metadata without scope on older servers and retains SQL names where served', async () => {
+		const country = metaTablesOf(v2Meta).find((table) => table.name === 'Country')!;
+		const rootValue = { _meta: { tables: [country] } };
+		for (const target of [buildClientSchema(minimalServerIntrospection()), v2Schema]) {
+			const { meta } = await loadMeta(async <T>(source: string): Promise<T> => {
+				const result = await graphql({ schema: target, source, rootValue });
+				expect(result.errors).toBeUndefined();
+				return result.data as T;
+			});
+			const table = metaTablesOf(meta)[0];
+			const field = table?.fields?.find((field) => field?.name === 'isoCode');
+			expect(field?.name).toBe('isoCode');
+			expect(field?.columnName).toBe(target === v2Schema ? 'iso_code' : undefined);
+		}
 	});
 
 	it.each(servers)('loads _meta through a targeted capability probe on the $label schema', async ({ meta, schema: target }) => {
