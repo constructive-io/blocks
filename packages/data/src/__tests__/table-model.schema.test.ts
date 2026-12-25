@@ -261,6 +261,9 @@ describe('table model over the captured torture schema', () => {
 			queries.set(target, query);
 		}
 		expect(queries.get(minimal)).toBe(buildMetaQuerySource(emptyMetaCapabilities()));
+		expect(queries.get(minimal)).not.toContain('columnName');
+		expect(queries.get(schema)).toContain('columnName');
+		expect(queries.get(v2Schema)).toContain('columnName');
 		expect(queries.get(schema)).not.toContain('remoteKeys');
 		expect(queries.get(v2Schema)).toContain('remoteKeys');
 		expect(queries.get(v2Schema)).toContain('isComputed');

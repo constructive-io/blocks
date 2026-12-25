@@ -18,7 +18,7 @@ export const META_OPTIONAL_CAPABILITIES = {
 	metaTable: { typeName: 'MetaTable', fields: ['kind', 'description', 'isJunction', 'tableName'] },
 	metaField: {
 		typeName: 'MetaField',
-		fields: ['allowedValues', 'isRequiredOnCreate', 'isWritableOnCreate', 'isWritableOnUpdate', 'isComputed', 'file'],
+		fields: ['columnName', 'allowedValues', 'isRequiredOnCreate', 'isWritableOnCreate', 'isWritableOnUpdate', 'isComputed', 'file'],
 	},
 	metaType: { typeName: 'MetaType', fields: ['maxLength', 'precision', 'scale'] },
 	metaBelongsTo: { typeName: 'MetaBelongsToRelation', fields: ['refKeys'] },
@@ -159,6 +159,7 @@ function uploadSelection(capabilities: MetaCapabilities): string {
 export function buildMetaQuerySource(capabilities: MetaCapabilities = emptyMetaCapabilities()): string {
 	const tableExtras = present(capabilities, 'metaTable', ['kind', 'description', 'isJunction', 'tableName']);
 	const typeExtras = present(capabilities, 'metaType', ['maxLength', 'precision', 'scale']);
+	const fieldExtras = present(capabilities, 'metaField', ['columnName']);
 	const tableFieldExtras = [
 		present(capabilities, 'metaField', [
 			'allowedValues',
@@ -286,6 +287,7 @@ export function buildMetaQuerySource(capabilities: MetaCapabilities = emptyMetaC
 		isForeignKey
 		description
 		enumValues { name values }
+		${fieldExtras}
 	}
 
 	fragment ConstructiveMetaTableField on MetaField {

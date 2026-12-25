@@ -69,6 +69,8 @@ export interface MetaschemaTableQuery {
 export interface MetaschemaField {
 	__typename?: 'MetaField';
 	name: string;
+	/** Optional capability: the underlying SQL column name, before GraphQL inflection. */
+	columnName?: string | null;
 	type: MetaschemaType;
 	isNotNull?: boolean | null;
 	hasDefault?: boolean | null;
