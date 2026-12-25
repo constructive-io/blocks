@@ -317,7 +317,7 @@ export function DatabaseSchema({
           'Opening a policy shows its settings next to a diagram of what it checks; composite policies combine conditions with and/or groups.',
           'Grantees (for example authenticated or anonymous), permissive rules, and disabled policies are all shown; backend-managed policies stay out of the list.',
         ],
-        tryIt: 'Open releases → Policies for anonymous published-content reads, or tasks → Policies for an owner-only update beside a disabled temporal rule.',
+        tryIt: 'Open releases → Policies for anonymous published-content reads, or scroll below the editor to Policy mention previews and select Know More.',
       },
       {
         id: 'host-tabs',
