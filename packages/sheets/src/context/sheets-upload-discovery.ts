@@ -5,6 +5,7 @@
 import {
 	MetaContractError,
 	buildDownloadUrlAccessorDocument,
+	buildDownloadUrlsDocument,
 	buildUploadDocument,
 	createError,
 	createSchemaTypeLoader,
@@ -126,29 +127,33 @@ async function discoverStorageCapabilities(endpoint: string, execute: SheetsExec
 				|| (storage && field.args.length === 1));
 			return args.length ? [namedTypeName(field.type), ...args.map((arg) => namedTypeName(arg.type))] : [];
 		}));
+		const sources = new Map<string, Omit<DownloadUrlSource, 'execute'>>();
 		if (meta && hasUploadMetadata) {
 			const resolver = createTableModelResolver(meta);
-			const sources = new Map<string, Omit<DownloadUrlSource, 'execute'>>();
 			await Promise.all(tables.map(async (table) => {
 				const downloadUrlField = table.storage?.downloadUrlField;
 				if (!downloadUrlField) return;
 				try {
 					const files = await resolver.resolve(execute, tableKeyOf(table));
-					if (files.primaryKey.length === 1) sources.set(table.name, { files, downloadUrlField });
+					if (files.primaryKey.length === 1 && buildDownloadUrlsDocument(files, [], { downloadUrlField })) {
+						sources.set(table.name, { files, downloadUrlField });
+					}
 				} catch {
 					// Uploads can still proceed when the files table cannot be read.
 				}
 			}));
-			return resolveStorageCapabilities({ types: [...types], mutationType: mutation }, tables, sources);
+			if (tables.every((table) => sources.has(table.name))) {
+				return resolveStorageCapabilities({ types: [...types], mutationType: mutation }, tables, sources);
+			}
 		}
-		// Compatibility for older storage APIs: only roots and their nearby
+		// For older APIs and files tables without a usable list, only roots and nearby
 		// output/filter types are needed, not the endpoint's full schema.
 		const queryFields = query?.fields ?? [];
 		await load(queryFields.map((field) => namedTypeName(field.type)));
 		await load([...types].flatMap((type) => type.fields?.filter((field) => isListTypeRef(field.type)).map((field) => namedTypeName(field.type)) ?? []));
 		await load(queryFields.flatMap((field) => field.args.filter((arg) => namedTypeOf(arg.type)?.kind === 'INPUT_OBJECT').map((arg) => namedTypeName(arg.type))));
 		await load([...types].flatMap((type) => type.inputFields?.filter((field) => field.name === PK_FIELD_NAME).map((field) => namedTypeName(field.type)) ?? []));
-		return resolveStorageCapabilities({ types: [...types], queryType: query, mutationType: mutation });
+		return resolveStorageCapabilities({ types: [...types], queryType: query, mutationType: mutation }, tables, sources);
 	})();
 	// Don't cache a rejected discovery: let the next attempt retry.
 	promise.catch(() => endpoints.delete(endpoint));
@@ -343,7 +348,7 @@ function resolveStorageCapabilities(
 	const download = previewType === uploadType
 		? uploadDownload
 		: modelDownload(previewType) ?? resolveDownloadByIdField(typeByName, queryType, fileTypes, previewType);
-	const batch = resolveConnectionDownloadField(typeByName, queryType, fileTypes, previewType, true);
+	const batch = download?.source ? null : resolveConnectionDownloadField(typeByName, queryType, fileTypes, previewType, true);
 
 	const only = uploads.length === 1 ? uploads[0]! : null;
 	const sole = only

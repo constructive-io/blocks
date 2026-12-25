@@ -1,6 +1,8 @@
 import { describe, expect, it, vi, afterEach } from 'vitest';
 
 import type { SheetsConfig } from './sheets-context';
+import { tortureMeta } from '../adapter/__tests__/torture-backend';
+import { createMetaContractFixture } from '../testing/meta-contract-fixture';
 import { createSheetsExecute, createSheetsUpload, partialResultOf, responseErrorsOf } from './sheets-execute';
 import {
 	resolveUploadCapability,
@@ -595,6 +597,26 @@ describe('createSheetsUpload — presigned seam', () => {
 
 		await expect(resolveDownloadUrl(execute, 'https://read-only.example.com/graphql', 'existing'))
 			.resolves.toBe('https://cdn.local/read-only');
+	});
+
+	it('uses the singular download accessor when a metadata files list has no ID filter', async () => {
+		const meta = tortureMeta('v2');
+		const sdl = ROOT_UPLOAD_SDL.replace(
+			'type Query { appFile(id: UUID!): AppFile }',
+			'type Query { appFile(id: UUID!): AppFile appFiles: [AppFile!]! }',
+		);
+		const schemaExecute = makeSchemaExecute(sdl, {
+			appFile: ({ id }: { id: string }) => ({ id, downloadUrl: 'https://cdn.local/singular' }),
+		});
+		const execute: typeof schemaExecute = async (document, variables, options) => {
+			const source = String(document);
+			if (source.includes('ConstructiveMetaContract')) return createMetaContractFixture() as never;
+			if (source.includes('query ConstructiveMeta ')) return meta as never;
+			return schemaExecute(document, variables, options);
+		};
+
+		await expect(resolveDownloadUrl(execute, 'https://metadata.example.com/graphql', 'existing'))
+			.resolves.toBe('https://cdn.local/singular');
 	});
 
 	it('rejects an empty projection before PUT', async () => {
