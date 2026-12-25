@@ -8033,6 +8033,11 @@
           "type": "registry:lib"
         },
         {
+          "path": "registry/constructive/blocks/schema-builder/core/noop-adapter.ts",
+          "target": "@components/schema-builder/core/noop-adapter.ts",
+          "type": "registry:lib"
+        },
+        {
           "path": "registry/constructive/blocks/schema-builder/core/query.ts",
           "target": "@components/schema-builder/core/query.ts",
           "type": "registry:lib"
@@ -8900,6 +8905,11 @@
         {
           "path": "registry/constructive/blocks/schema-builder/schema/schema-builder-policies/components/policies/policy-know-more-card.tsx",
           "target": "@components/schema-builder/schema/schema-builder-policies/components/policies/policy-know-more-card.tsx",
+          "type": "registry:component"
+        },
+        {
+          "path": "registry/constructive/blocks/schema-builder/schema/schema-builder-policies/components/policies/policy-mention-preview.tsx",
+          "target": "@components/schema-builder/schema/schema-builder-policies/components/policies/policy-mention-preview.tsx",
           "type": "registry:component"
         },
         {
