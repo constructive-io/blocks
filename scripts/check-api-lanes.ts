@@ -5,6 +5,7 @@ import { readdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
+import { parse } from 'graphql';
 import ts from 'typescript';
 
 type ViolationKind = 'operation' | 'introspection';
@@ -18,7 +19,7 @@ const ALLOWLIST: Readonly<Record<string, readonly ViolationKind[]>> = {
   [`${CONSOLE_BOUNDARIES}/notifications-client.ts`]: ['operation'],
   // @constructive-io/sdk has no org profile or org profile grant models.
   [`${CONSOLE_BOUNDARIES}/organization-profiles-client.ts`]: ['operation'],
-  // Schema capability discovery. A document that introspects counts as introspection, not as an operation.
+  // Schema capability discovery. A definition that introspects counts as introspection, not as an operation.
   [`${CONSOLE_BOUNDARIES}/constructive-graphql.ts`]: ['introspection'],
   // The published mock backend recognizes and answers introspection requests.
   'packages/sheets/src/testing/graphql-schema-mock.ts': ['introspection'],
@@ -33,6 +34,9 @@ const GRAPHQL_FILE = /\.(graphql|gql)$/;
 const PLACEHOLDER = '_';
 const OPERATION = /(?:^|[\n}])[ \t]*(?:query|mutation|subscription)\b\s*(?:[_A-Za-z]\w*)?\s*[({@]/;
 const INTROSPECTION = /\b__(?:schema|type)\b/;
+// A bare `{id}` also parses as GraphQL, but is how routes and messages write placeholders.
+const PLACEHOLDER_TOKEN = /^\{\w+\}$/;
+const STRING_OR_COMMENT = /"""[\s\S]*?"""|"(?:\\.|[^"\\\n])*"|#[^\n]*/g;
 
 type Text = Readonly<{ text: string; position: number }>;
 
@@ -63,6 +67,46 @@ function scriptTexts(file: string, source: string): Text[] {
   return texts;
 }
 
+const blank = (value: string) => value.replace(/[^\n]/g, ' ');
+
+/** Splits a document after each top-level selection set, so every definition is judged on its own. */
+function definitions(document: string): Text[] {
+  // Braces inside GraphQL strings do not nest.
+  const structure = document.replace(STRING_OR_COMMENT, blank);
+  const parts: Text[] = [];
+  let braces = 0;
+  let parentheses = 0;
+  let start = 0;
+  for (let index = 0; index < structure.length; index += 1) {
+    const character = structure[index];
+    if (character === '(') parentheses += 1;
+    else if (character === ')') parentheses -= 1;
+    else if (character === '{') braces += 1;
+    else if (character === '}') {
+      braces -= 1;
+      if (braces === 0 && parentheses === 0) {
+        parts.push({ text: document.slice(start, index + 1), position: start });
+        start = index + 1;
+      }
+    }
+  }
+  parts.push({ text: document.slice(start), position: start });
+  return parts;
+}
+
+/** Whether the whole text is GraphQL, ignoring lines that only interpolate, such as a fragment. */
+function isDocument(document: string): boolean {
+  try {
+    parse(document.replace(/^[ \t]*_[ \t]*$/gm, ''));
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+const isShorthand = (definition: string) =>
+  definition.trim().startsWith('{') && !PLACEHOLDER_TOKEN.test(definition.trim());
+
 function fileViolations(file: string, source: string): ApiLaneViolation[] {
   const graphql = GRAPHQL_FILE.test(file);
   const lineAt = (position: number) => source.slice(0, position).split('\n').length;
@@ -70,14 +114,17 @@ function fileViolations(file: string, source: string): ApiLaneViolation[] {
 
   return texts.flatMap(({ text, position }) => {
     // Blanked rather than removed, so offsets into a .graphql file still give its line numbers.
-    const document = text.replace(/^[ \t]*#.*/gm, (comment) => ' '.repeat(comment.length));
-    const introspection = INTROSPECTION.exec(document);
-    const match = introspection ?? OPERATION.exec(document);
-    const kind: ViolationKind = introspection ? 'introspection' : 'operation';
-    if (!match || ALLOWLIST[file]?.includes(kind)) return [];
-    const start = match.index + match[0].search(/[^\s}]/);
-    const excerpt = document.slice(start).split('\n')[0]!.trim().slice(0, 80);
-    return [{ file, line: lineAt(graphql ? start : position), kind, excerpt }];
+    const document = text.replace(STRING_OR_COMMENT, (token) => (token.startsWith('#') ? blank(token) : token));
+    const parses = isDocument(document);
+    return definitions(document).flatMap((definition) => {
+      const introspects = INTROSPECTION.test(definition.text);
+      if (!introspects && !OPERATION.test(definition.text) && !(parses && isShorthand(definition.text))) return [];
+      const kind: ViolationKind = introspects ? 'introspection' : 'operation';
+      if (ALLOWLIST[file]?.includes(kind)) return [];
+      const start = definition.position + definition.text.search(/\S/);
+      const excerpt = document.slice(start).split('\n')[0]!.trim().slice(0, 80);
+      return [{ file, line: lineAt(graphql ? start : position), kind, excerpt }];
+    });
   });
 }
 

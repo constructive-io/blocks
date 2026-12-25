@@ -45,6 +45,7 @@
     "@types/node": "^24.10.1",
     "@typescript-eslint/parser": "^8.77.0",
     "eslint": "^10.17.0",
+    "graphql": "16.13.0",
     "lerna": "^8.2.4",
     "pnpm-policy": "^0.2.2",
     "tsrs": "7.1.0-beta.tsrs5",

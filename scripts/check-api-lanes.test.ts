@@ -39,6 +39,12 @@ describe('API lane guardrail', () => {
     'multiline concatenation': "run('mutation Save' +\n  '($id: UUID!) { save(id: $id) { id } }');",
     'operation after a fragment': 'run(`${FRAGMENT}\n  query Viewer { viewer { ...F } }`);',
     'operation after a GraphQL comment': 'run(`\n  # current viewer\n  query Viewer { viewer { id } }`);',
+    'anonymous shorthand': "run('{ viewer { id } }');",
+    'shorthand with arguments': 'run(`\n  {\n    user(id: ${id}) { name }\n  }`);',
+    'shorthand after a fragment': "run('fragment F on User { id } { viewer { ...F } }');",
+    'shorthand with an interpolated fragment': 'run(`{ viewer { ...F } }\n  ${FRAGMENT}`);',
+    'comment between the name and the selection': "run('query Viewer # current user\\n{ viewer { id } }');",
+    'comment with a brace before a shorthand': "run('{ # }\\n  viewer { id } }');",
     'JSX attribute': 'const view = <Editor initial="query { viewer { id } }" />;',
   })) {
     it(`rejects a handwritten operation: ${name}`, () => {
@@ -67,6 +73,23 @@ describe('API lane guardrail', () => {
     );
   });
 
+  it('ignores inline GraphQL comments but not a # inside a GraphQL string', () => {
+    const boundary = `${boundaries}/notifications-client.ts`;
+    assert.deepEqual(check({ [boundary]: 'run(`query Inbox { inbox { id } } # no __schema here`);' }), []);
+    assert.deepEqual(check({ [product]: "run('{ search(term: \"#\") { __typename } __schema { types { name } } }');" }), [
+      `${product}:1 introspection`,
+    ]);
+  });
+
+  it('does not let an introspection query exempt another operation in the same document', () => {
+    const boundary = `${boundaries}/constructive-graphql.ts`;
+    const schema = 'query Schema { __schema { types { ...T } } } fragment T on __Type { name }';
+    for (const other of ['query Viewer { viewer { id } }', 'mutation { signOut { ok } }', '{ viewer { id } }']) {
+      assert.deepEqual(check({ [boundary]: `run(\`${schema}\n${other}\`);` }), [`${boundary}:1 operation`], other);
+    }
+    assert.deepEqual(check({ [boundary]: `run(\`${schema}\`);` }), []);
+  });
+
   it('allows comments, prose, __typename, and ordinary identifiers', () => {
     assert.deepEqual(
       check({
@@ -78,6 +101,11 @@ describe('API lane guardrail', () => {
           'const field = `__typename`;',
           'const key = `query-${id}`;',
           'const fields = result.__schema;',
+          "const empty = '{}';",
+          "const route = '{id}';",
+          'const body = \'{"name": "viewer"}\';',
+          "const message = '{count} items selected';",
+          "const signature = '{ choices } | { skipped: true }';",
         ].join('\n'),
       }),
       [],

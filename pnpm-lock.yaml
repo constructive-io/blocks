@@ -20,6 +20,9 @@ importers:
       eslint:
         specifier: ^10.17.0
         version: 10.17.0(jiti@2.7.0)
+      graphql:
+        specifier: 16.13.0
+        version: 16.13.0
       lerna:
         specifier: ^8.2.4
         version: 8.2.4(@types/node@24.13.3)(encoding@0.1.13)
