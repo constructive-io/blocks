@@ -3441,7 +3441,7 @@ describe('Constructive storage adapter', () => {
     )).toBe(true);
   });
 
-  it('bounds and bucket-scopes the specialized storage endpoint', async () => {
+  it('bounds and bucket-scopes specialized storage via condition when where lacks bucket equality', async () => {
     const connectionType = (
       name: string,
       nodeType: string
@@ -3457,10 +3457,10 @@ describe('Constructive storage adapter', () => {
       endpointId: 'storage-endpoint',
       queryFields: {
         buckets: field('buckets', 'BucketConnection'),
-        files: field('files', 'FileConnection', [{
-          name: 'condition',
-          type: { kind: 'INPUT_OBJECT', name: fileCondition.name }
-        }])
+        files: field('files', 'FileConnection', [
+          { name: 'where', type: { kind: 'INPUT_OBJECT', name: 'FileFilter' } },
+          { name: 'condition', type: { kind: 'INPUT_OBJECT', name: fileCondition.name } }
+        ])
       },
       mutationFields: {},
       types: Object.fromEntries([
@@ -3468,7 +3468,9 @@ describe('Constructive storage adapter', () => {
         connectionType('FileConnection', 'File'),
         objectType('Bucket', ['id', 'key', 'isPublic']),
         objectType('File', ['id', 'key', 'bucketId']),
-        fileCondition
+        fileCondition,
+        inputType('FileFilter', { bucketId: 'UUIDFilter' }),
+        inputType('UUIDFilter', { isNull: 'Boolean' })
       ].map((type) => [type.name, type]))
     };
     const calls: GraphQLCall[] = [];
@@ -3538,10 +3540,18 @@ describe('Constructive storage adapter', () => {
   });
 
   it('preserves backend error codes from the generated file operation', async () => {
-    const schema = storageSchema([{
+    const baseSchema = storageSchema([{
       name: 'where',
       type: { kind: 'INPUT_OBJECT', name: 'FileFilter' }
     }]);
+    const schema = {
+      ...baseSchema,
+      types: {
+        ...baseSchema.types,
+        FileFilter: inputType('FileFilter', { bucketId: 'UUIDFilter' }),
+        UUIDFilter: inputType('UUIDFilter', { equalTo: 'UUID' })
+      }
+    };
     const adapter = createConstructiveStorageAdapter({
       store: createConsoleKitStore('storage', undefined, [storageConsoleStoreSlice]),
       discovery: discovery({ storage: schema })

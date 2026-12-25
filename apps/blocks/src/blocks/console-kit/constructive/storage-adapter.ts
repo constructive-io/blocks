@@ -499,7 +499,11 @@ async function loadFixedStorageRows(
   if (!bucketId) return { buckets, files: [], truncated: bucketResult.truncated, partialFiles: false };
 
   const whereArgument = schema.queryFields[roots.files]?.args.find((arg) => arg.name === 'where');
-  const where = namedTypeName(whereArgument?.type) === 'FileFilter'
+  const filter = namedTypeName(whereArgument?.type);
+  const bucketFilter = filter === 'FileFilter'
+    ? namedTypeName(schema.types[filter]?.inputFields.find((field) => field.name === 'bucketId')?.type)
+    : null;
+  const where = bucketFilter && schema.types[bucketFilter]?.inputFields.some((field) => field.name === 'equalTo')
     ? { bucketId: { equalTo: bucketId } }
     : undefined;
   const fileClient = clientFor('files', where ? null : bucketCondition(schema, roots.files, 'bucketId', bucketId));
