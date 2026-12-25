@@ -4477,7 +4477,8 @@
       "docs": "Import from `@/components/ui/data-rooms`. Document rooms for an organization and its sub-units, driven by one `data` object: the block owns navigation, dialogs, the viewer, and applying changes you accept; the host owns storage, file delivery, authorization, and the activity log. Its access rules only pick which controls appear; your server decides every request.\n\nIt fills its parent, so give the parent a bounded height:\n```tsx\n'use client';\nimport { DataRooms, type DataRoomsData } from '@/components/ui/data-rooms';\n\nconst at = '2026-09-30T10:00:00Z';\nconst data: DataRoomsData = {\n  clock: '2026-10-01T09:00:00Z', // \"now\" for dates and expiries\n  org: { name: 'Acme' },\n  viewerId: 'ada',\n  people: [{ id: 'ada', name: 'Ada Park', email: 'ada@acme.com' }],\n  units: [{ id: 'acme', parentId: null, name: 'Acme', kind: 'Company' }], // exactly one root\n  roles: [{ id: 'viewer', name: 'Viewer', permissions: ['view', 'download'], isDefault: true }],\n  memberships: [{ id: 'm1', personId: 'ada', scope: { kind: 'unit', id: 'acme' }, owner: true, status: 'active' }],\n  inheritance: { owners: true, admins: true, members: false, allowGuests: true },\n  rooms: [{ id: 'board', unitId: 'acme', name: 'Board pack', status: 'active', createdAt: at,\n    policies: { viewOnly: false, watermark: true, requireAgreement: false, restricted: false } }],\n  documents: [{ id: 'q3', roomId: 'board', folder: '/Financials', name: 'Q3.pdf', kind: 'pdf', size: 482000,\n    uploadedBy: 'ada', updatedAt: at, versions: [{ id: 'v1', number: 1, uploadedBy: 'ada', uploadedAt: at, size: 482000 }] }],\n  shares: [], invites: [], acceptances: [], activity: [], questions: [],\n};\n\n<div className=\"h-dvh\">\n  <DataRooms\n    data={data}\n    onCommand={(command) => save(command)}\n    onAction={(action) => track(action)}\n  />\n</div>\n```\n`DATA_ROOMS_DEMO` is a complete example.\n\n- `onCommand(command) => Promise<void> | void` makes every change: resolve once saved and the block applies it until you pass new `data`, or reject with an `Error` to keep the dialog open with its message. It isn't called while previewing as someone else. Types: `create-room { room }`, `update-room { roomId, patch }`, `invite { roomId, invites: { email, personId? }[], roleId, expiresAt?, message? }`, `revoke-invite { inviteId }`, `update-membership { membershipId, patch }`, `remove-membership { membershipId }`, `create-share { roomId, folder, personIds, can: { view, edit, delete }, expiresAt? }`, `revoke-share { shareId }`, `upload { roomId, folder, files: { name, size, kind, pages? }[] }` (metadata only, no bytes), `create-folder { roomId, path }`, `move-documents { documentIds, folder }`, `update-document { documentId, patch: { restrictions } }`, `update-inheritance { inheritance }`, `save-role { role }`, `accept-agreement { roomId, version }`, `ask-question { roomId, documentId?, title, body }`, `answer-question { questionId, body, close? }`, `set-question-status { questionId, status }`.\n- `onAction(action)`: `download { documentId, versionId? }`, `view-document { documentId }` (for your access log), `export-activity { roomId? }`, `search { query }`, `contact { personId }`, `org-menu { item: 'organization-settings' | 'profile' | 'support' | 'log-out' }`.\n- `onAskAssistant({ roomId, prompt, viewerId, documentId? })` resolves to `{ text, citations: { documentId, page?, quote? }[] }`; cite only what the asker can open. Without it, `data.assistant` answers.\n- `renderPreview(document, { viewer, watermark, viewOnly }) => ReactNode` draws viewer pages instead of placeholders.\n- `view` (`'home' | 'access-map' | 'activity' | 'room'`), `roomId`, `tab` (`'documents' | 'people' | 'questions' | 'insights' | 'settings'`), and `previewAs` (person id or null) each have a `default…` prop and an `on…Change`; `views` limits navigation.\n- `theme` / `onThemeChange` (menu switch only), `defaultSidebarCollapsed`, `framed`, `locale` / `timeZone` (default en-US, UTC), `className`.",
       "dependencies": [
         "lucide-react",
-        "@base-ui/react"
+        "@base-ui/react",
+        "@constructive-io/data@^0.11.1"
       ],
       "registryDependencies": [
         "@constructive/cn",
@@ -4688,7 +4689,8 @@
       ],
       "docs": "Import: `import { BillingFormatProvider, CurrentPlanCard, UsageTree, PlanChangeDialog, STRIPE_PROVIDER } from '@/components/ui/billing-kit'`. Wrap components in `BillingFormatProvider` with a locale, time zone, and a fixed `now` from the server. Money is integer minor units and `-1` means unlimited, as in the database. Register more payment providers by passing your own `BillingProviderDescriptor` objects; `logo`, `modeLabels`, `detectMode`, `merchantOfRecord`, and `immutablePrices` cover what differs between providers.",
       "dependencies": [
-        "lucide-react"
+        "lucide-react",
+        "@constructive-io/data@^0.11.1"
       ],
       "registryDependencies": [
         "@constructive/cn",
@@ -4828,7 +4830,8 @@
       ],
       "docs": "Import: `import { BillingAccount, BILLING_ACCOUNT_DEMO } from '@/components/ui/billing-account'`. Pass `data` mapped from your billing tables and hand purchases to your payment provider through `onChangePlan`, `onBuyCredits`, `onRedeemCode`, and `onAction`; limit `views` to what your data can back. Fill `paymentMethod` from your provider to show the method on file.",
       "dependencies": [
-        "lucide-react"
+        "lucide-react",
+        "@constructive-io/data@^0.11.1"
       ],
       "registryDependencies": [
         "@constructive/cn",
@@ -4930,7 +4933,8 @@
       ],
       "docs": "Import: `import { BillingConsole, BILLING_CONSOLE_DEMO } from '@/components/ui/billing-console'`. Pass `data` for one billing module and route every write through the callbacks (`onSaveEntitlements`, `onConnectProvider`, `onRunReadinessCheck`, `onToggleBilling`, `onGrantCredits`, `onHoldDatabase`, and more). Credentials are write-only.",
       "dependencies": [
-        "lucide-react"
+        "lucide-react",
+        "@constructive-io/data@^0.11.1"
       ],
       "registryDependencies": [
         "@constructive/cn",
@@ -5020,7 +5024,8 @@
       "docs": "Import: `import { ResourceKitProvider, ResourcePage, RecordDetail, defineResource } from '@/components/ui/resource-kit'`. Describe each table with `defineResource({ name, label, singular, primaryKey, titleField, columns, formFields, fields, source })`, where `source` implements `list`, `get`, `create`, `update`, `remove`, and optionally `link` and `linked` for many-to-many fields. Wrap the app once in `<ResourceKitProvider router={{ Link, navigate, listHref, detailHref }} resources={[...]} icons={{ users: Users }}>` (it reuses an enclosing QueryClient or makes its own), then render `<ResourcePage resource=\"contacts\" />` on the list route and `<RecordDetail resource=\"contacts\" id={id} />` on the detail route. Writes invalidate the resource and every related one. `DataTable`, `EntityFormSheet`, `RelationPicker`, `DeleteDialog`, `ResourceNav`, and `createMemorySource` are exported for custom screens and prototypes.",
       "dependencies": [
         "@tanstack/react-query@^5",
-        "lucide-react"
+        "lucide-react",
+        "@constructive-io/data@^0.11.1"
       ],
       "registryDependencies": [
         "@constructive/cn",
