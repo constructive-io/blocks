@@ -397,7 +397,7 @@ billingTest('billing preview scenarios expose account kinds, lifecycle failures,
   await chooseBillingScenario(frame, 'Suspended');
   const suspended = frame.getByRole('alert').filter({ hasText: 'Billing suspended' });
   await expect(suspended).toContainText('Billing suspended');
-  await expect(suspended).toContainText('storefront-prod, auth-prod stopped serving requests');
+  await expect(suspended).toContainText('storefront-prod and auth-prod stopped serving requests');
   await suspended.getByRole('button', { name: 'Pay open invoice' }).click();
   await expect(frame.getByRole('status').filter({ hasText: 'The host would open invoice' })).toContainText('inv-open');
 
