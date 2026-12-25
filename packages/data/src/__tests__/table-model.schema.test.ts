@@ -271,10 +271,22 @@ describe('table model over the captured torture schema', () => {
 		expect(queries.get(v2Schema)).toContain('isComputed');
 	});
 
-	it('loads metadata without scope on older servers and retains SQL names where served', async () => {
+	it('loads metadata without complete scope on older servers and retains SQL names where served', async () => {
 		const country = metaTablesOf(v2Meta).find((table) => table.name === 'Country')!;
-		const rootValue = { _meta: { tables: [country] } };
-		for (const target of [buildClientSchema(minimalServerIntrospection()), v2Schema]) {
+		const scope = { scope: 'database', tier: 'database', source: 'smartTag', keyColumn: null, entityTable: null };
+		const rootValue = { _meta: { tables: [{ ...country, scope }] } };
+		const partialScope = buildClientSchema({
+			__schema: {
+				...v2Introspection.__schema,
+				types: v2Introspection.__schema.types.map((type) =>
+					type.name === 'MetaScope' && type.kind === 'OBJECT'
+						? { ...type, fields: type.fields.filter((field) => field.name !== 'tier' && field.name !== 'source') }
+						: type,
+				),
+			},
+		});
+		const minimal = buildClientSchema(minimalServerIntrospection());
+		for (const target of [minimal, partialScope, v2Schema]) {
 			const { meta } = await loadMeta(async <T>(source: string): Promise<T> => {
 				const result = await graphql({ schema: target, source, rootValue });
 				expect(result.errors).toBeUndefined();
@@ -283,7 +295,8 @@ describe('table model over the captured torture schema', () => {
 			const table = metaTablesOf(meta)[0];
 			const field = table?.fields?.find((field) => field?.name === 'isoCode');
 			expect(field?.name).toBe('isoCode');
-			expect(field?.columnName).toBe(target === v2Schema ? 'iso_code' : undefined);
+			expect(field?.columnName).toBe(target === minimal ? undefined : 'iso_code');
+			expect(table?.scope).toEqual(target === v2Schema ? scope : undefined);
 		}
 	});
 

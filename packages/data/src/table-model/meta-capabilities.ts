@@ -161,7 +161,9 @@ function uploadSelection(capabilities: MetaCapabilities): string {
  */
 export function buildMetaQuerySource(capabilities: MetaCapabilities = emptyMetaCapabilities()): string {
 	const tableExtras = present(capabilities, 'metaTable', ['kind', 'description', 'isJunction', 'tableName']);
-	const scope = has(capabilities, 'metaTable', 'scope') && has(capabilities, 'metaScope', 'scope')
+	const requiredScopeFields = ['scope', 'tier', 'source'] as const;
+	const scope = has(capabilities, 'metaTable', 'scope') &&
+		requiredScopeFields.every((field) => has(capabilities, 'metaScope', field))
 		? `scope { ${present(capabilities, 'metaScope', metaScope.fields)} }`
 		: '';
 	const typeExtras = present(capabilities, 'metaType', ['maxLength', 'precision', 'scale']);
