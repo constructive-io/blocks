@@ -1,5 +1,6 @@
 'use client';
 
+import { pageContext } from '@constructive-io/data/page-context';
 import { useMemo, useState } from 'react';
 import { Button } from '@constructive-io/ui/button';
 import { useCardStack } from '@constructive-io/ui/stack';
@@ -216,7 +217,10 @@ export function RelationshipsView() {
 	return (
 		<>
 			{!hasRelationships ? (
-				<div className='flex min-h-0 flex-1 flex-col overflow-auto p-6'>
+				<div
+					{...pageContext.collection({ entity: 'relationship', count: 0, extra: { 'relationship-count': 0 } })}
+					className='flex min-h-0 flex-1 flex-col overflow-auto p-6'
+				>
 					<RelationshipEmptyState onCreateClick={handleOpenCreate} tableName={currentTable.name} />
 				</div>
 			) : (
@@ -227,8 +231,10 @@ export function RelationshipsView() {
 							Add relationship
 						</Button>
 					}
-					data-chat-component='relationships-view'
-					data-chat-relationship-count={String(relationships.length)}
+					{...pageContext.collection({
+						entity: 'relationship', count: relationships.length,
+						extra: { 'relationship-count': relationships.length },
+					})}
 					description={
 						<>
 							{relationships.length} connection{relationships.length !== 1 ? 's' : ''} for <InlineCode>{currentTable.name}</InlineCode>
@@ -355,6 +361,7 @@ function RelationshipRow({
 			<div
 				className={editorCardClass}
 				data-testid='relationship-row'
+				{...pageContext.record({ entity: 'relationship', id: rel.constraint.id, label: rel.constraint.name })}
 				onClick={onOpen}
 				onKeyDown={(event) => handleActivationKeyDown(event, onOpen)}
 				role='button'

@@ -1,5 +1,6 @@
 'use client';
 
+import { pageContext } from '@constructive-io/data/page-context';
 import { Pencil } from 'lucide-react';
 import { useSchemaBuilderRuntime } from '@/blocks/schema/schema-builder-core/context/block-config';
 
@@ -21,6 +22,7 @@ export function PolicyPill({ policy, onClick }: PolicyPillProps) {
 	return (
 		<button
 			type='button'
+			{...pageContext.record({ entity: 'policy', id: policy.id, label: title })}
 			aria-label={`Edit ${title}${isDisabled ? ' (disabled)' : ''}`}
 			onClick={(event) => {
 				event.stopPropagation();

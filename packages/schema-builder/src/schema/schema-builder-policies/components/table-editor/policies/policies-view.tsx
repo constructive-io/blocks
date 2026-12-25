@@ -1,5 +1,6 @@
 'use client';
 
+import { pageContext } from '@constructive-io/data/page-context';
 import { useMemo } from 'react';
 import { useCardStack } from '@constructive-io/ui/stack';
 import { useQueryClient } from '@tanstack/react-query';
@@ -104,13 +105,16 @@ export function PoliciesView() {
 		});
 	};
 
+	const context = pageContext.view({
+		view: 'policies-view', label: 'Policies',
+		extra: { 'policy-count': currentTablePolicies.length, 'table-name': currentTable.name },
+	});
+
 	if (isLoading || !hasPolicies) {
 		return (
 			<div
 				className='flex min-h-0 flex-1 flex-col overflow-auto p-6'
-				data-chat-component='policies-view'
-				data-chat-policy-count={String(currentTablePolicies.length)}
-				data-chat-table-name={currentTable.name}
+				{...context}
 			>
 				{isLoading ? (
 					<p className='text-muted-foreground py-16 text-center text-[13px]' role='status'>
@@ -125,9 +129,7 @@ export function PoliciesView() {
 
 	return (
 		<EditorView
-			data-chat-component='policies-view'
-			data-chat-policy-count={String(currentTablePolicies.length)}
-			data-chat-table-name={currentTable.name}
+			{...context}
 			description={
 				<>
 					{currentTablePolicies.length} polic{currentTablePolicies.length !== 1 ? 'ies' : 'y'} protecting{' '}

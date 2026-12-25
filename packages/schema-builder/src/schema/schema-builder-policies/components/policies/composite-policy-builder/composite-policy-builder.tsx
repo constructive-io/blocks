@@ -1,5 +1,6 @@
 'use client';
 
+import { pageContext } from '@constructive-io/data/page-context';
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@constructive-io/ui/select';
 import { useCardStack } from '@constructive-io/ui/stack';
@@ -305,9 +306,10 @@ export function CompositePolicyBuilder({
 
 	return (
 		<div
-			data-chat-component='composite-policy-builder'
-			data-chat-condition-count={String(safeValue.children.length)}
-			data-chat-operator={safeValue.operator}
+			{...pageContext.view({
+				view: 'composite-policy-builder',
+				extra: { 'condition-count': safeValue.children.length, operator: safeValue.operator },
+			})}
 			className='overflow-x-auto rounded-lg border'
 		>
 			<FlatConditionList

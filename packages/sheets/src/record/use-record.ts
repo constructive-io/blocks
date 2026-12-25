@@ -15,7 +15,7 @@
 import { useCallback, useMemo, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 
-import { TableModelError, type ColumnModel, type RowKey, type TableModel } from '@constructive-io/data';
+import { TableModelError, type ColumnModel, type MetaTable, type RowKey, type TableModel } from '@constructive-io/data';
 
 import { useSheetsAdapter } from '../adapter/use-sheets-adapter';
 
@@ -39,6 +39,7 @@ export interface RecordFieldWriteState {
 
 export interface UseRecordResult extends RecordFieldWriteState {
 	model: TableModel | null;
+	metaTable: MetaTable | null;
 	/** The record with pending values applied, or null while it loads or when it does not exist. */
 	record: RowRecord | null;
 	isLoading: boolean;
@@ -68,7 +69,7 @@ export function useRecord(tableName: string, key: RowKey | null, options: { enab
 	const enabled = options.enabled !== false && key !== null;
 	const { scopeKey, execute } = useSheetsContext();
 	const adapter = useSheetsAdapter();
-	const { model, tableKey, isLoading: isModelLoading, error: modelError } = useTableModel(tableName);
+	const { model, metaTable, tableKey, isLoading: isModelLoading, error: modelError } = useTableModel(tableName);
 	const table = useSheetsTable<RowRecord>(tableName, { enabled: false, select: 'full' });
 	const cacheRef = tableKey ?? tableName;
 	const keyText = serializeKey(key);
@@ -149,6 +150,7 @@ export function useRecord(tableName: string, key: RowKey | null, options: { enab
 
 	return {
 		model,
+		metaTable,
 		record,
 		isLoading: enabled && (isModelLoading || query.isLoading),
 		error: (modelError as Error | null) ?? (query.error as Error | null) ?? null,

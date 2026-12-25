@@ -1,0 +1,131 @@
+// @vitest-environment jsdom
+
+import { createElement } from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
+import { afterEach, describe, expect, it } from 'vitest';
+
+import { pageContext, PageContextScope, rowIdentityToPageContextId, scanPageContext } from '../page-context';
+
+afterEach(() => {
+	document.body.replaceChildren();
+	window.getSelection()?.removeAllRanges();
+});
+
+describe('Page Context Protocol', () => {
+	it('captures scoped views and focused records, collapsing an annotated collection', () => {
+		const id = rowIdentityToPageContextId({
+			schemaName: 'public',
+			tableName: 'memberships',
+			fields: [
+				{ columnName: 'org_id', fieldName: 'orgId', value: 'o1' },
+				{ columnName: 'user_id', fieldName: 'userId', value: 'u1' },
+			],
+		});
+		expect(JSON.parse(id)).toEqual({ org_id: 'o1', user_id: 'u1' });
+		expect(rowIdentityToPageContextId({
+			schemaName: null, tableName: 'users', fields: [{ columnName: 'id', fieldName: 'id', value: 42 }],
+		})).toBe('42');
+		document.body.innerHTML = renderToStaticMarkup(createElement(PageContextScope, {
+			as: 'main', api: 'app', databaseId: 'db1', orgId: 'o1', className: 'screen',
+		},
+		createElement('header', pageContext.view({ view: 'members', label: 'Members' })),
+		createElement('section', pageContext.collection({ entity: 'memberships', count: 94, query: { order: 'name' } }),
+			createElement('div', pageContext.record({ id: 'other' })),
+			createElement('div', { ...pageContext.record({ id, state: ['editing'], extra: { source: 'invite' } }), 'aria-selected': true },
+				createElement('span', pageContext.field({ field: 'org_id', ref: 'organizations:o1' })),
+				createElement('button', pageContext.action({ action: 'removeMember' }))),
+			createElement('div', pageContext.record({ id })),
+		)));
+		const root = document.querySelector('main.screen')!;
+		expect(scanPageContext(root)).toMatchObject({
+			version: 1,
+			scope: { api: 'app', databaseId: 'db1', orgId: 'o1' },
+			views: [{ view: 'members', label: 'Members' }],
+			focus: [{
+				entity: 'memberships', api: 'app', id: { org_id: 'o1', user_id: 'u1' },
+				state: ['editing', 'selected'],
+				fields: [{ field: 'org_id', ref: 'organizations:o1' }],
+				actions: ['removeMember'], extra: { source: 'invite' },
+			}],
+			collections: [{ entity: 'memberships', count: 94, query: { order: 'name' }, visibleIds: ['other', id] }],
+			records: [],
+			truncated: false,
+		});
+		expect(scanPageContext(root).focus).toHaveLength(1);
+	});
+
+	it('uses only the top visible dialog and ignores hidden or inactive ancestors', () => {
+		document.body.innerHTML = `
+			<div data-slot="stack-card" data-is-top="false"><dialog open><div data-chat-component="old"></div></dialog></div>
+			<div data-slot="stack-card" data-is-top="true" data-page-context="scope" data-page-context-api="app">
+				<div data-chat-component="background"></div>
+				<dialog open><div data-chat-component="behind"></div></dialog>
+				<dialog open>
+					<div hidden><div data-chat-component="hidden"></div></div>
+					<div aria-hidden="true"><div data-chat-component="aria-hidden"></div></div>
+					<div style="display:none"><div data-chat-component="display-none"></div></div>
+					<div style="visibility:hidden"><div data-chat-component="invisible"></div></div>
+					<div data-chat-component="table-editor" data-chat-table-name="users" data-chat-field-count="8"></div>
+				</dialog>
+				<dialog><div data-chat-component="closed"></div></dialog>
+			</div>`;
+		const snapshot = scanPageContext();
+		expect(snapshot.scope).toEqual({ api: 'app' });
+		expect(snapshot.views).toEqual([{
+			view: 'table-editor', extra: { 'table-name': 'users', 'field-count': '8' },
+		}]);
+	});
+
+	it('keeps likely references ahead of viewport and offscreen records when serialized and injected', () => {
+		document.body.innerHTML = `
+			<div data-page-context="record" data-page-context-entity="toast" data-page-context-id="offscreen"></div>
+			<div data-page-context="record" data-page-context-entity="toast" data-page-context-id="onscreen"></div>
+			<div data-page-context="record" data-page-context-entity="toast" data-page-context-id="selection">Selected text</div>
+			<div data-page-context="record" data-page-context-entity="toast" data-page-context-id="pointer"><span></span></div>
+			<div data-page-context="record" data-page-context-entity="toast" data-page-context-id="focused"><button></button></div>
+			<div data-page-context="record" data-page-context-entity="toast" data-page-context-id="active" aria-current="page"></div>`;
+		const onscreen = document.querySelector('[data-page-context-id="onscreen"]')!;
+		onscreen.getBoundingClientRect = () => new DOMRect(0, 0, 20, 20);
+		document.querySelector('button')!.focus();
+		const range = document.createRange();
+		range.selectNodeContents(document.querySelector('[data-page-context-id="selection"]')!);
+		const selection = window.getSelection()!;
+		selection.removeAllRanges();
+		selection.addRange(range);
+		const injected = new Function('return (' + scanPageContext.toString() + ')')() as typeof scanPageContext;
+		const snapshot = injected(undefined, { pointer: document.querySelector('span')! });
+		expect(snapshot.focus.map(({ id }) => id)).toEqual(['active', 'focused', 'selection', 'pointer']);
+		expect(snapshot.records.map(({ id }) => id)).toEqual(['onscreen', 'offscreen']);
+	});
+
+	it('returns an empty snapshot for an unannotated page and ignores incomplete or malformed metadata', () => {
+		expect(scanPageContext()).toMatchObject({
+			views: [], scope: {}, focus: [], collections: [], records: [], truncated: false,
+		});
+		document.body.innerHTML = `
+			<div data-page-context="record" data-page-context-id="missing-entity"></div>
+			<section data-page-context="collection" data-page-context-entity="user" data-page-context-query="{bad"
+				data-page-context-count="-2">
+				<div data-page-context="record"></div>
+			</section>`;
+		expect(scanPageContext()).toMatchObject({
+			focus: [], records: [], collections: [{ entity: 'user', visibleIds: [] }],
+		});
+		expect(scanPageContext().collections[0]).not.toHaveProperty('query');
+		expect(scanPageContext().collections[0]).not.toHaveProperty('count');
+	});
+
+	it('sanitizes text and enforces separate record and UTF-8 byte budgets', () => {
+		document.body.innerHTML = `
+			<div data-page-context="record" data-page-context-entity="user" data-page-context-id="1" aria-selected="true"></div>
+			<div data-page-context="record" data-page-context-entity="user" data-page-context-id="2"></div>`;
+		document.querySelector('div')!.setAttribute('data-page-context-label', 'A\u0007B');
+		expect(scanPageContext(undefined, { maxRecords: 1 })).toMatchObject({
+			focus: [{ label: 'AB' }], records: [], truncated: true,
+		});
+		document.querySelectorAll('div')[1]!.setAttribute('data-page-context-label', 'あ'.repeat(160));
+		const snapshot = scanPageContext(undefined, { maxBytes: 350 });
+		expect(new TextEncoder().encode(JSON.stringify(snapshot)).length).toBeLessThanOrEqual(350);
+		expect(snapshot).toMatchObject({ focus: [{ id: '1' }], records: [], truncated: true });
+	});
+});

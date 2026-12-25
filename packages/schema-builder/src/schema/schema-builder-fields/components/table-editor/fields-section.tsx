@@ -1,5 +1,6 @@
 'use client';
 
+import { pageContext } from '@constructive-io/data/page-context';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Button } from '@constructive-io/ui/button';
 import { useCardStack } from '@constructive-io/ui/stack';
@@ -190,9 +191,10 @@ export function FieldsSection({ onAddFieldRef }: FieldsSectionProps = {}) {
 
 	return (
 		<div
-			data-chat-component='fields-section'
-			data-chat-table-name={currentTable?.name ?? ''}
-			data-chat-field-count={String(remoteFields.length)}
+			{...pageContext.collection({
+				entity: 'field', count: remoteFields.length,
+				extra: { 'table-name': currentTable?.name ?? '', 'field-count': remoteFields.length },
+			})}
 			className='flex flex-col gap-2.5'
 		>
 			{/* Section Header */}

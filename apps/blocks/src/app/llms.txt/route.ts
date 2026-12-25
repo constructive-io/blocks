@@ -21,6 +21,11 @@ const surfaceLinks: readonly SurfaceLink[] = [
     description: AI_DOC.description,
   },
   {
+    title: 'Page Context',
+    path: '/blocks/page-context/',
+    description: 'Scan flat data-page-context attributes for visible records and fields alongside existing RAG workflows.',
+  },
+  {
     title: COMMAND_PALETTE_DOC.title,
     path: '/blocks/command-palette/',
     description: COMMAND_PALETTE_DOC.description,

@@ -1,7 +1,7 @@
 import { defineConfig } from 'tsup';
 
 export default defineConfig({
-	entry: ['src/index.ts'],
+	entry: ['src/index.ts', 'src/page-context.ts'],
 	format: ['esm', 'cjs'],
 	dts: {
 		resolve: true,
@@ -10,6 +10,7 @@ export default defineConfig({
 	clean: true,
 	treeshake: true,
 	splitting: false,
+	external: ['react'],
 	noExternal: [/^@constructive-io\/graphql-query(?:\/.*)?$/, /^inflekt(?:\/.*)?$/],
 	esbuildOptions(options) {
 		options.alias = {

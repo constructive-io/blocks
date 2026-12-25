@@ -25,6 +25,16 @@
         "types": "./dist/index.d.cts",
         "default": "./dist/index.cjs"
       }
+    },
+    "./page-context": {
+      "import": {
+        "types": "./dist/page-context.d.ts",
+        "default": "./dist/page-context.js"
+      },
+      "require": {
+        "types": "./dist/page-context.d.cts",
+        "default": "./dist/page-context.cjs"
+      }
     }
   },
   "main": "./dist/index.cjs",
@@ -48,8 +58,21 @@
     "graphql": "^16.9.0",
     "inflekt": "^0.5.1"
   },
+  "peerDependencies": {
+    "react": ">=18.0.0"
+  },
+  "peerDependenciesMeta": {
+    "react": {
+      "optional": true
+    }
+  },
   "devDependencies": {
     "@constructive-io/graphql-query": "^3.12.15",
+    "@types/react": "^19.3.0",
+    "@types/react-dom": "^19",
+    "jsdom": "^26.1.0",
+    "react": "^19.3.0",
+    "react-dom": "^19.3.0",
     "tsrs": "7.1.0-beta.tsrs5",
     "tsup": "^8.5.1",
     "typescript": "^5.9.3",

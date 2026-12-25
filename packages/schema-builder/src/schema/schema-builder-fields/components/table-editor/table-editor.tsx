@@ -1,5 +1,6 @@
 'use client';
 
+import { pageContext } from '@constructive-io/data/page-context';
 import { Button } from '@constructive-io/ui/button';
 import { PANEL_CLIP_STYLE, PANEL_SEPARATOR, useCollapsiblePanel } from '@constructive-io/ui/collapsible-panel';
 import { ResizableHandle, ResizablePanel, ResizablePanelGroup } from '@constructive-io/ui/resizable';
@@ -74,11 +75,12 @@ function CollapsedHeader({ onToggle }: CollapsedHeaderProps) {
 }
 
 interface TableEditorWithTypesProps {
+	tableId: string;
 	tableName: string;
 	onAddFieldRef: (fn: (field: FieldDefinition) => void) => void;
 }
 
-function TableEditorWithTypes({ tableName, onAddFieldRef }: TableEditorWithTypesProps) {
+function TableEditorWithTypes({ tableId, tableName, onAddFieldRef }: TableEditorWithTypesProps) {
 	const storedExpanded = useTypesLibraryExpanded();
 	const setStoredExpanded = useSetTypesLibraryExpanded();
 
@@ -92,8 +94,7 @@ function TableEditorWithTypes({ tableName, onAddFieldRef }: TableEditorWithTypes
 		<ResizablePanelGroup
 			orientation='horizontal'
 			disableCursor
-			data-chat-component='table-editor'
-			data-chat-table-name={tableName}
+			{...pageContext.view({ view: 'table-editor', label: tableName })}
 			data-panel-no-transition={typesPanel.initializing ? '' : undefined}
 			className='relative flex min-h-0 min-w-0 flex-1 overflow-hidden'
 		>
@@ -104,7 +105,10 @@ function TableEditorWithTypes({ tableName, onAddFieldRef }: TableEditorWithTypes
 				style={PANEL_CLIP_STYLE}
 			>
 				<div className='scrollbar-neutral-thin relative min-h-0 w-full min-w-0 flex-1 overflow-auto'>
-					<div className='mx-auto flex min-h-full w-full max-w-4xl min-w-0 flex-col gap-5 px-3 py-5 pb-10 sm:px-6'>
+					<div
+						{...pageContext.record({ entity: 'table', id: tableId, label: tableName, state: ['active'] })}
+						className='mx-auto flex min-h-full w-full max-w-4xl min-w-0 flex-col gap-5 px-3 py-5 pb-10 sm:px-6'
+					>
 						<TableMetadataSection />
 						<FieldsSection onAddFieldRef={onAddFieldRef} />
 					</div>
@@ -181,11 +185,10 @@ export function TableEditor() {
 				onDragCancel={handleDragCancel}
 			>
 				{currentTable ? (
-					<TableEditorWithTypes tableName={currentTable.name} onAddFieldRef={handleAddFieldRef} />
+					<TableEditorWithTypes tableId={currentTable.id} tableName={currentTable.name} onAddFieldRef={handleAddFieldRef} />
 				) : (
 					<div
-						data-chat-component='table-editor'
-						data-chat-table-name=''
+						{...pageContext.view({ view: 'table-editor' })}
 						className='scrollbar-neutral-thin relative flex min-h-0 min-w-0 flex-1 overflow-auto'
 					>
 						<div className='flex min-h-full min-w-full items-start justify-center p-6 pb-12'>

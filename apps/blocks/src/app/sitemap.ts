@@ -21,6 +21,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
     ...FEATURE_PACK_DOCS.map(({ id }) => `/blocks/features/${id}`),
     '/blocks/command-palette',
     '/blocks/ai',
+    '/blocks/page-context',
     ...AI_COMPONENTS.map(({ name }) => `/blocks/ai/${name}`),
     ...SOURCE_BLOCKS.map(({ name }) => `/blocks/${name}`),
     ...APPLICATION_BLOCKS.map(applicationBlockHref),
@@ -45,6 +46,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
             path === '/blocks/features' ||
             path === '/blocks/command-palette' ||
             path === '/blocks/ai' ||
+            path === '/blocks/page-context' ||
             SOURCE_BLOCKS.some(({ name }) => path === `/blocks/${name}`) ||
             path === '/blocks/console-kit' ||
             path === '/blocks/documents' ||

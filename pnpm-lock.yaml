@@ -356,6 +356,21 @@ importers:
       '@constructive-io/graphql-query':
         specifier: ^3.12.15
         version: 3.34.6(@dataplan/json@1.0.2(grafast@1.0.2(graphql@16.13.0)))(@dataplan/pg@1.3.0(@dataplan/json@1.0.2(grafast@1.0.2(graphql@16.13.0)))(grafast@1.0.2(graphql@16.13.0))(graphile-config@1.0.1)(graphql@16.13.0)(pg-sql2@5.0.2)(pg@8.22.0))(@types/node@24.19.4)(@types/react-dom@19.2.3(@types/react@19.3.0))(@types/react@19.3.0)(grafserv@1.0.4(@types/node@24.19.4)(@types/react-dom@19.2.3(@types/react@19.3.0))(@types/react@19.3.0)(grafast@1.0.2(graphql@16.13.0))(graphile-config@1.0.1)(graphql@16.13.0)(hono@4.12.30)(react-dom@19.3.0(react@19.3.0))(react@19.3.0)(use-sync-external-store@1.6.0(react@19.3.0))(ws@8.23.4))(graphile-build@5.2.2(grafast@1.0.2(graphql@16.13.0))(graphile-config@1.0.1)(graphql@16.13.0))(hono@4.12.30)(pg-sql2@5.0.2)(pg@8.22.0)(react-dom@19.3.0(react@19.3.0))(react@19.3.0)(tamedevil@0.1.2)(use-sync-external-store@1.6.0(react@19.3.0))(ws@8.23.4)
+      '@types/react':
+        specifier: ^19.3.0
+        version: 19.3.0
+      '@types/react-dom':
+        specifier: ^19
+        version: 19.2.3(@types/react@19.3.0)
+      jsdom:
+        specifier: ^26.1.0
+        version: 26.1.0
+      react:
+        specifier: ^19.3.0
+        version: 19.3.0
+      react-dom:
+        specifier: ^19.3.0
+        version: 19.3.0(react@19.3.0)
       tsrs:
         specifier: 7.1.0-beta.tsrs5
         version: 7.1.0-beta.tsrs5

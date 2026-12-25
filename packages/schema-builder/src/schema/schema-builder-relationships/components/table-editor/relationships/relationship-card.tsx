@@ -1,5 +1,6 @@
 'use client';
 
+import { pageContext } from '@constructive-io/data/page-context';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Button } from '@constructive-io/ui/button';
 import {
@@ -462,12 +463,19 @@ export const RelationshipCard: CardComponent<RelationshipCardProps> = ({
 	const sourceFkPlaceholder = sourceTable ? `${sourceTable.name}_id (auto)` : 'Auto-derived';
 	const targetFkPlaceholder = targetTable ? `${targetTable.name}_id (auto)` : 'Auto-derived';
 
+	const extra = {
+		'relationship-type': relationshipType,
+		'source-table': sourceTable?.name ?? '',
+		'target-table': targetTable?.name ?? '',
+	};
+
 	return (
 		<div
-			data-chat-component='relationship-card'
-			data-chat-relationship-type={relationshipType}
-			data-chat-source-table={sourceTable?.name ?? ''}
-			data-chat-target-table={targetTable?.name ?? ''}
+			{...(editingConstraint
+				? pageContext.record({
+					entity: 'relationship', id: editingConstraint.id, label: editingConstraint.name, state: ['editing'], extra,
+				})
+				: pageContext.view({ view: 'relationship-card', extra }))}
 			className='flex h-full flex-col'
 		>
 			<ScrollArea className='min-h-0 flex-1'>

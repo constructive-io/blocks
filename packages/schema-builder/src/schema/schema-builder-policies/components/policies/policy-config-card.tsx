@@ -1,5 +1,6 @@
 'use client';
 
+import { pageContext } from '@constructive-io/data/page-context';
 import { useEffect, useState } from 'react';
 import { Button } from '@constructive-io/ui/button';
 import { ResponsiveDiagram } from '@constructive-io/ui/responsive-diagram';
@@ -67,11 +68,10 @@ export function PolicyConfigContent({
 	return (
 		<div
 			className='space-y-6'
-			data-chat-component='policy-config'
-			data-chat-policy-type={policyType.name}
-			data-chat-policy-title={policyType.title}
-			data-chat-policy-description={policyType.description}
-			data-chat-table-name={tableName}
+			{...pageContext.view({
+				view: 'policy-config', label: policyType.title,
+				extra: { 'policy-type': policyType.name, 'policy-description': policyType.description, 'table-name': tableName },
+			})}
 		>
 			<div className='space-y-4'>
 				{/* Policy Header */}

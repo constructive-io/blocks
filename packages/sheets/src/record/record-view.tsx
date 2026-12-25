@@ -6,7 +6,8 @@
 import { useMemo, useRef, useState } from 'react';
 import { ChevronDown, ChevronLeft, ChevronUp, Trash2 } from 'lucide-react';
 
-import { readCellError, type TableModel } from '@constructive-io/data';
+import { readCellError, resolveRowIdentity, type TableModel } from '@constructive-io/data';
+import { pageContext, rowIdentityToPageContextId } from '@constructive-io/data/page-context';
 import { Button } from '@constructive-io/ui/button';
 import { SheetDescription, SheetHeader, SheetTitle } from '@constructive-io/ui/sheet';
 
@@ -72,6 +73,7 @@ export function RecordView({ entry, registry, typeOverrides, mediaReason, naviga
 	);
 
 	const title = model && record ? recordTitle(model, record) : entry.label || 'Loading record…';
+	const identity = data.metaTable && record && !data.error ? resolveRowIdentity(data.metaTable, entry.key) : undefined;
 	const deleteReason = model && !model.operations.delete
 		? operationIssue(model, 'delete') ?? 'Records in this table cannot be deleted.'
 		: null;
@@ -90,7 +92,13 @@ export function RecordView({ entry, registry, typeOverrides, mediaReason, naviga
 	}
 
 	return (
-		<div data-slot='record-view' className='flex min-h-0 flex-1 flex-col gap-4'>
+		<div
+			data-slot='record-view'
+			{...(identity?.status === 'identified' && pageContext.record({
+				entity: identity.identity.tableName, id: rowIdentityToPageContextId(identity.identity), label: title, state: ['open'],
+			}))}
+			className='flex min-h-0 flex-1 flex-col gap-4'
+		>
 			<SheetHeader className='gap-2'>
 				{/* Pulled up so its icons share a center line with the panel's close button. */}
 				<div className='-mt-1.5 flex items-center gap-1'>

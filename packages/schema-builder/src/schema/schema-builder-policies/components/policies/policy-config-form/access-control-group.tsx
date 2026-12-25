@@ -1,5 +1,6 @@
 'use client';
 
+import { pageContext } from '@constructive-io/data/page-context';
 import { Switch } from '@constructive-io/ui/switch';
 
 import type { FormFieldSchema } from '@/blocks/schema/schema-builder-core/components/policies/policy-types';
@@ -26,7 +27,7 @@ function getAccessSummary(fields: FormFieldSchema[], values: Record<string, unkn
 export function AccessControlGroup({ fields, values, onChange, disabled }: AccessControlGroupProps) {
 	const summary = getAccessSummary(fields, values);
 	return (
-		<div data-chat-component='access-control-group' className='rounded-lg border'>
+		<div {...pageContext.view({ view: 'access-control-group' })} className='rounded-lg border'>
 			{/* Header */}
 			<div className='px-4 pt-4 pb-3'>
 				<h4 className='text-balance text-sm font-semibold'>Who can access this?</h4>

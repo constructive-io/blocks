@@ -52,6 +52,11 @@ const APPLICATION_CATALOG = [
     description:
       'Chat, agent traces, tools, HITL approval, and plan chrome for AI-native apps.',
   },
+  {
+    href: '/blocks/page-context',
+    title: 'Page Context',
+    description: 'Give agents structured pointers to the records and fields visible on the current page.',
+  },
 ] as const;
 
 export default function SetupPage() {

@@ -1,5 +1,6 @@
 'use client';
 
+import { pageContext } from '@constructive-io/data/page-context';
 import { useEffect, useMemo, useRef } from 'react';
 import type { ReactNode } from 'react';
 import { PANEL_CLIP_STYLE, PANEL_SEPARATOR, useCollapsiblePanel } from '@constructive-io/ui/collapsible-panel';
@@ -201,8 +202,7 @@ export function SchemasRoute({ emptyState }: { emptyState?: ReactNode } = {}) {
 		<ClientOnly fallback={loadingFallback}>
 			<TooltipProvider>
 				<div
-					data-chat-component='schemas-route'
-					data-chat-active-tab={activeTab}
+					{...pageContext.view({ view: 'schemas-route', extra: { 'active-tab': activeTab } })}
 					className='bg-background text-foreground flex h-full flex-col overflow-hidden'
 				>
 					{remoteSchemasError && (
