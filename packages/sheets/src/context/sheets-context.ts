@@ -10,6 +10,7 @@ import type { SheetsBackendAdapter } from '../adapter/sheets-adapter';
 import type { SheetsUploadConfig } from '../uploads/upload-config';
 import type { SheetsViewStorage } from '../grid/views/view-storage';
 import type { SheetsMapConfig } from '../utils/map-settings';
+import type { SheetsAuthClient } from '../auth/auth-types';
 
 export interface SheetsAuthEmbedded {
 	mode: 'embedded';
@@ -75,7 +76,10 @@ export type SheetsPutFn = (url: string, body: Blob, options: SheetsPutOptions) =
  * expired upload URL, progress.
  */
 export interface SheetsTransport {
-	/** Every GraphQL request: data, storage, and auth in standalone mode. Default: the global `fetch`. */
+	/**
+	 * Every GraphQL request: data, storage, and auth in standalone mode. Default: the global `fetch`.
+	 * A host that sends cookies outside browser fetch must send a valid Origin.
+	 */
 	fetch?: SheetsFetchFn;
 	/**
 	 * Every upload's bytes, in the grid and through `createSheetsUpload`. Default: the
@@ -94,8 +98,10 @@ export interface SheetsStorageTransport {
 export interface SheetsConfig {
 	/** Data endpoint (app-public GraphQL) */
 	endpoint: string;
-	/** Auth endpoint (auth GraphQL) — required for standalone mode */
+	/** Auth endpoint (auth GraphQL). Defaults to the data endpoint. */
 	authEndpoint?: string;
+	/** Host override for standalone auth operations. Defaults to the generated Constructive auth SDK. */
+	authClient?: SheetsAuthClient;
 	/** Database ID for multi-tenant scoping */
 	databaseId?: string;
 	/** Auth mode */

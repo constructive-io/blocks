@@ -22,6 +22,7 @@ buildSourceRegistry({
 	targetPrefix: '@ui/sheets',
 	dependencies: [
 		CONSTRUCTIVE_DATA_PACKAGE,
+		'@constructive-io/sdk@1.28.1',
 		'@constructive-io/tabular-import@^0.3.0',
 		'@internationalized/date',
 		'@remixicon/react',

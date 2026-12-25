@@ -1,3 +1,11 @@
+import { createClient as createAdminClient } from '@constructive-io/sdk/admin/index.js';
+import {
+  createClient as createAuthClient,
+  type GraphQLAdapter,
+  type QueryResult
+} from '@constructive-io/sdk/auth/index.js';
+import { parse, print, visit } from 'graphql';
+
 import type { AtomicCapabilityId } from '../../../feature-packs';
 import {
   ConsoleMfaRequiredError,
@@ -43,112 +51,33 @@ import {
   namedTypeName
 } from './constructive-graphql';
 
-const CURRENT_ACCOUNT_QUERY = /* GraphQL */ `
-  query ConsoleKitCurrentAccount {
-    currentUser {
-      id
-      displayName
-      username
-      profilePicture
-      createdAt
+function sdkTransport(
+  runtime: ConsoleKitAdapterContext,
+  realm: 'auth' | 'admin',
+  signal?: AbortSignal,
+  nodesOnly = false
+): GraphQLAdapter {
+  return {
+    async execute<T>(document: string, variables?: Record<string, unknown>): Promise<QueryResult<T>> {
+      // Generated connections also select pagination metadata; these reads need only nodes.
+      const query = nodesOnly
+        ? print(visit(parse(document), {
+            Field(field) {
+              if (field.name.value === 'totalCount' || field.name.value === 'pageInfo') {
+                return null;
+              }
+            }
+          }))
+        : document;
+      const data = await executeConstructiveGraphQL<T>(runtime, realm, query, variables, signal);
+      return { ok: true, data, errors: undefined };
     }
-  }
-`;
+  };
+}
 
-const CURRENT_EMAILS_QUERY = /* GraphQL */ `
-  query ConsoleKitCurrentEmails {
-    emails(first: 50) {
-      nodes {
-        id
-        ownerId
-        email
-        isPrimary
-        isVerified
-      }
-    }
-  }
-`;
-
-const FORGOT_PASSWORD_MUTATION = /* GraphQL */ `
-  mutation ConsoleKitForgotPassword($input: ForgotPasswordInput!) {
-    forgotPassword(input: $input) { clientMutationId }
-  }
-`;
-
-const RESET_PASSWORD_MUTATION = /* GraphQL */ `
-  mutation ConsoleKitResetPassword($input: ResetPasswordInput!) {
-    resetPassword(input: $input) { result }
-  }
-`;
-
-const SET_PASSWORD_MUTATION = /* GraphQL */ `
-  mutation ConsoleKitSetPassword($input: SetPasswordInput!) {
-    setPassword(input: $input) { result }
-  }
-`;
-
-const SEND_VERIFICATION_EMAIL_MUTATION = /* GraphQL */ `
-  mutation ConsoleKitSendVerificationEmail($input: SendVerificationEmailInput!) {
-    sendVerificationEmail(input: $input) { result }
-  }
-`;
-
-const VERIFY_EMAIL_MUTATION = /* GraphQL */ `
-  mutation ConsoleKitVerifyEmail($input: VerifyEmailInput!) {
-    verifyEmail(input: $input) { result }
-  }
-`;
-
-const CONNECTED_ACCOUNTS_QUERY = /* GraphQL */ `
-  query ConsoleKitConnectedAccounts {
-    userConnectedAccounts(first: 50) {
-      nodes {
-        id
-        ownerId
-        service
-        identifier
-        isVerified
-        createdAt
-      }
-    }
-  }
-`;
-
-const VERIFY_PASSWORD_MUTATION = /* GraphQL */ `
-  mutation ConsoleKitVerifyPassword($input: VerifyPasswordInput!) {
-    verifyPassword(input: $input) { result }
-  }
-`;
-
-const SEND_ACCOUNT_DELETION_EMAIL_MUTATION = /* GraphQL */ `
-  mutation ConsoleKitSendAccountDeletionEmail($input: SendAccountDeletionEmailInput!) {
-    sendAccountDeletionEmail(input: $input) { result }
-  }
-`;
-
-const CONFIRM_DELETE_ACCOUNT_MUTATION = /* GraphQL */ `
-  mutation ConsoleKitConfirmDeleteAccount($input: ConfirmDeleteAccountInput!) {
-    confirmDeleteAccount(input: $input) { result }
-  }
-`;
-
-const DISCONNECT_ACCOUNT_MUTATION = /* GraphQL */ `
-  mutation ConsoleKitDisconnectAccount($input: DisconnectAccountInput!) {
-    disconnectAccount(input: $input) { result }
-  }
-`;
-
-const SUBMIT_APP_INVITE_CODE_MUTATION = /* GraphQL */ `
-  mutation ConsoleKitSubmitAppInviteCode($input: SubmitAppInviteCodeInput!) {
-    submitAppInviteCode(input: $input) { result }
-  }
-`;
-
-const SUBMIT_ORG_INVITE_CODE_MUTATION = /* GraphQL */ `
-  mutation ConsoleKitSubmitOrgInviteCode($input: SubmitOrgInviteCodeInput!) {
-    submitOrgInviteCode(input: $input) { result }
-  }
-`;
+function authClient(runtime: ConsoleKitAdapterContext, signal?: AbortSignal) {
+  return createAuthClient({ adapter: sdkTransport(runtime, 'auth', signal) });
+}
 
 export type ConstructiveAuthAdapterOptions = Readonly<{
   store: ConsoleKitStoreApi;
@@ -266,18 +195,16 @@ async function currentAccount(
   signal: AbortSignal,
   includeConnectedAccounts: boolean
 ): Promise<NonNullable<AuthFeaturePackProps['account']>> {
+  const auth = createAuthClient({ adapter: sdkTransport(runtime, 'auth', signal, true) });
   const [current, connectedResult] = await Promise.all([
-    executeConstructiveGraphQL<{
-      currentUser?: Record<string, unknown> | null;
-    }>(runtime, 'auth', CURRENT_ACCOUNT_QUERY, undefined, signal),
+    auth.query.currentUser({
+      select: { id: true, displayName: true, username: true, profilePicture: true, createdAt: true }
+    }).unwrap(),
     includeConnectedAccounts
-      ? executeConstructiveGraphQL<{ userConnectedAccounts?: unknown }>(
-          runtime,
-          'auth',
-          CONNECTED_ACCOUNTS_QUERY,
-          undefined,
-          signal
-        )
+      ? auth.userConnectedAccount.findMany({
+          first: 50,
+          select: { id: true, ownerId: true, service: true, identifier: true, isVerified: true, createdAt: true }
+        }).unwrap()
       : Promise.resolve(undefined)
   ]);
   const user = asRecord(current.currentUser);
@@ -287,13 +214,10 @@ async function currentAccount(
   let email = '';
   let emailVerified: boolean | undefined;
   try {
-    const result = await executeConstructiveGraphQL<{ emails?: unknown }>(
-      runtime,
-      'auth',
-      CURRENT_EMAILS_QUERY,
-      undefined,
-      signal
-    );
+    const result = await auth.email.findMany({
+      first: 50,
+      select: { id: true, ownerId: true, email: true, isPrimary: true, isVerified: true }
+    }).unwrap();
     const emails = connectionNodes(result.emails).filter(
       (candidate) => asString(candidate.ownerId) === id
     );
@@ -340,24 +264,12 @@ async function currentAccount(
   };
 }
 
-async function requireSuccessfulBoolean(
-  runtime: ConsoleKitAdapterContext,
-  endpoint: ConsoleEndpointKind,
-  document: string,
-  operation: string,
-  input: Readonly<Record<string, unknown>>,
+function requireSuccessfulBoolean(
+  payload: { result?: unknown } | null | undefined,
   failureMessage: string,
-  failureCode: string,
-  signal?: AbortSignal
-): Promise<void> {
-  const result = await executeConstructiveGraphQL<Record<string, unknown>>(
-    runtime,
-    endpoint,
-    document,
-    { input },
-    signal
-  );
-  if (!asBoolean(asRecord(result[operation])?.result)) {
+  failureCode: string
+): void {
+  if (!asBoolean(payload?.result)) {
     throw new ConstructiveAuthActionError(failureMessage, failureCode);
   }
 }
@@ -366,12 +278,12 @@ async function verifyPassword(
   runtime: ConsoleKitAdapterContext,
   password: string
 ): Promise<void> {
-  await requireSuccessfulBoolean(
-    runtime,
-    'auth',
-    VERIFY_PASSWORD_MUTATION,
-    'verifyPassword',
-    { password },
+  const result = await authClient(runtime).mutation.verifyPassword(
+    { input: { password } },
+    { select: { result: true } }
+  ).unwrap();
+  requireSuccessfulBoolean(
+    result.verifyPassword,
     'The current password could not be verified.',
     'PASSWORD_VERIFICATION_FAILED'
   );
@@ -457,18 +369,15 @@ function abortError(signal: AbortSignal): Error {
 
 function invitationMutation(callback: InvitationCallback): Readonly<{
   field: 'submitAppInviteCode' | 'submitOrgInviteCode';
-  document: string;
   label: 'application' | 'organization';
 }> {
   return callback.kind === 'app-invite'
     ? {
         field: 'submitAppInviteCode',
-        document: SUBMIT_APP_INVITE_CODE_MUTATION,
         label: 'application'
       }
     : {
         field: 'submitOrgInviteCode',
-        document: SUBMIT_ORG_INVITE_CODE_MUTATION,
         label: 'organization'
       };
 }
@@ -579,13 +488,13 @@ export function createConstructiveAuthAdapter(
           message: `The ${specification.label} invitation credential is no longer available.`
         };
       }
-      const result = await executeConstructiveGraphQL<Record<string, unknown>>(
-        runtime,
-        'admin',
-        specification.document,
-        { input: { token } }
-      );
-      if (!asBoolean(asRecord(result[specification.field])?.result)) {
+      const { mutation } = createAdminClient({ adapter: sdkTransport(runtime, 'admin') });
+      const input = { input: { token } };
+      const selection = { select: { result: true } } as const;
+      const payload = specification.field === 'submitAppInviteCode'
+        ? (await mutation.submitAppInviteCode(input, selection).unwrap()).submitAppInviteCode
+        : (await mutation.submitOrgInviteCode(input, selection).unwrap()).submitOrgInviteCode;
+      if (!asBoolean(payload?.result)) {
         return {
           status: 'error',
           message: `This ${specification.label} invitation could not be accepted. It may be invalid or expired.`
@@ -705,15 +614,14 @@ export function createConstructiveAuthAdapter(
           setCallbackFlow(options, 'account-deletion', 'processing');
         }
         try {
-          await requireSuccessfulBoolean(
-            runtime,
-            'auth',
-            CONFIRM_DELETE_ACCOUNT_MUTATION,
-            'confirmDeleteAccount',
-            { userId, token: deletionToken },
+          const result = await authClient(runtime, controller.signal).mutation.confirmDeleteAccount(
+            { input: { userId, token: deletionToken } },
+            { select: { result: true } }
+          ).unwrap();
+          requireSuccessfulBoolean(
+            result.confirmDeleteAccount,
             'The account deletion credential is invalid or expired.',
-            'ACCOUNT_DELETION_FAILED',
-            controller.signal
+            'ACCOUNT_DELETION_FAILED'
           );
 
           consumeCallbackCredential(options, callback);
@@ -879,9 +787,10 @@ export function createConstructiveAuthAdapter(
           : undefined,
         recoverPassword: passwordEnabled && supports(options, 'mutation', 'forgotPassword')
           ? async ({ email }: { email: string }) => {
-              await executeConstructiveGraphQL(runtime, 'auth', FORGOT_PASSWORD_MUTATION, {
-                input: { email }
-              });
+              await authClient(runtime).mutation.forgotPassword(
+                { input: { email } },
+                { select: { clientMutationId: true } }
+              ).unwrap();
             }
           : undefined,
         resetPassword: passwordEnabled && supports(options, 'mutation', 'resetPassword') &&
@@ -915,16 +824,12 @@ export function createConstructiveAuthAdapter(
                 setCallbackFlow(options, 'password-reset', 'processing');
               }
               try {
-                await requireSuccessfulBoolean(
-                  runtime,
-                  'auth',
-                  RESET_PASSWORD_MUTATION,
-                  'resetPassword',
-                  {
-                    roleId: resetRoleId,
-                    resetToken,
-                    newPassword: password
-                  },
+                const result = await authClient(runtime).mutation.resetPassword(
+                  { input: { roleId: resetRoleId, resetToken, newPassword: password } },
+                  { select: { result: true } }
+                ).unwrap();
+                requireSuccessfulBoolean(
+                  result.resetPassword,
                   'The password reset credential is invalid or expired.',
                   'PASSWORD_RESET_FAILED'
                 );
@@ -1048,19 +953,11 @@ export function createConstructiveAuthAdapter(
               if (emailVerificationCallback) {
                 setCallbackFlow(options, 'email-verification', 'processing');
               }
-              const result = await executeConstructiveGraphQL<Record<string, unknown>>(
-                runtime,
-                'auth',
-                VERIFY_EMAIL_MUTATION,
-                {
-                  input: {
-                    emailId: verificationEmailId,
-                    token: verificationToken
-                  }
-                },
-                signal
-              );
-              verificationNotice = asBoolean(asRecord(result.verifyEmail)?.result)
+              const result = await authClient(runtime, signal).mutation.verifyEmail(
+                { input: { emailId: verificationEmailId, token: verificationToken } },
+                { select: { result: true } }
+              ).unwrap();
+              verificationNotice = asBoolean(result.verifyEmail?.result)
                 ? {
                     status: 'success',
                     message: 'Your email address has been verified. You can sign in now.'
@@ -1263,12 +1160,12 @@ export function createConstructiveAuthAdapter(
           ...commonActions,
           changePassword: passwordEnabled && supports(options, 'mutation', 'setPassword')
             ? async ({ currentPassword, newPassword }) => {
-                await requireSuccessfulBoolean(
-                  runtime,
-                  'auth',
-                  SET_PASSWORD_MUTATION,
-                  'setPassword',
-                  { currentPassword, newPassword },
+                const result = await authClient(runtime).mutation.setPassword(
+                  { input: { currentPassword, newPassword } },
+                  { select: { result: true } }
+                ).unwrap();
+                requireSuccessfulBoolean(
+                  result.setPassword,
                   'The password could not be changed.',
                   'PASSWORD_CHANGE_FAILED'
                 );
@@ -1280,12 +1177,12 @@ export function createConstructiveAuthAdapter(
           requestAccountDeletion: supportsAccountDeletion
             ? async ({ password }) => {
                 await verifyPassword(runtime, password);
-                await requireSuccessfulBoolean(
-                  runtime,
-                  'auth',
-                  SEND_ACCOUNT_DELETION_EMAIL_MUTATION,
-                  'sendAccountDeletionEmail',
-                  {},
+                const result = await authClient(runtime).mutation.sendAccountDeletionEmail(
+                  { input: {} },
+                  { select: { result: true } }
+                ).unwrap();
+                requireSuccessfulBoolean(
+                  result.sendAccountDeletionEmail,
                   'The account deletion email could not be sent yet.',
                   'ACCOUNT_DELETION_EMAIL_FAILED'
                 );
@@ -1294,12 +1191,12 @@ export function createConstructiveAuthAdapter(
           disconnectConnectedAccount: supportsConnectedAccounts
             ? async ({ accountId, password }) => {
                 await verifyPassword(runtime, password);
-                await requireSuccessfulBoolean(
-                  runtime,
-                  'auth',
-                  DISCONNECT_ACCOUNT_MUTATION,
-                  'disconnectAccount',
-                  { accountId },
+                const result = await authClient(runtime).mutation.disconnectAccount(
+                  { input: { accountId } },
+                  { select: { result: true } }
+                ).unwrap();
+                requireSuccessfulBoolean(
+                  result.disconnectAccount,
                   'The connected account could not be disconnected.',
                   'CONNECTED_ACCOUNT_DISCONNECT_FAILED'
                 );
@@ -1313,13 +1210,11 @@ export function createConstructiveAuthAdapter(
                     'Verification email delivery is bound to the current account primary email.'
                   );
                 }
-                const result = await executeConstructiveGraphQL<Record<string, unknown>>(
-                  runtime,
-                  'auth',
-                  SEND_VERIFICATION_EMAIL_MUTATION,
-                  { input: { email } }
-                );
-                if (!asBoolean(asRecord(result.sendVerificationEmail)?.result)) {
+                const result = await authClient(runtime).mutation.sendVerificationEmail(
+                  { input: { email } },
+                  { select: { result: true } }
+                ).unwrap();
+                if (!asBoolean(result.sendVerificationEmail?.result)) {
                   throw new Error('The verification email could not be queued.');
                 }
               }

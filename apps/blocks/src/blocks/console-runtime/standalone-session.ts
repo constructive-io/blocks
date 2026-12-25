@@ -1,3 +1,5 @@
+import { createClient as createAuthClient, type QueryResult } from '@constructive-io/sdk/auth/index.js';
+
 import type { ConsoleEndpoint } from './endpoints';
 import { SERVER_CONSOLE_SESSION_SNAPSHOT } from './session';
 import type {
@@ -11,37 +13,6 @@ import type {
 const SESSION_RECORD_VERSION = 2;
 const SESSION_STORAGE_PREFIX = 'constructive.console.session.v2';
 const LEGACY_SESSION_STORAGE_PREFIX = 'constructive.console.session.v1';
-
-const SIGN_IN_MUTATION = /* GraphQL */ `
-  mutation ConsoleSignIn($input: SignInInput!) {
-    signIn(input: $input) {
-      result {
-        id
-        userId
-        accessToken
-        accessTokenExpiresAt
-        mfaRequired
-        mfaChallengeToken
-      }
-    }
-  }
-`;
-
-const SIGN_UP_MUTATION = /* GraphQL */ `
-  mutation ConsoleSignUp($input: SignUpInput!) {
-    signUp(input: $input) {
-      clientMutationId
-    }
-  }
-`;
-
-const SIGN_OUT_MUTATION = /* GraphQL */ `
-  mutation ConsoleSignOut($input: SignOutInput!) {
-    signOut(input: $input) {
-      clientMutationId
-    }
-  }
-`;
 
 export type ConsoleSessionPersistence = 'session' | 'local';
 
@@ -326,10 +297,9 @@ function firstGraphQLError(errors: unknown): ConsoleSessionOperationError | null
   return new ConsoleSessionOperationError(message, code);
 }
 
-function mutationRecord(payload: GraphQLPayload, field: 'signIn' | 'signUp'):
-  AuthMutationRecord | null {
-  if (!isRecord(payload.data)) return null;
-  const mutation = payload.data[field];
+function signInRecord(data: unknown): AuthMutationRecord | null {
+  if (!isRecord(data)) return null;
+  const mutation = data.signIn;
   if (!isRecord(mutation) || !isRecord(mutation.result)) return null;
   return mutation.result;
 }
@@ -460,12 +430,12 @@ export function createDatabaseScopedStandaloneSession(
 
   if (!options.deferRestore) restorePersistedSession();
 
-  async function executeMutation(
+  async function executeMutation<T>(
     document: string,
-    variables: Readonly<Record<string, unknown>>,
+    variables?: Readonly<Record<string, unknown>>,
     token?: string,
     signal?: AbortSignal
-  ): Promise<GraphQLPayload> {
+  ): Promise<T> {
     let response: Response;
     try {
       response = await fetchImpl(authEndpoint.url, {
@@ -509,7 +479,18 @@ export function createDatabaseScopedStandaloneSession(
         'INVALID_RESPONSE'
       );
     }
-    return payload;
+    return payload.data as T;
+  }
+
+  function authClient(token?: string, signal?: AbortSignal) {
+    return createAuthClient({
+      adapter: {
+        async execute<T>(document: string, variables?: Record<string, unknown>): Promise<QueryResult<T>> {
+          const data = await executeMutation<T>(document, variables, token, signal);
+          return { ok: true, data, errors: undefined };
+        }
+      }
+    });
   }
 
   async function authenticate(
@@ -570,21 +551,33 @@ export function createDatabaseScopedStandaloneSession(
           );
         }
       }
-      const payload = await executeMutation(
-        field === 'signIn' ? SIGN_IN_MUTATION : SIGN_UP_MUTATION,
-        {
-          input: {
-            email: credentials.email.trim(),
-            password: credentials.password,
-            ...(field === 'signIn'
-              ? { rememberMe: credentials.rememberMe === true, credentialKind: 'bearer' }
-              : {}),
-            ...(csrfToken ? { csrfToken } : {})
-          }
-        },
-        undefined,
-        controller.signal
-      );
+      const { mutation } = authClient(undefined, controller.signal);
+      const input = {
+        email: credentials.email.trim(),
+        password: credentials.password,
+        ...(csrfToken ? { csrfToken } : {})
+      };
+      const data = field === 'signIn'
+        ? await mutation.signIn(
+            {
+              input: { ...input, rememberMe: credentials.rememberMe === true, credentialKind: 'bearer' }
+            },
+            {
+              select: {
+                result: {
+                  select: {
+                    id: true,
+                    userId: true,
+                    accessToken: true,
+                    accessTokenExpiresAt: true,
+                    mfaRequired: true,
+                    mfaChallengeToken: true
+                  }
+                }
+              }
+            }
+          ).unwrap()
+        : await mutation.signUp({ input }, { select: { clientMutationId: true } }).unwrap();
       if (operationGeneration !== authOperationGeneration) {
         throw supersededAuthenticationError();
       }
@@ -597,7 +590,7 @@ export function createDatabaseScopedStandaloneSession(
         setAnonymous();
         return { status: 'check-email' };
       }
-      const result = mutationRecord(payload, 'signIn');
+      const result = signInRecord(data);
       if (result?.mfaRequired === true) {
         const challengeToken = nonEmptyString(result.mfaChallengeToken);
         if (!challengeToken) {
@@ -702,12 +695,11 @@ export function createDatabaseScopedStandaloneSession(
     let failure: unknown = null;
     for (const pendingToken of [...pendingRevocationTokens]) {
       try {
-        const payload = await executeMutation(
-          SIGN_OUT_MUTATION,
+        const data = await authClient(pendingToken).mutation.signOut(
           { input: {} },
-          pendingToken
-        );
-        if (!isRecord(payload.data) || !isRecord(payload.data.signOut)) {
+          { select: { clientMutationId: true } }
+        ).unwrap();
+        if (!isRecord(data) || !isRecord(data.signOut)) {
           throw new ConsoleSessionOperationError(
             'The sign-out operation returned an invalid response.',
             'INVALID_RESPONSE'

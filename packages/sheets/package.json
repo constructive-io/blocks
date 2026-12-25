@@ -107,6 +107,7 @@
     }
   },
   "dependencies": {
+    "@constructive-io/sdk": "1.28.1",
     "@constructive-io/tabular-import": "^0.3.0",
     "@remixicon/react": "^4.9.0",
     "@tanstack/react-table": "9.0.0-beta.58",

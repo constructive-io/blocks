@@ -240,13 +240,13 @@ describe('Constructive authentication operation chains', () => {
     });
     const loaded = await adapter.load(runtime((call) => {
       calls.push(call);
-      if (call.document.includes('ConsoleKitCurrentAccount')) {
+      if (call.document.includes('currentUser {')) {
         return { currentUser: { id: 'user-1', displayName: 'Ada' } };
       }
-      if (call.document.includes('ConsoleKitCurrentEmails')) {
+      if (call.document.includes('emails(first:')) {
         return { emails: { nodes: [] } };
       }
-      if (call.document.includes('ConsoleKitConnectedAccounts')) {
+      if (call.document.includes('userConnectedAccounts(first:')) {
         return {
           userConnectedAccounts: {
             nodes: [{
@@ -259,18 +259,23 @@ describe('Constructive authentication operation chains', () => {
           }
         };
       }
-      if (call.document.includes('ConsoleKitVerifyPassword')) {
+      if (call.document.includes('verifyPassword(input:')) {
         return { verifyPassword: { result: true } };
       }
-      if (call.document.includes('ConsoleKitDisconnectAccount')) {
+      if (call.document.includes('disconnectAccount(input:')) {
         return { disconnectAccount: { result: true } };
       }
-      if (call.document.includes('ConsoleKitSendAccountDeletionEmail')) {
+      if (call.document.includes('sendAccountDeletionEmail(input:')) {
         return { sendAccountDeletionEmail: { result: true } };
       }
       return {};
     }, true), new AbortController().signal);
 
+    for (const field of ['emails', 'userConnectedAccounts']) {
+      const call = calls.find(({ document }) => document.includes(`${field}(first:`));
+      expect(call?.variables).toMatchObject({ first: 50 });
+      expect(call?.document).not.toMatch(/\b(pageInfo|totalCount)\b/);
+    }
     expect(loaded.account).toMatchObject({
       status: 'ready',
       data: {
@@ -293,15 +298,15 @@ describe('Constructive authentication operation chains', () => {
       password: 'correct password'
     });
     const actionCalls = calls.filter((call) =>
-      call.document.includes('ConsoleKitVerifyPassword') ||
-      call.document.includes('ConsoleKitDisconnectAccount')
+      call.document.includes('verifyPassword(input:') ||
+      call.document.includes('disconnectAccount(input:')
     );
     expect(actionCalls.map((call) => call.document.includes('DisconnectAccount')))
       .toEqual([false, true]);
 
     await loaded.actions?.requestAccountDeletion?.({ password: 'correct password' });
-    expect(calls.at(-2)?.document).toContain('ConsoleKitVerifyPassword');
-    expect(calls.at(-1)?.document).toContain('ConsoleKitSendAccountDeletionEmail');
+    expect(calls.at(-2)?.document).toContain('verifyPassword(input:');
+    expect(calls.at(-1)?.document).toContain('sendAccountDeletionEmail(input:');
   });
 
   it('keeps callback credentials in the vault and consumes a successful reset once', async () => {
@@ -704,13 +709,13 @@ describe('Constructive invitation callbacks', () => {
     const calls: GraphQLCall[] = [];
     const responder = (call: GraphQLCall) => {
       calls.push(call);
-      if (call.document.includes('ConsoleKitSubmitAppInviteCode')) {
+      if (call.document.includes('submitAppInviteCode(input:')) {
         return { submitAppInviteCode: { result: true } };
       }
-      if (call.document.includes('ConsoleKitCurrentAccount')) {
+      if (call.document.includes('currentUser {')) {
         return { currentUser: { id: 'user-1', displayName: 'Ada' } };
       }
-      if (call.document.includes('ConsoleKitCurrentEmails')) {
+      if (call.document.includes('emails(first:')) {
         return { emails: { nodes: [] } };
       }
       return {};
@@ -736,7 +741,7 @@ describe('Constructive invitation callbacks', () => {
       new AbortController().signal
     );
     const inviteCalls = calls.filter((call) =>
-      call.document.includes('ConsoleKitSubmitAppInviteCode')
+      call.document.includes('submitAppInviteCode(input:')
     );
     expect(inviteCalls).toEqual([expect.objectContaining({
       endpoint: 'admin',
@@ -766,14 +771,14 @@ describe('Constructive invitation callbacks', () => {
     const calls: GraphQLCall[] = [];
     const responder = async (call: GraphQLCall) => {
       calls.push(call);
-      if (call.document.includes('ConsoleKitSubmitOrgInviteCode')) {
+      if (call.document.includes('submitOrgInviteCode(input:')) {
         await redemptionGate;
         return { submitOrgInviteCode: { result: true } };
       }
-      if (call.document.includes('ConsoleKitCurrentAccount')) {
+      if (call.document.includes('currentUser {')) {
         return { currentUser: { id: 'user-1', displayName: 'Ada' } };
       }
-      if (call.document.includes('ConsoleKitCurrentEmails')) {
+      if (call.document.includes('emails(first:')) {
         return { emails: { nodes: [] } };
       }
       return {};
@@ -791,7 +796,7 @@ describe('Constructive invitation callbacks', () => {
     const second = adapter.load(currentRuntime, new AbortController().signal);
     await Promise.resolve();
     expect(calls.filter((call) =>
-      call.document.includes('ConsoleKitSubmitOrgInviteCode')
+      call.document.includes('submitOrgInviteCode(input:')
     )).toHaveLength(1);
     releaseRedemption?.();
 
@@ -822,10 +827,10 @@ describe('Constructive invitation callbacks', () => {
     });
 
     const loaded = await adapter.load(runtime((call) => {
-      if (call.document.includes('ConsoleKitSubmitAppInviteCode')) {
+      if (call.document.includes('submitAppInviteCode(input:')) {
         return { submitAppInviteCode: { result: false } };
       }
-      if (call.document.includes('ConsoleKitCurrentAccount')) {
+      if (call.document.includes('currentUser {')) {
         return { currentUser: { id: 'user-1', displayName: 'Ada' } };
       }
       return { emails: { nodes: [] } };
@@ -858,14 +863,14 @@ describe('Constructive invitation callbacks', () => {
 
     const loaded = await adapter.load(runtime((call) => {
       calls.push(call);
-      if (call.document.includes('ConsoleKitCurrentAccount')) {
+      if (call.document.includes('currentUser {')) {
         return { currentUser: { id: 'user-1', displayName: 'Ada' } };
       }
       return { emails: { nodes: [] } };
     }, true), new AbortController().signal);
 
     expect(calls.some((call) =>
-      call.document.includes('ConsoleKitSubmitOrgInviteCode')
+      call.document.includes('submitOrgInviteCode(input:')
     )).toBe(false);
     expect(loaded.notice).toEqual({
       status: 'error',

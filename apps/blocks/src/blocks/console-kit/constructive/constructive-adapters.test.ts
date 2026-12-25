@@ -427,7 +427,7 @@ describe('Constructive auth adapter RLS contract', () => {
     expect(calls).toHaveLength(0);
 
     const account = await adapter.load(runtime((call) => {
-      if (call.document.includes('ConsoleKitCurrentAccount')) {
+      if (call.document.includes('currentUser {')) {
         return { currentUser: { id: 'user-1', displayName: 'User One' } };
       }
       return { emails: { nodes: [] } };
@@ -468,10 +468,10 @@ describe('Constructive auth adapter RLS contract', () => {
     const calls: GraphQLCall[] = [];
     const unverifiedRuntime = runtime((call) => {
       calls.push(call);
-      if (call.document.includes('ConsoleKitCurrentAccount')) {
+      if (call.document.includes('currentUser {')) {
         return { currentUser: { id: 'user-1', displayName: 'User One' } };
       }
-      if (call.document.includes('ConsoleKitCurrentEmails')) {
+      if (call.document.includes('emails(first:')) {
         return {
           emails: {
             nodes: [{
@@ -484,7 +484,7 @@ describe('Constructive auth adapter RLS contract', () => {
           }
         };
       }
-      if (call.document.includes('ConsoleKitSendVerificationEmail')) {
+      if (call.document.includes('sendVerificationEmail(input:')) {
         return { sendVerificationEmail: { result: true } };
       }
       return {};
@@ -506,13 +506,13 @@ describe('Constructive auth adapter RLS contract', () => {
       variables: { input: { email: 'person@example.com' } }
     });
     const sendCallCount = calls.filter((call) =>
-      call.document.includes('ConsoleKitSendVerificationEmail')
+      call.document.includes('sendVerificationEmail(input:')
     ).length;
     await expect(unverified.actions?.sendVerificationEmail?.({
       email: 'different-account@example.com'
     })).rejects.toThrow('bound to the current account primary email');
     expect(calls.filter((call) =>
-      call.document.includes('ConsoleKitSendVerificationEmail')
+      call.document.includes('sendVerificationEmail(input:')
     )).toHaveLength(sendCallCount);
 
     const verificationCalls: GraphQLCall[] = [];
@@ -534,7 +534,7 @@ describe('Constructive auth adapter RLS contract', () => {
     });
     const verificationEntry = await verificationAdapter.load(runtime((call) => {
       verificationCalls.push(call);
-      if (call.document.includes('ConsoleKitVerifyEmail')) {
+      if (call.document.includes('verifyEmail(input:')) {
         return { verifyEmail: { result: true } };
       }
       return {};
@@ -546,7 +546,7 @@ describe('Constructive auth adapter RLS contract', () => {
 
     const verified = await verificationAdapter.load(runtime((call) => {
       verificationCalls.push(call);
-      if (call.document.includes('ConsoleKitCurrentAccount')) {
+      if (call.document.includes('currentUser {')) {
         return { currentUser: { id: 'user-1', displayName: 'User One' } };
       }
       return {
@@ -568,9 +568,9 @@ describe('Constructive auth adapter RLS contract', () => {
         input: { emailId: 'email-1', token: 'fresh-verification-credential' }
       }
     });
-    expect(verificationCalls[0]?.document).toContain('ConsoleKitVerifyEmail');
+    expect(verificationCalls[0]?.document).toContain('verifyEmail(input:');
     expect(verificationCalls.filter((call) =>
-      call.document.includes('ConsoleKitVerifyEmail')
+      call.document.includes('verifyEmail(input:')
     )).toHaveLength(1);
     expect(verified.account).toMatchObject({
       status: 'ready',
@@ -618,7 +618,7 @@ describe('Constructive auth adapter RLS contract', () => {
     });
     let attempts = 0;
     const retryingRuntime = runtime((call) => {
-      if (call.document.includes('ConsoleKitVerifyEmail')) {
+      if (call.document.includes('verifyEmail(input:')) {
         attempts += 1;
         if (attempts === 1) throw new Error('temporary network failure');
         return { verifyEmail: { result: true } };

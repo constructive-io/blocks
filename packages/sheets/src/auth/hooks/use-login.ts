@@ -5,24 +5,8 @@ import type { LoginFormData } from '../utils/schemas';
 import { useSheetsContext } from '../../context/sheets-context';
 import { useSheetsStoreApi } from '../../store/sheets-store';
 import { setStoredToken } from '../utils/token-store';
-import { executeAuthMutation } from '../auth-execute';
-import { toAuthToken, type SignInMutationResult, type SignInMutationVariables } from '../auth-types';
-
-const SIGN_IN_MUTATION = /* GraphQL */ `
-	mutation SignIn($input: SignInInput!) {
-		signIn(input: $input) {
-			result {
-				id
-				userId
-				accessToken
-				accessTokenExpiresAt
-				isVerified
-				totpEnabled
-			}
-			clientMutationId
-		}
-	}
-`;
+import { getSheetsAuthClient } from '../auth-execute';
+import { toAuthToken } from '../auth-types';
 
 export function useSheetsLogin() {
 	const queryClient = useQueryClient();
@@ -32,19 +16,12 @@ export function useSheetsLogin() {
 	return useMutation({
 		mutationKey: ['sheets', 'auth', 'signIn'],
 		mutationFn: async (credentials: LoginFormData) => {
-			const result = await executeAuthMutation<SignInMutationResult>(
-				config,
-				SIGN_IN_MUTATION,
-				{
-					input: {
-						email: credentials.email,
-						password: credentials.password,
-						rememberMe: credentials.rememberMe,
-					},
-				} satisfies SignInMutationVariables,
-			);
-
-			const signInResult = result.signIn?.result;
+			const client = await getSheetsAuthClient(config);
+			const signInResult = await client.signIn({
+				email: credentials.email,
+				password: credentials.password,
+				rememberMe: credentials.rememberMe,
+			});
 			if (!signInResult) {
 				throw createInvalidCredentialsError();
 			}
