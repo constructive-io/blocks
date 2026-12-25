@@ -72,6 +72,7 @@ export function RelatedList({ parent, parentId, relation, limit, readOnly }: Rel
 				<DataTable
 					resource={resource}
 					rows={list.data?.rows ?? []}
+					totalCount={total}
 					columns={columns}
 					loading={list.isPending && !list.failureReason}
 					error={failure ? `Couldn’t load ${inSentence(resource.label)}: ${errorMessage(failure)}` : undefined}

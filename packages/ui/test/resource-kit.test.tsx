@@ -216,6 +216,21 @@ it('exposes the selected list row, open detail, detail fields, and related rows 
 	});
 });
 
+it('exposes the full result count and only the visible IDs on a limited related list', async () => {
+	const { resources, tasks } = workspace();
+	const newTask = await tasks.create({ title: 'Review the brief', projectId: 'p1' });
+	await render(<RecordDetail resource="projects" id="p1" relatedLimit={1} />, resources);
+	await settle();
+	expect(scanPageContext(container).collections).toContainEqual(expect.objectContaining({ entity: 'tasks', count: 2, visibleIds: [newTask.id] }));
+});
+
+it('exposes the full result count and only the visible IDs on a paginated resource page', async () => {
+	const { resources } = workspace();
+	await render(<ResourcePage resource="people" pageSize={1} />, resources);
+	await settle();
+	expect(scanPageContext(container).collections).toMatchObject([{ entity: 'people', count: 2, visibleIds: ['ada'] }]);
+});
+
 it('exposes an empty collection, not an invented record, when there are no rows', async () => {
 	const { resources } = workspace();
 	await render(<DataTable resource="projects" rows={[]} />, resources);

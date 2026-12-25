@@ -111,6 +111,7 @@ export function ResourcePage({ resource: resourceRef, pageSize = 25, filters, re
 			<DataTable
 				resource={resource}
 				rows={rows}
+				totalCount={totalCount}
 				error={stale ? `Couldn’t refresh ${noun}: ${errorMessage(list.error)}` : undefined}
 				loading={list.isPending}
 				skeletonRows={Math.min(pageSize, 8)}

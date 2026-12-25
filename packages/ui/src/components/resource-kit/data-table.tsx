@@ -20,6 +20,7 @@ type Sort = NonNullable<ListQuery['sort']>;
 export type DataTableProps = {
 	resource: ResourceRef;
 	rows: readonly ResourceRow[];
+	totalCount?: number;
 	selectedId?: string;
 	activeId?: string;
 	/** Column field names; defaults to the resource's `columns`. The title field always leads. */
@@ -148,7 +149,7 @@ function SortableHeader({ field, index, sort, onSortChange }: { field: ResourceF
  * option badges, relation labels that link to the related record, and an
  * actions menu per row. Sorting is controlled; the table never fetches pages.
  */
-export function DataTable({ resource: resourceRef, rows, selectedId, activeId, columns, sort, onSortChange, onEdit, onDelete, loading, skeletonRows = 6, emptyLabel = 'Nothing here yet.', error, className }: DataTableProps) {
+export function DataTable({ resource: resourceRef, rows, totalCount = rows.length, selectedId, activeId, columns, sort, onSortChange, onEdit, onDelete, loading, skeletonRows = 6, emptyLabel = 'Nothing here yet.', error, className }: DataTableProps) {
 	const resource = useResourceDefinition(resourceRef);
 	const { router, locale, currency, now } = useResourceKit();
 	const fields = React.useMemo(() => listFields(resource, columns ?? resource.columns), [resource, columns]);
@@ -161,7 +162,7 @@ export function DataTable({ resource: resourceRef, rows, selectedId, activeId, c
 	if (loading) return <DataTableSkeleton fields={fields} rows={skeletonRows} className={className} />;
 
 	return (
-		<TableSurface {...pageContext.collection({ entity: resource.name, count: error ? undefined : rows.length })} minWidth="18rem" className={cn('@container/table', className)}>
+		<TableSurface {...pageContext.collection({ entity: resource.name, count: error ? undefined : totalCount })} minWidth="18rem" className={cn('@container/table', className)}>
 			<caption className="sr-only">{resource.label}</caption>
 			<thead className={tableHeadClass}>
 				<tr>
