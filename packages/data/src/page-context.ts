@@ -296,6 +296,33 @@ export function scanPageContext(root?: ParentNode, opts?: ScanPageContextOptions
 	const ranges = selection && !selection.isCollapsed
 		? Array.from({ length: selection.rangeCount }, (_, index) => selection.getRangeAt(index))
 		: [];
+	const clips = /^(hidden|scroll|auto|clip)$/;
+	const inVisibleRegion = (el: Element) => {
+		if (!win) return true;
+		let { left, right, top, bottom, width, height } = el.getBoundingClientRect();
+		if (width <= 0 || height <= 0) return true;
+		left = Math.max(left, 0);
+		right = Math.min(right, win.innerWidth);
+		top = Math.max(top, 0);
+		bottom = Math.min(bottom, win.innerHeight);
+		for (let ancestor = el.parentElement; ancestor && left < right && top < bottom; ancestor = ancestor.parentElement) {
+			const { overflow, overflowX, overflowY } = win.getComputedStyle(ancestor);
+			const [horizontal = '', vertical = horizontal] = overflow.split(/\s+/);
+			const clipX = clips.test(overflowX || horizontal);
+			const clipY = clips.test(overflowY || vertical);
+			if (!clipX && !clipY) continue;
+			const bounds = ancestor.getBoundingClientRect();
+			if (clipX) {
+				left = Math.max(left, bounds.left);
+				right = Math.min(right, bounds.right);
+			}
+			if (clipY) {
+				top = Math.max(top, bounds.top);
+				bottom = Math.min(bottom, bounds.bottom);
+			}
+		}
+		return left < right && top < bottom;
+	};
 	const rankOf = (el: Element, state: PageContextState[]) => {
 		if (state.length) return 0;
 		if (doc.activeElement && el.contains(doc.activeElement)) return 1;
@@ -421,10 +448,10 @@ export function scanPageContext(root?: ParentNode, opts?: ScanPageContextOptions
 		if (!order.has(rawId)) order.set(rawId, order.size);
 		collectionOrder.set(collection, order);
 	}
-	for (const [, { collection, key, rank, rawId, record }] of ranked) {
+	for (const [el, { collection, key, rank, rawId, record }] of ranked) {
 		if (collection && includedCollections.has(collection)) {
 			const keys = collectionKeys.get(collection) ?? new Set<string>();
-			if (!keys.has(key) && reserve(key) && append(collections.get(collection)!.visibleIds, rawId)) {
+			if (!keys.has(key) && inVisibleRegion(el) && reserve(key) && append(collections.get(collection)!.visibleIds, rawId)) {
 				keys.add(key);
 				collectionKeys.set(collection, keys);
 				retained.add(key);

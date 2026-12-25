@@ -147,6 +147,35 @@ describe('Page Context Protocol', () => {
 		expect(scanPageContext().collections[0]).not.toHaveProperty('count');
 	});
 
+	it('lists only rows intersecting the viewport and their overflow clip regions', () => {
+		document.body.innerHTML = `
+			<div id="scrollport" style="overflow:auto" data-page-context="collection" data-page-context-entity="user">
+				<div id="nested" style="overflow-x:hidden">
+					<div data-page-context="record" data-page-context-id="partial"></div>
+					<div data-page-context="record" data-page-context-id="below" data-page-context-state="selected"></div>
+					<div data-page-context="record" data-page-context-id="beside"></div>
+					<div data-page-context="record" data-page-context-id="outside-viewport"></div>
+					<div data-page-context="record" data-page-context-id="no-layout"></div>
+				</div>
+			</div>`;
+		const rect = (selector: string, x: number, y: number, width: number, height: number) => {
+			document.querySelector(selector)!.getBoundingClientRect = () => new DOMRect(x, y, width, height);
+		};
+		rect('#scrollport', -20, 10, 140, 80);
+		rect('#nested', -20, 30, 70, 100);
+		rect('[data-page-context-id="partial"]', 30, 5, 30, 15);
+		rect('[data-page-context-id="below"]', 5, 90, 20, 20);
+		rect('[data-page-context-id="beside"]', 50, 40, 10, 15);
+		rect('[data-page-context-id="outside-viewport"]', -15, 40, 10, 15);
+		const injected = new Function('return (' + scanPageContext.toString() + ')')() as typeof scanPageContext;
+		expect(injected()).toMatchObject({
+			focus: [{ id: 'below', state: ['selected'] }],
+			collections: [{ entity: 'user', visibleIds: ['partial', 'no-layout'] }],
+			records: [],
+			truncated: false,
+		});
+	});
+
 	it('sanitizes text and enforces separate record and UTF-8 byte budgets', () => {
 		document.body.innerHTML = `
 			<div data-page-context="record" data-page-context-entity="user" data-page-context-id="1" aria-selected="true"></div>
