@@ -1,3 +1,7 @@
+import { buildSelect, cleanTable } from '@constructive-io/data';
+import { createClient, type QueryResult } from '@constructive-io/sdk/storage';
+import { Kind, parse, parseType, print, visit } from 'graphql';
+
 import type { AtomicCapabilityId } from '../../../feature-packs';
 import {
   createConsoleIdentityKey,
@@ -33,7 +37,7 @@ import {
   type ConstructiveSchemaSnapshot,
   type ConstructiveTypeRef
 } from './constructive-graphql';
-import { metaSelection } from './constructive-meta-utils';
+import type { ConstructiveMetaTableContract } from './constructive-meta-utils';
 
 export type ConstructiveStorageAdapterOptions = Readonly<{
   store: ConsoleKitStoreApi;
@@ -43,12 +47,6 @@ export type ConstructiveStorageAdapterOptions = Readonly<{
 type StorageRoots = Readonly<{
   buckets: string;
   files: string;
-}>;
-
-type ConnectionContract = Readonly<{
-  root: string;
-  nodeType: string;
-  fields: readonly string[];
 }>;
 
 const STORAGE_ROOT_VARIANTS: readonly StorageRoots[] = [
@@ -62,12 +60,12 @@ function storageRoots(schema: ConstructiveSchemaSnapshot): StorageRoots | null {
   ) ?? null;
 }
 
-function connectionContract(
+function storageProjection(
   schema: ConstructiveSchemaSnapshot,
   root: string,
   desiredFields: readonly string[],
   requiredFields: readonly string[]
-): ConnectionContract {
+): readonly string[] {
   const rootField = schema.queryFields[root];
   const connectionType = namedTypeName(rootField?.type);
   const nodeType = connectionType
@@ -82,11 +80,7 @@ function connectionContract(
   if (missing.length > 0) {
     throw new Error(`${nodeType} is missing required fields: ${missing.join(', ')}.`);
   }
-  return {
-    root,
-    nodeType,
-    fields
-  };
+  return fields;
 }
 
 function fileName(key: string, filename: string | null): string {
@@ -233,100 +227,140 @@ function storageFeatureData(
   };
 }
 
-const STORAGE_META_PAGE_SIZE = 100;
-const STORAGE_META_MAX_PAGES = 2;
+const STORAGE_PAGE_SIZE = 100;
+const STORAGE_MAX_PAGES = 2;
 
-type BoundedConnectionRows = Readonly<{
-  rows: Record<string, unknown>[];
+type BoundedConnectionRows<Row> = Readonly<{
+  rows: Row[];
   truncated: boolean;
 }>;
 
-function graphQLTypeSource(type: ConstructiveTypeRef | undefined): string | null {
-  if (!type) return null;
-  if (type.kind === 'NON_NULL') {
-    const inner = graphQLTypeSource(type.ofType ?? undefined);
-    return inner ? `${inner}!` : null;
-  }
-  if (type.kind === 'LIST') {
-    const inner = graphQLTypeSource(type.ofType ?? undefined);
-    return inner ? `[${inner}]` : null;
-  }
-  return type.name ?? null;
-}
+type ConnectionPage<Row> = Readonly<{
+  nodes?: readonly (Row | null)[] | null;
+  pageInfo?: { hasNextPage?: boolean; endCursor?: string | null } | null;
+}>;
 
 function bucketCondition(
   schema: ConstructiveSchemaSnapshot | undefined,
   root: string,
   bucketId: string,
   value: unknown
-): Readonly<{ type: string; value: Record<string, unknown> }> | null {
+): Readonly<{ type: ConstructiveTypeRef; value: Record<string, unknown> }> | null {
   const condition = schema?.queryFields[root]?.args.find(
     (argument) => argument.name === 'condition'
   );
   const conditionTypeName = namedTypeName(condition?.type);
   const conditionType = conditionTypeName ? schema?.types[conditionTypeName] : undefined;
-  if (!conditionType?.inputFields.some((field) => field.name === bucketId)) return null;
-  const type = graphQLTypeSource(condition?.type);
-  return type ? { type, value: { [bucketId]: value } } : null;
+  if (!condition || !conditionType?.inputFields.some((field) => field.name === bucketId)) return null;
+  return { type: condition.type, value: { [bucketId]: value } };
 }
 
-async function executeBoundedMetaConnection(
-  runtime: ConsoleKitAdapterContext,
-  endpointKind: ConsoleEndpointKind,
-  input: Readonly<{
-    operationName: string;
-    root: string;
-    selection: string;
-    condition?: Readonly<{ type: string; value: Record<string, unknown> }> | null;
-  }>,
-  signal: AbortSignal
-): Promise<BoundedConnectionRows> {
-  const conditionDefinition = input.condition ? `, $condition: ${input.condition.type}` : '';
-  const conditionArgument = input.condition ? ', condition: $condition' : '';
-  const document = `
-    query ${input.operationName}($first: Int!, $after: Cursor${conditionDefinition}) {
-      ${input.root}(first: $first, after: $after${conditionArgument}) {
-        nodes { ${input.selection} }
-        pageInfo { hasNextPage endCursor }
-      }
-    }
-  `;
-  const rows: Record<string, unknown>[] = [];
-  const seenCursors = new Set<string>();
-  let after: string | null = null;
+function graphQLTypeSource(type: ConstructiveTypeRef): string {
+  if (type.kind === 'NON_NULL' && type.ofType) return `${graphQLTypeSource(type.ofType)}!`;
+  if (type.kind === 'LIST' && type.ofType) return `[${graphQLTypeSource(type.ofType)}]`;
+  if (!type.name) throw new Error('The storage condition has no GraphQL type name.');
+  return type.name;
+}
 
-  for (let page = 0; page < STORAGE_META_MAX_PAGES; page += 1) {
-    const result = await executeConstructiveGraphQL<Record<string, unknown>>(
-      runtime,
-      endpointKind,
-      document,
-      {
-        first: STORAGE_META_PAGE_SIZE,
-        after,
-        ...(input.condition ? { condition: input.condition.value } : {})
-      },
-      signal
-    );
-    const connection = result[input.root] as Record<string, unknown> | null | undefined;
+function adaptStorageConnection(
+  document: string,
+  root: string,
+  responseKey: string,
+  condition: ReturnType<typeof bucketCondition>
+): string {
+  const name = (value: string) => ({ kind: Kind.NAME, value } as const);
+  const variable = { kind: Kind.VARIABLE, name: name('condition') } as const;
+  return print(visit(parse(document), {
+    OperationDefinition(operation) {
+      return {
+        ...operation,
+        variableDefinitions: condition
+          ? [...(operation.variableDefinitions ?? []), {
+              kind: Kind.VARIABLE_DEFINITION,
+              variable,
+              type: parseType(graphQLTypeSource(condition.type))
+            }]
+          : operation.variableDefinitions,
+        selectionSet: {
+          ...operation.selectionSet,
+          selections: operation.selectionSet.selections.map((selection) =>
+            selection.kind !== Kind.FIELD ? selection : {
+              ...selection,
+              name: name(root),
+              alias: root === responseKey ? undefined : name(responseKey),
+              arguments: condition
+                ? [...(selection.arguments ?? []), { kind: Kind.ARGUMENT, name: variable.name, value: variable }]
+                : selection.arguments
+            }
+          )
+        }
+      };
+    }
+  }));
+}
+
+async function loadBoundedStorageConnection<Row extends Record<string, unknown>>(
+  root: string,
+  loadPage: (after: string | undefined) => Promise<ConnectionPage<Row> | null | undefined>
+): Promise<BoundedConnectionRows<Row>> {
+  const rows: Row[] = [];
+  const seenCursors = new Set<string>();
+  let after: string | undefined;
+
+  for (let page = 0; page < STORAGE_MAX_PAGES; page += 1) {
+    const connection = await loadPage(after);
     const nodes = Array.isArray(connection?.nodes) ? connection.nodes : [];
     for (const candidate of nodes) {
       if (candidate && typeof candidate === 'object' && !Array.isArray(candidate)) {
-        rows.push(candidate as Record<string, unknown>);
+        rows.push(candidate);
       }
     }
-    const pageInfo = connection?.pageInfo as Record<string, unknown> | null | undefined;
+    const pageInfo = connection?.pageInfo;
     if (pageInfo?.hasNextPage !== true) return { rows, truncated: false };
-    if (page === STORAGE_META_MAX_PAGES - 1) return { rows, truncated: true };
+    if (page === STORAGE_MAX_PAGES - 1) return { rows, truncated: true };
     const endCursor = asString(pageInfo.endCursor);
     if (!endCursor || seenCursors.has(endCursor)) {
       throw new Error(
-        `The ${input.root} connection reported another page without a new cursor.`
+        `The ${root} connection reported another page without a new cursor.`
       );
     }
     seenCursors.add(endCursor);
     after = endCursor;
   }
   return { rows, truncated: true };
+}
+
+function executeBoundedMetaConnection(
+  runtime: ConsoleKitAdapterContext,
+  endpointKind: ConsoleEndpointKind,
+  contract: ConstructiveMetaTableContract,
+  fields: readonly (string | undefined)[],
+  condition: ReturnType<typeof bucketCondition>,
+  signal: AbortSignal
+) {
+  const table = cleanTable(contract.table);
+  // The storage contract holds GraphQL field names, not SQL column names.
+  const rawFields = (contract.table.fields ?? []).filter((field) => field != null);
+  table.fields.forEach((field, index) => { field.name = rawFields[index]!.name; });
+  const select = [...new Set(fields.filter((field): field is string => Boolean(field)))];
+  return loadBoundedStorageConnection(contract.root, async (after) => {
+    const document = buildSelect(table, [table], {
+      first: STORAGE_PAGE_SIZE,
+      after,
+      includePageInfo: true,
+      fieldSelection: { select }
+    }).toString();
+    const result = await executeConstructiveGraphQL<Record<string, ConnectionPage<Record<string, unknown>>>>(
+      runtime, endpointKind, adaptStorageConnection(document, contract.root, contract.root, condition),
+      {
+        first: STORAGE_PAGE_SIZE,
+        ...(after && { after }),
+        ...(condition && { condition: condition.value })
+      },
+      signal
+    );
+    return result[contract.root];
+  });
 }
 
 async function loadStorageMetaRows(
@@ -341,19 +375,15 @@ async function loadStorageMetaRows(
   files: FileRow[];
   truncated: boolean;
 }>> {
-  const bucketGroups = await Promise.all(contract.families.map(async (family, index) => {
+  const bucketGroups = await Promise.all(contract.families.map(async (family) => {
       const bucket = family.bucket;
-      const result = await executeBoundedMetaConnection(runtime, endpointKind, {
-        operationName: `ConsoleKitStorageMetaBuckets${index}`,
-        root: bucket.root,
-        selection: metaSelection([
+      const result = await executeBoundedMetaConnection(runtime, endpointKind, bucket, [
           bucket.id,
           bucket.key,
           bucket.description,
           bucket.type,
           bucket.isPublic
-        ])
-      }, signal);
+      ], null, signal);
       return {
         truncated: result.truncated,
         rows: result.rows.map((row): StorageRow => ({
@@ -379,12 +409,9 @@ async function loadStorageMetaRows(
     : undefined;
   const rawBucketId = asString(activeBucket?.id);
   const fileGroups = activeFamily && rawBucketId
-    ? await Promise.all(activeFamily.files.map(async (file, index) => {
+    ? await Promise.all(activeFamily.files.map(async (file) => {
       const condition = bucketCondition(schema, file.root, file.bucketId, rawBucketId);
-      const result = await executeBoundedMetaConnection(runtime, endpointKind, {
-        operationName: `ConsoleKitStorageMetaFiles${index}`,
-        root: file.root,
-        selection: metaSelection([
+      const result = await executeBoundedMetaConnection(runtime, endpointKind, file, [
           file.id,
           file.key,
           file.bucketId,
@@ -395,9 +422,7 @@ async function loadStorageMetaRows(
           file.status,
           file.createdAt,
           file.updatedAt
-        ]),
-        condition
-      }, signal);
+      ], condition, signal);
       return {
         truncated: result.truncated,
         rows: result.rows.map((row): FileRow => ({
@@ -421,6 +446,84 @@ async function loadStorageMetaRows(
     buckets,
     files: fileGroups.flatMap((group) => group.rows),
     truncated: [...bucketGroups, ...fileGroups].some((group) => group.truncated)
+  };
+}
+
+const bucketProjection = ['id', 'key', 'type', 'isPublic', 'description'] as const;
+const fileProjection = ['id', 'key', 'bucketId', 'filename', 'mimeType', 'size', 'createdAt', 'updatedAt'] as const;
+
+function storageSelect<Field extends string>(projection: readonly Field[], fields: readonly string[]) {
+  return Object.fromEntries(projection.filter((field) => fields.includes(field))
+    .map((field) => [field, true])) as Partial<Record<Field, true>>;
+}
+
+async function loadFixedStorageRows(
+  runtime: ConsoleKitAdapterContext,
+  endpointKind: ConsoleEndpointKind,
+  schema: ConstructiveSchemaSnapshot,
+  roots: StorageRoots,
+  selectedBucketKey: string | undefined,
+  signal: AbortSignal
+) {
+  const bucketFields = storageProjection(schema, roots.buckets, bucketProjection, ['id', 'key']);
+  const fileFields = storageProjection(schema, roots.files, fileProjection, ['id', 'key', 'bucketId']);
+  const clientFor = (
+    model: 'buckets' | 'files',
+    condition: ReturnType<typeof bucketCondition> = null
+  ) => createClient({
+    adapter: {
+      async execute<T>(document: string, variables?: Record<string, unknown>): Promise<QueryResult<T>> {
+        const root = roots[model];
+        const data = await executeConstructiveGraphQL<T>(
+          runtime,
+          endpointKind,
+          root === model && !condition ? document : adaptStorageConnection(document, root, model, condition),
+          condition ? { ...variables, condition: condition.value } : variables,
+          signal
+        );
+        return { ok: true, data, errors: undefined };
+      }
+    }
+  });
+  const bucketClient = clientFor('buckets');
+  const bucketResult = await loadBoundedStorageConnection(roots.buckets, async (after) =>
+    (await bucketClient.bucket.findMany({
+      first: STORAGE_PAGE_SIZE, after, select: storageSelect(bucketProjection, bucketFields)
+    }).unwrap()).buckets
+  );
+  const buckets: StorageRow[] = bucketResult.rows.map((row) => ({
+    ...row, id: row.id, key: row.key, family: 'storage-endpoint'
+  }));
+  const activeBucket = buckets.find((row) => asString(row.key) === selectedBucketKey) ?? buckets[0];
+  const bucketId = asString(activeBucket?.id);
+  if (!bucketId) return { buckets, files: [], truncated: bucketResult.truncated, partialFiles: false };
+
+  const whereArgument = schema.queryFields[roots.files]?.args.find((arg) => arg.name === 'where');
+  const filter = namedTypeName(whereArgument?.type);
+  const bucketFilter = filter === 'FileFilter'
+    ? namedTypeName(schema.types[filter]?.inputFields.find((field) => field.name === 'bucketId')?.type)
+    : null;
+  const where = bucketFilter && schema.types[bucketFilter]?.inputFields.some((field) => field.name === 'equalTo')
+    ? { bucketId: { equalTo: bucketId } }
+    : undefined;
+  const fileClient = clientFor('files', where ? null : bucketCondition(schema, roots.files, 'bucketId', bucketId));
+  const fileResult = await loadBoundedStorageConnection(roots.files, async (after) =>
+    (await fileClient.file.findMany({
+      first: STORAGE_PAGE_SIZE, after, where, select: storageSelect(fileProjection, fileFields)
+    }).unwrap()).files
+  );
+  return {
+    buckets,
+    files: fileResult.rows.map((row): FileRow => ({
+      ...row,
+      id: row.id,
+      key: row.key,
+      bucketId: row.bucketId,
+      family: 'storage-endpoint',
+      namespace: roots.files
+    })),
+    truncated: bucketResult.truncated || fileResult.truncated,
+    partialFiles: fileResult.truncated
   };
 }
 
@@ -466,73 +569,13 @@ export function createConstructiveStorageAdapter(
       let truncated = false;
       if (schemaSource) {
         const { kind: endpointKind, roots, schema } = schemaSource;
-        const buckets = connectionContract(
-          schema,
-          roots.buckets,
-          ['id', 'key', 'type', 'isPublic', 'description', 'createdAt', 'updatedAt'],
-          ['id', 'key']
-        );
-        const files = connectionContract(
-          schema,
-          roots.files,
-          [
-            'id',
-            'key',
-            'bucketId',
-            'filename',
-            'mimeType',
-            'size',
-            'path',
-            'status',
-            'createdAt',
-            'updatedAt'
-          ],
-          ['id', 'key', 'bucketId']
-        );
-        const bucketResult = await executeBoundedMetaConnection(runtime, endpointKind, {
-          operationName: 'ConsoleKitStorageBuckets',
-          root: buckets.root,
-          selection: buckets.fields.join(' ')
-        }, signal);
-        const bucketRows: StorageRow[] = bucketResult.rows.map((row) => ({
-          family: 'storage-endpoint',
-          id: row.id,
-          key: row.key,
-          description: row.description,
-          type: row.type,
-          isPublic: row.isPublic
-        }));
-        const activeBucket = bucketRows.find(
-          (row) => asString(row.key) === selectedBucketKey
-        ) ?? bucketRows[0];
-        const rawBucketId = asString(activeBucket?.id);
-        const fileResult = rawBucketId
-          ? await executeBoundedMetaConnection(runtime, endpointKind, {
-              operationName: 'ConsoleKitStorageFiles',
-              root: files.root,
-              selection: files.fields.join(' '),
-              condition: bucketCondition(schema, files.root, 'bucketId', rawBucketId)
-            }, signal)
-          : { rows: [], truncated: false };
-        truncated = bucketResult.truncated || fileResult.truncated;
+        const rows = await loadFixedStorageRows(runtime, endpointKind, schema, roots, selectedBucketKey, signal);
+        truncated = rows.truncated;
         data = storageFeatureData(
-          bucketRows,
-          fileResult.rows.map((row) => ({
-            family: 'storage-endpoint',
-            namespace: roots.files,
-            id: row.id,
-            key: row.key,
-            bucketId: row.bucketId,
-            filename: row.filename,
-            mimeType: row.mimeType,
-            size: row.size,
-            path: row.path,
-            status: row.status,
-            createdAt: row.createdAt,
-            updatedAt: row.updatedAt
-          })),
+          rows.buckets,
+          rows.files,
           selectedBucketKey,
-          fileResult.truncated
+          rows.partialFiles
         );
       } else {
         const metaSource = endpointPriority.flatMap((kind) => {
@@ -580,7 +623,7 @@ export function createConstructiveStorageAdapter(
                 ? [{
                     code: 'constructive.storage-result-window',
                     message:
-                      `Storage is showing a bounded result window of up to ${STORAGE_META_PAGE_SIZE * STORAGE_META_MAX_PAGES} rows per table. Use Data for exhaustive inspection.`
+                      `Storage is showing a bounded result window of up to ${STORAGE_PAGE_SIZE * STORAGE_MAX_PAGES} rows per table. Use Data for exhaustive inspection.`
                   }]
                 : undefined
             }

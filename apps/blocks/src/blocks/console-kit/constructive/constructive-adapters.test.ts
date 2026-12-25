@@ -13,6 +13,7 @@ import type {
 import { storageConsoleStoreSlice } from '../../feature-packs/storage/storage-console-slice';
 import { createConsoleKitStore } from '../store';
 import { createConstructiveAuthAdapter } from './auth-adapter';
+import { createConstructiveBillingAdapter } from './billing-adapter';
 import type {
   ConstructiveCapabilityDiscovery,
   ConstructiveSchemaMap
@@ -26,6 +27,7 @@ import type {
   ConstructiveSchemaSnapshot,
   ConstructiveSchemaType
 } from './constructive-graphql';
+import { createConstructiveNotificationsAdapter } from './notifications-adapter';
 import { createConstructiveOrganizationsAdapter } from './organizations-adapter';
 import { createConstructiveStorageAdapter } from './storage-adapter';
 import { createConstructiveUsersAdapter } from './users-adapter';
@@ -34,6 +36,7 @@ type GraphQLCall = Readonly<{
   endpoint: ConsoleEndpointKind;
   document: string;
   variables?: Record<string, unknown>;
+  signal?: AbortSignal;
 }>;
 
 function field(
@@ -73,7 +76,7 @@ function inputType(
 }
 
 function snapshot(input: Readonly<{
-  endpoint: 'auth' | 'admin' | 'billing';
+  endpoint: 'auth' | 'admin' | 'billing' | 'notifications';
   queries?: readonly string[];
   mutations?: Readonly<Record<string, string>>;
   types?: readonly ConstructiveSchemaType[];
@@ -121,7 +124,9 @@ function runtime(
     auth: { id: 'auth-endpoint', kind: 'auth', url: '/auth/graphql' },
     admin: { id: 'admin-endpoint', kind: 'admin', url: '/admin/graphql' },
     data: { id: 'data-endpoint', kind: 'data', url: '/data/graphql' },
-    storage: { id: 'storage-endpoint', kind: 'storage', url: '/storage/graphql' }
+    storage: { id: 'storage-endpoint', kind: 'storage', url: '/storage/graphql' },
+    billing: { id: 'billing-endpoint', kind: 'billing', url: '/usage/graphql' },
+    notifications: { id: 'notifications-endpoint', kind: 'notifications', url: '/notifications/graphql' }
   } as const;
   return {
     databaseId,
@@ -155,9 +160,9 @@ function runtime(
             : { kind: 'anonymous', cachePartition: 'anonymous-1' },
           getAccessToken: () => null
         },
-        execute: async ({ document, variables }) => ({
+        execute: async ({ document, variables, signal }) => ({
           ok: true,
-          data: responder({ endpoint, document, variables })
+          data: responder({ endpoint, document, variables, ...(signal && { signal }) })
         })
       } as IdentityScopedConsoleTransport;
     }
@@ -314,6 +319,189 @@ function appAccessMutationTypes(): ConstructiveSchemaType[] {
     inputType('DeleteAppInviteInput', { id: 'UUID' })
   ];
 }
+
+describe('Constructive billing adapter usage contract', () => {
+  const owner = { id: 'subscription-1', entityId: 'user-1', planId: 'starter', isActive: true };
+  const store = createConsoleKitStore('billing');
+  const adapter = createConstructiveBillingAdapter({ store, discovery: discovery({}) });
+
+  it('loads the generated usage catalog and subscription through the billing transport', async () => {
+    const signal = new AbortController().signal;
+    const rows = {
+      plans: [{ id: 'starter', name: 'starter_plan', isActive: true }],
+      planSubscriptions: [owner],
+      meters: [{ slug: 'files', displayName: 'Files' }],
+      planPricings: [{ id: 'price-1', planId: 'starter', billingInterval: 'month', price: '1200', currency: 'usd' }],
+      planLimits: [],
+      planMeterLimits: [{ planId: 'starter', meterSlug: 'files', planLimit: '20' }],
+      planCaps: []
+    };
+    const transport = vi.fn(({ endpoint, document, variables, signal: requestSignal }: GraphQLCall) => {
+      expect(endpoint).toBe('billing');
+      expect(variables).toMatchObject({ first: 500 });
+      expect(requestSignal).toBe(signal);
+      const root = Object.keys(rows).find((name) => document.includes(`${name}(`)) as keyof typeof rows;
+      if (!root) throw new Error(`Unexpected operation: ${document}`);
+      return { [root]: { nodes: rows[root] } };
+    });
+
+    const result = await adapter.load(runtime(transport), signal);
+    expect(result).toMatchObject({
+      views: ['overview', 'plans'],
+      data: {
+        accountId: 'user-1',
+        planId: 'starter',
+        lifecycle: 'active',
+        plans: [{ id: 'starter', prices: [{ amount: { amountMinor: 1200, currency: 'usd' } }], meterLimits: { files: 20 } }],
+        comparisonRows: [{ kind: 'meter', key: 'files', label: 'Files' }]
+      }
+    });
+  });
+
+  it('loads the available billing views without optional catalog connections', async () => {
+    const adapter = createConstructiveBillingAdapter({
+      store,
+      discovery: discovery({ billing: snapshot({ endpoint: 'billing', queries: ['plans', 'planSubscriptions'] }) })
+    });
+    const result = await adapter.load(runtime(({ document }) => {
+      if (document.includes('plans(')) return { plans: { nodes: [{ id: 'starter', name: 'Starter' }] } };
+      if (document.includes('planSubscriptions(')) return { planSubscriptions: { nodes: [owner] } };
+      throw new Error(`Unexpected operation: ${document}`);
+    }), new AbortController().signal);
+    expect(result).toMatchObject({
+      views: ['overview', 'plans'],
+      data: { planId: 'starter', lifecycle: 'active', plans: [{ id: 'starter' }], meters: [] }
+    });
+  });
+
+  it('returns an unsubscribed account for empty usage connections', async () => {
+    const result = await adapter.load(runtime(() => ({})), new AbortController().signal);
+    expect(result).toMatchObject({ data: { accountId: 'user-1', lifecycle: 'unsubscribed', plans: [], meters: [] } });
+  });
+
+  it('keeps peak aggregation when the meter schema exposes it', async () => {
+    const adapter = createConstructiveBillingAdapter({
+      store,
+      discovery: discovery({
+        billing: {
+          ...snapshot({
+            endpoint: 'billing',
+            queries: ['plans', 'planSubscriptions'],
+            types: [
+              { ...objectType('MeterConnection', []), fields: [field('nodes', 'Meter')] },
+              objectType('Meter', [
+                'slug', 'displayName', 'unit', 'meterType', 'creditCost',
+                'categoryMeter', 'periodInterval', 'isActive', 'aggregation'
+              ])
+            ]
+          }),
+          queryFields: {
+            plans: field('plans'),
+            planSubscriptions: field('planSubscriptions'),
+            meters: field('meters', 'MeterConnection')
+          }
+        }
+      })
+    });
+    const result = await adapter.load(runtime(({ document }) => {
+      if (!document.includes('meters(')) return {};
+      expect(document).toMatch(/\baggregation\b/u);
+      return { meters: { nodes: [{ slug: 'storage', aggregation: 'peak' }] } };
+    }), new AbortController().signal);
+    expect(result).toMatchObject({ data: { meters: [{ slug: 'storage', aggregation: 'peak' }] } });
+  });
+
+  it('preserves the transport error and its GraphQL code', async () => {
+    const base = runtime(() => ({}));
+    const errors = [{ message: 'Usage is denied', extensions: { code: 'FORBIDDEN' } }];
+    const rejected: ConsoleKitAdapterContext = {
+      ...base,
+      transportFor(kind) {
+        const transport = base.transportFor(kind);
+        return transport && { ...transport, execute: async () => ({ ok: false, data: null, errors }) };
+      }
+    };
+    await expect(adapter.load(rejected, new AbortController().signal)).rejects.toMatchObject({
+      message: 'Usage is denied',
+      code: 'FORBIDDEN',
+      errors
+    });
+  });
+});
+
+describe('Constructive notifications adapter inbox contract', () => {
+  const timestamp = '2026-01-01T00:00:00Z';
+  const schema = {
+    ...snapshot({
+      endpoint: 'notifications',
+      mutations: {
+        createNotificationReadState: 'CreateNotificationReadStateInput',
+        updateNotificationReadStateByNotificationIdAndOwnerId: 'UpdateReadStateInput'
+      },
+      types: [
+        { ...objectType('NotificationConnection', []), fields: [field('nodes', 'Notification')] },
+        { ...objectType('ReadStateConnection', []), fields: [field('nodes', 'ReadState')] },
+        objectType('Notification', ['id', 'title', 'createdAt']),
+        objectType('ReadState', ['notificationId', 'ownerId', 'readAt', 'dismissedAt']),
+        inputType('CreateNotificationReadStateInput', { notificationReadState: 'ReadStateInput' }),
+        inputType('ReadStateInput', { notificationId: 'UUID', ownerId: 'UUID', readAt: 'Datetime', dismissedAt: 'Datetime' }),
+        inputType('UpdateReadStateInput', { notificationId: 'UUID', ownerId: 'UUID', patch: 'ReadStatePatch' }),
+        inputType('ReadStatePatch', { readAt: 'Datetime', dismissedAt: 'Datetime' })
+      ]
+    }),
+    queryFields: {
+      notifications: field('notifications', 'NotificationConnection'),
+      notificationReadStates: field('notificationReadStates', 'ReadStateConnection')
+    }
+  };
+  const adapter = createConstructiveNotificationsAdapter({
+    store: createConsoleKitStore('notifications'),
+    discovery: discovery({ notifications: schema })
+  });
+
+  it('writes only visible notifications and the authenticated owner’s read state', async () => {
+    const transport = vi.fn((call: GraphQLCall) => {
+      if (call.document.includes('query ConsoleKitNotifications')) {
+        return {
+          notifications: { nodes: [
+            { id: 'new', title: 'New note', createdAt: timestamp },
+            { id: 'read', title: 'Read note', createdAt: timestamp },
+            { id: 'dismissed', title: 'Dismissed note', createdAt: timestamp }
+          ] },
+          notificationReadStates: { nodes: [
+            { notificationId: 'new', ownerId: 'other-user', readAt: timestamp },
+            { notificationId: 'read', ownerId: 'user-1', readAt: timestamp },
+            { notificationId: 'dismissed', ownerId: 'user-1', dismissedAt: timestamp }
+          ] }
+        };
+      }
+      return {};
+    });
+    const result = await adapter.load(runtime(transport), new AbortController().signal);
+    expect(result.resource).toMatchObject({ status: 'ready', data: { notifications: [{ id: 'new' }, { id: 'read' }], unreadCount: 1 } });
+    const { markRead, deleteNotification } = result.actions!;
+    expect(markRead).toBeDefined();
+    expect(deleteNotification).toBeDefined();
+    await markRead!({ notificationId: 'new' });
+    await deleteNotification!({ notificationId: 'read' });
+    await expect(markRead!({ notificationId: 'dismissed' })).rejects.toThrow('outside the current authorized inbox');
+    expect(transport).toHaveBeenCalledTimes(3);
+    expect(transport.mock.calls[1][0]).toMatchObject({
+      endpoint: 'notifications',
+      variables: { input: { notificationReadState: { notificationId: 'new', ownerId: 'user-1', readAt: expect.any(String) } } }
+    });
+    expect(transport.mock.calls[2][0]).toMatchObject({
+      endpoint: 'notifications',
+      variables: { input: { notificationId: 'read', ownerId: 'user-1', patch: { dismissedAt: expect.any(String) } } }
+    });
+  });
+
+  it('reports an empty inbox when the notification connection has no rows', async () => {
+    await expect(adapter.load(runtime(() => ({})), new AbortController().signal)).resolves.toMatchObject({
+      resource: { status: 'empty' }
+    });
+  });
+});
 
 describe('Constructive auth adapter RLS contract', () => {
   it('surfaces an MFA challenge as a typed failure instead of auth success', async () => {
@@ -794,7 +982,7 @@ describe('Constructive users adapter RLS contract', () => {
       disabled: false
     });
     const mutation = calls.find((call) =>
-      call.document.includes('ConsoleKitUpdateAppMembership')
+      call.document.includes('updateAppMembership(input: $input)')
     );
     expect(mutation?.variables).toEqual({
       input: {
@@ -1104,7 +1292,7 @@ describe('Constructive users adapter RLS contract', () => {
     await loaded.actions?.setDefaultProfile?.({ profileId: 'profile-operator' });
     await loaded.actions?.deleteProfile?.({ profileId: 'profile-operator' });
 
-    expect(calls.find((call) => call.document.includes('ConsoleKitCreateAppInvite'))?.variables)
+    expect(calls.find((call) => call.document.includes('createAppInvite(input: $input)'))?.variables)
       .toMatchObject({
         input: {
           appInvite: {
@@ -1114,11 +1302,11 @@ describe('Constructive users adapter RLS contract', () => {
           }
         }
       });
-    expect(calls.find((call) => call.document.includes('ConsoleKitCreateAppOwnerGrant'))?.variables)
+    expect(calls.find((call) => call.document.includes('createAppOwnerGrant(input: $input)'))?.variables)
       .toEqual({ input: { appOwnerGrant: { actorId: 'user-2', isGrant: true } } });
-    expect(calls.find((call) => call.document.includes('ConsoleKitCreateAppAdminGrant'))?.variables)
+    expect(calls.find((call) => call.document.includes('createAppAdminGrant(input: $input)'))?.variables)
       .toEqual({ input: { appAdminGrant: { actorId: 'user-2', isGrant: true } } });
-    expect(calls.find((call) => call.document.includes('ConsoleKitCreateAppGrant'))?.variables)
+    expect(calls.find((call) => call.document.includes('createAppGrant(input: $input)'))?.variables)
       .toEqual({
         input: {
           appGrant: {
@@ -1150,7 +1338,7 @@ describe('Constructive users adapter RLS contract', () => {
       }
     });
     expect(calls.find((call) =>
-      call.document.includes('ConsoleKitCreateAppCapabilityDefaultGrant')
+      call.document.includes('createAppCapabilityDefaultGrant(input: $input)')
     )?.variables).toEqual({
       input: {
         appCapabilityDefaultGrant: {
@@ -1304,7 +1492,7 @@ describe('Constructive users adapter RLS contract', () => {
     await expect(loaded.actions?.deleteProfile?.({
       profileId: 'profile-system'
     })).rejects.toThrow('not in the current authorized resource');
-    expect(calls.some((call) => call.document.includes('mutation ConsoleKit'))).toBe(false);
+    expect(calls.some((call) => call.document.startsWith('mutation '))).toBe(false);
   });
 });
 describe('Constructive organizations adapter RLS contract', () => {
@@ -1354,7 +1542,7 @@ describe('Constructive organizations adapter RLS contract', () => {
     const recoveryQueryFailures = new Map([['database-1', 1]]);
     const responderFor = (databaseId: string) => (call: GraphQLCall) => {
       calls.push(call);
-      if (call.document.includes('ConsoleKitCreateOrganization')) {
+      if (call.document.includes('createUser(input:')) {
         const user = (call.variables?.input as { user?: Record<string, unknown> } | undefined)
           ?.user;
         const username = typeof user?.username === 'string' ? user.username : '';
@@ -1442,7 +1630,7 @@ describe('Constructive organizations adapter RLS contract', () => {
     await otherScope.actions?.createOrganization?.({ name: 'Other' });
     await loaded.actions?.createOrganization?.({ name: 'Acme' });
     const createCalls = calls.filter((call) =>
-      call.document.includes('ConsoleKitCreateOrganization')
+      call.document.includes('createUser(input:')
     );
     expect(createCalls).toHaveLength(2);
     expect(createCalls[0])
@@ -1467,7 +1655,7 @@ describe('Constructive organizations adapter RLS contract', () => {
       organizationId: 'org-database-1-1'
     });
     expect(calls.some((call) =>
-      call.document.includes('ConsoleKitCreatedOrganizationMembershipsPage')
+      call.document.includes('query OrgMembershipQuery') && !call.signal
     )).toBe(true);
   });
 
@@ -1517,7 +1705,7 @@ describe('Constructive organizations adapter RLS contract', () => {
     }> | null = null;
     const loaded = await adapter.load(runtime((call) => {
       calls.push(call);
-      if (call.document.includes('ConsoleKitCreateOrganization')) {
+      if (call.document.includes('createUser(input:')) {
         createAttempts += 1;
         const user = (call.variables?.input as { user?: Record<string, unknown> } | undefined)
           ?.user;
@@ -1602,7 +1790,7 @@ describe('Constructive organizations adapter RLS contract', () => {
     await loaded.actions?.createOrganization?.({ name: 'Corrected' });
 
     const createCalls = calls.filter((call) =>
-      call.document.includes('ConsoleKitCreateOrganization')
+      call.document.includes('createUser(input:')
     );
     expect(createCalls).toHaveLength(2);
     expect(createCalls[0]?.variables).toMatchObject({
@@ -1662,7 +1850,7 @@ describe('Constructive organizations adapter RLS contract', () => {
     let createCount = 0;
     const loaded = await adapter.load(runtime((call) => {
       calls.push(call);
-      if (call.document.includes('ConsoleKitCreateOrganization')) {
+      if (call.document.includes('createUser(input:')) {
         const user = (call.variables?.input as { user?: Record<string, unknown> } | undefined)
           ?.user;
         createdOrganizationId = `org-incomplete-${++createCount}`;
@@ -1680,7 +1868,7 @@ describe('Constructive organizations adapter RLS contract', () => {
           }
         };
       }
-      if (call.document.includes('ConsoleKitDeleteIncompleteOrganization')) {
+      if (call.document.includes('deleteUser(input:')) {
         return { deleteUser: { user: { id: createdOrganizationId } } };
       }
       if (call.document.includes('orgMemberships(first:')) {
@@ -1738,7 +1926,7 @@ describe('Constructive organizations adapter RLS contract', () => {
         message: expect.stringContaining('The incomplete organization was removed.')
       });
     expect(calls.find((call) =>
-      call.document.includes('ConsoleKitDeleteIncompleteOrganization')
+      call.document.includes('deleteUser(input:')
     )).toMatchObject({
       endpoint: 'auth',
       variables: { input: { id: createdOrganizationId } }
@@ -1750,7 +1938,7 @@ describe('Constructive organizations adapter RLS contract', () => {
         retryable: false
       });
     const createCalls = calls.filter((call) =>
-      call.document.includes('ConsoleKitCreateOrganization')
+      call.document.includes('createUser(input:')
     );
     expect(createCalls).toHaveLength(2);
     expect(createCalls[1]?.variables).not.toEqual(createCalls[0]?.variables);
@@ -1839,7 +2027,9 @@ describe('Constructive organizations adapter RLS contract', () => {
       role: Readonly<{ isOwner: boolean; isAdmin: boolean; isActive: boolean }>
     ) => (call: GraphQLCall) => {
       calls.push(call);
-      if (call.document.includes('ConsoleKitOrganizationMemberships')) {
+      if (call.document.includes('query OrgMembershipQuery') ||
+          call.document.includes('orgProfiles(first:') ||
+          call.document.includes('orgInvites(first:')) {
         return {
           orgMemberships: {
             nodes: [{
@@ -1855,7 +2045,7 @@ describe('Constructive organizations adapter RLS contract', () => {
           orgProfiles: { nodes: [{ id: 'profile-1', name: 'Member', entityId: 'org-1' }] }
         };
       }
-      if (call.document.includes('ConsoleKitOrganizationUsers')) {
+      if (call.document.includes('query UserQuery')) {
         return {
           users: {
             nodes: [
@@ -1865,14 +2055,14 @@ describe('Constructive organizations adapter RLS contract', () => {
           }
         };
       }
-      if (call.document.includes('ConsoleKitOrganizationAppMemberships')) {
+      if (call.document.includes('query AppMembershipQuery')) {
         return {
           appMemberships: {
             nodes: [{ actorId: 'user-1', isActive: true, capabilities: '000' }]
           }
         };
       }
-      if (call.document.includes('ConsoleKitOrganizationAppCapabilities')) {
+      if (call.document.includes('query AppCapabilityQuery')) {
         return {
           appCapabilities: { nodes: [{ name: 'create_entity', bitstr: '001' }] }
         };
@@ -1902,7 +2092,7 @@ describe('Constructive organizations adapter RLS contract', () => {
       recipient: 'member@example.com',
       profileId: 'profile-1'
     });
-    const mutation = calls.findLast((call) => call.document.includes('ConsoleKitCreateOrgInvite'));
+    const mutation = calls.findLast((call) => call.document.includes('createOrgInvite(input:'));
     expect(mutation?.variables).toMatchObject({
       input: {
         orgInvite: {
@@ -1943,7 +2133,9 @@ describe('Constructive organizations adapter RLS contract', () => {
       })
     });
     const loaded = await adapter.load(runtime((call) => {
-      if (call.document.includes('ConsoleKitOrganizationMemberships')) {
+      if (call.document.includes('query OrgMembershipQuery') ||
+          call.document.includes('orgProfiles(first:') ||
+          call.document.includes('orgCapabilities(first:')) {
         return {
           orgMemberships: {
             nodes: [{
@@ -1968,7 +2160,7 @@ describe('Constructive organizations adapter RLS contract', () => {
           }
         };
       }
-      if (call.document.includes('ConsoleKitOrganizationUsers')) {
+      if (call.document.includes('query UserQuery')) {
         return {
           users: {
             nodes: [
@@ -2156,7 +2348,7 @@ describe('Constructive organizations adapter RLS contract', () => {
       membershipId: 'membership-actor-b'
     })).rejects.toThrow('not in the current authorized resource');
     expect(loaded.actions?.cancelInvite).toBeUndefined();
-    expect(calls.some((call) => call.document.includes('mutation ConsoleKit'))).toBe(false);
+    expect(calls.some((call) => call.document.startsWith('mutation '))).toBe(false);
 
     await loaded.actions?.setMemberProfile?.({
       organizationId: 'org-a',
@@ -2256,13 +2448,13 @@ describe('Constructive organizations adapter RLS contract', () => {
       organizationId: 'org-1',
       inviteId: 'invite-not-loaded'
     })).rejects.toThrow('not in the current authorized resource');
-    expect(sender.calls.some((call) => call.document.includes('ConsoleKitDeleteOrgInvite')))
+    expect(sender.calls.some((call) => call.document.includes('deleteOrgInvite(input:')))
       .toBe(false);
     await sender.loaded.actions?.cancelInvite?.({
       organizationId: 'org-1',
       inviteId: 'invite-1'
     });
-    expect(sender.calls.some((call) => call.document.includes('ConsoleKitDeleteOrgInvite')))
+    expect(sender.calls.some((call) => call.document.includes('deleteOrgInvite(input:')))
       .toBe(true);
 
     const admin = await loadForRole(true, 'user-2');
@@ -2470,7 +2662,10 @@ describe('Constructive organizations adapter RLS contract', () => {
         })
       });
       return adapter.load(runtime((call) => {
-        if (call.document.includes('ConsoleKitOrganizationMemberships')) {
+        if (call.document.includes('query OrgMembershipQuery') ||
+            call.document.includes('orgProfiles(first:') ||
+            call.document.includes('orgCapabilities(first:') ||
+            call.document.includes('orgMembershipSettings(first:')) {
           return {
             orgMemberships: {
               nodes: [{
@@ -2514,7 +2709,7 @@ describe('Constructive organizations adapter RLS contract', () => {
             }
           };
         }
-        if (call.document.includes('ConsoleKitOrganizationUsers')) {
+        if (call.document.includes('query UserQuery')) {
           return {
             users: {
               nodes: [
@@ -2599,10 +2794,10 @@ describe('Constructive organizations adapter RLS contract', () => {
     });
     const respond = (call: GraphQLCall) => {
       calls.push(call);
-      if (call.document.includes('ConsoleKitOrganizationMembershipsPage')) {
+      if (call.document.includes('query OrgMembershipQuery')) {
         return { orgMemberships: { nodes: [] } };
       }
-      if (call.document.includes('ConsoleKitOrganizationUsersPage')) {
+      if (call.document.includes('query UserQuery')) {
         return {
           users: {
             nodes: [{
@@ -2617,10 +2812,12 @@ describe('Constructive organizations adapter RLS contract', () => {
       if (call.document.includes('ConsoleKitApplicationOrganizationsPage')) {
         return {
           tenantOrganizations: {
-            nodes: [
-              { id: 'org-a', name: 'Analytical Engines', slug: 'engines' },
-              { id: 'org-b', name: 'Difference Works', slug: 'difference' }
-            ]
+            ...(call.variables?.after === 'next-org'
+              ? { nodes: [{ id: 'org-b', name: 'Difference Works', slug: 'difference' }] }
+              : {
+                  nodes: [{ id: 'org-a', name: 'Analytical Engines', slug: 'engines' }],
+                  pageInfo: { hasNextPage: true, endCursor: 'next-org' }
+                })
           }
         };
       }
@@ -2697,6 +2894,10 @@ describe('Constructive organizations adapter RLS contract', () => {
       expect.objectContaining({ endpoint: 'data' }),
       expect.objectContaining({ endpoint: 'data' })
     ]));
+    expect(calls.find((call) => call.variables?.after === 'next-org')).toMatchObject({
+      endpoint: 'data',
+      variables: { first: 100, after: 'next-org' }
+    });
   });
 
   it('keeps a colliding application organization read-only while retaining global creation', async () => {
@@ -2839,7 +3040,7 @@ describe('Constructive organizations adapter RLS contract', () => {
         if (call.document.includes('appCapabilities(first:')) {
           return { appCapabilities: { nodes: [{ name: 'create_entity', bitstr: '1' }] } };
         }
-        if (call.document.includes('ConsoleKitOrganizationUsersPage')) {
+        if (call.document.includes('query UserQuery')) {
           return {
             users: {
               nodes: [
@@ -2900,7 +3101,24 @@ describe('Constructive organizations adapter RLS contract', () => {
   });
 });
 
-describe('Constructive storage adapter _meta contract', () => {
+describe('Constructive storage adapter', () => {
+  function storageSchema(fileArgs: ConstructiveSchemaField['args'] = []): ConstructiveSchemaSnapshot {
+    return {
+      endpointKind: 'storage',
+      endpointId: 'storage-endpoint',
+      queryFields: {
+        buckets: field('buckets', 'BucketConnection'),
+        files: field('files', 'FileConnection', fileArgs)
+      },
+      mutationFields: {},
+      types: {
+        BucketConnection: { ...objectType('BucketConnection', []), fields: [field('nodes', 'Bucket')] },
+        FileConnection: { ...objectType('FileConnection', []), fields: [field('nodes', 'File')] },
+        Bucket: objectType('Bucket', ['id', 'key', 'isPublic']),
+        File: objectType('File', ['id', 'key', 'bucketId'])
+      }
+    };
+  }
   it('loads RLS-visible storage rows through dynamically discovered data roots', async () => {
     const buckets = metaTable({
       name: 'workspace_buckets',
@@ -2928,7 +3146,7 @@ describe('Constructive storage adapter _meta contract', () => {
     });
     const baseRuntime = runtime((call) => {
       calls.push(call);
-      if (call.document.includes('ConsoleKitStorageMetaBuckets0')) {
+      if (call.document.includes('workspaceBuckets')) {
         return {
           workspaceBuckets: {
             nodes: [{
@@ -2940,7 +3158,7 @@ describe('Constructive storage adapter _meta contract', () => {
           }
         };
       }
-      if (call.document.includes('ConsoleKitStorageMetaFiles0')) {
+      if (call.document.includes('workspaceFiles')) {
         return {
           workspaceFiles: {
             nodes: [{
@@ -3168,7 +3386,7 @@ describe('Constructive storage adapter _meta contract', () => {
     const loaded = await adapter.load({
       ...runtime((call) => {
         calls.push(call);
-        if (call.document.includes('ConsoleKitStorageMetaBuckets')) {
+        if (call.document.includes('workspaceBuckets')) {
           const secondPage = Boolean(call.variables?.after);
           return {
             workspaceBuckets: {
@@ -3182,7 +3400,7 @@ describe('Constructive storage adapter _meta contract', () => {
             }
           };
         }
-        if (call.document.includes('ConsoleKitStorageMetaFiles')) {
+        if (call.document.includes('workspaceFiles')) {
           return {
             workspaceFiles: {
               nodes: [{
@@ -3200,17 +3418,16 @@ describe('Constructive storage adapter _meta contract', () => {
     }, new AbortController().signal);
 
     const bucketCalls = calls.filter((call) =>
-      call.document.includes('ConsoleKitStorageMetaBuckets')
+      call.document.includes('workspaceBuckets')
     );
     const fileCalls = calls.filter((call) =>
-      call.document.includes('ConsoleKitStorageMetaFiles')
+      call.document.includes('workspaceFiles')
     );
     expect(bucketCalls).toHaveLength(2);
-    expect(bucketCalls.map((call) => call.variables?.after)).toEqual([null, 'bucket-page-2']);
+    expect(bucketCalls.map((call) => call.variables?.after)).toEqual([undefined, 'bucket-page-2']);
     expect(fileCalls).toHaveLength(1);
     expect(fileCalls[0]?.variables).toMatchObject({
       first: 100,
-      after: null,
       condition: { bucketId: 'bucket-1' }
     });
     expect(loaded.resource).toMatchObject({
@@ -3224,7 +3441,7 @@ describe('Constructive storage adapter _meta contract', () => {
     )).toBe(true);
   });
 
-  it('bounds and bucket-scopes the specialized storage endpoint', async () => {
+  it('bounds and bucket-scopes specialized storage via condition when where lacks bucket equality', async () => {
     const connectionType = (
       name: string,
       nodeType: string
@@ -3240,10 +3457,10 @@ describe('Constructive storage adapter _meta contract', () => {
       endpointId: 'storage-endpoint',
       queryFields: {
         buckets: field('buckets', 'BucketConnection'),
-        files: field('files', 'FileConnection', [{
-          name: 'condition',
-          type: { kind: 'INPUT_OBJECT', name: fileCondition.name }
-        }])
+        files: field('files', 'FileConnection', [
+          { name: 'where', type: { kind: 'INPUT_OBJECT', name: 'FileFilter' } },
+          { name: 'condition', type: { kind: 'INPUT_OBJECT', name: fileCondition.name } }
+        ])
       },
       mutationFields: {},
       types: Object.fromEntries([
@@ -3251,7 +3468,9 @@ describe('Constructive storage adapter _meta contract', () => {
         connectionType('FileConnection', 'File'),
         objectType('Bucket', ['id', 'key', 'isPublic']),
         objectType('File', ['id', 'key', 'bucketId']),
-        fileCondition
+        fileCondition,
+        inputType('FileFilter', { bucketId: 'UUIDFilter' }),
+        inputType('UUIDFilter', { isNull: 'Boolean' })
       ].map((type) => [type.name, type]))
     };
     const calls: GraphQLCall[] = [];
@@ -3259,9 +3478,10 @@ describe('Constructive storage adapter _meta contract', () => {
       store: createConsoleKitStore('storage', undefined, [storageConsoleStoreSlice]),
       discovery: discovery({ storage: schema })
     });
+    const signal = new AbortController().signal;
     const loaded = await adapter.load(runtime((call) => {
       calls.push(call);
-      if (call.document.includes('ConsoleKitStorageBuckets')) {
+      if (call.document.includes('query BucketQuery')) {
         return {
           buckets: {
             nodes: [{ id: 'bucket-1', key: 'documents', isPublic: false }],
@@ -3269,7 +3489,7 @@ describe('Constructive storage adapter _meta contract', () => {
           }
         };
       }
-      if (call.document.includes('ConsoleKitStorageFiles')) {
+      if (call.document.includes('query FileQuery')) {
         const after = call.variables?.after;
         return {
           files: {
@@ -3285,14 +3505,15 @@ describe('Constructive storage adapter _meta contract', () => {
         };
       }
       return {};
-    }), new AbortController().signal);
+    }), signal);
 
     const fileCalls = calls.filter((call) =>
-      call.document.includes('ConsoleKitStorageFiles')
+      call.document.includes('query FileQuery')
     );
+    expect(calls.every((call) => call.endpoint === 'storage' && call.signal === signal)).toBe(true);
     expect(fileCalls).toHaveLength(2);
     expect(fileCalls.map((call) => call.variables)).toEqual([
-      { first: 100, after: null, condition: { bucketId: 'bucket-1' } },
+      { first: 100, condition: { bucketId: 'bucket-1' } },
       { first: 100, after: 'file-page-2', condition: { bucketId: 'bucket-1' } }
     ]);
     expect(loaded.resource).toMatchObject({
@@ -3303,5 +3524,60 @@ describe('Constructive storage adapter _meta contract', () => {
       },
       limitations: [{ code: 'constructive.storage-result-window' }]
     });
+  });
+
+  it('returns empty without querying files when the generated bucket operation has no rows', async () => {
+    const adapter = createConstructiveStorageAdapter({
+      store: createConsoleKitStore('storage', undefined, [storageConsoleStoreSlice]),
+      discovery: discovery({
+        storage: storageSchema()
+      })
+    });
+    const respond = vi.fn(() => ({ buckets: { nodes: [] } }));
+    const result = await adapter.load(runtime(respond), new AbortController().signal);
+    expect(result.resource).toEqual({ status: 'empty' });
+    expect(respond).toHaveBeenCalledTimes(1);
+  });
+
+  it('preserves backend error codes from the generated file operation', async () => {
+    const baseSchema = storageSchema([{
+      name: 'where',
+      type: { kind: 'INPUT_OBJECT', name: 'FileFilter' }
+    }]);
+    const schema = {
+      ...baseSchema,
+      types: {
+        ...baseSchema.types,
+        FileFilter: inputType('FileFilter', { bucketId: 'UUIDFilter' }),
+        UUIDFilter: inputType('UUIDFilter', { equalTo: 'UUID' })
+      }
+    };
+    const adapter = createConstructiveStorageAdapter({
+      store: createConsoleKitStore('storage', undefined, [storageConsoleStoreSlice]),
+      discovery: discovery({ storage: schema })
+    });
+    const base = runtime(() => ({}));
+    const errors = [{ message: 'Storage is denied', extensions: { code: 'FORBIDDEN' } }];
+    const execute = vi.fn(async ({ document }: { document: string }) =>
+      document.includes('query BucketQuery')
+        ? { ok: true, data: { buckets: { nodes: [{ id: 'bucket-1', key: 'documents' }] } } }
+        : { ok: false, data: null, errors }
+    );
+    const rejected: ConsoleKitAdapterContext = {
+      ...base,
+      transportFor(kind) {
+        const transport = base.transportFor(kind);
+        return transport && { ...transport, execute: execute as IdentityScopedConsoleTransport['execute'] };
+      }
+    };
+
+    await expect(adapter.load(rejected, new AbortController().signal)).rejects.toMatchObject({
+      message: 'Storage is denied',
+      code: 'FORBIDDEN',
+      errors
+    });
+    expect(execute).toHaveBeenNthCalledWith(2, expect.objectContaining({
+      variables: { first: 100, where: { bucketId: { equalTo: 'bucket-1' } } }
+    }));
   });
 });

@@ -1,3 +1,4 @@
+import type { QueryFieldSelection } from '@constructive-io/data';
 import type {
   AppAccessProfile,
   AppCapability,
@@ -7,7 +8,6 @@ import type {
   UsersFeatureData
 } from '../feature-packs/users/users-feature-pack';
 import {
-  executeConstructiveConnectionQuery,
   fieldsForType,
   namedTypeName,
   selectExistingFields,
@@ -22,8 +22,8 @@ import {
   imageUrl
 } from '../console-kit/constructive/constructive-values';
 import { entityUserTypes, loadMembershipTypes, type MembershipType } from './membership-types';
-import { scopeField, scopeType, type ScopeNames } from './scope-names';
-import { scopeEntityId, type ScopeRuntime, type ScopeSchemas, type ScopeTarget } from './scope-runtime';
+import { readScopeRows, scopeField, scopeScalarFields, scopeType, type ScopeNames } from './scope-names';
+import { scopeAdmin, scopeAuth, scopeEntityId, scopeRows, type ScopePage, type ScopeRuntime, type ScopeSchemas, type ScopeTarget } from './scope-runtime';
 
 export type LoadedScopeAccess = Readonly<{
   data: UsersFeatureData;
@@ -50,12 +50,14 @@ function relationSelection(
   typeName: string,
   fieldName: string,
   desiredFields: readonly string[]
-): string | null {
+): QueryFieldSelection | null {
   const field = fieldsForType(schema, typeName)[fieldName];
   const relatedType = namedTypeName(field?.type);
   if (!field || !relatedType) return null;
   const fields = selectExistingFields(schema, relatedType, desiredFields);
-  return fields.length > 0 ? `${fieldName} { ${fields.join(' ')} }` : null;
+  return fields.length > 0
+    ? { name: fieldName, isObject: true, isBelongTo: true, selection: scopeScalarFields(fields) }
+    : null;
 }
 
 function hasQuery(schema: ConstructiveSchemaSnapshot | undefined, field: string): boolean {
@@ -71,6 +73,8 @@ type ScopeAccessSelections = Readonly<{
   defaults: readonly string[];
   users: readonly string[];
   emails: readonly string[];
+  membershipProfile: QueryFieldSelection | null;
+  invitationProfile: QueryFieldSelection | null;
 }>;
 
 function accessSelections(schemas: ScopeSchemas, names: ScopeNames): ScopeAccessSelections {
@@ -84,7 +88,6 @@ function accessSelections(schemas: ScopeSchemas, names: ScopeNames): ScopeAccess
     'isVerified', 'isBanned', 'isDisabled', 'capabilities', 'granted', 'profileId'
   ]);
   const membershipProfile = relationSelection(admin, type('Membership'), 'profile', ['id', 'name']);
-  if (membershipProfile) memberships.push(membershipProfile);
   if (!memberships.includes('id') || !memberships.includes('actorId')) {
     throw new Error(
       `The ${names.noun.short} membership type does not expose its membership and actor identifiers.`
@@ -96,7 +99,6 @@ function accessSelections(schemas: ScopeSchemas, names: ScopeNames): ScopeAccess
     'inviteValid', 'inviteCount', 'inviteLimit', 'multiple', 'profileId'
   ]);
   const invitationProfile = relationSelection(admin, type('Invite'), 'profile', ['id', 'name']);
-  if (invitationProfile) invitationFields.push(invitationProfile);
   const invitations = hasQuery(admin, field('Invites')) && invitationFields.includes('id')
     ? invitationFields
     : [];
@@ -144,7 +146,7 @@ function accessSelections(schemas: ScopeSchemas, names: ScopeNames): ScopeAccess
     ? emailFields
     : [];
 
-  return { memberships, invitations, acceptedInvites, profiles, capabilities, defaults, users, emails };
+  return { memberships, invitations, acceptedInvites, profiles, capabilities, defaults, users, emails, membershipProfile, invitationProfile };
 }
 
 function capabilityIdsForMask(
@@ -216,22 +218,45 @@ async function readAccessRows(
 ): Promise<AccessRows> {
   const { names } = target;
   const entityId = scopeEntityId(target);
-  const operation = (suffix: string) => `ConsoleKit${names.pascal}Access${suffix}`;
   const ofEntity = entityId ? { entityId } : undefined;
+  const admin = scopeAdmin(runtime, signal);
+  const auth = scopeAuth(runtime, signal);
+  const where = entityId ? { entityId: { equalTo: entityId } } : undefined;
+  const fixed = (
+    fieldName: string,
+    fields: readonly string[],
+    findMany: (args: ScopePage & { select: { id?: true } }) => { unwrap(): Promise<unknown> }
+  ) => fields.length > 0
+    ? scopeRows(fieldName, (page) => findMany({
+        ...page, select: Object.fromEntries(fields.map((field) => [field, true]))
+      }).unwrap())
+    : Promise.resolve([]);
   const connection = (
     endpoint: 'auth' | 'admin',
-    operationName: string,
+    type: string,
     fieldName: string,
     nodeFields: readonly string[],
-    equalTo?: Readonly<Record<string, string>>
-  ): Promise<Record<string, unknown>[]> => nodeFields.length > 0
-    ? executeConstructiveConnectionQuery(runtime, endpoint, {
-        operationName,
-        fieldName,
-        nodeSelection: nodeFields.join(' '),
-        ...(equalTo ? { equalTo } : {})
-      }, signal)
-    : Promise.resolve([]);
+    equalTo?: Readonly<Record<string, string>>,
+    relation?: QueryFieldSelection | null
+  ): Promise<Record<string, unknown>[]> => {
+    if (nodeFields.length === 0) return Promise.resolve([]);
+    switch (fieldName) {
+      case 'appMemberships': if (!relation) return fixed(fieldName, nodeFields, (args) => admin.appMembership.findMany(args)); break;
+      case 'orgMemberships': if (!relation) return fixed(fieldName, nodeFields, (args) => admin.orgMembership.findMany({ ...args, where })); break;
+      case 'appInvites': if (!relation) return fixed(fieldName, nodeFields, (args) => admin.appInvite.findMany(args)); break;
+      case 'orgInvites': if (!relation) return fixed(fieldName, nodeFields, (args) => admin.orgInvite.findMany({ ...args, where })); break;
+      case 'appClaimedInvites': return fixed(fieldName, nodeFields, (args) => admin.appClaimedInvite.findMany(args));
+      case 'orgClaimedInvites': return fixed(fieldName, nodeFields, (args) => admin.orgClaimedInvite.findMany({ ...args, where }));
+      case 'appCapabilities': return fixed(fieldName, nodeFields, (args) => admin.appCapability.findMany(args));
+      case 'orgCapabilities': return fixed(fieldName, nodeFields, (args) => admin.orgCapability.findMany(args));
+      case 'appCapabilityDefaults': return fixed(fieldName, nodeFields, (args) => admin.appCapabilityDefault.findMany(args));
+      case 'orgCapabilityDefaults': return fixed(fieldName, nodeFields, (args) => admin.orgCapabilityDefault.findMany({ ...args, where }));
+      case 'users': return fixed(fieldName, nodeFields, (args) => auth.user.findMany(args));
+      case 'emails': return fixed(fieldName, nodeFields, (args) => auth.email.findMany(args));
+    }
+    return readScopeRows(runtime, endpoint, fieldName, type,
+      [...scopeScalarFields(nodeFields), ...(relation ? [relation] : [])], equalTo, signal, schemas[endpoint]);
+  };
 
   const [
     membershipRows,
@@ -244,15 +269,15 @@ async function readAccessRows(
     emailRows,
     membershipTypes
   ] = await Promise.all([
-    connection('admin', operation('MembershipsPage'), scopeField(names, 'Memberships'), selections.memberships, ofEntity),
-    connection('admin', operation('InvitationsPage'), scopeField(names, 'Invites'), selections.invitations, ofEntity),
-    connection('admin', operation('AcceptedInvitesPage'), scopeField(names, 'ClaimedInvites'), selections.acceptedInvites, ofEntity),
-    connection('admin', operation('ProfilesPage'), scopeField(names, 'Profiles'), selections.profiles, ofEntity),
-    connection('admin', operation('CapabilitiesPage'), scopeField(names, 'Capabilities'), selections.capabilities),
-    connection('admin', operation('CapabilityDefaultsPage'), scopeField(names, 'CapabilityDefaults'), selections.defaults, ofEntity),
-    connection('auth', operation('UsersPage'), 'users', selections.users),
+    connection('admin', scopeType(names, 'Membership'), scopeField(names, 'Memberships'), selections.memberships, ofEntity, selections.membershipProfile),
+    connection('admin', scopeType(names, 'Invite'), scopeField(names, 'Invites'), selections.invitations, ofEntity, selections.invitationProfile),
+    connection('admin', scopeType(names, 'ClaimedInvite'), scopeField(names, 'ClaimedInvites'), selections.acceptedInvites, ofEntity),
+    connection('admin', scopeType(names, 'Profile'), scopeField(names, 'Profiles'), selections.profiles, ofEntity),
+    connection('admin', scopeType(names, 'Capability'), scopeField(names, 'Capabilities'), selections.capabilities),
+    connection('admin', scopeType(names, 'CapabilityDefault'), scopeField(names, 'CapabilityDefaults'), selections.defaults, ofEntity),
+    connection('auth', 'User', 'users', selections.users),
     // Membership directory access does not imply access to private emails.
-    connection('auth', operation('EmailsPage'), 'emails', selections.emails)
+    connection('auth', 'Email', 'emails', selections.emails)
       .catch((): Record<string, unknown>[] => []),
     selections.users.includes('type')
       ? loadMembershipTypes(runtime, schemas.admin, signal).catch((): MembershipType[] => [])

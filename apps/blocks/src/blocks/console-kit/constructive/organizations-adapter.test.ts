@@ -449,7 +449,7 @@ function organizationMembership(
 function membershipOverride(
   nodes: readonly Record<string, unknown>[]
 ): OrganizationResponderOverride {
-  return (call) => call.document.includes('ConsoleKitOrganizationMembershipsPage')
+  return (call) => call.document.includes('query OrgMembershipQuery')
     ? { orgMemberships: { nodes } }
     : undefined;
 }
@@ -463,7 +463,7 @@ function organizationResponder(
     calls.push(call);
     const overridden = override?.(call);
     if (overridden !== undefined) return overridden;
-    if (call.document.includes('ConsoleKitOrganizationMembershipsPage')) {
+    if (call.document.includes('query OrgMembershipQuery')) {
       return {
         orgMemberships: {
           nodes: [
@@ -526,7 +526,7 @@ function organizationResponder(
         }
       };
     }
-    if (call.document.includes('ConsoleKitOrganizationMemberProfilesPage')) {
+    if (call.document.includes('query OrgMemberProfileQuery')) {
       return {
         orgMemberProfiles: {
           nodes: [{
@@ -574,7 +574,7 @@ function organizationResponder(
         }
       };
     }
-    if (call.document.includes('ConsoleKitOrganizationMembershipsCapabilitiesPage')) {
+    if (call.document.includes('query OrgCapabilityQuery')) {
       return {
         orgCapabilities: {
           nodes: [
@@ -606,7 +606,7 @@ function organizationResponder(
         }
       };
     }
-    if (call.document.includes('ConsoleKitOrganizationMembershipsSettingsPage')) {
+    if (call.document.includes('query OrgMembershipSettingQuery')) {
       return {
         orgMembershipSettings: {
           nodes: [{
@@ -624,14 +624,14 @@ function organizationResponder(
         }
       };
     }
-    if (call.document.includes('ConsoleKitOrganizationMembershipDefaultsPage')) {
+    if (call.document.includes('query OrgMembershipDefaultQuery')) {
       return {
         orgMembershipDefaults: {
           nodes: [{ id: 'default-1', entityId: 'org-1', isApproved: false }]
         }
       };
     }
-    if (call.document.includes('ConsoleKitOrganizationHierarchyPage')) {
+    if (call.document.includes('query OrgChartEdgeQuery')) {
       return {
         orgChartEdges: {
           nodes: [{
@@ -645,10 +645,10 @@ function organizationResponder(
         }
       };
     }
-    if (call.document.includes('ConsoleKitOrganizationInvitesPage')) {
+    if (call.document.includes('query OrgInviteQuery')) {
       return { orgInvites: { nodes: [] } };
     }
-    if (call.document.includes('ConsoleKitOrganizationApiKeysPage')) {
+    if (call.document.includes('query OrgApiKeyListQuery')) {
       return {
         orgApiKeyLists: {
           nodes: [
@@ -671,10 +671,10 @@ function organizationResponder(
         }
       };
     }
-    if (call.document.includes('ConsoleKitOrganizationPrincipalEntitiesPage')) {
+    if (call.document.includes('query PrincipalEntityQuery')) {
       return { principalEntities: { nodes: [] } };
     }
-    if (call.document.includes('ConsoleKitOrganizationPrincipalsPage')) {
+    if (call.document.includes('query PrincipalQuery')) {
       return {
         principals: {
           nodes: [
@@ -716,7 +716,7 @@ function organizationResponder(
         }
       };
     }
-    if (call.document.includes('ConsoleKitOrganizationUsersPage')) {
+    if (call.document.includes('query UserQuery')) {
       return {
         users: {
           nodes: [
@@ -744,7 +744,7 @@ function organizationResponder(
         }
       };
     }
-    if (call.document.includes('ConsoleKitCreateOrgApiKey')) {
+    if (call.document.includes('createOrgApiKey(input:')) {
       return {
         createOrgApiKey: {
           result: {
@@ -755,7 +755,7 @@ function organizationResponder(
         }
       };
     }
-    if (call.document.includes('ConsoleKitCreateOrgPrincipal')) {
+    if (call.document.includes('createOrgPrincipal(input:')) {
       hasCreatedPrincipal = true;
       return { createOrgPrincipal: { result: 'principal-created-user' } };
     }
@@ -763,12 +763,12 @@ function organizationResponder(
   };
 }
 
-function mutationCall(calls: readonly GraphQLCall[], operationName: string): GraphQLCall {
-  const operation = new RegExp(`mutation\\s+${operationName}\\s*\\(`, 'u');
+function mutationCall(calls: readonly GraphQLCall[], fieldName: string): GraphQLCall {
+  const operation = new RegExp(`${fieldName}\\s*\\(`, 'u');
   const call = calls.find((candidate) =>
     operation.test(candidate.document)
   );
-  expect(call, `${operationName} was not executed`).toBeDefined();
+  expect(call, `${fieldName} was not executed`).toBeDefined();
   return call!;
 }
 
@@ -805,7 +805,7 @@ describe('Constructive organizations semantic mutation contract', () => {
     const loaded = await adapter.load(
       runtime(
         organizationResponder(calls),
-        ['ConsoleKitOrganizationMemberProfilesPage']
+        ['query OrgMemberProfileQuery']
       ),
       new AbortController().signal
     );
@@ -917,26 +917,26 @@ describe('Constructive organizations semantic mutation contract', () => {
       isApproved: true
     });
 
-    expect(mutationCall(calls, 'ConsoleKitUpdateOrgMembership').variables).toEqual({
+    expect(mutationCall(calls, 'updateOrgMembership').variables).toEqual({
       input: {
         id: 'membership-member',
         orgMembershipPatch: { isApproved: true, isDisabled: true }
       }
     });
-    expect(mutationCall(calls, 'ConsoleKitDeleteOrgMembership').variables).toEqual({
+    expect(mutationCall(calls, 'deleteOrgMembership').variables).toEqual({
       input: { id: 'membership-third' }
     });
-    expect(mutationCall(calls, 'ConsoleKitCreateOrgAdminGrant').variables).toEqual({
+    expect(mutationCall(calls, 'createOrgAdminGrant').variables).toEqual({
       input: {
         orgAdminGrant: { entityId: 'org-1', actorId: 'user-member', isGrant: true }
       }
     });
-    expect(mutationCall(calls, 'ConsoleKitCreateOrgOwnerGrant').variables).toEqual({
+    expect(mutationCall(calls, 'createOrgOwnerGrant').variables).toEqual({
       input: {
         orgOwnerGrant: { entityId: 'org-1', actorId: 'user-member', isGrant: true }
       }
     });
-    expect(mutationCall(calls, 'ConsoleKitCreateOrgGrant').variables).toEqual({
+    expect(mutationCall(calls, 'createOrgGrant').variables).toEqual({
       input: {
         orgGrant: {
           entityId: 'org-1',
@@ -946,7 +946,7 @@ describe('Constructive organizations semantic mutation contract', () => {
         }
       }
     });
-    expect(mutationCall(calls, 'ConsoleKitCreateOrgProfileGrant').variables).toEqual({
+    expect(mutationCall(calls, 'createOrgProfileGrant').variables).toEqual({
       input: {
         orgProfileGrant: {
           membershipId: 'membership-member',
@@ -956,7 +956,7 @@ describe('Constructive organizations semantic mutation contract', () => {
         }
       }
     });
-    expect(mutationCall(calls, 'ConsoleKitCreateOrgProfileDefinitionGrant').variables).toEqual({
+    expect(mutationCall(calls, 'createOrgProfileDefinitionGrant').variables).toEqual({
       input: {
         orgProfileDefinitionGrant: {
           profileId: 'profile-1',
@@ -965,7 +965,7 @@ describe('Constructive organizations semantic mutation contract', () => {
         }
       }
     });
-    expect(mutationCall(calls, 'ConsoleKitUpdateOrgMemberProfile').variables).toEqual({
+    expect(mutationCall(calls, 'updateOrgMemberProfile').variables).toEqual({
       input: {
         id: 'member-profile-1',
         orgMemberProfilePatch: {
@@ -974,7 +974,7 @@ describe('Constructive organizations semantic mutation contract', () => {
         }
       }
     });
-    expect(mutationCall(calls, 'ConsoleKitCreateOrgProfile').variables).toEqual({
+    expect(mutationCall(calls, 'createOrgProfile').variables).toEqual({
       input: {
         orgProfile: {
           entityId: 'org-1',
@@ -983,16 +983,16 @@ describe('Constructive organizations semantic mutation contract', () => {
         }
       }
     });
-    expect(mutationCall(calls, 'ConsoleKitUpdateOrgProfile').variables).toEqual({
+    expect(mutationCall(calls, 'updateOrgProfile').variables).toEqual({
       input: {
         id: 'profile-1',
         orgProfilePatch: { name: 'Team member', description: 'Standard access' }
       }
     });
-    expect(mutationCall(calls, 'ConsoleKitDeleteOrgProfile').variables).toEqual({
+    expect(mutationCall(calls, 'deleteOrgProfile').variables).toEqual({
       input: { id: 'profile-1' }
     });
-    expect(mutationCall(calls, 'ConsoleKitUpdateOrgMembershipSetting').variables).toEqual({
+    expect(mutationCall(calls, 'updateOrgMembershipSetting').variables).toEqual({
       input: {
         id: 'settings-1',
         orgMembershipSettingPatch: {
@@ -1001,7 +1001,7 @@ describe('Constructive organizations semantic mutation contract', () => {
         }
       }
     });
-    expect(mutationCall(calls, 'ConsoleKitUpdateOrgMembershipDefault').variables).toEqual({
+    expect(mutationCall(calls, 'updateOrgMembershipDefault').variables).toEqual({
       input: {
         id: 'default-1',
         orgMembershipDefaultPatch: { isApproved: true }
@@ -1032,7 +1032,7 @@ describe('Constructive organizations semantic mutation contract', () => {
       capabilities: '0001',
       isGrant: true
     });
-    expect(mutationCall(memberAdminCalls, 'ConsoleKitCreateOrgGrant').variables).toEqual({
+    expect(mutationCall(memberAdminCalls, 'createOrgGrant').variables).toEqual({
       input: {
         orgGrant: {
           entityId: 'org-1',
@@ -1073,7 +1073,7 @@ describe('Constructive organizations semantic mutation contract', () => {
       childId: 'user-third',
       parentId: 'user-member'
     });
-    expect(mutationCall(hierarchyCalls, 'ConsoleKitCreateOrgChartEdgeGrant')).toBeDefined();
+    expect(mutationCall(hierarchyCalls, 'createOrgChartEdgeGrant')).toBeDefined();
 
     const memberAdmin = await loadedOrganizations([], {
       subjectId: 'user-member',
@@ -1126,7 +1126,7 @@ describe('Constructive organizations semantic mutation contract', () => {
     const { loaded } = await loadedOrganizations(calls, {
       subjectId: 'user-member',
       override: (call) => {
-        if (call.document.includes('ConsoleKitOrganizationMembershipsPage')) {
+        if (call.document.includes('query OrgMembershipQuery')) {
           return {
             orgMemberships: {
               nodes: [
@@ -1136,7 +1136,7 @@ describe('Constructive organizations semantic mutation contract', () => {
             }
           };
         }
-        if (call.document.includes('ConsoleKitOrganizationInvitesPage')) {
+        if (call.document.includes('query OrgInviteQuery')) {
           return {
             orgInvites: {
               nodes: [{
@@ -1199,7 +1199,7 @@ describe('Constructive organizations semantic mutation contract', () => {
       recipient: 'new@example.com',
       profileId: 'profile-1'
     });
-    expect(mutationCall(calls, 'ConsoleKitCreateOrgInvite').variables).toMatchObject({
+    expect(mutationCall(calls, 'createOrgInvite').variables).toMatchObject({
       input: {
         orgInvite: {
           entityId: 'org-1',
@@ -1237,7 +1237,7 @@ describe('Constructive organizations semantic mutation contract', () => {
       positionTitle: '  Senior engineer  ',
       positionLevel: 3
     });
-    expect(mutationCall(calls, 'ConsoleKitCreateOrgChartEdgeGrant').variables).toEqual({
+    expect(mutationCall(calls, 'createOrgChartEdgeGrant').variables).toEqual({
       input: {
         orgChartEdgeGrant: {
           entityId: 'org-1',
@@ -1254,7 +1254,7 @@ describe('Constructive organizations semantic mutation contract', () => {
   it('does not report principals with foreign scope evidence as unscoped', async () => {
     const { loaded } = await loadedOrganizations([], {
       override: (call) => call.document.includes(
-        'ConsoleKitOrganizationPrincipalsPage'
+        'query PrincipalQuery'
       )
         ? {
             principals: {
@@ -1329,7 +1329,7 @@ describe('Constructive organizations semantic mutation contract', () => {
     });
 
     expect(principal).toEqual({ id: 'principal-created-user' });
-    expect(mutationCall(calls, 'ConsoleKitCreateOrgPrincipal').variables).toEqual({
+    expect(mutationCall(calls, 'createOrgPrincipal').variables).toEqual({
       input: {
         orgId: 'org-1',
         name: 'Deploy bot',
@@ -1338,11 +1338,11 @@ describe('Constructive organizations semantic mutation contract', () => {
         bypassStepUp: false
       }
     });
-    expect(calls.some((call) => call.document.includes('ConsoleKitCreateOrgApiKey'))).toBe(false);
-    expect(mutationCall(calls, 'ConsoleKitRevokeOrgApiKey').variables).toEqual({
+    expect(calls.some((call) => call.document.includes('createOrgApiKey(input:'))).toBe(false);
+    expect(mutationCall(calls, 'revokeOrgApiKey').variables).toEqual({
       input: { orgId: 'org-1', keyId: 'key-1' }
     });
-    expect(mutationCall(calls, 'ConsoleKitDeleteOrgPrincipal').variables).toEqual({
+    expect(mutationCall(calls, 'deleteOrgPrincipal').variables).toEqual({
       input: { principalId: 'principal-user-1' }
     });
 

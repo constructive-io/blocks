@@ -28,23 +28,24 @@ function backend() {
       variables?: { input?: { user?: { type?: unknown } } };
     };
     switch (operationName ?? /^\s*(?:query|mutation)\s+(\w+)/u.exec(query)?.[1]) {
-      case 'ConsoleKitCreateWorkspaceOrganization':
+      case 'UserMutation':
         created = true;
         createdType = variables?.input?.user?.type;
         return respond({ createUser: { user: { id: 'org-1' } } });
-      case 'ConsoleKitOrgUsersRowType':
+      case 'MembershipTypeQuery':
         // The scope tree's id, whatever it is, becomes the new users row's type.
         return respond({ membershipTypes: { nodes: [{ id: 7, hasUsersTableEntry: true }] } });
-      case 'ConsoleKitOrgNewOwner':
-        return respond({ orgMemberships: { nodes: [{ actorId: 'owner-1', isOwner: true, isActive: true }] } });
-      case 'ConsoleKitOrgWorkspaces':
+      case 'OrgMembershipQuery':
+        if (query.includes('isOwner')) {
+          return respond({ orgMemberships: { nodes: [{ actorId: 'owner-1', isOwner: true, isActive: true }] } });
+        }
         if (failing) return new Response('{}', { status: 503 });
         if (!created) return respond({ orgMemberships: { nodes: [] } });
         await reloadReleased;
         return respond({ orgMemberships: { nodes: [{ entityId: 'org-1', isActive: true }] } });
-      case 'ConsoleKitWorkspaceNames':
+      case 'UserQuery':
         return respond({ users: { nodes: created ? [{ id: 'org-1', displayName: 'Acme Ventures' }] : [] } });
-      case 'ConsoleKitWorkspaceAppMembership':
+      case 'AppMembershipQuery':
         return respond({ appMemberships: { nodes: [{ actorId: 'owner-1', isActive: true, isAdmin: true }] } });
       default:
         return respond({ appCapabilities: { nodes: [] } });

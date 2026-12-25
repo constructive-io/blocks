@@ -1,12 +1,11 @@
 import {
-  executeConstructiveGraphQL,
   fieldsForType,
   namedTypeName,
   selectExistingFields,
   type ConstructiveSchemaSnapshot
 } from '../console-kit/constructive/constructive-graphql';
-import { asBoolean, asString, connectionNodes } from '../console-kit/constructive/constructive-values';
-import type { ScopeRuntime } from './scope-runtime';
+import { asBoolean, asString } from '../console-kit/constructive/constructive-values';
+import { scopeAdmin, scopeRows, type ScopeRuntime } from './scope-runtime';
 import { scopeNames, type ScopeNames } from './scope-names';
 
 /** One scope of the database's scope tree, from the admin API's `membershipTypes`. */
@@ -40,14 +39,14 @@ export async function loadMembershipTypes(
     if (node && admin.types[node]) fields = selectExistingFields(admin, node, ['id', 'scope', 'hasUsersTableEntry']);
     if (!fields.includes('scope')) return [];
   }
-  const data = await executeConstructiveGraphQL<Record<string, unknown>>(
-    runtime,
-    'admin',
-    `query ConsoleKitMembershipTypes { membershipTypes { nodes { ${fields.join(' ')} } } }`,
-    undefined,
-    signal
+  const client = scopeAdmin(runtime, signal);
+  const rows = await scopeRows('membershipTypes', (page) =>
+    client.membershipType.findMany({
+      ...page,
+      select: { scope: true, id: fields.includes('id'), hasUsersTableEntry: fields.includes('hasUsersTableEntry') }
+    }).unwrap()
   );
-  return connectionNodes(data.membershipTypes).flatMap((node): MembershipType[] => {
+  return rows.flatMap((node): MembershipType[] => {
     const scope = asString(node.scope);
     if (!scope) return [];
     let names: ScopeNames;

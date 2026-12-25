@@ -123,11 +123,3 @@ export function metaTableNames(table: MetaschemaTable): string[] {
 export function metaTableNamespace(table: MetaschemaTable): string {
   return [table.schemaName, table.name].filter(Boolean).join('.') || table.name;
 }
-
-export function metaSelection(
-  fields: readonly (string | undefined)[]
-): string {
-  return [...new Set(
-    fields.filter((field): field is string => Boolean(field))
-  )].join(' ');
-}

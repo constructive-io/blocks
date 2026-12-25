@@ -1,10 +1,6 @@
-import {
-  executeConstructiveConnectionQuery,
-  executeConstructiveGraphQL
-} from '../console-kit/constructive/constructive-graphql';
 import { asBoolean, asRecord, asString, hasEffectiveCapability } from '../console-kit/constructive/constructive-values';
-import type { ScopeRuntime } from './scope-runtime';
-import { scopeField, type ScopeNames } from './scope-names';
+import { scopeAdmin, scopeAuth, scopeRows, type ScopeRuntime } from './scope-runtime';
+import { readScopeRows, scopeField, scopeScalarFields, scopeType, type ScopeNames } from './scope-names';
 
 /**
  * Where the user's records go: their personal workspace (their own user,
@@ -32,30 +28,26 @@ export async function loadWorkspaces(
 ): Promise<LoadedWorkspaces> {
   if (runtime.session.status !== 'authenticated') return { workspaces: [], canCreate: false };
   const userId = runtime.session.identity.subjectId;
+  const admin = scopeAdmin(runtime, signal);
+  const auth = scopeAuth(runtime, signal);
+  const where = { actorId: { equalTo: userId } };
   const [memberships, users, appMemberships, appCapabilities] = await Promise.all([
-    executeConstructiveConnectionQuery(runtime, 'admin', {
-      operationName: `ConsoleKit${names.pascal}Workspaces`,
-      fieldName: scopeField(names, 'Memberships'),
-      nodeSelection: 'entityId isActive',
-      equalTo: { actorId: userId }
-    }, signal),
+    names.scope === 'app' ? Promise.resolve([]) : names.scope === 'org'
+      ? scopeRows('orgMemberships', (page) => admin.orgMembership.findMany({
+          ...page, where, select: { entityId: true, isActive: true }
+        }).unwrap())
+      : readScopeRows(runtime, 'admin', scopeField(names, 'Memberships'), scopeType(names, 'Membership'),
+          scopeScalarFields(['entityId', 'isActive']), { actorId: userId }, signal),
     // Names are a nicety: without them, an organization shows by its id.
-    executeConstructiveConnectionQuery(runtime, 'auth', {
-      operationName: 'ConsoleKitWorkspaceNames',
-      fieldName: 'users',
-      nodeSelection: 'id displayName username'
-    }, signal).catch((): Record<string, unknown>[] => []),
-    executeConstructiveConnectionQuery(runtime, 'admin', {
-      operationName: 'ConsoleKitWorkspaceAppMembership',
-      fieldName: 'appMemberships',
-      nodeSelection: 'actorId isActive isAdmin capabilities',
-      equalTo: { actorId: userId }
-    }, signal).catch((): Record<string, unknown>[] => []),
-    executeConstructiveConnectionQuery(runtime, 'admin', {
-      operationName: 'ConsoleKitWorkspaceAppCapabilities',
-      fieldName: 'appCapabilities',
-      nodeSelection: 'name bitstr'
-    }, signal).catch((): Record<string, unknown>[] => [])
+    scopeRows('users', (page) => auth.user.findMany({
+      ...page, select: { id: true, displayName: true, username: true }
+    }).unwrap()).catch((): Record<string, unknown>[] => []),
+    scopeRows('appMemberships', (page) => admin.appMembership.findMany({
+      ...page, where, select: { actorId: true, isActive: true, isAdmin: true, capabilities: true }
+    }).unwrap()).catch((): Record<string, unknown>[] => []),
+    scopeRows('appCapabilities', (page) => admin.appCapability.findMany({
+      ...page, select: { name: true, bitstr: true }
+    }).unwrap()).catch((): Record<string, unknown>[] => [])
   ]);
   const userById = new Map(users.flatMap((user) => {
     const id = asString(user.id);
@@ -86,21 +78,13 @@ export function orderedWorkspaces(workspaces: readonly Workspace[]): Workspace[]
   return [...workspaces].sort((a, b) => Number(b.personal) - Number(a.personal) || a.name.localeCompare(b.name));
 }
 
-const CREATE_ORGANIZATION = /* GraphQL */ `
-  mutation ConsoleKitCreateWorkspaceOrganization($input: CreateUserInput!) {
-    createUser(input: $input) { user { id } }
-  }
-`;
-
 // An entity of a users-table scope is a users row whose `type` is the
 // scope's membership type id, as the database's scope tree records it.
 async function usersRowType(runtime: ScopeRuntime, names: ScopeNames, signal?: AbortSignal): Promise<number> {
-  const [row] = await executeConstructiveConnectionQuery(runtime, 'admin', {
-    operationName: `ConsoleKit${names.pascal}UsersRowType`,
-    fieldName: 'membershipTypes',
-    nodeSelection: 'id hasUsersTableEntry',
-    equalTo: { scope: names.scope }
-  }, signal);
+  const admin = scopeAdmin(runtime, signal);
+  const [row] = await scopeRows('membershipTypes', (page) => admin.membershipType.findMany({
+    ...page, where: { scope: { equalTo: names.scope } }, select: { id: true, hasUsersTableEntry: true }
+  }).unwrap());
   if (typeof row?.id !== 'number' || !asBoolean(row.hasUsersTableEntry)) {
     throw new Error(`This app can't start ${names.noun.long}s: they aren't users rows.`);
   }
@@ -122,25 +106,21 @@ export async function createOrganization(
   if (runtime.session.status !== 'authenticated') throw new Error('Sign in to start an organization.');
   const userId = runtime.session.identity.subjectId;
   const type = await usersRowType(runtime, names, signal);
-  const created = await executeConstructiveGraphQL<Record<string, unknown>>(
-    runtime,
-    'auth',
-    CREATE_ORGANIZATION,
-    {
-      input: {
-        user: { username: `org-${globalThis.crypto.randomUUID()}`, displayName: name, type }
-      }
-    },
-    signal
-  );
+  const created = await scopeAuth(runtime, signal).user.create({
+    data: { username: `org-${globalThis.crypto.randomUUID()}`, displayName: name, type },
+    select: { id: true }
+  }).unwrap();
   const id = asString(asRecord(asRecord(created.createUser)?.user)?.id);
   if (!id) throw new Error('The organization was not created.');
-  const owner = await executeConstructiveConnectionQuery(runtime, 'admin', {
-    operationName: `ConsoleKit${names.pascal}NewOwner`,
-    fieldName: scopeField(names, 'Memberships'),
-    nodeSelection: 'actorId isOwner isActive',
-    equalTo: { entityId: id, actorId: userId }
-  }, signal);
+  const admin = scopeAdmin(runtime, signal);
+  const owner = names.scope === 'org'
+    ? await scopeRows('orgMemberships', (page) => admin.orgMembership.findMany({
+        ...page,
+        where: { entityId: { equalTo: id }, actorId: { equalTo: userId } },
+        select: { actorId: true, isOwner: true, isActive: true }
+      }).unwrap())
+    : await readScopeRows(runtime, 'admin', scopeField(names, 'Memberships'), scopeType(names, 'Membership'),
+        scopeScalarFields(['actorId', 'isOwner', 'isActive']), { entityId: id, actorId: userId }, signal);
   if (!owner.some((row) => asBoolean(row.isOwner) && asBoolean(row.isActive))) {
     throw new Error('The organization was created, but you are not its active owner yet.');
   }

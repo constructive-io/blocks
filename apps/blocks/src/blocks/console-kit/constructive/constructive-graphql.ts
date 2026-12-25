@@ -46,17 +46,6 @@ export type ConstructiveSchemaSnapshot = Readonly<{
   types: Readonly<Record<string, ConstructiveSchemaType>>;
 }>;
 
-export type ConstructiveConnectionQuery = Readonly<{
-  operationName: string;
-  fieldName: string;
-  nodeSelection: string;
-  pageSize?: number;
-  /** Rows whose fields equal these values, e.g. one entity's memberships. */
-  equalTo?: Readonly<Record<string, string>>;
-  /** Rows whose field is one of these values, e.g. a few users by id. */
-  in?: Readonly<Record<string, readonly string[]>>;
-}>;
-
 type IntrospectionField = {
   name?: unknown;
   args?: unknown;
@@ -260,75 +249,6 @@ export async function executeConstructiveGraphQL<T>(
   if (typeof code === 'string') error.code = code;
   error.errors = result.errors;
   throw error;
-}
-
-const GRAPHQL_NAME = /^[_A-Za-z][_0-9A-Za-z]*$/u;
-
-// The `where` argument of a connection, written into the document: field names
-// must be GraphQL names, and each value is a JSON string literal, which is a
-// valid GraphQL string literal.
-function connectionWhere(query: ConstructiveConnectionQuery): string {
-  const conditions = [
-    ...Object.entries(query.equalTo ?? {}).map(([field, value]) => [field, 'equalTo', value] as const),
-    ...Object.entries(query.in ?? {}).map(([field, values]) => [field, 'in', values] as const)
-  ].map(([field, operator, value]) => {
-    if (!GRAPHQL_NAME.test(field)) throw new Error(`"${field}" is not a GraphQL field name.`);
-    return `${field}: { ${operator}: ${JSON.stringify(value)} }`;
-  });
-  return conditions.length > 0 ? `, where: { ${conditions.join(', ')} }` : '';
-}
-
-/**
- * Reads a PostGraphile Relay connection to exhaustion. Every connection owns
- * its cursor because unrelated tables can advance at different rates.
- */
-export async function executeConstructiveConnectionQuery(
-  runtime: ConstructiveGraphQLRuntime,
-  endpointKind: ConsoleEndpointKind,
-  query: ConstructiveConnectionQuery,
-  signal?: AbortSignal
-): Promise<Record<string, unknown>[]> {
-  const where = connectionWhere(query);
-  const document = `
-    query ${query.operationName}($first: Int!, $after: Cursor) {
-      ${query.fieldName}(first: $first, after: $after${where}) {
-        nodes { ${query.nodeSelection} }
-        pageInfo { hasNextPage endCursor }
-      }
-    }
-  `;
-  const nodes: Record<string, unknown>[] = [];
-  const seenCursors = new Set<string>();
-  let after: string | null = null;
-
-  for (;;) {
-    const result = await executeConstructiveGraphQL<Record<string, unknown>>(
-      runtime,
-      endpointKind,
-      document,
-      { first: query.pageSize ?? 100, after },
-      signal
-    );
-    const connection = asRecord(result[query.fieldName]);
-    const pageNodes = Array.isArray(connection?.nodes) ? connection.nodes : [];
-    for (const candidate of pageNodes) {
-      const node = asRecord(candidate);
-      if (node) nodes.push(node);
-    }
-
-    const pageInfo = asRecord(connection?.pageInfo);
-    if (pageInfo?.hasNextPage !== true) return nodes;
-    const endCursor = typeof pageInfo.endCursor === 'string' && pageInfo.endCursor.length > 0
-      ? pageInfo.endCursor
-      : null;
-    if (!endCursor || seenCursors.has(endCursor)) {
-      throw new Error(
-        `The ${query.fieldName} connection reported another page without a new cursor.`
-      );
-    }
-    seenCursors.add(endCursor);
-    after = endCursor;
-  }
 }
 
 export async function inspectConstructiveSchema(

@@ -171,11 +171,15 @@ describe('data room files', () => {
       { id: 'event-2', action: 'New version', at: '2026-11-28T10:00:00Z', actor: 'You' },
       { id: 'event-1', action: 'Uploaded', at: '2026-11-27T10:00:00Z' }
     ]);
-    expect(calls.find((call) => call.document.includes('dataRoomFileEvents('))?.document).toContain('fileId: { equalTo: "file-2" }');
+    const events = calls.find((call) => call.document.includes('dataRoomFileEvents('));
+    expect(events?.document).toContain('where: $where');
+    expect(events?.variables?.where).toEqual({ fileId: { equalTo: 'file-2' } });
   });
 
   it('sends the bytes with progress and stops the PUT on cancel', async () => {
     const sent: { url: string; headers: Record<string, string>; aborted: boolean }[] = [];
+    let started!: () => void;
+    const uploadStarted = new Promise<void>((resolve) => { started = resolve; });
     class FakeXhr {
       upload = new EventTarget();
       status = 0;
@@ -187,6 +191,7 @@ describe('data room files', () => {
       send() {
         sent.push(this.request);
         this.upload.dispatchEvent(Object.assign(new Event('progress'), { lengthComputable: true, loaded: 1, total: 4 }));
+        started();
       }
       abort() {
         this.request.aborted = true;
@@ -207,7 +212,8 @@ describe('data room files', () => {
         bucketKey: 'documents', path: '', files: [file],
         signal: controller.signal, onProgress: (percent) => progress.push(percent)
       });
-      await vi.waitFor(() => expect(sent).toHaveLength(1));
+      await Promise.race([uploadStarted, done]);
+      expect(sent).toHaveLength(1);
       expect(sent[0]).toMatchObject({ url: 'https://s3.test/put', headers: { 'x-amz-checksum-sha256': 'c' } });
       expect(progress).toEqual([25]);
 
