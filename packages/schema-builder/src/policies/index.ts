@@ -14,6 +14,8 @@ export {
 export type { ColorTheme } from '../schema/schema-builder-core/components/policies/policy-diagram/diagram-themes';
 export { PolicyKnowMoreCard } from '../schema/schema-builder-policies/components/policies/policy-know-more-card';
 export type { PolicyKnowMoreCardProps } from '../schema/schema-builder-policies/components/policies/policy-know-more-card';
+export { PolicyMentionPreview } from '../schema/schema-builder-policies/components/policies/policy-mention-preview';
+export type { PolicyMentionPreviewProps } from '../schema/schema-builder-policies/components/policies/policy-mention-preview';
 export {
   POLICY_KNOW_MORE_CONTENT,
   getPolicyKnowMoreContent

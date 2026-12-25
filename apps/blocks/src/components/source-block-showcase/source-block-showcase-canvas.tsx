@@ -32,6 +32,7 @@ import {
 import { Badge } from '@constructive-io/ui/badge';
 
 import type { SourceBlockDoc } from '@/lib/source-blocks';
+import { PolicyMentionShowcase } from './policy-mention-showcase';
 
 function createSheetsTables(): MockTable[] {
   return [
@@ -231,6 +232,8 @@ function SchemaBuilderShowcase() {
       >
         {lastAction}
       </p>
+
+      <PolicyMentionShowcase />
     </div>
   );
 }
