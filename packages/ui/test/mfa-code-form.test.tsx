@@ -110,10 +110,20 @@ describe('MfaCodeForm', () => {
 
 	it('announces a host error instead of a prior delivery notice and marks the code field invalid', async () => {
 		const props: MfaCodeFormProps = { mode: 'code', value: '123456', onChange: vi.fn(), onSubmit: vi.fn(), notice: 'Code emailed.' };
+		await render({ ...props, notice: undefined });
+		const status = container!.querySelector('[role="status"]');
+		expect(status?.textContent).toBe('');
+		await render({ ...props, sending: true });
+		expect(container!.querySelector('[role="status"]')).toBe(status);
+		expect(status?.textContent).toBe('Sending a code…');
+		expect(container!.querySelector('[role="alert"]')).toBeNull();
 		await render(props);
 		expect(container!.querySelector('[role="status"]')?.textContent).toBe('Code emailed.');
+		expect(container!.querySelector('[role="status"]')).toBe(status);
 		await render({ ...props, error: 'Code expired.' });
 		expect(container!.querySelector('[role="alert"]')?.textContent).toBe('Code expired.');
+		expect(container!.querySelector('[role="status"]')).toBe(status);
+		expect(status?.textContent).toBe('');
 		expect(container!.textContent).not.toContain('Code emailed.');
 		expect(input().getAttribute('aria-invalid')).toBe('true');
 		const descriptions = input().getAttribute('aria-describedby')!.split(' ');
