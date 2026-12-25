@@ -3,10 +3,11 @@
 import { Check, ChevronDown, Copy } from 'lucide-react';
 import * as React from 'react';
 import { highlight } from 'sugar-high';
-import { c, css, diff, go, java, python, rust } from 'sugar-high/presets';
 
 import { cn } from '../../lib/utils';
 import { Button } from '../button';
+import { optionsForLanguage } from './code-language';
+import { highlightJson, isJsonLanguage } from './json-highlight';
 
 /** Default visible lines before the expand control appears. */
 const DEFAULT_COLLAPSED_LINES = 12;
@@ -22,6 +23,10 @@ type CodeBlockProps = React.ComponentProps<'div'> & {
 	filename?: string;
 	/** Show the copy control (default true). */
 	showCopy?: boolean;
+	/** Wrap long lines instead of scrolling horizontally. */
+	wrapLines?: boolean;
+	/** Hide the header; 'auto' uses inline copy for short, unnamed snippets. */
+	compact?: boolean | 'auto';
 	/**
 	 * Syntax highlighting via sugar-high (~1 kB). Default true.
 	 * Disable for ultra-hot streaming paths if the host re-highlights later.
@@ -48,50 +53,6 @@ type CodeBlockProps = React.ComponentProps<'div'> & {
 	lineIntervalMs?: number;
 };
 
-/** Map common language labels to sugar-high presets (JS/TS/JSX is the default). */
-function optionsForLanguage(language?: string) {
-	if (!language) return undefined;
-	const key = language.toLowerCase().trim();
-	switch (key) {
-		case 'ts':
-		case 'tsx':
-		case 'typescript':
-		case 'js':
-		case 'jsx':
-		case 'javascript':
-		case 'mjs':
-		case 'cjs':
-			return undefined;
-		case 'py':
-		case 'python':
-			return python;
-		case 'rs':
-		case 'rust':
-			return rust;
-		case 'go':
-		case 'golang':
-			return go;
-		case 'java':
-			return java;
-		case 'c':
-		case 'h':
-		case 'cpp':
-		case 'c++':
-		case 'cxx':
-		case 'cc':
-			return c;
-		case 'css':
-		case 'scss':
-		case 'less':
-			return css;
-		case 'diff':
-		case 'patch':
-			return diff;
-		default:
-			return undefined;
-	}
-}
-
 /**
  * Agent code surface with lightweight sugar-high highlighting, elegant header,
  * copy action, and collapse/expand for long sources.
@@ -101,6 +62,8 @@ function CodeBlock({
 	language,
 	filename,
 	showCopy = true,
+	wrapLines = false,
+	compact = 'auto',
 	highlight: highlightEnabled = true,
 	maxCollapsedLines = DEFAULT_COLLAPSED_LINES,
 	maxExpandedHeight = 'min(28rem, 70vh)',
@@ -152,8 +115,11 @@ function CodeBlock({
 
 	const highlightedHtml = React.useMemo(() => {
 		if (!highlightEnabled || !visible) return null;
+		if (isJsonLanguage(language)) return highlightJson(visible);
+		const options = optionsForLanguage(language);
+		if (options === null) return null;
 		try {
-			return highlight(visible, optionsForLanguage(language));
+			return highlight(visible, options);
 		} catch {
 			return null;
 		}
@@ -174,17 +140,30 @@ function CodeBlock({
 	const isCollapsed = collapsible && !expanded;
 	const hiddenLineCount = collapsible ? Math.max(0, lineCount - maxCollapsedLines) : 0;
 
+	const isCompact = compact === true || (compact === 'auto' && !filename && lineCount <= 1 && !streamingLines);
 	const collapsedMaxHeight =
 		maxCollapsedLines === false
 			? undefined
-			: PRE_PAD_Y + maxCollapsedLines * LINE_BOX_PX;
-
-	const hasHeader = Boolean(filename || language || showCopy);
+			: (isCompact ? 16 : PRE_PAD_Y) + maxCollapsedLines * LINE_BOX_PX;
+	const hasHeader = !isCompact && (compact === false || Boolean(filename || language || showCopy));
+	const copyButton = showCopy ? (
+		<Button
+			type="button"
+			variant="ghost"
+			size="icon-xs"
+			className="shrink-0 text-muted-foreground hover:text-foreground"
+			aria-label={copied ? 'Copied' : 'Copy code'}
+			onClick={handleCopy}
+		>
+			{copied ? <Check className="size-3.5" /> : <Copy className="size-3.5" />}
+		</Button>
+	) : null;
 
 	return (
 		<div
 			data-slot="code-block"
 			data-language={language || undefined}
+			data-compact={isCompact ? 'true' : undefined}
 			data-expanded={collapsible ? expanded : undefined}
 			className={cn(
 				'overflow-hidden rounded-lg border border-border bg-muted/40 text-sm',
@@ -249,26 +228,17 @@ function CodeBlock({
 						) : null}
 					</div>
 
-					{showCopy ? (
-						<Button
-							type="button"
-							variant="ghost"
-							size="icon-xs"
-							className="shrink-0 text-muted-foreground hover:text-foreground"
-							aria-label={copied ? 'Copied' : 'Copy code'}
-							onClick={handleCopy}
-						>
-							{copied ? <Check className="size-3.5" /> : <Copy className="size-3.5" />}
-						</Button>
-					) : null}
+					{copyButton}
 				</div>
 			) : null}
 
 			{/* Body: constrained height + optional fade when collapsed */}
-			<div data-slot="code-block-body" className="relative">
+			<div data-slot="code-block-body" className={cn('relative', isCompact && 'flex', lineCount <= 1 ? 'items-center' : 'items-start')}>
 				<pre
 					className={cn(
-						'overflow-x-auto p-3 font-mono text-xs leading-relaxed text-foreground',
+						'overflow-x-auto font-mono text-xs leading-relaxed text-foreground',
+						isCompact ? 'min-w-0 flex-1 px-3 py-2' : 'p-3',
+						wrapLines && 'whitespace-pre-wrap wrap-break-word',
 						'[&_.sh__line]:block',
 						// Soft height transition when toggling expand
 						'transition-[max-height] duration-(--duration-slow) ease-out motion-reduce:transition-none',
@@ -285,13 +255,14 @@ function CodeBlock({
 				>
 					{highlightedHtml ? (
 						<code
-							// sugar-high escapes token text and emits only its own span markup
+							// Both highlighters escape source text before adding token markup.
 							dangerouslySetInnerHTML={{ __html: highlightedHtml }}
 						/>
 					) : (
 						<code>{visible}</code>
 					)}
 				</pre>
+				{isCompact && copyButton ? <div className="z-10 px-1">{copyButton}</div> : null}
 
 				{/* Fade into the expand control so the cut isn’t harsh */}
 				{isCollapsed ? (

@@ -7,7 +7,7 @@ import Link from 'next/link';
 import { AiShowcaseDemo } from '@/components/ai-showcase/ai-showcase-demo';
 import { CodeBlock } from '@/components/docs/code-block';
 import { DocSection } from '@/components/docs/doc-section';
-import { AI_COMPONENTS } from '@/lib/ai-components';
+import { AI_COMPONENT_CATEGORIES, AI_COMPONENTS } from '@/lib/ai-components';
 import { AI_DOC } from '@/lib/ai-docs';
 import { REGISTRY_COMPONENTS_JSON, registryAdd } from '@/lib/install-mode';
 import { OG_IMAGE, withBase } from '@/lib/site';
@@ -137,21 +137,28 @@ export default function AiPage() {
         id="components"
         title="Components"
       >
-        <ul className="grid gap-2 sm:grid-cols-2">
-          {AI_COMPONENTS.map((component) => (
-            <li key={component.name} className="min-w-0">
-              <Link
-                href={`/blocks/ai/${component.name}`}
-                className="flex min-h-16 flex-col rounded-xl border border-border bg-card p-3 outline-none transition-[color,background-color,text-decoration-color,fill,stroke,box-shadow] duration-(--duration-moderate) hover:bg-accent/40 focus-visible:ring-[3px] focus-visible:ring-ring/50"
-              >
-                <span className="text-sm font-semibold text-foreground">{component.title}</span>
-                <span className="mt-1 line-clamp-2 text-pretty text-xs leading-5 text-muted-foreground">
-                  {component.description}
-                </span>
-              </Link>
-            </li>
+        <div className="space-y-6">
+          {AI_COMPONENT_CATEGORIES.map((category) => (
+            <section key={category} className="space-y-3">
+              <h3 className="text-base font-semibold text-foreground">{category}</h3>
+              <ul className="grid gap-2 sm:grid-cols-2">
+                {AI_COMPONENTS.filter((component) => component.category === category).map((component) => (
+                  <li key={component.name} className="min-w-0">
+                    <Link
+                      href={`/blocks/ai/${component.name}`}
+                      className="flex min-h-16 flex-col rounded-xl border border-border bg-card p-3 outline-none transition-[color,background-color,text-decoration-color,fill,stroke,box-shadow] duration-(--duration-moderate) hover:bg-accent/40 focus-visible:ring-[3px] focus-visible:ring-ring/50"
+                    >
+                      <span className="text-sm font-semibold text-foreground">{component.title}</span>
+                      <span className="mt-1 line-clamp-2 text-pretty text-xs leading-5 text-muted-foreground">
+                        {component.description}
+                      </span>
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </section>
           ))}
-        </ul>
+        </div>
       </DocSection>
     </article>
   );

@@ -88,6 +88,7 @@ const aiFiles = [
 	'usage-notice.tsx',
 	'use-armed.ts',
 	'use-image-failed.ts',
+	'use-pin-to-bottom.ts',
 	'use-throttled-text.ts',
 ] as const;
 

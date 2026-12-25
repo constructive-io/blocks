@@ -1,5 +1,14 @@
+export const AI_COMPONENT_CATEGORIES = [
+  'Conversation',
+  'Composer & Input',
+  'Reasoning & Tools',
+  'Human-in-the-Loop',
+  'Status & Chrome',
+] as const;
+
 export type AiComponentDoc = Readonly<{
   name: string;
+  category: (typeof AI_COMPONENT_CATEGORIES)[number];
   title: string;
   /** Primary installed-source export(s) */
   exportName: string;
@@ -18,6 +27,7 @@ export type AiComponentDoc = Readonly<{
 export const AI_COMPONENTS: readonly AiComponentDoc[] = [
   {
     name: 'text-shimmer',
+    category: 'Status & Chrome',
     title: 'Text Shimmer',
     exportName: 'TextShimmer',
     description: 'Sweeping-gradient status text for in-flight agent states.',
@@ -35,6 +45,7 @@ export const AI_COMPONENTS: readonly AiComponentDoc[] = [
   },
   {
     name: 'agent-loader',
+    category: 'Status & Chrome',
     title: 'Agent Loader',
     exportName: 'AgentLoader',
     description:
@@ -58,6 +69,7 @@ export const AI_COMPONENTS: readonly AiComponentDoc[] = [
   },
   {
     name: 'prompt-input',
+    category: 'Composer & Input',
     title: 'Prompt Input',
     exportName: 'PromptInput',
     description:
@@ -100,6 +112,7 @@ export const AI_COMPONENTS: readonly AiComponentDoc[] = [
   },
   {
     name: 'message',
+    category: 'Conversation',
     title: 'Message',
     exportName: 'Message',
     description: 'User and assistant transcript rows with optional avatar, markdown content, and actions.',
@@ -119,6 +132,7 @@ export const AI_COMPONENTS: readonly AiComponentDoc[] = [
   },
   {
     name: 'markdown',
+    category: 'Conversation',
     title: 'Markdown',
     exportName: 'Markdown',
     description: 'Zero-dependency markdown subset with stream throttling for assistant text.',
@@ -136,6 +150,7 @@ export const AI_COMPONENTS: readonly AiComponentDoc[] = [
   },
   {
     name: 'code-block',
+    category: 'Conversation',
     title: 'Code Block',
     exportName: 'CodeBlock',
     description:
@@ -155,12 +170,17 @@ export const AI_COMPONENTS: readonly AiComponentDoc[] = [
       {
         name: 'language / filename',
         type: 'string',
-        behavior: 'Header label and optional language pill. Presets cover TS/JS, Python, Rust, Go, Java, C, CSS, and Diff; other labels stay free-form.',
+        behavior: 'Header label and optional language pill. Highlights JSON, TS/JS, Python, Rust, Go, Java, C, CSS, and Diff. Unsupported languages render as plain text.',
       },
       {
         name: 'highlight',
         type: 'boolean',
         behavior: 'Enables syntax highlighting (default true). Set false on ultra-hot paths.',
+      },
+      {
+        name: 'compact / wrapLines',
+        type: "boolean | 'auto' / boolean",
+        behavior: 'Auto uses inline copy for unnamed, non-streaming snippets of at most one line. False forces a header. Wrap long lines with wrapLines (default false).',
       },
       {
         name: 'maxCollapsedLines',
@@ -186,6 +206,7 @@ export const AI_COMPONENTS: readonly AiComponentDoc[] = [
   },
   {
     name: 'response-stream',
+    category: 'Conversation',
     title: 'Response Stream',
     exportName: 'ResponseStream',
     description: 'Client-side progressive text reveal for fixtures and offline demos.',
@@ -203,12 +224,13 @@ export const AI_COMPONENTS: readonly AiComponentDoc[] = [
   },
   {
     name: 'chat-container',
+    category: 'Conversation',
     title: 'Chat Container',
     exportName: 'ChatContainer',
     description: 'Stick-to-bottom transcript scroll region with a jump-to-latest ScrollButton.',
     whenToUse: [
       'Use ChatContainer as the scroll parent of a message list.',
-      'Render ScrollButton inside ChatContainer so it can read pin state and appear when the user scrolls up.',
+      'Render ScrollButton inside ChatContainer for automatic visibility and scrolling, or pair it with usePinToBottom for a host-owned transcript.',
     ],
     importExample: `import {
   ChatContainer,
@@ -245,17 +267,28 @@ export const AI_COMPONENTS: readonly AiComponentDoc[] = [
       {
         name: 'ScrollButton visible',
         type: 'boolean',
-        behavior: 'Override auto visibility from pin state. Default is !isAtBottom.',
+        behavior: 'Defaults to !isAtBottom inside ChatContainer, or to visible when an onJump callback is provided standalone.',
       },
       {
         name: 'ScrollButton label',
         type: 'string',
         behavior: 'Accessible name for the control (default “Scroll to latest”).',
       },
+      {
+        name: 'ScrollButton onJump / badgeLabel / tone',
+        type: "callback / ReactNode / 'default' | 'warning'",
+        behavior: 'Override the jump action or wire up a standalone button. Add a warning badge for a pending action.',
+      },
+      {
+        name: 'usePinToBottom(scrollRef)',
+        type: 'hook',
+        behavior: 'Exposes detached and isPinnedRef for host-managed scrolling, setPinned and unpinForJump, and jumpToLatest(behavior?) to pin and jump to the bottom.',
+      },
     ],
   },
   {
     name: 'system-message',
+    category: 'Conversation',
     title: 'System Message',
     exportName: 'SystemMessage',
     description: 'Banner-style notice for app-injected transcript messages (errors, hints).',
@@ -269,12 +302,13 @@ export const AI_COMPONENTS: readonly AiComponentDoc[] = [
   Add a provider key in settings.
 </SystemMessage>`,
     api: [
-      { name: 'title / variant', type: 'ReactNode / Alert variant', behavior: 'Header and tone.' },
-      { name: 'children', type: 'ReactNode', behavior: 'Body copy.' },
+      { name: 'title / variant', type: 'ReactNode / Alert variant', behavior: 'Optional header and tone (default info).' },
+      { name: 'children', type: 'ReactNode', behavior: 'Start-aligned, small transcript notice body.' },
     ],
   },
   {
     name: 'reasoning',
+    category: 'Reasoning & Tools',
     title: 'Reasoning',
     exportName: 'Reasoning',
     description:
@@ -293,6 +327,7 @@ export const AI_COMPONENTS: readonly AiComponentDoc[] = [
   },
   {
     name: 'thinking-trace',
+    category: 'Reasoning & Tools',
     title: 'Thinking Trace',
     exportName: 'ThinkingTrace',
     description:
@@ -314,6 +349,7 @@ export const AI_COMPONENTS: readonly AiComponentDoc[] = [
   },
   {
     name: 'steps',
+    category: 'Reasoning & Tools',
     title: 'Steps',
     exportName: 'Steps',
     description:
@@ -366,6 +402,7 @@ export const AI_COMPONENTS: readonly AiComponentDoc[] = [
   },
   {
     name: 'tool',
+    category: 'Reasoning & Tools',
     title: 'Tool',
     exportName: 'Tool',
     description:
@@ -387,12 +424,13 @@ export const AI_COMPONENTS: readonly AiComponentDoc[] = [
   },
   {
     name: 'approval-card',
+    category: 'Human-in-the-Loop',
     title: 'Approval Card',
     exportName: 'ApprovalCard',
     description:
       'Human-in-the-loop confirm/skip or multi-question approval before the agent acts.',
     whenToUse: [
-      'Use ApprovalCard title and description mode for tool-confirm gates.',
+      'Use ApprovalCard title and description mode for tool-confirm gates, or embed an inline approval in a tool result.',
       'Use questions when the agent needs a multi-step questionnaire.',
     ],
     importExample: `import { ApprovalCard } from '@/components/ui/ai';
@@ -405,11 +443,16 @@ export const AI_COMPONENTS: readonly AiComponentDoc[] = [
 />`,
     api: [
       { name: 'title / description / destructive', type: 'ReactNode / boolean', behavior: 'Simple confirm mode.' },
-      { name: 'questions / onConfirm / onSkip', type: 'ApprovalQuestion[] / callbacks', behavior: 'Multi-step or submit handlers.' },
+      { name: 'questions / onConfirm', type: 'ApprovalQuestion[] / callback', behavior: 'Multi-step questions submit { answers }; a split choice submits { optionId }; primary confirmation submits {}.' },
+      { name: 'variant / rule / settledView', type: "'card' | 'inline' / boolean / boolean", behavior: 'Card (default) is boxed and shows Approved. Inline has a left rule and leaves settlement to the host by default.' },
+      { name: 'confirmOptions / footer', type: 'ApprovalConfirmOption[] / ReactNode', behavior: 'Additional split-button choices and a slot before the single-shot actions.' },
+      { name: 'armDelayMs / disabled / confirmDisabled', type: 'number / boolean / boolean', behavior: 'Delay confirmation after mount (default 0); lock the single-shot controls or just confirmation.' },
+      { name: 'onSkip / skipVariant / onDismiss', type: "callback / 'secondary' | 'ghost' | 'outline' / callback", behavior: 'Optional skip and dismiss handlers. Skip defaults to secondary in a card and ghost inline.' },
     ],
   },
   {
     name: 'source',
+    category: 'Conversation',
     title: 'Source',
     exportName: 'Source',
     description: 'Citation chips for retrieved sources with hover details.',
@@ -429,6 +472,7 @@ export const AI_COMPONENTS: readonly AiComponentDoc[] = [
   },
   {
     name: 'inline-diff',
+    category: 'Reasoning & Tools',
     title: 'Inline Diff',
     exportName: 'InlineDiff',
     description: 'Line-oriented before/after file diff for tool edits.',
@@ -446,6 +490,7 @@ export const AI_COMPONENTS: readonly AiComponentDoc[] = [
   },
   {
     name: 'diff-table',
+    category: 'Reasoning & Tools',
     title: 'Diff Table',
     exportName: 'DiffTable',
     description: 'Tabular proposed edits with removed-row tint and added-row reveal.',
@@ -459,10 +504,12 @@ export const AI_COMPONENTS: readonly AiComponentDoc[] = [
     api: [
       { name: 'columns / rows', type: 'column[] / row[]', behavior: 'Base table; rows may mark removed.' },
       { name: 'addedRows / animate', type: 'row[] / boolean', behavior: 'Green additions and enter choreography.' },
+      { name: 'variant', type: "'card' | 'borderless'", behavior: 'Card (default) is boxed. Borderless uses a quiet title, screen-reader column headings, and rounded change bands.' },
     ],
   },
   {
     name: 'streaming-text',
+    category: 'Conversation',
     title: 'Streaming Text',
     exportName: 'StreamingText',
     description:
@@ -481,6 +528,7 @@ export const AI_COMPONENTS: readonly AiComponentDoc[] = [
   },
   {
     name: 'plan-tracker',
+    category: 'Reasoning & Tools',
     title: 'Plan Tracker',
     exportName: 'PlanTracker',
     description: 'Live agent plan checklist, typically pinned above the composer.',
@@ -498,6 +546,7 @@ export const AI_COMPONENTS: readonly AiComponentDoc[] = [
   },
   {
     name: 'context-ring',
+    category: 'Status & Chrome',
     title: 'Context Ring',
     exportName: 'ContextRing',
     description:
@@ -524,6 +573,7 @@ export const AI_COMPONENTS: readonly AiComponentDoc[] = [
   },
   {
     name: 'task-row',
+    category: 'Reasoning & Tools',
     title: 'Task Row',
     exportName: 'TaskRow',
     description: 'Live agent task status with progress ring, details, and retry.',
@@ -543,6 +593,7 @@ export const AI_COMPONENTS: readonly AiComponentDoc[] = [
   },
   {
     name: 'context-card',
+    category: 'Reasoning & Tools',
     title: 'Context Card',
     exportName: 'ContextCard',
     description: 'Retrieved knowledge chunk card with source type badge.',
@@ -562,6 +613,7 @@ export const AI_COMPONENTS: readonly AiComponentDoc[] = [
   },
   {
     name: 'recommendation-card',
+    category: 'Human-in-the-Loop',
     title: 'Recommendation Card',
     exportName: 'RecommendationCard',
     description: 'Agent suggestion with confidence meter and alternatives drawer.',
@@ -579,6 +631,7 @@ export const AI_COMPONENTS: readonly AiComponentDoc[] = [
   },
   {
     name: 'feedback-bar',
+    category: 'Conversation',
     title: 'Feedback Bar',
     exportName: 'FeedbackBar',
     description: 'Copy, regenerate, and thumbs actions for assistant turns.',
@@ -596,6 +649,7 @@ export const AI_COMPONENTS: readonly AiComponentDoc[] = [
   },
   {
     name: 'prompt-suggestion',
+    category: 'Composer & Input',
     title: 'Prompt Suggestion',
     exportName: 'PromptSuggestion',
     description: 'Follow-up chip the user can click to send a suggested prompt.',
@@ -615,6 +669,7 @@ export const AI_COMPONENTS: readonly AiComponentDoc[] = [
   },
   {
     name: 'file-upload',
+    category: 'Composer & Input',
     title: 'File Upload',
     exportName: 'FileUpload',
     description: 'Drag-and-drop or button-triggered attachments for chat.',
@@ -632,6 +687,7 @@ export const AI_COMPONENTS: readonly AiComponentDoc[] = [
   },
   {
     name: 'image',
+    category: 'Conversation',
     title: 'AI Image',
     exportName: 'AiImage',
     description: 'Display AI-generated or uploaded images from base64, bytes, or URL.',
@@ -649,6 +705,7 @@ export const AI_COMPONENTS: readonly AiComponentDoc[] = [
   },
   {
     name: 'tool-trace',
+    category: 'Reasoning & Tools',
     title: 'Tool Trace',
     exportName: 'ToolTrace',
     description: 'Quiet trace of tool calls under a heading, each row morphing from spinner to check as the call settles.',
@@ -671,6 +728,7 @@ export const AI_COMPONENTS: readonly AiComponentDoc[] = [
   },
   {
     name: 'thinking-status',
+    category: 'Status & Chrome',
     title: 'Thinking Status',
     exportName: 'ThinkingStatus',
     description: 'One-line in-flight status with a pulsing glyph, elapsed time, and token spend in tabular digits.',
@@ -689,6 +747,7 @@ export const AI_COMPONENTS: readonly AiComponentDoc[] = [
   },
   {
     name: 'ask-card',
+    category: 'Human-in-the-Loop',
     title: 'Ask Card',
     exportName: 'AskCard',
     description: 'Inline clarifying questions with lettered options and a free-text row, settling into a one-line answer summary.',
@@ -712,6 +771,7 @@ export const AI_COMPONENTS: readonly AiComponentDoc[] = [
   },
   {
     name: 'connect-prompt',
+    category: 'Human-in-the-Loop',
     title: 'Connect Prompt',
     exportName: 'ConnectPrompt',
     description: 'Inline request to connect a missing app, with an optional continue-without action and a settled state.',
@@ -738,6 +798,7 @@ export const AI_COMPONENTS: readonly AiComponentDoc[] = [
   },
   {
     name: 'agent-draft-card',
+    category: 'Human-in-the-Loop',
     title: 'Agent Draft Card',
     exportName: 'AgentDraftCard',
     description: 'Proposed agent spec drafted in chat: schedule, tools, and ordered steps, with actions that settle into a chip.',
@@ -764,6 +825,7 @@ export const AI_COMPONENTS: readonly AiComponentDoc[] = [
   },
   {
     name: 'usage-notice',
+    category: 'Status & Chrome',
     title: 'Usage Notice',
     exportName: 'UsageNotice',
     description: 'Plan-budget line that docks onto a composer through PromptInputTray, with a usage link and dismiss.',
@@ -787,6 +849,7 @@ export const AI_COMPONENTS: readonly AiComponentDoc[] = [
   },
   {
     name: 'model-selector',
+    category: 'Composer & Input',
     title: 'Model Selector',
     exportName: 'ModelSelector',
     description:

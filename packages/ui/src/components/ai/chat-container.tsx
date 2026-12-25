@@ -13,8 +13,12 @@ type ChatContainerContextValue = {
 
 const ChatContainerContext = React.createContext<ChatContainerContextValue | null>(null);
 
+function useOptionalChatContainer() {
+	return React.useContext(ChatContainerContext);
+}
+
 function useChatContainer() {
-	const context = React.useContext(ChatContainerContext);
+	const context = useOptionalChatContainer();
 	if (!context) {
 		throw new Error('useChatContainer must be used within ChatContainer.');
 	}
@@ -115,5 +119,5 @@ function ChatContainerContent({ className, ...props }: ChatContainerContentProps
 	);
 }
 
-export { ChatContainer, ChatContainerContent, useChatContainer };
+export { ChatContainer, ChatContainerContent, useChatContainer, useOptionalChatContainer };
 export type { ChatContainerProps, ChatContainerContentProps };
