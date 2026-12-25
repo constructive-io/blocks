@@ -1,5 +1,5 @@
 // The public and internal result types of `useSheets` (re-exported from `../use-sheets`).
-import type { SortSpec, TableModel } from '@constructive-io/data';
+import type { MetaTable, SortSpec, TableModel } from '@constructive-io/data';
 
 import type { CellTypeRegistry } from '../../cell-types/cell-type-registry';
 import type { SheetsCellResolution } from '../../grid-dom/use-sheets-content';
@@ -90,6 +90,7 @@ export interface UseSheetsResult {
  * (toolbar, dock, pagination chrome). NOT a supported part of the headless contract.
  */
 export interface SheetsShellBindings {
+	tableMeta: MetaTable | null;
 	combinedRows: SheetsRow[];
 	columnKeys: string[];
 	totalCount: number;

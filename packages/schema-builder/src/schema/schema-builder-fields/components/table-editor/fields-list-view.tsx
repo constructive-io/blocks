@@ -1,5 +1,6 @@
 'use client';
 
+import { pageContext } from '@constructive-io/data/page-context';
 import { memo, useCallback, useMemo } from 'react';
 import { Checkbox } from '@constructive-io/ui/checkbox';
 import { RiFingerprintLine, RiKey2Line, RiSparklingLine } from '@remixicon/react';
@@ -154,10 +155,13 @@ const FieldRow = memo(function FieldRow({
 			role='button'
 			tabIndex={disabled ? -1 : 0}
 			aria-disabled={disabled || undefined}
-			data-chat-component='field-row'
-			data-chat-field-name={field.name}
-			data-chat-field-type={field.type}
-			data-chat-nullable={String(field.constraints.nullable)}
+			{...pageContext.record({
+				entity: 'field', id: field.id, label: field.name, state: isSelected ? ['selected'] : undefined,
+				extra: {
+					'field-type': field.type,
+					...(field.constraints.nullable !== undefined && { nullable: field.constraints.nullable }),
+				},
+			})}
 			className={cn(
 				GRID,
 				'group hover:bg-overlay-hover cursor-pointer px-3 py-2 outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:ring-inset',

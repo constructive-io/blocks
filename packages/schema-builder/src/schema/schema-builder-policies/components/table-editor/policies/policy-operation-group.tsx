@@ -1,5 +1,6 @@
 'use client';
 
+import { pageContext } from '@constructive-io/data/page-context';
 import { useState } from 'react';
 import { Button } from '@constructive-io/ui/button';
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@constructive-io/ui/collapsible';
@@ -62,16 +63,18 @@ export function PolicyOperationGroup({
 	return (
 		<Collapsible open={isOpen} onOpenChange={hasPolicies ? setIsOpen : undefined}>
 			<div
-				data-chat-component='policy-operation-group'
-				data-chat-operation={operation}
-				data-chat-policy-count={String(visiblePolicies.length)}
-				data-chat-policy-types={visiblePolicies
-					.map((p) => {
-						const cfg = POLICY_TYPE_UI_CONFIG[p.policyType ?? ''];
-						const label = cfg?.fallbackTitle ?? p.policyType ?? 'unknown';
-						return `${label} (${p.policyType ?? 'unknown'})`;
-					})
-					.join(', ')}
+				{...pageContext.collection({
+					entity: 'policy', count: visiblePolicies.length,
+					extra: {
+						operation,
+						'policy-count': visiblePolicies.length,
+						'policy-types': visiblePolicies.map((p) => {
+							const cfg = POLICY_TYPE_UI_CONFIG[p.policyType ?? ''];
+							const label = cfg?.fallbackTitle ?? p.policyType ?? 'unknown';
+							return `${label} (${p.policyType ?? 'unknown'})`;
+						}).join(', '),
+					},
+				})}
 				className='bg-card overflow-hidden rounded-xl shadow-card'
 			>
 				{/* Header row — operation, count, and actions; pills below */}
@@ -158,6 +161,7 @@ function PolicyDetailRow({
 	const { title, description, Icon, theme, diagramKey, disabled } = policyPresentation(policy, mode);
 	return (
 		<div
+			{...pageContext.record({ entity: 'policy', id: policy.id, label: title })}
 			className={cn(
 				'group/diagram flex w-full flex-col items-stretch overflow-hidden rounded-lg border text-left @xl:flex-row',
 				disabled && 'opacity-60',

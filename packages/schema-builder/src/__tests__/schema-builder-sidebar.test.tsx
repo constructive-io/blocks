@@ -1,6 +1,7 @@
 import type { ReactElement, ReactNode } from 'react';
 import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { scanPageContext } from '@constructive-io/data/page-context';
 
 import type { DbLightSchema, TableDefinition } from '../schema/schema-builder-core/lib/schema';
 import type { UseSchemaBuilderSelectorsResult } from '../schema/schema-builder-core/lib/gql/hooks/schema-builder/use-schema-builder-selectors';
@@ -201,6 +202,13 @@ describe('SchemaBuilderSidebar table names', () => {
 		// Only primary tables are visible while collapsed, preserving data-testid="table-item".
 		const collapsedItems = screen.getAllByTestId('table-item');
 		expect(collapsedItems.map((el) => el.getAttribute('aria-label'))).toEqual(['documents', 'users']);
+		const context = scanPageContext();
+		expect(context.focus).toMatchObject([{
+			entity: 'table', id: 't-docs', label: 'documents', state: ['active'],
+		}]);
+		expect(context.collections).toMatchObject([{
+			entity: 'table', visibleIds: ['t-docs', 't-users'],
+		}]);
 
 		const documentsRow = screen.getByRole('button', { name: 'documents' });
 		const toggleButton = within(documentsRow).getByTestId('derivative-toggle');

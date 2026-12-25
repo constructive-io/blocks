@@ -1,5 +1,6 @@
 'use client';
 
+import { pageContext } from '@constructive-io/data/page-context';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Alert, AlertDescription, AlertTitle } from '@constructive-io/ui/alert';
 import { Button } from '@constructive-io/ui/button';
@@ -73,11 +74,11 @@ function PolicyTypeCard({ policyType, tableName, isSelected, onSelect, onKnowMor
 	return (
 		<div
 			data-testid={`policy-card-${policyType.name}`}
-			data-chat-component='policy-type-card'
-			data-chat-policy-type={policyType.name}
-			data-chat-policy-title={policyType.title}
-			data-chat-policy-description={policyType.description}
-			data-chat-selected={String(isSelected)}
+			{...pageContext.view({
+				view: 'policy-type-card', label: policyType.title,
+				state: isSelected ? ['selected'] : undefined,
+				extra: { 'policy-type': policyType.name, 'policy-description': policyType.description, selected: isSelected },
+			})}
 			className={cn(
 				`relative flex w-full min-w-0 flex-col gap-3 rounded-lg border p-4 text-left
 				transition-[background-color,border-color,box-shadow,scale] duration-(--duration-moderate) ease-out

@@ -38,6 +38,7 @@ function crumbFor(path: string): string {
   if (p === '/blocks/documents') return 'JSON documents';
   if (p === '/blocks/command-palette') return 'Command Palette';
   if (p === '/blocks/ai') return 'AI';
+  if (p === '/blocks/page-context') return 'Page Context';
   if (p.startsWith('/blocks/ai/')) {
     const name = p.slice('/blocks/ai/'.length);
     return getAiComponent(name)?.title ?? 'AI';

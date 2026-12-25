@@ -1,5 +1,6 @@
 'use client';
 
+import { pageContext } from '@constructive-io/data/page-context';
 import { useCallback, useMemo, useState } from 'react';
 import { Button } from '@constructive-io/ui/button';
 import { ResponsiveDiagram } from '@constructive-io/ui/responsive-diagram';
@@ -183,12 +184,16 @@ export const PolicyEditCard: CardComponent<PolicyEditCardProps> = ({ policy, tab
 	return (
 		<form
 			onSubmit={handleFormSubmit}
-			data-chat-component='policy-edit-card'
-			data-chat-policy-type={policy.policyType ?? ''}
-			data-chat-privilege={policy.privilege ?? ''}
-			data-chat-table-name={tableName}
-			data-chat-enabled={String(state.isEnabled)}
-			data-chat-permissive={String(state.isPermissive)}
+			{...pageContext.record({
+				entity: 'policy', id: policy.id, label: policyType.title, state: ['editing'],
+				extra: {
+					'policy-type': policy.policyType ?? '',
+					privilege: policy.privilege ?? '',
+					'table-name': tableName,
+					enabled: state.isEnabled,
+					permissive: state.isPermissive,
+				},
+			})}
 			className='flex h-full flex-col'
 		>
 			<ScrollArea className='min-h-0 flex-1'>

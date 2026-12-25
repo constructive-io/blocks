@@ -25,9 +25,11 @@ import { memo, useEffect, useImperativeHandle, useMemo, useRef, useState } from 
 import type { Ref } from 'react';
 import { useVirtualizer, type VirtualItem } from '@tanstack/react-virtual';
 import type { Column, Header, Table } from '@tanstack/react-table';
+import { resolveRowIdentity, type MetaTable } from '@constructive-io/data';
+import { pageContext, rowIdentityToPageContextId, type PageContextState } from '@constructive-io/data/page-context';
 
 import { cn } from '../utils/cn';
-import type { SheetsRow } from '../grid/row-model';
+import { getDraftMeta, type SheetsRow } from '../grid/row-model';
 import type { SelectionRect } from '../selection/selection-model';
 import type { SheetsTableFeatures } from './features';
 import { HeaderCell, type GridViewportSortKey, type HeaderDrag, type HeaderDropTarget } from './grid-header';
@@ -115,6 +117,10 @@ export interface GridViewportProps {
 	renderCell: RenderCell;
 	/** The cell edited in place, if any. */
 	editingCell?: GridEditingCell;
+	overlayEditingCell?: GridEditingCell;
+	contextTable?: MetaTable | null;
+	contextCount?: number;
+	contextLabelFields?: readonly string[];
 	handleRef?: Ref<GridViewportHandle>;
 	/**
 	 * Fired on the scroll root's `scroll`. The DOM grid uses this to close (commit-or-
@@ -466,6 +472,9 @@ interface GridBodyRowProps {
 	/** The column edited in place in this row, else null, and the text that opened the editor. */
 	editingColumnId: string | null;
 	editingText: string | undefined;
+	overlayEditingColumnId: string | undefined;
+	contextTable: MetaTable | null | undefined;
+	contextLabelFields: readonly string[] | undefined;
 	renderCell: RenderCell;
 }
 
@@ -492,9 +501,30 @@ const GridBodyRow = memo(function GridBodyRow({
 	rangeEnd,
 	editingColumnId,
 	editingText,
+	overlayEditingColumnId,
+	contextTable,
+	contextLabelFields,
 	renderCell
 }: GridBodyRowProps) {
 	const lastFrozen = frozen[frozen.length - 1];
+	const identity = contextTable && row && !getDraftMeta(row) ? resolveRowIdentity(contextTable, row) : undefined;
+	const state: PageContextState[] = [];
+	if (rowSelected || rangeStart !== -1) state.push('selected');
+	if (activeColumn !== -1) state.push('active');
+	if (editingColumnId !== null || overlayEditingColumnId !== undefined) state.push('editing');
+	const label = contextLabelFields?.map((key) => {
+		const index = columnIds.indexOf(key);
+		if (!frozen.includes(index) && !virtualColumns.some((column) => column.index === index)) return '';
+		const value = row?.[key];
+		return typeof value === 'string' || typeof value === 'number' ? String(value) : '';
+	}).find(Boolean);
+	const fieldContext = (index: number) => {
+		const field = columnIds[index]!;
+		if (identity?.status === 'identified' &&
+			(index === activeColumn || field === editingColumnId || field === overlayEditingColumnId)) {
+			return pageContext.field({ field });
+		}
+	};
 	const cell = (columnIndex: number, isStickyColumn: boolean) => {
 		const columnId = columnIds[columnIndex]!;
 		const isEditing = columnId === editingColumnId;
@@ -516,6 +546,9 @@ const GridBodyRow = memo(function GridBodyRow({
 			role='row'
 			data-index={rowIndex}
 			data-row={rowIndex}
+			{...(identity?.status === 'identified' && pageContext.record({
+				id: rowIdentityToPageContextId(identity.identity), label, state,
+			}))}
 			data-selected={rowSelected || undefined}
 			aria-rowindex={rowIndex + 1}
 			className={cn('group absolute left-0 top-0 flex border-b border-border', rowSelected ? 'bg-primary/5' : 'hover:bg-muted/50')}
@@ -531,6 +564,7 @@ const GridBodyRow = memo(function GridBodyRow({
 					key={columnIds[index]}
 					className={cn('sticky z-10 flex shrink-0 bg-background', PINNED_HOVER_BG, index === lastFrozen && 'border-r border-border')}
 					data-col={index}
+					{...fieldContext(index)}
 					style={{ left: frozenLefts[position], width: widths[index] }}
 				>
 					{cell(index, true)}
@@ -543,6 +577,7 @@ const GridBodyRow = memo(function GridBodyRow({
 						key={virtualCol.key}
 						className='absolute top-0 flex'
 						data-col={virtualCol.index}
+						{...fieldContext(virtualCol.index)}
 						style={{ transform: `translateX(${virtualCol.start + markerWidth}px)`, width: virtualCol.size, height: '100%' }}
 					>
 						{cell(virtualCol.index, false)}
@@ -576,6 +611,10 @@ export function GridViewport({
 	onColumnMove,
 	renderHeaderMenu,
 	count,
+	contextTable,
+	contextCount,
+	contextLabelFields,
+	overlayEditingCell,
 	onVisibleRangeChange,
 	rowMarker,
 	activeCell,
@@ -748,6 +787,7 @@ export function GridViewport({
 			ref={scrollRef}
 			data-impl='dom'
 			data-part-id='sheets-viewport'
+			{...(contextTable && pageContext.collection({ entity: contextTable.name, count: contextCount }))}
 			role='grid'
 			tabIndex={0}
 			onScroll={onScroll}
@@ -822,6 +862,9 @@ export function GridViewport({
 							rangeEnd={inRange ? activeRange.x + activeRange.width : -1}
 							editingColumnId={editingHere ? editingCell.columnId : null}
 							editingText={editingHere ? editingCell.initialText : undefined}
+							overlayEditingColumnId={overlayEditingCell?.rowIndex === index ? overlayEditingCell.columnId : undefined}
+							contextTable={contextTable}
+							contextLabelFields={contextLabelFields}
 							renderCell={renderCell}
 						/>
 					);

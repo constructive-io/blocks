@@ -11,6 +11,7 @@ import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { Lock } from 'lucide-react';
 
 import type { ColumnModel, TableModel } from '@constructive-io/data';
+import { pageContext } from '@constructive-io/data/page-context';
 import { Button } from '@constructive-io/ui/button';
 
 import type { CellTypeRegistry } from '../cell-types/cell-type-registry';
@@ -376,7 +377,12 @@ export function RecordField(props: RecordFieldProps) {
 	}
 
 	return (
-		<div data-slot='record-field' data-field={name} className='flex flex-col gap-1.5'>
+		<div
+			data-slot='record-field'
+			data-field={name}
+			{...(props.rowIdentifier !== null && pageContext.field({ field: name }))}
+			className='flex flex-col gap-1.5'
+		>
 			<label htmlFor={intent.mode === 'inline-edit' ? inputId : undefined} className='text-muted-foreground flex items-center gap-1 text-xs font-medium'>
 				{label}
 				{required ? <span aria-hidden>*</span> : null}

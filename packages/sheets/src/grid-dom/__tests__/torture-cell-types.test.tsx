@@ -10,6 +10,7 @@ import { QueryClient } from '@tanstack/react-query';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type { MetaQuery } from '@constructive-io/data';
+import { scanPageContext } from '@constructive-io/data/page-context';
 
 import type { SheetsConfig } from '../../context/sheets-context';
 import { SheetsProvider } from '../../context/sheets-provider';
@@ -361,11 +362,20 @@ describe('Sheets over the torture schema: cell types', () => {
 		const grid = () => container.querySelector<HTMLElement>('[data-part-id="sheets-viewport"]')!;
 		const cursor = () => grid().getAttribute('aria-activedescendant');
 		const textAt = columnKeys().indexOf('textValue');
+		expect(scanPageContext(grid()).collections).toMatchObject([
+			{ entity: 'ScalarKind', count: backend.rows.ScalarKind.length },
+		]);
+		expect(grid().querySelector('[data-page-context="field"]')).toBeNull();
 		// A double-click as a person makes it: the first click puts the cursor on the cell.
 		const edit = async (rowIndex: number, text: string, key: string, shiftKey = false) => {
 			await fire(cell(rowIndex, 'textValue'), 'click');
 			await fire(cell(rowIndex, 'textValue'), 'dblclick');
 			const input = await waitUntil(() => container.querySelector<HTMLInputElement>('[data-slot="inline-cell-editor"]'), 'the inline editor');
+			expect(scanPageContext(grid()).focus).toMatchObject([{
+				entity: 'ScalarKind', id: String(backend.rows.ScalarKind[rowIndex].id),
+				state: expect.arrayContaining(['active', 'editing']),
+				fields: expect.arrayContaining([{ field: 'textValue' }]),
+			}]);
 			await typeText(input, text);
 			await act(async () => {
 				input.dispatchEvent(new KeyboardEvent('keydown', { key, shiftKey, bubbles: true, cancelable: true }));

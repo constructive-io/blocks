@@ -138,7 +138,7 @@ export const SiteSidebar = forwardRef<HTMLElement, SiteSidebarProps>(function Si
 ) {
   const pathname = normalizePath(usePathname() ?? '');
   const onComponents = pathname.startsWith('/blocks/ui/') || pathname === '/blocks/command-palette';
-  const onAi = pathname === '/blocks/ai' || pathname.startsWith('/blocks/ai/');
+  const onAi = pathname === '/blocks/ai' || pathname.startsWith('/blocks/ai/') || pathname === '/blocks/page-context';
   const onAccountDocs = pathname === '/blocks/account' || pathname.startsWith('/blocks/account/');
   const onFoundations =
     pathname === '/' || pathname === '/blocks' || pathname === '/blocks/styling' || pathname === '/blocks/create';
@@ -165,6 +165,7 @@ export const SiteSidebar = forwardRef<HTMLElement, SiteSidebarProps>(function Si
   }));
   const aiLinks = [
     { href: '/blocks/ai', label: 'Overview' },
+    { href: '/blocks/page-context', label: 'Page Context' },
     ...AI_COMPONENTS.map((component) => ({
       href: `/blocks/ai/${component.name}`,
       label: component.title,

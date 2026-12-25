@@ -1,5 +1,6 @@
 'use client';
 
+import { pageContext } from '@constructive-io/data/page-context';
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Button } from '@constructive-io/ui/button';
 import { Collapsible, CollapsibleTrigger } from '@constructive-io/ui/collapsible';
@@ -149,7 +150,7 @@ export function SchemaBuilderMobileNavigation({
 	return (
 		<div
 			className='flex items-center gap-1.5 border-b border-dashed border-foreground/10 px-3 py-2 sm:hidden'
-			data-chat-component='schema-builder-mobile-navigation'
+			{...pageContext.view({ view: 'schema-builder-mobile-navigation', label: selectedTable?.name })}
 		>
 			<Select items={tableOptions} onValueChange={handleTableSelect} value={selectedTableId ?? ''}>
 				<SelectTrigger aria-label='Select table' className='min-w-0 flex-1' size='sm'>
@@ -392,8 +393,9 @@ export function SchemaBuilderSidebar({
 	return (
 		<TooltipProvider delayDuration={150}>
 			<div
-				data-chat-component='schema-builder-sidebar'
-				data-chat-table-count={String(tables.length)}
+				{...pageContext.collection({
+					entity: 'table', count: tables.length, extra: { 'table-count': tables.length },
+				})}
 				className='bg-sidebar flex h-full w-full shrink-0 flex-col overflow-hidden'
 			>
 				<h1 className='sr-only'>Schema Builder</h1>
@@ -712,6 +714,7 @@ function TableItem({
 	return (
 		<div
 			data-testid='table-item'
+			{...pageContext.record({ entity: 'table', id: table.id, label: table.name })}
 			data-derivative={isDerivative ? 'true' : undefined}
 			role='button'
 			tabIndex={0}

@@ -9,6 +9,7 @@ import { act, createRef } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { QueryClient } from '@tanstack/react-query';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { scanPageContext } from '@constructive-io/data/page-context';
 
 import type { SheetsConfig } from '../../context/sheets-context';
 import type { SheetsExecuteFn } from '../../context/sheets-execute';
@@ -160,6 +161,10 @@ describe('record panel', () => {
 		const view = await mount('GeneratedValue', backend, { recordId: 1, onRecordOpenChange: (id) => changes.push(id) });
 
 		await waitUntil(() => title() === '1', 'the record title (its key: the display field is empty)');
+		expect(scanPageContext().focus).toMatchObject([{
+			entity: 'GeneratedValue', id: '1', label: '1', state: ['open'],
+			fields: expect.arrayContaining([{ field: 'quantity' }]),
+		}]);
 		// Computed and write-protected columns show the model's reason, as in the grid.
 		expect(field('total').querySelector('[data-slot="record-field-reason"]')?.textContent).toBeTruthy();
 		expect(field('total').textContent).toContain('59.97');
@@ -169,6 +174,7 @@ describe('record panel', () => {
 
 		await view.rerender(null);
 		await waitUntil(() => !panel(), 'the panel to close');
+		expect(scanPageContext().focus.some((record) => record.state?.includes('open'))).toBe(false);
 		expect(changes).toEqual([]);
 	});
 
