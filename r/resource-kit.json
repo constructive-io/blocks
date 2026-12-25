@@ -6,7 +6,7 @@
   "dependencies": [
     "@tanstack/react-query@^5",
     "lucide-react",
-    "@constructive-io/data@^0.11.1"
+    "@constructive-io/data@^0.11.2"
   ],
   "registryDependencies": [
     "@constructive/cn",

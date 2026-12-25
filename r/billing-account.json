@@ -5,7 +5,7 @@
   "description": "The customer billing workspace: an account switcher and six views (overview, usage, plans, credits, invoices, activity) over one account’s plan, credit waterfall, credits, invoices, and ledger, with a plan-change preview and provider-neutral actions.",
   "dependencies": [
     "lucide-react",
-    "@constructive-io/data@^0.11.1"
+    "@constructive-io/data@^0.11.2"
   ],
   "registryDependencies": [
     "@constructive/cn",

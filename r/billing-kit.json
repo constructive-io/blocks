@@ -5,7 +5,7 @@
   "description": "Contracts, formatters, provider descriptors (Stripe built in), and components for Constructive billing: plans and prices, meters in the credit waterfall, balances, credit grants and packs, gift codes (redeem, create, bulk batches, redemptions), limits and feature caps, the ledger, invoices, provider readiness, customers, and database standing.",
   "dependencies": [
     "lucide-react",
-    "@constructive-io/data@^0.11.1"
+    "@constructive-io/data@^0.11.2"
   ],
   "registryDependencies": [
     "@constructive/cn",
