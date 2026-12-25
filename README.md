@@ -234,7 +234,3 @@ Releases use independent Lerna versions. A maintainer runs
 `pnpm release:version`, pushes the reviewed release commit and tags, waits for
 CI, runs `pnpm pack:local` from the validated tag, and publishes each tarball
 manually with npm. GitHub Actions never publishes npm packages.
-
-## License
-
-MIT

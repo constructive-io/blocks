@@ -122,7 +122,3 @@ assertUniqueKeys(page): void
 
 `options`: `definitions`, `outputNode`, `outputPort`, `inputs`, `props`,
 `documentId`, `meta`.
-
-## License
-
-MIT — see the repository [LICENSE](../../LICENSE).

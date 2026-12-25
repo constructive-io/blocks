@@ -286,7 +286,3 @@ replacements:
 - [Host integration](./docs/HOST_INTEGRATION.md): configuration, auth errors, executors, adapters, view state, uploads
 - [Features](./docs/FEATURES.md): what the grid does, keys and commands
 - [Cell editors](./docs/OVERLAY_EDITORS.md): how editors open, the editor contract, custom editors
-
-## License
-
-MIT
