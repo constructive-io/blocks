@@ -185,6 +185,7 @@ export function scanPageContext(root?: ParentNode, opts?: ScanPageContextOptions
 	}
 
 	const prefix = 'data-page-context-';
+	const markers = '[data-page-context], [data-chat-component]';
 	const attr = (el: Element, name: string, length?: number) => clean(el.getAttribute(prefix + name), length);
 	const named = (node: ParentNode): node is ParentNode & Element => node.nodeType === 1;
 	const includingRoot = (node: ParentNode, selector: string) => [
@@ -203,9 +204,18 @@ export function scanPageContext(root?: ParentNode, opts?: ScanPageContextOptions
 		return result;
 	};
 	const layerRoot = boundary.isConnected ? doc : boundary;
-	const overlays = includingRoot(layerRoot,
-		'dialog[open], [role="dialog"], [role="alertdialog"], [aria-modal="true"], [data-slot="dialog-popup"][data-open]')
-		.filter((el) => !el.matches('[data-closed]') && visible(el));
+	const isModal = (el: Element) => {
+		if (el.getAttribute('aria-modal') === 'true') return true;
+		if (!el.matches('dialog[open]')) return false;
+		try {
+			return el.matches(':modal');
+		} catch {
+			return false;
+		}
+	};
+	const overlays = includingRoot(layerRoot, 'dialog[open], [aria-modal="true"]')
+		.filter((el) => isModal(el) && !el.matches('[data-closed]') && visible(el)
+			&& (el.matches(markers) || el.querySelector(markers)));
 	const topDialog = overlays.reduce<Element | undefined>((top, el) => {
 		if (!top || top.contains(el)) return el;
 		if (el.contains(top)) return top;
@@ -305,7 +315,7 @@ export function scanPageContext(root?: ParentNode, opts?: ScanPageContextOptions
 		collection?: Element;
 	}>();
 	let firstContext: Element | undefined;
-	const nodes = includingRoot(scanRoot, '[data-page-context], [data-chat-component]').filter(visible);
+	const nodes = includingRoot(scanRoot, markers).filter(visible);
 	for (const el of nodes) {
 		const kind = el.getAttribute('data-page-context');
 		const legacyView = kind ? undefined : clean(el.getAttribute('data-chat-component'));

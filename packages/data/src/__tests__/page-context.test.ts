@@ -56,24 +56,56 @@ describe('Page Context Protocol', () => {
 
 	it('uses only the top visible dialog and ignores hidden or inactive ancestors', () => {
 		document.body.innerHTML = `
-			<div data-slot="stack-card" data-is-top="false"><dialog open><div data-chat-component="old"></div></dialog></div>
+			<div data-slot="stack-card" data-is-top="false"><dialog open aria-modal="true"><div data-chat-component="old"></div></dialog></div>
 			<div data-slot="stack-card" data-is-top="true" data-page-context="scope" data-page-context-api="app">
 				<div data-chat-component="background"></div>
-				<dialog open><div data-chat-component="behind"></div></dialog>
-				<dialog open>
+				<dialog open aria-modal="true"><div data-chat-component="behind"></div></dialog>
+				<dialog open aria-modal="true">
 					<div hidden><div data-chat-component="hidden"></div></div>
 					<div aria-hidden="true"><div data-chat-component="aria-hidden"></div></div>
 					<div style="display:none"><div data-chat-component="display-none"></div></div>
 					<div style="visibility:hidden"><div data-chat-component="invisible"></div></div>
 					<div data-chat-component="table-editor" data-chat-table-name="users" data-chat-field-count="8"></div>
 				</dialog>
-				<dialog><div data-chat-component="closed"></div></dialog>
+				<dialog aria-modal="true"><div data-chat-component="closed"></div></dialog>
 			</div>`;
 		const snapshot = scanPageContext();
 		expect(snapshot.scope).toEqual({ api: 'app' });
 		expect(snapshot.views).toEqual([{
 			view: 'table-editor', extra: { 'table-name': 'users', 'field-count': '8' },
 		}]);
+	});
+
+	it('keeps editing context when a popup editor has no context markers', () => {
+		document.body.innerHTML = `
+			<main>
+				<div data-page-context="record" data-page-context-entity="user" data-page-context-id="1" data-page-context-state="editing">
+					<span data-page-context="field" data-page-context-field="email"></span>
+				</div>
+			</main>
+			<div role="dialog" aria-modal="true"><input></div>`;
+		document.querySelector('input')!.focus();
+		expect(scanPageContext(document.querySelector('main')!).focus).toMatchObject([
+			{ id: '1', state: ['editing'], fields: [{ field: 'email' }] },
+		]);
+	});
+
+	it('keeps the grid alongside non-modal dialogs and honors a modal marker on the dialog itself', () => {
+		document.body.innerHTML = `
+			<div data-page-context="collection" data-page-context-entity="user">
+				<div data-page-context="record" data-page-context-id="1"></div>
+			</div>
+			<dialog open data-chat-component="modeless"></dialog>
+			<div role="dialog" data-page-context="record" data-page-context-entity="user" data-page-context-id="1" data-page-context-state="open"></div>`;
+		expect(scanPageContext()).toMatchObject({
+			focus: [{ id: '1', state: ['open'] }],
+			collections: [{ entity: 'user', visibleIds: ['1'] }],
+			views: [{ view: 'modeless' }],
+		});
+		document.querySelector('[role="dialog"]')!.setAttribute('aria-modal', 'true');
+		expect(scanPageContext()).toMatchObject({
+			focus: [{ id: '1', state: ['open'] }], collections: [], views: [],
+		});
 	});
 
 	it('keeps likely references ahead of viewport and offscreen records when serialized and injected', () => {
