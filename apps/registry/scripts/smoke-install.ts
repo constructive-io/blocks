@@ -42,6 +42,7 @@ const overlayItems = [
 const aiFiles = [
 	'agent-draft-card.tsx',
 	'agent-loader.tsx',
+	'agent-status.tsx',
 	'approval-card.tsx',
 	'approval-options.tsx',
 	'approval-split-button.tsx',
