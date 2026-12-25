@@ -5,16 +5,18 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 
 import type { TableModel } from '@constructive-io/data';
+import type { DuplicateMode, MatchKeySpec } from '@constructive-io/tabular-import';
 
 import { useSheetsAdapter } from '../adapter/use-sheets-adapter';
 import { useSheetsContext } from '../context/sheets-context';
 import { writeErrorMessages } from '../grid/feedback/write-errors';
 import { sheetsQueryKeys } from '../hooks/query-keys';
+import { useSheetsMeta } from '../hooks/use-sheets-meta';
 import { useTableModels } from '../hooks/use-table-model';
 import { readDelimitedTable, type DelimitedTable, type Delimiter } from './delimited-text';
 import { NOT_UTF8_WARNING, readTextFile } from './files';
 import { draftImportRows, finishImportRows, linkedTexts, type ImportIssue, type ImportRow } from './import-plan';
-import { importTargets, mappingProblems, matchHeaders, type ImportMapping, type ImportTarget } from './import-targets';
+import { importTargets, mappingProblems, matchHeaders, targetFields, type ImportMapping, type ImportTarget } from './import-targets';
 import { resolveLinkedRecords, type LinkResult } from './linked-records';
 import { runImport, type ImportProgress, type ImportRunResult } from './run-import';
 
@@ -42,6 +44,11 @@ export interface UseImportRecordsResult {
 	targets: readonly ImportTarget[];
 	source: ImportSource | null;
 	mapping: ImportMapping;
+	duplicateMode: DuplicateMode;
+	setDuplicateMode: (mode: DuplicateMode) => void;
+	canBulkCreate: boolean;
+	canBulkUpsert: boolean;
+	matchKey: MatchKeySpec | undefined;
 	/** Why the current mapping cannot be checked yet; empty when it can. */
 	problems: readonly string[];
 	/** True while the tables of the chosen linked records load. */
@@ -90,9 +97,41 @@ export function useImportRecords(model: TableModel | null): UseImportRecordsResu
 	const [phase, setPhase] = useState<ImportPhase>({ step: 'source', reading: false, error: null });
 	const [source, setSource] = useState<ImportSource | null>(null);
 	const [mapping, setMapping] = useState<ImportMapping>([]);
+	const [preferredDuplicateMode, setDuplicateMode] = useState<DuplicateMode>('fail');
 	const controllerRef = useRef<AbortController | null>(null);
 
 	useEffect(() => () => controllerRef.current?.abort(), []);
+
+	const canBulkCreate = Boolean(adapter.bulkCreateRows);
+	const hasBulkUpsert = Boolean(adapter.bulkUpsertRows);
+	const { data: meta } = useSheetsMeta({ enabled: Boolean(model && (canBulkCreate || hasBulkUpsert)) });
+	const mappedFields = useMemo(() => new Set(targets.filter(({ key }) => mapping.includes(key)).flatMap(targetFields)), [mapping, targets]);
+	const matchKey = useMemo((): MatchKeySpec | undefined => {
+		if (!model) return;
+		const table = meta?._meta?.tables?.find((table) => table?.name === model.name && (table.schemaName ?? null) === model.schemaName);
+		const constraints = [...(table?.primaryKeyConstraints ?? []), ...(table?.uniqueConstraints ?? [])];
+		if (model.primaryKey.length && model.primaryKey.every((column) => mappedFields.has(column))) {
+			const constraint = table?.primaryKeyConstraints?.find((key) => key?.fields?.length === model.primaryKey.length
+				&& key.fields.every((field) => field && model.primaryKey.includes(field.name)))?.name;
+			return { columns: [...model.primaryKey], ...(constraint ? { constraint } : {}) };
+		}
+		for (const constraint of constraints) {
+			const fields = constraint?.fields;
+			if (constraint && fields?.length && fields.every((field) => field && mappedFields.has(field.name))) {
+				return { columns: fields.map((field) => field!.name), constraint: constraint.name };
+			}
+		}
+	}, [mappedFields, meta, model]);
+	const updateColumns = useMemo(
+		() => model?.columns.filter((column) =>
+			column.write.update && !column.isPrimaryKey && !matchKey?.columns.includes(column.name) && mappedFields.has(column.name)
+		).map((column) => column.name) ?? [],
+		[mappedFields, matchKey, model],
+	);
+	const canBulkUpsert = hasBulkUpsert && Boolean(matchKey) && updateColumns.length > 0;
+	const duplicateMode = (
+		(preferredDuplicateMode === 'skip' && !canBulkCreate) || (preferredDuplicateMode === 'upsert' && !canBulkUpsert)
+	) ? 'fail' : preferredDuplicateMode;
 
 	const linkedTargetKeys = useMemo(() => {
 		const keys = new Set<string>();
@@ -176,11 +215,16 @@ export function useImportRecords(model: TableModel | null): UseImportRecordsResu
 		const ctx = { model, tableName: model.key };
 		setPhase({ step: 'running', rows, issues, progress: { done: 0, created: 0, failed: 0, total: rows.length } });
 		const result = await runImport(rows, (values) => adapter.createRow(ctx, values, execute), {
+			duplicateMode,
+			matchKey,
+			updateColumns,
+			bulkCreate: adapter.bulkCreateRows && ((values, options) => adapter.bulkCreateRows!(ctx, values, execute, options)),
+			bulkUpsert: adapter.bulkUpsertRows && ((values, options) => adapter.bulkUpsertRows!(ctx, values, execute, options)),
 			signal: controller.signal,
 			describeError: (error) => writeErrorMessages(error, 'create').join(' '),
 			onProgress: (progress) => setPhase((current) => (current.step === 'running' ? { ...current, progress } : current)),
 		});
-		if (result.created > 0) {
+		if (result.created > 0 || (result.updated ?? 0) > 0) {
 			// Every cached page of the table, in each paging mode. A bare table name is a prefix of each schema's entries.
 			for (const queryKey of [
 				sheetsQueryKeys.table(scopeKey, model.name),
@@ -191,7 +235,7 @@ export function useImportRecords(model: TableModel | null): UseImportRecordsResu
 			}
 		}
 		setPhase({ step: 'done', issues, result, cancelled: controller.signal.aborted });
-	}, [adapter, execute, model, phase, queryClient, scopeKey]);
+	}, [adapter, duplicateMode, execute, matchKey, model, phase, queryClient, scopeKey, updateColumns]);
 
 	const cancel = useCallback(() => controllerRef.current?.abort(), []);
 
@@ -208,6 +252,7 @@ export function useImportRecords(model: TableModel | null): UseImportRecordsResu
 		controllerRef.current?.abort();
 		setSource(null);
 		setMapping([]);
+		setDuplicateMode('fail');
 		setPhase({ step: 'source', reading: false, error: null });
 	}, []);
 
@@ -217,6 +262,11 @@ export function useImportRecords(model: TableModel | null): UseImportRecordsResu
 		targets,
 		source,
 		mapping,
+		duplicateMode,
+		setDuplicateMode,
+		canBulkCreate,
+		canBulkUpsert,
+		matchKey,
 		problems,
 		loadingLinkedTables,
 		readText,

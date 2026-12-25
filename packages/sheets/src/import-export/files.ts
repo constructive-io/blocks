@@ -1,7 +1,8 @@
 // Files in and out of the browser: read a chosen file as text, save text as a
 // download, and the import error report.
 
-import { csvFileText } from './delimited-text';
+import { writeCsv } from '@constructive-io/tabular-import';
+
 import { protectFormulaText } from './formula-protection';
 import type { ImportIssue } from './import-plan';
 
@@ -54,8 +55,8 @@ export function importErrorReportText(issues: readonly ImportIssue[], notSent: r
 		...issues,
 		...notSent.map((row): ImportIssue => ({ row, column: '', columnIndex: null, reason: NOT_SENT_REASON })),
 	].sort((left, right) => left.row - right.row || (left.columnIndex ?? -1) - (right.columnIndex ?? -1));
-	return csvFileText([
+	return writeCsv([
 		['Row', 'Column', 'Reason'],
 		...all.map((issue) => [String(issue.row), protectFormulaText(issue.column), protectFormulaText(issue.reason)]),
-	]);
+	], { protectFormulas: false });
 }

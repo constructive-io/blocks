@@ -6,6 +6,8 @@
 // required field is an error. A row with any error is not imported; it is
 // listed in the error report with its spreadsheet row number.
 
+import { planRows, type ImportField, type ImportTable } from '@constructive-io/tabular-import';
+
 import { parseColumnInput } from '../cell-types/column-value';
 import type { DelimitedTable } from './delimited-text';
 import type { ImportMapping, ImportTarget } from './import-targets';
@@ -55,38 +57,47 @@ export function draftImportRows(
 	const required = new Set(
 		targets.flatMap((target) => (target.kind === 'column' && target.column.write.requiredOnCreate ? [target.column.name] : [])),
 	);
-	const mapped = mapping.flatMap((key, index) => {
-		const target = key ? byKey.get(key) : undefined;
-		return target ? [{ index, target, column: fileColumnName(table.header, index) }] : [];
+	// The headless planner checks the row shape. Sheets still parses the original
+	// cell text with the grid's value rules and resolves composite relations.
+	const fields = targets.map((target): ImportField => {
+		const needsValue = target.kind === 'column'
+			? target.column.write.requiredOnCreate
+			: target.relation.keys.some((pair) => required.has(pair.local));
+		return { name: target.key, label: target.label, kind: 'text', required: needsValue };
 	});
+	const shape: ImportTable = { name: '', label: '', ownerFields: [], fields };
+	const planned = planRows(table, shape, { table: shape.name, mapping: [...mapping], dateOrder: 'mdy' });
 
-	return table.records.map((record) => {
+	return planned.map((record) => {
 		const values: Record<string, unknown> = {};
 		const links: ImportRowDraft['links'][number][] = [];
 		const issues: ImportIssue[] = [];
 		const issue = (columnIndex: number | null, column: string, reason: string) =>
 			issues.push({ row: record.row, column, columnIndex, reason });
 
-		const extra = record.fields.slice(table.header.length);
-		if (extra.some((field) => field.trim() !== '')) {
-			issue(null, '', `This row has ${record.fields.length} values, but the header has ${table.header.length} columns.`);
+		const invalid = new Set(record.problems.map((problem) => problem.columnIndex));
+		if (invalid.has(-1)) {
+			issue(null, '', `This row has ${record.cells.length} values, but the header has ${table.header.length} columns.`);
 		}
 
-		for (const { index, target, column } of mapped) {
-			const text = record.fields[index] ?? '';
-			if (target.kind === 'relation') {
-				if (text.trim() !== '') links.push({ target, text, columnIndex: index });
-				else if (target.relation.keys.some((pair) => required.has(pair.local))) issue(index, column, REQUIRED_REASON);
-				continue;
+		mapping.forEach((key, index) => {
+			const target = key ? byKey.get(key) : undefined;
+			if (!target) return;
+			const column = fileColumnName(table.header, index);
+			if (invalid.has(index)) {
+				issue(index, column, REQUIRED_REASON);
+				return;
 			}
-			if (text.trim() === '') {
-				if (target.column.write.requiredOnCreate) issue(index, column, REQUIRED_REASON);
-				continue;
+			const text = record.cells[index] ?? '';
+			if (text.trim() === '') return;
+			if (target.kind === 'relation') {
+				links.push({ target, text, columnIndex: index });
+				return;
 			}
 			const parsed = parseColumnInput(target.column, text, { fromText: true, creating: true });
 			if (parsed.ok === false) issue(index, column, parsed.reason);
 			else values[target.column.name] = parsed.value;
-		}
+		});
 		return { row: record.row, values, links, issues };
 	});
 }

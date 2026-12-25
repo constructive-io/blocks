@@ -33,7 +33,7 @@ const DESCRIPTIONS = {
 	mapping: 'Choose the field each column of the file fills. Columns set to "Do not import" are left out.',
 	checking: 'Checking every row of the file.',
 	review: 'Rows with problems are not imported. The error report lists them.',
-	running: 'Adding records. Rows already sent still finish when you cancel.',
+	running: 'Importing records. Rows already sent still finish when you cancel.',
 	done: 'The import has finished.',
 } as const;
 
