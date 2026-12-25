@@ -29,6 +29,7 @@ export interface ImportProgress {
 export interface ImportRunResult {
 	created: number;
 	updated?: number;
+	upserted?: number;
 	skipped?: number;
 	/** Rows the server refused, with its reason. */
 	failures: ImportIssue[];
@@ -65,14 +66,16 @@ export async function runImport(
 	const { bulkCreate, bulkUpsert, matchKey, duplicateMode = 'fail', onProgress } = options;
 	let created = 0;
 	let updated = 0;
+	let upserted = 0;
+	let unsplit = 0;
 	let skipped = 0;
 	const failures: ImportIssue[] = [];
 	const progress = (current?: WriteProgress) => onProgress?.({
 		created: created + (current?.added ?? 0),
-		updated: updated + (current?.updated ?? 0),
+		updated: updated + (current ? current.updated - unsplit : 0),
 		skipped: skipped + (current?.skipped ?? 0),
 		failed: failures.length + (current?.failed ?? 0),
-		done: created + updated + skipped + failures.length + (current?.done ?? 0),
+		done: created + updated + upserted + skipped + failures.length + (current?.done ?? 0),
 		total: rows.length,
 	});
 
@@ -116,9 +119,13 @@ export async function runImport(
 		bulkCreate: bulkCreate && (({ values, onConflict }) => onConflict && matchKey
 			? keyedWrite(values.length, () => bulkCreate(values, { duplicateMode: 'skip', matchKey }))
 			: bulkCreate(values, { duplicateMode: 'fail' })),
-		bulkUpsert: bulkUpsert && matchKey && (({ values, onConflict }) => keyedWrite(values.length, () => bulkUpsert(values, {
-			duplicateMode: 'upsert', matchKey, updateColumns: onConflict.updateColumns,
-		}))),
+		bulkUpsert: bulkUpsert && matchKey && (({ values, onConflict }) => keyedWrite(values.length, async () => {
+			const result = await bulkUpsert(values, { duplicateMode: 'upsert', matchKey, updateColumns: onConflict.updateColumns });
+			if (result.addedCount === undefined && result.updatedCount === undefined && result.affectedCount === values.length) {
+				unsplit += result.affectedCount;
+			}
+			return result;
+		})),
 	};
 	let pending = rows.map<PlannedRow>(({ row, values }) => ({ row, values, cells: [], problems: [] }));
 	let retryRows = 0;
@@ -126,6 +133,7 @@ export async function runImport(
 	do {
 		const chunk = retryRows > 0 ? pending.slice(0, retryRows) : pending;
 		rejected = undefined;
+		unsplit = 0;
 		const result = await writeRows(transport, importTable, chunk, {
 			...options,
 			batchRows: retryRows > 0 ? 1 : options.batchRows,
@@ -140,7 +148,8 @@ export async function runImport(
 		});
 		stopReason = result.stopReason;
 		created += result.added;
-		updated += result.updated;
+		updated += result.updated - unsplit;
+		upserted += unsplit;
 		skipped += result.skipped;
 		for (const { row, column, reason } of result.failures) {
 			failures.push({ row, column, reason, columnIndex: null });
@@ -161,7 +170,7 @@ export async function runImport(
 	} while (pending.length > 0);
 
 	failures.sort((left, right) => left.row - right.row);
-	return { created, updated, skipped, failures, notSent: pending.map(({ row }) => row), stopReason };
+	return { created, updated, ...(upserted > 0 ? { upserted } : {}), skipped, failures, notSent: pending.map(({ row }) => row), stopReason };
 
 	function getRejectedBatch() {
 		return rejected;

@@ -89,8 +89,9 @@ export interface AdapterBulkCreateResult {
 
 export interface AdapterBulkUpsertResult {
 	affectedCount: number;
-	addedCount: number;
-	updatedCount: number;
+	/** Omitted when the server only reports the combined affected count. */
+	addedCount?: number;
+	updatedCount?: number;
 }
 
 export interface SheetsBackendAdapter {
@@ -131,6 +132,9 @@ export interface SheetsBackendAdapter {
 		options: AdapterBulkCreateOptions,
 	): Promise<AdapterBulkCreateResult>;
 
+	/** Whether a table supports bulk creation, optionally with conflict skipping. */
+	canBulkCreateRows?(ctx: AdapterTableContext, matchKey?: MatchKeySpec): boolean;
+
 	/** Insert or update a batch atomically using the supplied match key. */
 	bulkUpsertRows?(
 		ctx: AdapterTableContext,
@@ -138,6 +142,9 @@ export interface SheetsBackendAdapter {
 		execute: SheetsExecuteFn,
 		options: AdapterBulkUpsertOptions,
 	): Promise<AdapterBulkUpsertResult>;
+
+	/** Whether a table supports bulk upsert for the given key and columns. */
+	canBulkUpsertRows?(ctx: AdapterTableContext, matchKey: MatchKeySpec, updateColumns: readonly string[]): boolean;
 
 	/** Update a row by its primary key (a scalar for a one-field key, or the key object); resolves to the updated row (or null). */
 	updateRow<T = Record<string, unknown>>(

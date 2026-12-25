@@ -3,7 +3,7 @@ import { parseType, print } from 'graphql';
 
 import { PAGE_INFO_FIELDS } from './build-operations';
 import { TableModelError } from './table-key';
-import type { BulkCreateOperationModel, ColumnModel, ListOperationModel, RelationModel, TableModel } from './types';
+import type { ArgumentModel, BulkCreateOperationModel, ColumnModel, ListOperationModel, RelationModel, TableModel } from './types';
 import { encodeColumnValue, encodeWriteValues } from './value-codec';
 
 /**
@@ -198,6 +198,20 @@ export interface DownloadUrlsDocument extends ModelDocument<RowRecord, Record<st
 	/** For an equality-only filter, build one request per ID. */
 	variablesFor(ids: readonly string[]): Record<string, unknown>;
 	read(data: unknown): Map<string, string>;
+}
+
+/** An older storage API's targeted download accessor, as declared by its schema. */
+export interface DownloadUrlAccessor {
+	field: string;
+	argument: Pick<ArgumentModel, 'name' | 'type'>;
+	downloadUrlField: string;
+	nodeType?: string;
+	connection?: {
+		nodesField: string;
+		keyField: string;
+		operator?: 'in' | 'equalTo' | 'eq';
+		first?: boolean;
+	};
 }
 
 function documentOf(source: string, variables: Record<string, unknown>): ModelDocument<RowRecord, Record<string, unknown>> {
@@ -552,6 +566,37 @@ export function buildDownloadUrlsDocument(
 			for (const row of projection.read(data).rows) {
 				const id = row[keyField];
 				const url = row[downloadUrlField];
+				if (typeof id === 'string' && typeof url === 'string' && url) urls.set(id, url);
+			}
+			return urls;
+		},
+	};
+}
+
+/** Read URLs from a legacy singular, Relay, or filtered connection accessor. */
+export function buildDownloadUrlAccessorDocument(accessor: DownloadUrlAccessor, ids: readonly string[]) {
+	const field = fieldName(accessor.field);
+	const argument = fieldName(accessor.argument.name);
+	const type = print(parseType(accessor.argument.type));
+	const urlField = fieldName(accessor.downloadUrlField);
+	const { connection, nodeType } = accessor;
+	const batch = connection?.operator === 'in';
+	const key = connection ? fieldName(connection.keyField) : null;
+	const nodes = connection ? fieldName(connection.nodesField) : null;
+	const selection = nodeType ? `... on ${fieldName(nodeType)} { ${urlField} }` : urlField;
+	const match = connection?.operator ? `{ ${fieldName(connection.operator)}: $id }` : '$id';
+	const value = connection ? `{ ${key}: ${match} }` : '$id';
+	const body = connection ? `${nodes} { ${batch ? `${key} ` : ''}${selection} }` : selection;
+	const source = `query ModelDownloadUrls($id: ${type}) { ${field}(${argument}: ${value}${connection?.first ? `, first: ${batch ? ids.length : 1}` : ''}) { ${body} } }`;
+	return {
+		...documentOf(source, { id: batch ? ids : ids[0] }),
+		read(data: unknown): Map<string, string> {
+			const result = (data as Record<string, RowRecord | null> | null)?.[field];
+			const values = nodes ? result?.[nodes] : [result];
+			const urls = new Map<string, string>();
+			for (const row of Array.isArray(values) ? values : []) {
+				const id = batch ? row?.[key!] : ids[0];
+				const url = row?.[urlField];
 				if (typeof id === 'string' && typeof url === 'string' && url) urls.set(id, url);
 			}
 			return urls;

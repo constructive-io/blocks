@@ -3,7 +3,7 @@
 // branding upload does). Each case pins what the earlier version did, not only its
 // signature: a host test that compares a stored file value, an execute call or a PUT
 // request must see the same thing as before.
-import { buildSchema, introspectionFromSchema } from 'graphql';
+import { buildSchema, graphql } from 'graphql';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import type { SheetsExecuteFn } from './sheets-execute';
@@ -38,7 +38,7 @@ function introspection(mutations: string, inputs: string) {
 		${inputs}
 		type Mutation { ${mutations} }
 	`);
-	return { __schema: introspectionFromSchema(schema).__schema };
+	return schema;
 }
 
 const BOTH_PLANES = introspection(
@@ -48,10 +48,14 @@ const BOTH_PLANES = introspection(
 const DATABASE_ONLY = introspection('uploadFile(input: UploadFileInput!): UploadPayload', DATABASE_PLANE);
 
 /** An executor that answers introspection with `schema` and everything else with `answer`. */
-function executor(schema: unknown, answer: (document: string, variables?: Record<string, unknown>) => unknown = () => ({})) {
-	return vi.fn(async (document: unknown, variables?: Record<string, unknown>) =>
-		String(document).includes('__schema') ? schema : answer(String(document), variables),
-	);
+function executor(schema: ReturnType<typeof introspection>, answer: (document: string, variables?: Record<string, unknown>) => unknown = () => ({})) {
+	return vi.fn(async (document: unknown, variables?: Record<string, unknown>) => {
+		const source = String(document);
+		if (!source.includes('__schema') && !source.includes('__type')) return answer(source, variables);
+		const { data, errors } = await graphql({ schema, source, variableValues: variables });
+		if (errors?.length) throw errors[0];
+		return data;
+	});
 }
 
 const asExecute = (fn: ReturnType<typeof executor>) => fn as unknown as SheetsExecuteFn;
@@ -76,7 +80,7 @@ describe('discoverUploadCapability (earlier API)', () => {
 		expect(first.hasFileProjection).toBe(true);
 		expect(first.download).toMatchObject({ fileByIdField: 'appFile', fileByIdArgName: 'id' });
 		expect(second).toBe(first);
-		expect(execute).toHaveBeenCalledTimes(1);
+		expect(execute.mock.calls.filter(([document]) => String(document).includes('__schema'))).toHaveLength(1);
 	});
 
 	it('without a name, does not take an op that has no bucketKey, as before', async () => {
@@ -122,7 +126,7 @@ describe('callUploadOp (earlier API)', () => {
 		await callUploadOp(asExecute(execute), cap, INPUT);
 		await callUploadOp(asExecute(execute), cap, { ...INPUT, bucketKey: 'documents' });
 
-		const [, publicCall, bucketCall] = execute.mock.calls;
+		const [publicCall, bucketCall] = execute.mock.calls.filter(([document]) => String(document).includes('uploadAppFile(input:'));
 		expect(publicCall).toHaveLength(2);
 		const document = String(publicCall![0]);
 		expect(document).toContain('uploadAppFile(input: $input)');
@@ -139,7 +143,8 @@ describe('callUploadOp (earlier API)', () => {
 
 		await callUploadOp(asExecute(execute), cap, { ...INPUT, databaseId: 'db-1' });
 
-		expect(execute.mock.calls[1]![1]).toStrictEqual({ input: { isPublic: true, databaseId: 'db-1', ...INPUT } });
+		expect(execute.mock.calls.find(([document]) => String(document).includes('uploadFile(input:'))?.[1])
+			.toStrictEqual({ input: { isPublic: true, databaseId: 'db-1', ...INPUT } });
 	});
 
 	it('returns a new file without an uploadUrl, so the caller knows the fileId and can remove the row', async () => {

@@ -10,15 +10,17 @@ import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { QueryClient } from '@tanstack/react-query';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import { buildClientSchema, extendSchema, introspectionFromSchema, parse } from 'graphql';
 
 import type { MetaQuery, SortSpec } from '@constructive-io/data';
 
 import { createPostGraphileAdapter } from '../../adapter/postgraphile-adapter';
 import type { SheetsBackendAdapter } from '../../adapter/sheets-adapter';
-import { createTortureBackend, tortureMeta, type TortureBackend } from '../../adapter/__tests__/torture-backend';
+import { createTortureBackend, tortureIntrospection, tortureMeta, type TortureBackend } from '../../adapter/__tests__/torture-backend';
 import { SheetsProvider } from '../../context/sheets-provider';
-import type { SheetsExecuteFn } from '../../context/sheets-execute';
+import { withResponseErrors, type SheetsExecuteFn } from '../../context/sheets-execute';
 import { useTableModel } from '../../hooks/use-table-model';
+import { sheetsQueryKeys } from '../../hooks/query-keys';
 import { Sheets } from '../../grid/sheets';
 import type { SheetsHandle } from '../../grid/sheets.types';
 import { ExportViewControl, ImportRecordsControl } from '../index';
@@ -96,9 +98,9 @@ type ExecuteWrapper = (source: string, variables: Record<string, unknown> | unde
 
 async function mount(
 	table: string,
-	options: { meta?: MetaQuery; view?: ExportProps; wrap?: ExecuteWrapper; setup?: (backend: TortureBackend) => void; adapter?: SheetsBackendAdapter } = {},
+	options: { meta?: MetaQuery; introspection?: ReturnType<typeof introspectionFromSchema>; view?: ExportProps; wrap?: ExecuteWrapper; setup?: (backend: TortureBackend) => void; adapter?: SheetsBackendAdapter } = {},
 ): Promise<TortureBackend> {
-	const backend = createTortureBackend({ server: 'v2', meta: options.meta });
+	const backend = createTortureBackend({ server: 'v2', meta: options.meta, introspection: options.introspection });
 	options.setup?.(backend);
 	const execute: SheetsExecuteFn = async <T,>(document: unknown, variables?: Record<string, unknown>) => {
 		const run = () => backend.execute<T>(document, variables);
@@ -214,6 +216,74 @@ const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 // ---------------------------------------------------------------------------
 
 describe('import', () => {
+	it.each(['create', 'partial-create', 'rejected-create', 'upsert', 'none'])('uses the real bulk adapter only for tables exposing a bulk mutation (%s)', async (mode) => {
+		const introspection = mode !== 'none' ? introspectionFromSchema(extendSchema(buildClientSchema(tortureIntrospection('v2')), parse(`
+			input CountryBulkValue { isoCode: String!, name: String! }
+			input BulkCreateCountryInput { values: [CountryBulkValue!]! }
+			type BulkCreateCountryPayload { affectedCount: Int!, returning: [Country!]! }
+			extend type Mutation { bulkCreateCountries(input: BulkCreateCountryInput!): BulkCreateCountryPayload }
+			enum CountryUniqueConstraint { COUNTRIES_PKEY }
+			enum CountryUpdateColumn { NAME }
+			input CountryBulkConflict { constraint: CountryUniqueConstraint!, updateColumns: [CountryUpdateColumn!]! }
+			input BulkUpsertCountryInput { values: [CountryBulkValue!]!, onConflict: CountryBulkConflict! }
+			type BulkUpsertCountryPayload { affectedCount: Int! }
+			extend type Mutation { bulkUpsertCountries(input: BulkUpsertCountryInput!): BulkUpsertCountryPayload }
+		`))) : undefined;
+		const bulkWrite = vi.fn();
+		const operation = mode === 'upsert' ? 'bulkUpsertCountries' : 'bulkCreateCountries';
+		const backend = await mount('Country', {
+			introspection,
+			wrap: async (source, variables, run) => {
+				if (!source.includes(`${operation}(input:`)) return run();
+				bulkWrite(variables);
+				if (mode === 'partial-create') {
+					const message = 'Could not serialize a returned cell';
+					throw withResponseErrors(new Error(message), {
+						bulkCreateCountries: { affectedCount: 2, returning: [{ name: null }] },
+					}, [{ message, path: ['bulkCreateCountries', 'returning', 0, 'name'] }]);
+				}
+				if (mode === 'rejected-create') {
+					const message = 'duplicate key value violates unique constraint "countries_pkey"';
+					throw withResponseErrors(Object.assign(new Error(message), { code: '23505' }), {
+						bulkCreateCountries: null,
+					}, [{ message, path: ['bulkCreateCountries'], extensions: { code: '23505' } }]);
+				}
+				return { [operation]: { affectedCount: 2, returning: [] } };
+			},
+		});
+		await paste('isoCode,name\nXY,First country\nXZ,Second country');
+		await click(await button('Check rows'));
+		const scope = { databaseId: null, endpoint: 'mock://sheets', identityKey: 'user-1' };
+		const cachedPages = [
+			sheetsQueryKeys.tableRows(scope, 'Country'),
+			sheetsQueryKeys.infiniteTablePage(scope, 'Country', 0, {}),
+			sheetsQueryKeys.cursorTable(scope, 'Country', {}),
+		];
+		if (mode === 'upsert') {
+			for (const key of cachedPages) queryClient.setQueryData(key, []);
+			const trigger = await waitUntil(() => document.querySelector<HTMLElement>('[aria-label="Duplicate records"]'));
+			await choose(trigger, 'Update matching records');
+		}
+		await click(await button('Import 2 rows'));
+		const summary = mode === 'upsert' ? '2 records were added or updated.' : '2 records were added.';
+		expect((await status(/^2 records were added/)).textContent).toBe(summary);
+		if (mode === 'upsert') {
+			for (const key of cachedPages) expect(queryClient.getQueryState(key)?.isInvalidated).toBe(true);
+		}
+		if (mode !== 'none') {
+			expect(bulkWrite).toHaveBeenCalledExactlyOnceWith({
+				input: {
+					values: [{ isoCode: 'XY', name: 'First country' }, { isoCode: 'XZ', name: 'Second country' }],
+					...(mode === 'upsert' ? { onConflict: { constraint: 'COUNTRIES_PKEY', updateColumns: ['NAME'] } } : {}),
+				},
+			});
+			expect(creates(backend, 'Country')).toHaveLength(mode === 'rejected-create' ? 2 : 0);
+		} else {
+			expect(bulkWrite).not.toHaveBeenCalled();
+			expect(creates(backend, 'Country')).toHaveLength(2);
+		}
+	});
+
 	it.each([
 		['Fail on duplicates', '1 record was added.', undefined],
 		['Skip duplicates', '1 record was added. 1 row was skipped as a duplicate.', 'skip'],
@@ -224,7 +294,7 @@ describe('import', () => {
 			affectedCount: 2, addedCount: 1, updatedCount: 1,
 		});
 		const createRow = vi.fn(async () => null);
-		await mount('Country', { adapter: { ...createPostGraphileAdapter(), createRow, bulkCreateRows, bulkUpsertRows } });
+		await mount('Country', { adapter: { ...createPostGraphileAdapter(), createRow, bulkCreateRows, bulkUpsertRows, canBulkCreateRows: undefined, canBulkUpsertRows: undefined } });
 		await paste(mode ? 'isoCode,name\nUS,United States\nXY,New country' : 'isoCode,name\nXY,New country');
 		await click(await button('Check rows'));
 		const trigger = await waitUntil(() => document.querySelector<HTMLElement>('[aria-label="Duplicate records"]'));

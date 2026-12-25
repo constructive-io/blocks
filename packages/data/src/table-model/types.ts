@@ -393,6 +393,10 @@ export interface BulkCreateOperationModel {
 	onConflictField: string | null;
 	/** Keys accepted by the conflict input, when known. */
 	conflictFields?: readonly string[];
+	/** Conflict enum values and their corresponding GraphQL columns. */
+	conflictConstraints?: Readonly<Record<string, readonly string[]>>;
+	/** Update-column enum values keyed by GraphQL column. */
+	conflictUpdateColumns?: Readonly<Record<string, string>>;
 	/** Whether the payload reports the number of affected rows. */
 	affectedCount: boolean;
 	/** Payload field returning affected rows, when available. */

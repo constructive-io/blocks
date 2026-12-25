@@ -325,10 +325,11 @@ export function refusalReasons(failures: readonly ImportIssue[], limit = TOP_REA
 
 export function DoneStep({ result, issues, cancelled }: { result: ImportRunResult; issues: readonly ImportIssue[]; cancelled: boolean }) {
 	const skipped = new Set(issues.map((issue) => issue.row)).size;
-	const { updated = 0, skipped: duplicates = 0 } = result;
+	const { updated = 0, upserted = 0, skipped: duplicates = 0 } = result;
 	const lines = [
-		`${plural(result.created, 'record')} ${result.created === 1 ? 'was' : 'were'} added.`,
+		result.created > 0 || upserted === 0 ? `${plural(result.created, 'record')} ${result.created === 1 ? 'was' : 'were'} added.` : null,
 		updated > 0 ? `${plural(updated, 'record was', 'records were')} updated.` : null,
+		upserted > 0 ? `${plural(upserted, 'record was', 'records were')} added or updated.` : null,
 		duplicates > 0 ? `${plural(duplicates, 'row was', 'rows were')} skipped as ${duplicates === 1 ? 'a duplicate' : 'duplicates'}.` : null,
 		result.failures.length > 0 ? `${plural(result.failures.length, 'row was', 'rows were')} refused.` : null,
 		skipped > 0 ? `${plural(skipped, 'row was', 'rows were')} not imported because of problems in the file.` : null,

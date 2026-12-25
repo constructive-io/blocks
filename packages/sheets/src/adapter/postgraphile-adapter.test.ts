@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import type { IntrospectionObjectType, IntrospectionQuery } from 'graphql';
+import { buildClientSchema, extendSchema, introspectionFromSchema, parse, type IntrospectionObjectType, type IntrospectionQuery } from 'graphql';
 
 import { MetaContractError, TableModelError, readCellError } from '@constructive-io/data';
 import type { MetaQuery, TableModel } from '@constructive-io/data';
@@ -68,6 +68,28 @@ async function setup(options: { server?: TortureServer; introspection?: Introspe
 }
 
 describe('PostGraphile adapter writes, through the table model', () => {
+	it('uses the bulk conflict enums and preserves the server’s aggregate upsert count', async () => {
+		const introspection = introspectionFromSchema(extendSchema(buildClientSchema(tortureIntrospection()), parse(`
+			input CountryBulkValue { isoCode: String!, name: String! }
+			enum CountryUniqueConstraint { COUNTRIES_PKEY }
+			enum CountryColumn { NAME }
+			input CountryBulkConflict { constraint: CountryUniqueConstraint!, updateColumns: [CountryColumn!]! }
+			input BulkUpsertCountryInput { values: [CountryBulkValue!]!, onConflict: CountryBulkConflict! }
+			type BulkUpsertCountryPayload { affectedCount: Int! }
+			extend type Mutation { bulkUpsertCountries(input: BulkUpsertCountryInput!): BulkUpsertCountryPayload }
+		`)));
+		const { adapter, model, ctx } = await setup({ introspection });
+		const countries = await model('Country');
+		const execute = vi.fn(async () => ({ bulkUpsertCountries: { affectedCount: 1 } }));
+		const rows = [{ isoCode: 'US', name: 'USA' }];
+		await expect(adapter.bulkUpsertRows!(ctx(countries), rows, execute as unknown as SheetsExecuteFn, {
+			duplicateMode: 'upsert', matchKey: { columns: ['isoCode'], constraint: 'countries_pkey' }, updateColumns: ['name'],
+		})).resolves.toEqual({ affectedCount: 1 });
+		expect(execute).toHaveBeenCalledExactlyOnceWith(expect.anything(), {
+			input: { values: rows, onConflict: { constraint: 'COUNTRIES_PKEY', updateColumns: ['NAME'] } },
+		});
+	});
+
 	it('updates and deletes by every field of a composite key', async () => {
 		const { backend, adapter, model, ctx } = await setup();
 		const items = await model('WarehouseItem');

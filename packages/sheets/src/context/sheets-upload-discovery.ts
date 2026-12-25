@@ -1,18 +1,25 @@
 /**
- * The FALLBACK upload path: shape discovery over the full introspection.
- *
- * Used only for a storage service whose `_meta` names no upload mutation (an
- * older server), and by hosts that call `createSheetsUpload` directly. It reads
- * the full introspection once per endpoint and finds root mutations with the
- * upload input and payload shape, and the fields that resolve a download URL by
- * file id. The model-driven path in `uploads/` replaces all of this when the
- * storage `_meta` names the upload mutation.
+ * Storage discovery for the standalone uploader and earlier storage APIs.
  */
 
-import { getIntrospectionQuery } from 'graphql';
+import {
+	MetaContractError,
+	buildDownloadUrlAccessorDocument,
+	buildDownloadUrlsDocument,
+	buildUploadDocument,
+	createError,
+	createSchemaTypeLoader,
+	createTableModelResolver,
+	loadMeta,
+	metaTablesOf,
+	namedTypeOf,
+	printTypeRef,
+	tableKeyOf,
+	type IntrospectedType,
+	type MetaQuery,
+} from '@constructive-io/data';
 
-import { createError } from '@constructive-io/data';
-
+import { fetchDownloadUrls, type DownloadUrlSource } from '../uploads/download-urls';
 import type { SheetsStorageTransport } from './sheets-context';
 import type { SheetsExecuteFn, SheetsFileValue, SheetsUploadFn, SheetsUploadResult } from './sheets-execute';
 import {
@@ -26,7 +33,7 @@ import {
 } from './sheets-upload-presigned';
 
 // ============================================================================
-// Shape discovery over the full introspection (cached per endpoint)
+// Storage capabilities (cached per endpoint)
 // ============================================================================
 
 export interface UploadCapability {
@@ -34,6 +41,8 @@ export interface UploadCapability {
 	uploadFieldName: string;
 	/** The upload input object type name. */
 	inputTypeName: string;
+	argName?: string;
+	argType?: string;
 	hasFileProjection: boolean;
 	/** Payload fields the mutation returns. Discovery sets it; a capability built by hand may leave it out. */
 	payloadFieldNames?: readonly string[];
@@ -52,9 +61,10 @@ interface DownloadByIdResult {
 	idScalarName?: string;
 	connectionFilterArgName?: string;
 	connectionIdField?: string;
-	connectionIdOperator?: string;
+	connectionIdOperator?: 'in' | 'equalTo' | 'eq';
 	connectionNodesField?: string;
 	connectionHasFirst?: boolean;
+	source?: Omit<DownloadUrlSource, 'execute'>;
 }
 
 interface StorageCapabilities {
@@ -85,10 +95,68 @@ async function discoverStorageCapabilities(endpoint: string, execute: SheetsExec
 	if (cached) return cached;
 
 	const promise = (async () => {
-		const data = await execute<{ __schema: IntrospectionSchema }>(getIntrospectionQuery());
-		const schema = data?.__schema;
-		if (!schema) throw createError.badRequest('Uploads are not enabled for this endpoint.');
-		return resolveStorageCapabilities(schema);
+		let meta: MetaQuery | undefined;
+		try {
+			({ meta } = await loadMeta(execute));
+		} catch (error) {
+			if (!(error instanceof MetaContractError)) throw error;
+		}
+		const tables = meta ? metaTablesOf(meta).filter((table) => table.storage?.isFilesTable) : [];
+		const loader = createSchemaTypeLoader();
+		const { query, mutation } = await loader.loadRoots(execute);
+		const types = new Set<IntrospectedType>();
+		const load = async (names: Iterable<string | null>) => {
+			const requested = [...names].filter((name): name is string => Boolean(name));
+			await loader.loadTypes(execute, requested);
+			for (const name of requested) {
+				const type = loader.index.get(name);
+				if (type) types.add(type);
+			}
+		};
+		if (mutation) types.add(mutation);
+		if (query) types.add(query);
+		const mutationFields = mutation?.fields ?? [];
+		const hasUploadMetadata = tables.some((table) => table.storage?.upload?.mutation);
+		const mutations = hasUploadMetadata
+			? mutationFields.filter((field) => tables.some((table) => table.storage?.upload?.mutation === field.name))
+			: mutationFields;
+		await load(mutations.flatMap((field) => {
+			const storage = tables.find((table) => table.storage?.upload?.mutation === field.name)?.storage;
+			const args = field.args.filter((arg) => arg.name === 'input'
+				|| storage?.upload?.inputType === namedTypeOf(arg.type)?.name
+				|| (storage && field.args.length === 1));
+			return args.length ? [namedTypeName(field.type), ...args.map((arg) => namedTypeName(arg.type))] : [];
+		}));
+		const sources = new Map<string, Omit<DownloadUrlSource, 'execute'>>();
+		if (meta && hasUploadMetadata) {
+			const resolver = createTableModelResolver(meta);
+			await Promise.all(tables.map(async (table) => {
+				const downloadUrlField = table.storage?.downloadUrlField;
+				if (!downloadUrlField) return;
+				try {
+					const files = await resolver.resolve(execute, tableKeyOf(table));
+					if (files.primaryKey.length === 1 && buildDownloadUrlsDocument(files, [], { downloadUrlField })) {
+						sources.set(table.name, { files, downloadUrlField });
+					}
+				} catch {
+					// Uploads can still proceed when the files table cannot be read.
+				}
+			}));
+			if (tables.every((table) => sources.has(table.name))) {
+				return resolveStorageCapabilities({ types: [...types], mutationType: mutation }, tables, sources);
+			}
+		}
+		// For older APIs and files tables without a usable list, only roots and nearby
+		// output/filter types are needed, not the endpoint's full schema.
+		const queryFields = query?.fields ?? [];
+		await load(queryFields.map((field) => namedTypeName(field.type)));
+		const node = queryFields.find((field) => field.name === 'node' && field.args.some((arg) => arg.name === 'nodeId'));
+		const nodeType = namedTypeName(node?.type);
+		if (nodeType) await load(loader.index.get(nodeType)?.possibleTypes?.map(({ name }) => name) ?? []);
+		await load([...types].flatMap((type) => type.fields?.filter((field) => isListTypeRef(field.type)).map((field) => namedTypeName(field.type)) ?? []));
+		await load(queryFields.flatMap((field) => field.args.filter((arg) => namedTypeOf(arg.type)?.kind === 'INPUT_OBJECT').map((arg) => namedTypeName(arg.type))));
+		await load([...types].flatMap((type) => type.inputFields?.filter((field) => field.name === PK_FIELD_NAME).map((field) => namedTypeName(field.type)) ?? []));
+		return resolveStorageCapabilities({ types: [...types], queryType: query, mutationType: mutation }, tables, sources);
 	})();
 	// Don't cache a rejected discovery: let the next attempt retry.
 	promise.catch(() => endpoints.delete(endpoint));
@@ -147,6 +215,7 @@ interface IntrospectionTypeRef {
 interface IntrospectionInputValue {
 	name: string;
 	type: IntrospectionTypeRef;
+	defaultValue?: string | null;
 }
 
 interface IntrospectionField {
@@ -193,7 +262,11 @@ export function resolveUploadCapability(schema: IntrospectionSchema): UploadCapa
 	return requireUploadCapability(resolveStorageCapabilities(schema).upload);
 }
 
-function resolveStorageCapabilities(schema: IntrospectionSchema): StorageCapabilities {
+function resolveStorageCapabilities(
+	schema: IntrospectionSchema,
+	tables: ReturnType<typeof metaTablesOf> = [],
+	sources = new Map<string, Omit<DownloadUrlSource, 'execute'>>(),
+): StorageCapabilities {
 	const typeByName = new Map<string, IntrospectionType>();
 	for (const t of schema.types) {
 		if (t.name) typeByName.set(t.name, t);
@@ -225,8 +298,12 @@ function resolveStorageCapabilities(schema: IntrospectionSchema): StorageCapabil
 	const uploads: Omit<UploadCapability, 'download'>[] = [];
 
 	for (const field of mutationType?.fields ?? []) {
-		const inputArg = field.args.find((a) => a.name === 'input');
-		if (!inputArg) continue;
+		const table = tables.find((candidate) => candidate.storage?.upload?.mutation === field.name);
+		const inputType = table?.storage?.upload?.inputType;
+		const inputArg = (inputType && field.args.find((arg) => namedTypeName(arg.type) === inputType))
+			|| field.args.find((a) => a.name === 'input')
+			|| (table && field.args.length === 1 ? field.args[0] : undefined);
+		if (!inputArg || field.args.some((arg) => arg !== inputArg && arg.type.kind === 'NON_NULL' && arg.defaultValue == null)) continue;
 		const inputTypeName = namedTypeName(inputArg.type);
 		const payloadTypeName = namedTypeName(field.type);
 		if (inputTypeName && inputHasFields(inputTypeName, INPUT_FIELDS) && objectHasFields(payloadTypeName, PAYLOAD_FIELDS)) {
@@ -234,6 +311,8 @@ function resolveStorageCapabilities(schema: IntrospectionSchema): StorageCapabil
 			const candidate = {
 				uploadFieldName: field.name,
 				inputTypeName,
+				argName: inputArg.name,
+				argType: printTypeRef(inputArg.type as Parameters<typeof printTypeRef>[0]),
 				hasFileProjection: payloadFields.some(
 					(f) => f.name === 'file' && !isListTypeRef(f.type) && namedTypeName(f.type) === 'JSON',
 				),
@@ -244,7 +323,7 @@ function resolveStorageCapabilities(schema: IntrospectionSchema): StorageCapabil
 			// The pick of the earlier API (`discoverUploadCapability` without a name, and
 			// `createSheetsUpload`). The grid's fallback (`discoverSoleUploadCapability`)
 			// refuses to choose between planes.
-			if (!inputHasFields(inputTypeName, LEGACY_INPUT_FIELDS) || (upload?.uploadFieldName === 'uploadAppFile')) continue;
+			if ((!table && !inputHasFields(inputTypeName, LEGACY_INPUT_FIELDS)) || (upload?.uploadFieldName === 'uploadAppFile')) continue;
 			if (field.name === 'uploadAppFile') upload = candidate;
 			else upload ??= candidate;
 		}
@@ -257,16 +336,22 @@ function resolveStorageCapabilities(schema: IntrospectionSchema): StorageCapabil
 
 	// Legacy: the file type is read from the upload op's name (uploadAppFile → AppFile).
 	// Only this fallback does so; the model-driven path reads it from `_meta`.
-	const uploadType = upload?.uploadFieldName.replace(/^upload/, '') ?? 'AppFile';
-	const uploadDownload = resolveDownloadByIdField(typeByName, queryType, fileTypes, uploadType);
+	const filesTypeOf = (field?: string) => tables.find((table) => table.storage?.upload?.mutation === field)?.name
+		?? field?.replace(/^upload/, '') ?? 'AppFile';
+	const modelDownload = (fileTypeName: string): DownloadByIdResult | null => {
+		const source = sources.get(fileTypeName);
+		return source ? { source, fileTypeName, fileByIdField: source.files.operations.list?.field ?? '', fileByIdArgName: 'connection' } : null;
+	};
+	const uploadType = filesTypeOf(upload?.uploadFieldName);
+	const uploadDownload = modelDownload(uploadType) ?? resolveDownloadByIdField(typeByName, queryType, fileTypes, uploadType);
 	const preferredPreviewType = fileTypes.has('AppFile') ? 'AppFile' : uploadType;
 	const previewType = fileTypes.has(preferredPreviewType)
 		? preferredPreviewType
 		: uploadDownload?.fileTypeName ?? preferredPreviewType;
 	const download = previewType === uploadType
 		? uploadDownload
-		: resolveDownloadByIdField(typeByName, queryType, fileTypes, previewType);
-	const batch = resolveConnectionDownloadField(typeByName, queryType, fileTypes, previewType, true);
+		: modelDownload(previewType) ?? resolveDownloadByIdField(typeByName, queryType, fileTypes, previewType);
+	const batch = download?.source ? null : resolveConnectionDownloadField(typeByName, queryType, fileTypes, previewType, true);
 
 	const only = uploads.length === 1 ? uploads[0]! : null;
 	const sole = only
@@ -274,7 +359,7 @@ function resolveStorageCapabilities(schema: IntrospectionSchema): StorageCapabil
 			...only,
 			download: only === upload
 				? uploadDownload
-				: resolveDownloadByIdField(typeByName, queryType, fileTypes, only.uploadFieldName.replace(/^upload/, '')),
+				: modelDownload(filesTypeOf(only.uploadFieldName)) ?? resolveDownloadByIdField(typeByName, queryType, fileTypes, filesTypeOf(only.uploadFieldName)),
 		}
 		: null;
 
@@ -374,7 +459,7 @@ function resolveConnectionDownloadField(
 						idScalarName: namedTypeName(opField.type) ?? undefined,
 						connectionFilterArgName: arg.name,
 						connectionIdField: idField.name,
-						connectionIdOperator: opField.name,
+						connectionIdOperator: opField.name as DownloadByIdResult['connectionIdOperator'],
 						connectionNodesField: nodesField.name,
 						connectionHasFirst,
 					});
@@ -443,14 +528,13 @@ function uploadInputOf(cap: UploadCapability, input: UploadOpInput): Record<stri
 	};
 }
 
-function uploadMutation(cap: UploadCapability, payloadFields: readonly string[]): string {
-	return `
-		mutation SheetsUpload($input: ${cap.inputTypeName}!) {
-			${cap.uploadFieldName}(input: $input) {
-				${payloadFields.join('\n\t\t\t\t')}
-			}
-		}
-	`.trim();
+function uploadDocument(cap: UploadCapability, input: UploadOpInput, selection: readonly string[]) {
+	return buildUploadDocument({
+		field: cap.uploadFieldName,
+		argName: cap.argName ?? 'input',
+		argType: cap.argType ?? `${cap.inputTypeName}!`,
+		payloadFields: cap.payloadFieldNames ?? LEGACY_PAYLOAD_FIELDS,
+	}, uploadInputOf(cap, input), { selection });
 }
 
 /** Payload fields of the earlier API, selected when the op's payload fields are not known. */
@@ -466,8 +550,8 @@ export async function requestDiscoveredUpload(
 	const payloadFields = cap.payloadFieldNames?.length
 		? UPLOAD_PAYLOAD_FIELDS.filter((name) => cap.payloadFieldNames!.includes(name))
 		: LEGACY_PAYLOAD_FIELDS;
-	const data = await execute<Record<string, unknown>>(uploadMutation(cap, payloadFields), { input: uploadInputOf(cap, input) }, { signal });
-	return readUploadPayload(data?.[cap.uploadFieldName]);
+	const document = uploadDocument(cap, input, payloadFields);
+	return readUploadPayload(document.read(await execute(document.document, document.variables, { signal })));
 }
 
 /** The payload of the earlier API: the server's answer as it was sent. */
@@ -490,10 +574,9 @@ export async function callUploadOp(
 	cap: UploadCapability,
 	input: UploadOpInput,
 ): Promise<LegacyUploadPayload> {
-	const data = await execute<Record<string, LegacyUploadPayload | null>>(uploadMutation(cap, LEGACY_PAYLOAD_FIELDS), {
-		input: uploadInputOf(cap, input),
-	});
-	const payload = data?.[cap.uploadFieldName];
+	const selection = LEGACY_PAYLOAD_FIELDS.filter((field) => !cap.payloadFieldNames || cap.payloadFieldNames.includes(field));
+	const document = uploadDocument(cap, input, selection);
+	const payload = document.read(await execute(document.document, document.variables)) as LegacyUploadPayload | null;
 	if (!payload) {
 		throw createError.badRequest('Upload failed: no payload returned from upload mutation.');
 	}
@@ -577,65 +660,40 @@ export async function fetchDownloadUrl(
 	fileId: string,
 	signal?: AbortSignal,
 ): Promise<string> {
-	const options = signal ? { signal } : undefined;
-	const missing = () => createError.badRequest('Upload succeeded but no downloadUrl was returned for the file.');
-	if (cap.fileByIdArgName === 'nodeId') {
-		const nodeId = toGlobalId(cap.fileTypeName, fileId);
-		const query = `
-			query SheetsDownloadUrl($nodeId: ID!) {
-				${cap.fileByIdField}(nodeId: $nodeId) {
-					... on ${cap.fileTypeName} {
-						downloadUrl
-					}
-				}
-			}
-		`.trim();
-		const data = await execute<Record<string, { downloadUrl?: string | null } | null>>(query, { nodeId }, options);
-		const url = data?.[cap.fileByIdField]?.downloadUrl;
-		if (!url) throw missing();
-		return url;
-	}
-
-	if (cap.fileByIdArgName === 'connection') {
-		const idScalar = cap.idScalarName ?? 'ID';
-		const filterArg = cap.connectionFilterArgName as string;
-		const idField = cap.connectionIdField as string;
-		const nodesField = cap.connectionNodesField as string;
-		const filterLiteral = cap.connectionIdOperator
-			? `{ ${idField}: { ${cap.connectionIdOperator}: $id } }`
-			: `{ ${idField}: $id }`;
-		const query = `
-			query SheetsDownloadUrl($id: ${idScalar}!) {
-				${cap.fileByIdField}(${filterArg}: ${filterLiteral}${cap.connectionHasFirst ? ', first: 1' : ''}) {
-					${nodesField} {
-						downloadUrl
-					}
-				}
-			}
-		`.trim();
-		const data = await execute<Record<string, Record<string, Array<{ downloadUrl?: string | null }> | null> | null>>(
-			query,
-			{ id: fileId },
-			options,
-		);
-		const url = data?.[cap.fileByIdField]?.[nodesField]?.[0]?.downloadUrl;
-		if (!url) throw missing();
-		return url;
-	}
-
-	const idScalar = cap.idScalarName ?? 'ID';
-	const query = `
-		query SheetsDownloadUrl($id: ${idScalar}!) {
-			${cap.fileByIdField}(id: $id) {
-				id
-				downloadUrl
-			}
-		}
-	`.trim();
-	const data = await execute<Record<string, { downloadUrl?: string | null } | null>>(query, { id: fileId }, options);
-	const url = data?.[cap.fileByIdField]?.downloadUrl;
-	if (!url) throw missing();
+	const urls = await readDownloadUrls(execute, cap, [fileId], signal);
+	const url = urls.get(fileId);
+	if (!url) throw createError.badRequest('Upload succeeded but no downloadUrl was returned for the file.');
 	return url;
+}
+
+async function readDownloadUrls(
+	execute: SheetsExecuteFn,
+	cap: DownloadByIdResult,
+	ids: readonly string[],
+	signal?: AbortSignal,
+): Promise<Map<string, string>> {
+	if (cap.source) return fetchDownloadUrls({ ...cap.source, execute }, ids, signal);
+	const relay = cap.fileByIdArgName === 'nodeId';
+	const connection = cap.fileByIdArgName === 'connection';
+	const operator = cap.connectionIdOperator;
+	const scalar = cap.idScalarName ?? 'ID';
+	const document = buildDownloadUrlAccessorDocument({
+		field: cap.fileByIdField,
+		downloadUrlField: 'downloadUrl',
+		argument: {
+			name: connection ? cap.connectionFilterArgName! : cap.fileByIdArgName,
+			type: operator === 'in' ? `[${scalar}!]!` : `${scalar}!`,
+		},
+		nodeType: relay ? cap.fileTypeName : undefined,
+		connection: connection ? {
+			nodesField: cap.connectionNodesField!,
+			keyField: cap.connectionIdField!,
+			operator,
+			first: cap.connectionHasFirst,
+		} : undefined,
+	}, ids);
+	const variables = relay ? { id: toGlobalId(cap.fileTypeName, ids[0]!) } : document.variables;
+	return document.read(await execute(document.document, variables, signal ? { signal } : undefined));
 }
 
 /** Resolve URLs for one batch of visible files through the fallback discovery. Missing IDs have no entry. */
@@ -648,19 +706,9 @@ export async function fetchMediaDownloadUrls(
 	const ids = getActiveIds();
 	const urls = new Map<string, string>();
 	if (ids.length === 0) return urls;
-	if (batch) {
-		const first = batch.connectionHasFirst ? `, first: ${ids.length}` : '';
-		const query = `query SheetsMediaDownloadUrls($ids: [${batch.idScalarName ?? 'ID'}!]!) {
-			${batch.fileByIdField}(${batch.connectionFilterArgName}: {
-				${batch.connectionIdField}: { in: $ids }
-			}${first}) { ${batch.connectionNodesField} { id downloadUrl } }
-		}`;
-		type FileNode = { id: string; downloadUrl: string | null };
-		const data = await execute<Record<string, Record<string, (FileNode | null)[] | null> | null>>(query, { ids }, signal ? { signal } : undefined);
-		for (const row of data?.[batch.fileByIdField]?.[batch.connectionNodesField!] ?? []) {
-			if (row?.downloadUrl) urls.set(row.id, row.downloadUrl);
-		}
-	} else if (download) {
+	if (batch) return readDownloadUrls(execute, batch, ids, signal);
+	if (download?.source) return readDownloadUrls(execute, download, ids, signal);
+	if (download) {
 		const results = await Promise.allSettled(ids.map((id) => fetchDownloadUrl(execute, download, id, signal)));
 		results.forEach((result, index) => {
 			if (result.status === 'fulfilled') urls.set(ids[index]!, result.value);

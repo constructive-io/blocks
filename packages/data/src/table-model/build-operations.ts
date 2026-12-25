@@ -215,6 +215,10 @@ function buildCreate(ctx: OperationContext): { create: CreateOperationModel | nu
 	};
 }
 
+function bulkEnumName(name: string): string {
+	return name.replace(/([a-z0-9])([A-Z])/g, '$1_$2').replace(/[^A-Za-z0-9]+/g, '_').toUpperCase();
+}
+
 function buildBulk(ctx: OperationContext, kind: 'BulkCreate' | 'BulkUpsert'): BulkCreateOperationModel | null {
 	const { table, roots, lookup } = ctx;
 	const tableType = table.inflection?.tableType ?? table.name;
@@ -244,12 +248,35 @@ function buildBulk(ctx: OperationContext, kind: 'BulkCreate' | 'BulkUpsert'): Bu
 		const permitted = new Set((table.fields ?? []).flatMap((column) =>
 			column && !column.isComputed && column.isWritableOnCreate !== false ? [column.name] : [],
 		));
+		const conflictEnum = (name: string) => lookup.typeOf(conflictInput?.inputFields?.find((field) => field.name === name)?.type)?.enumValues ?? [];
+		const columnName = (name: string) => table.fields?.find((field) => field?.name === name)?.columnName ?? name;
+		const constraintEnums = new Set(conflictEnum('constraint').map(({ name }) => name));
+		const constraints = [
+			...(table.primaryKeyConstraints ?? []).map((key) => ({ key, primary: true })),
+			...(table.uniqueConstraints ?? []).map((key) => ({ key, primary: false })),
+		];
+		const conflictConstraints = Object.fromEntries(constraints.flatMap(({ key, primary }) => {
+			const columns = key?.fields?.flatMap((field) => field ? [field.name] : []);
+			if (!key || !columns?.length || columns.length !== key.fields?.length) return [];
+			const tableName = table.tableName ?? tableType;
+			const suffix = primary ? 'pkey' : `${columns.map(columnName).join('_')}_key`;
+			const enumName = [`${tableName}_${suffix}`, key.name].map(bulkEnumName).find((name) => constraintEnums.has(name));
+			return enumName ? [[enumName, columns] as const] : [];
+		}));
+		const updateEnums = new Set(conflictEnum('updateColumns').map(({ name }) => name));
+		const conflictUpdateColumns = Object.fromEntries((table.fields ?? []).flatMap((field) => {
+			if (!field) return [];
+			const name = bulkEnumName(columnName(field.name));
+			return updateEnums.has(name) ? [[field.name, name] as const] : [];
+		}));
 		return {
 			field: field.name,
 			input,
 			valuesField: values.name,
 			onConflictField: conflict?.name ?? null,
 			conflictFields: conflictInput?.inputFields?.map(({ name }) => name),
+			conflictConstraints,
+			conflictUpdateColumns,
 			affectedCount: (payload.fields ?? []).some(({ name, type, args }) =>
 				name === 'affectedCount' && namedTypeOf(type)?.kind === 'SCALAR' && !isListTypeRef(type) && !args.some(isRequiredInput),
 			),
