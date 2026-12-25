@@ -358,6 +358,22 @@ describe('Constructive billing adapter usage contract', () => {
     });
   });
 
+  it('loads the available billing views without optional catalog connections', async () => {
+    const adapter = createConstructiveBillingAdapter({
+      store,
+      discovery: discovery({ billing: snapshot({ endpoint: 'billing', queries: ['plans', 'planSubscriptions'] }) })
+    });
+    const result = await adapter.load(runtime(({ document }) => {
+      if (document.includes('plans(')) return { plans: { nodes: [{ id: 'starter', name: 'Starter' }] } };
+      if (document.includes('planSubscriptions(')) return { planSubscriptions: { nodes: [owner] } };
+      throw new Error(`Unexpected operation: ${document}`);
+    }), new AbortController().signal);
+    expect(result).toMatchObject({
+      views: ['overview', 'plans'],
+      data: { planId: 'starter', lifecycle: 'active', plans: [{ id: 'starter' }], meters: [] }
+    });
+  });
+
   it('returns an unsubscribed account for empty usage connections', async () => {
     const result = await adapter.load(runtime(() => ({})), new AbortController().signal);
     expect(result).toMatchObject({ data: { accountId: 'user-1', lifecycle: 'unsubscribed', plans: [], meters: [] } });

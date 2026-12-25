@@ -25,7 +25,7 @@ import {
   connectionNodes,
   packAvailability
 } from './constructive-adapter-utils';
-import { executeConstructiveGraphQL } from './constructive-graphql';
+import { executeConstructiveGraphQL, type ConstructiveSchemaSnapshot } from './constructive-graphql';
 
 export type ConstructiveBillingAdapterOptions = Readonly<{
   store: ConsoleKitStoreApi;
@@ -35,7 +35,11 @@ export type ConstructiveBillingAdapterOptions = Readonly<{
 /** The account view uses the catalog and subscriptions, not balances, credits, or a ledger. */
 const AVAILABLE_VIEWS: BillingAccountView[] = ['overview', 'plans'];
 
-async function loadUsageSummary(runtime: ConsoleKitAdapterContext, signal: AbortSignal) {
+async function loadUsageSummary(
+  runtime: ConsoleKitAdapterContext,
+  signal: AbortSignal,
+  schema: ConstructiveSchemaSnapshot | undefined
+) {
   const client = createClient({
     adapter: {
       async execute<T>(document: string, variables?: Record<string, unknown>): Promise<QueryResult<T>> {
@@ -45,6 +49,8 @@ async function loadUsageSummary(runtime: ConsoleKitAdapterContext, signal: Abort
     }
   });
   const first = 500;
+  const optional = <T,>(root: string, load: () => Promise<T>) =>
+    !schema || schema.queryFields[root] ? load() : undefined;
   const [plans, subscriptions, meters, prices, limits, meterLimits, caps] = await Promise.all([
     client.plan.findMany({
       first,
@@ -54,26 +60,26 @@ async function loadUsageSummary(runtime: ConsoleKitAdapterContext, signal: Abort
       first,
       select: { entityId: true, entityType: true, organizationId: true, planId: true, isActive: true }
     }).unwrap(),
-    client.meter.findMany({
+    optional('meters', () => client.meter.findMany({
       first,
       select: { slug: true, displayName: true, unit: true, meterType: true, creditCost: true, categoryMeter: true, periodInterval: true, isActive: true }
-    }).unwrap(),
-    client.planPricing.findMany({
+    }).unwrap()),
+    optional('planPricings', () => client.planPricing.findMany({
       first,
       select: { id: true, planId: true, billingInterval: true, usageType: true, price: true, currency: true, discountPercent: true, isActive: true }
-    }).unwrap(),
-    client.planLimit.findMany({
+    }).unwrap()),
+    optional('planLimits', () => client.planLimit.findMany({
       first,
       select: { planId: true, limitName: true, maxValue: true }
-    }).unwrap(),
-    client.planMeterLimit.findMany({
+    }).unwrap()),
+    optional('planMeterLimits', () => client.planMeterLimit.findMany({
       first,
       select: { planId: true, meterSlug: true, planLimit: true }
-    }).unwrap(),
-    client.planCap.findMany({
+    }).unwrap()),
+    optional('planCaps', () => client.planCap.findMany({
       first,
       select: { planId: true, capName: true, capValue: true }
-    }).unwrap()
+    }).unwrap())
   ]);
   return { ...plans, ...subscriptions, ...meters, ...prices, ...limits, ...meterLimits, ...caps };
 }
@@ -217,7 +223,7 @@ export function createConstructiveBillingAdapter(
       return unsubscribe;
     },
     async load(runtime, signal) {
-      const result = await loadUsageSummary(runtime, signal);
+      const result = await loadUsageSummary(runtime, signal, options.discovery.getSchemas().billing);
       const subscriptionRows = connectionNodes(result.planSubscriptions);
       const selectedOrganizationId = options.store.getState().context?.organizationId;
       const subscriptionRow = selectedOrganizationId
