@@ -10,7 +10,7 @@ semantic locator cannot uniquely identify the right feature or control.
 | `data-testid` | Stable test identity. Use owner-scoped kebab case: `<feature>-<element>[-<part>]`, such as `billing-plan-select-trigger`. Never style by test ID. |
 | `data-slot` | Structural and styling hook. Do not use it for global identity. Use it for scoped sub-part lookup only when there is no suitable semantic locator or test ID. |
 | Base UI state attributes (`data-open`, `data-checked`, etc.) and Sheets `data-part-id` | Internal state or part hooks, not general E2E selectors. Assert observable state with ARIA or matchers such as `toBeVisible`, `toBeChecked`, and `toBeDisabled`. |
-| `data-pcp-*` | Page Context Protocol metadata for agents. Keep it independent of test selectors. |
+| `data-page-context-*` | Page Context Protocol metadata for agents. Keep it independent of test selectors. |
 
 ## Locator order
 
