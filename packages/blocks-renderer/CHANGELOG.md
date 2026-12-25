@@ -3,6 +3,17 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+## [0.5.1](https://github.com/constructive-io/blocks/compare/blocks-renderer@0.5.0...blocks-renderer@0.5.1) (2026-12-25)
+
+
+### Features
+
+* emit data-page-context in blocks-renderer and ui surfaces ([#113](https://github.com/constructive-io/blocks/issues/113)) ([6230759](https://github.com/constructive-io/blocks/commit/6230759a0d5722a47718ce5ed235a202c01f193e))
+
+
+
+
+
 # [0.5.0](https://github.com/constructive-io/blocks/compare/blocks-renderer@0.4.8...blocks-renderer@0.5.0) (2026-12-05)
 
 

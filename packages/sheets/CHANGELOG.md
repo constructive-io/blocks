@@ -3,6 +3,20 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+## [0.17.1](https://github.com/constructive-io/blocks/compare/@constructive-io/sheets@0.17.0...@constructive-io/sheets@0.17.1) (2026-12-25)
+
+
+### Features
+
+* add data-page-context-* scanner, emitters, and preview docs ([#112](https://github.com/constructive-io/blocks/issues/112)) ([a958cc1](https://github.com/constructive-io/blocks/commit/a958cc1a6aa4a65915ca495bbf9f0587586b90d9))
+* add Playwright testing protocol and selector linter ([#111](https://github.com/constructive-io/blocks/issues/111)) ([7b363d5](https://github.com/constructive-io/blocks/commit/7b363d539ed02b46dd5c58f80b5af9b319e27423))
+* **sheets:** adopt tabular-import and add bulk upsert support ([#116](https://github.com/constructive-io/blocks/issues/116)) ([e0e84d8](https://github.com/constructive-io/blocks/commit/e0e84d86b56b44aaacaba4a7cba815630d92ae45))
+* **sheets:** bulk CSV import and uploads via @constructive-io/data builders ([#118](https://github.com/constructive-io/blocks/issues/118)) ([77816c2](https://github.com/constructive-io/blocks/commit/77816c2fdb7497cb982a919200edaaf0bcfac698))
+
+
+
+
+
 # [0.17.0](https://github.com/constructive-io/blocks/compare/@constructive-io/sheets@0.16.12...@constructive-io/sheets@0.17.0) (2026-12-23)
 
 

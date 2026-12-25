@@ -3,6 +3,19 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+## [0.13.1](https://github.com/constructive-io/blocks/compare/@constructive-io/schema-builder@0.13.0...@constructive-io/schema-builder@0.13.1) (2026-12-25)
+
+
+### Features
+
+* add connected container entrypoints over @constructive-io/react ([#103](https://github.com/constructive-io/blocks/issues/103)) ([17e1d56](https://github.com/constructive-io/blocks/commit/17e1d5610b5b70fe3e41a4569efff0ab2ebb8dfe))
+* add data-page-context-* scanner, emitters, and preview docs ([#112](https://github.com/constructive-io/blocks/issues/112)) ([a958cc1](https://github.com/constructive-io/blocks/commit/a958cc1a6aa4a65915ca495bbf9f0587586b90d9))
+* **ui:** upstream HoldToDeleteButton and decouple React Flow CSS ([#107](https://github.com/constructive-io/blocks/issues/107)) ([0a45c0b](https://github.com/constructive-io/blocks/commit/0a45c0b5dc4c05ca1d5411e22371983f625e692a))
+
+
+
+
+
 # [0.13.0](https://github.com/constructive-io/blocks/compare/@constructive-io/schema-builder@0.12.0...@constructive-io/schema-builder@0.13.0) (2026-12-23)
 
 

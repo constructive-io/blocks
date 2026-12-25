@@ -3,6 +3,19 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+## [0.11.2](https://github.com/constructive-io/blocks/compare/@constructive-io/data@0.11.1...@constructive-io/data@0.11.2) (2026-12-25)
+
+
+### Features
+
+* add data-page-context-* scanner, emitters, and preview docs ([#112](https://github.com/constructive-io/blocks/issues/112)) ([a958cc1](https://github.com/constructive-io/blocks/commit/a958cc1a6aa4a65915ca495bbf9f0587586b90d9))
+* **data:** add canonical _meta loader and dynamic bulk/projection builders ([#117](https://github.com/constructive-io/blocks/issues/117)) ([97de24d](https://github.com/constructive-io/blocks/commit/97de24ddeca41409b028b0c6d22900771ca59292))
+* **sheets:** bulk CSV import and uploads via @constructive-io/data builders ([#118](https://github.com/constructive-io/blocks/issues/118)) ([77816c2](https://github.com/constructive-io/blocks/commit/77816c2fdb7497cb982a919200edaaf0bcfac698))
+
+
+
+
+
 ## [0.11.1](https://github.com/constructive-io/blocks/compare/@constructive-io/data@0.11.0...@constructive-io/data@0.11.1) (2026-11-30)
 
 **Note:** Version bump only for package @constructive-io/data

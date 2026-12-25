@@ -3,6 +3,17 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+## [0.4.9](https://github.com/constructive-io/blocks/compare/meta-to-blocks@0.4.8...meta-to-blocks@0.4.9) (2026-12-25)
+
+
+### Features
+
+* emit data-page-context in blocks-renderer and ui surfaces ([#113](https://github.com/constructive-io/blocks/issues/113)) ([6230759](https://github.com/constructive-io/blocks/commit/6230759a0d5722a47718ce5ed235a202c01f193e))
+
+
+
+
+
 ## [0.4.8](https://github.com/constructive-io/blocks/compare/meta-to-blocks@0.4.7...meta-to-blocks@0.4.8) (2026-11-30)
 
 **Note:** Version bump only for package meta-to-blocks

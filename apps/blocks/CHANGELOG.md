@@ -3,6 +3,23 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+## [0.10.3](https://github.com/constructive-io/blocks/compare/blocks@0.10.2...blocks@0.10.3) (2026-12-25)
+
+
+### Features
+
+* add data-page-context-* scanner, emitters, and preview docs ([#112](https://github.com/constructive-io/blocks/issues/112)) ([a958cc1](https://github.com/constructive-io/blocks/commit/a958cc1a6aa4a65915ca495bbf9f0587586b90d9))
+* add Playwright testing protocol and selector linter ([#111](https://github.com/constructive-io/blocks/issues/111)) ([7b363d5](https://github.com/constructive-io/blocks/commit/7b363d539ed02b46dd5c58f80b5af9b319e27423))
+* **ai:** converge Desktop AI forks and categorize blocks AI preview ([#109](https://github.com/constructive-io/blocks/issues/109)) ([1c10bbc](https://github.com/constructive-io/blocks/commit/1c10bbc1270a9fc8f53e6b525f413f43545038fc))
+* **ai:** move agent-status indicator to @constructive/ai with thread status mapper ([#108](https://github.com/constructive-io/blocks/issues/108)) ([ead7454](https://github.com/constructive-io/blocks/commit/ead745410c71b0a615a0f6bb582ce20714034dee))
+* emit data-page-context in blocks-renderer and ui surfaces ([#113](https://github.com/constructive-io/blocks/issues/113)) ([6230759](https://github.com/constructive-io/blocks/commit/6230759a0d5722a47718ce5ed235a202c01f193e))
+* **ui:** upstream HoldToDeleteButton and decouple React Flow CSS ([#107](https://github.com/constructive-io/blocks/issues/107)) ([0a45c0b](https://github.com/constructive-io/blocks/commit/0a45c0b5dc4c05ca1d5411e22371983f625e692a))
+* **ui:** upstream shared MfaCodeForm and add apps/blocks preview ([#110](https://github.com/constructive-io/blocks/issues/110)) ([57f422f](https://github.com/constructive-io/blocks/commit/57f422f019e20914b5d1877612d8d3d930a30574))
+
+
+
+
+
 ## [0.10.2](https://github.com/constructive-io/blocks/compare/blocks@0.10.1...blocks@0.10.2) (2026-12-23)
 
 **Note:** Version bump only for package blocks

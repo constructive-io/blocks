@@ -3,6 +3,23 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+## [0.19.1](https://github.com/constructive-io/blocks/compare/@constructive-io/ui@0.19.0...@constructive-io/ui@0.19.1) (2026-12-25)
+
+
+### Features
+
+* add connected container entrypoints over @constructive-io/react ([#103](https://github.com/constructive-io/blocks/issues/103)) ([17e1d56](https://github.com/constructive-io/blocks/commit/17e1d5610b5b70fe3e41a4569efff0ab2ebb8dfe))
+* **ai:** converge Desktop AI forks and categorize blocks AI preview ([#109](https://github.com/constructive-io/blocks/issues/109)) ([1c10bbc](https://github.com/constructive-io/blocks/commit/1c10bbc1270a9fc8f53e6b525f413f43545038fc))
+* **ai:** move agent-status indicator to @constructive/ai with thread status mapper ([#108](https://github.com/constructive-io/blocks/issues/108)) ([ead7454](https://github.com/constructive-io/blocks/commit/ead745410c71b0a615a0f6bb582ce20714034dee))
+* emit data-page-context in blocks-renderer and ui surfaces ([#113](https://github.com/constructive-io/blocks/issues/113)) ([6230759](https://github.com/constructive-io/blocks/commit/6230759a0d5722a47718ce5ed235a202c01f193e))
+* **ui:** collapse large plain-text pastes into pasted.txt chips ([#104](https://github.com/constructive-io/blocks/issues/104)) ([c9a2192](https://github.com/constructive-io/blocks/commit/c9a21929e7087c15b482fc7a4b1ea30939c4f773))
+* **ui:** upstream HoldToDeleteButton and decouple React Flow CSS ([#107](https://github.com/constructive-io/blocks/issues/107)) ([0a45c0b](https://github.com/constructive-io/blocks/commit/0a45c0b5dc4c05ca1d5411e22371983f625e692a))
+* **ui:** upstream shared MfaCodeForm and add apps/blocks preview ([#110](https://github.com/constructive-io/blocks/issues/110)) ([57f422f](https://github.com/constructive-io/blocks/commit/57f422f019e20914b5d1877612d8d3d930a30574))
+
+
+
+
+
 # [0.19.0](https://github.com/constructive-io/blocks/compare/@constructive-io/ui@0.18.0...@constructive-io/ui@0.19.0) (2026-12-23)
 
 
