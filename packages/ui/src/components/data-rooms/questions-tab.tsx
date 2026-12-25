@@ -160,7 +160,7 @@ function QuestionDetail({ question, onBack }: { question: QuestionThread; onBack
 	const setStatus = (status: QuestionStatus) => void command.run({ type: 'set-question-status', questionId: question.id, status });
 
 	return (
-		<div className="flex min-w-0 flex-1 flex-col">
+		<div {...pageContext.record({ entity: 'question', id: question.id, label: question.title, state: ['open'] })} className="flex min-w-0 flex-1 flex-col">
 			<header className="flex min-h-14 shrink-0 items-center gap-2.5 border-b border-border px-3 py-2">
 				<TooltipIconButton label="Back to questions" side="bottom" className="-ms-1 text-foreground @3xl/view:hidden" onClick={onBack}>
 					<ArrowLeft aria-hidden="true" className="size-3.5 rtl:-scale-x-100" />
