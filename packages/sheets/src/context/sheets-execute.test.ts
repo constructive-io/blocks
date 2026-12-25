@@ -305,23 +305,23 @@ describe('createSheetsUpload — presigned seam', () => {
 		});
 	});
 
-	it('relay node fallback: downloadUrl via node(nodeId:) with a base64 global id (not the raw pk)', async () => {
+	it.each([NODE_EXEC_SDL, RELAY_ONLY_SDL])('relay node fallback: downloadUrl via node(nodeId:) with a base64 global id (not the raw pk)', async (sdl) => {
 		stubDigest();
 		vi.spyOn(globalThis, 'fetch').mockResolvedValue(new Response('', { status: 200 }));
 
-		// NODE_EXEC_SDL exposes ONLY node(nodeId:) (no appFile(id:), no connection),
+		// These schemas expose ONLY node(nodeId:) (no appFile(id:), no connection),
 		// so discovery reaches the Relay node fallback. The upload payload returns the
 		// RAW pk as fileId; node(nodeId:) needs the opaque global id, so the seam must
 		// base64-encode it (base64JSON: `[typeName, pk]`) — NOT pass the raw pk through.
 		let capturedNodeId: unknown;
 		let downloadSource: string | undefined;
 		const execute = makeSchemaExecute(
-			NODE_EXEC_SDL,
+			sdl,
 			{
 				uploadAppFile: () => uploadPayload({ uploadUrl: 'https://s3.local/put?sig=n', fileId: 'file-n', key: 'x', deduplicated: false }),
 				node: (args: { nodeId: string }) => {
 					capturedNodeId = args.nodeId;
-					return { downloadUrl: 'https://cdn/node.png' };
+					return { __typename: 'AppFile', downloadUrl: 'https://cdn/node.png' };
 				},
 			},
 			(source) => {

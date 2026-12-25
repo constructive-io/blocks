@@ -150,6 +150,9 @@ async function discoverStorageCapabilities(endpoint: string, execute: SheetsExec
 		// output/filter types are needed, not the endpoint's full schema.
 		const queryFields = query?.fields ?? [];
 		await load(queryFields.map((field) => namedTypeName(field.type)));
+		const node = queryFields.find((field) => field.name === 'node' && field.args.some((arg) => arg.name === 'nodeId'));
+		const nodeType = namedTypeName(node?.type);
+		if (nodeType) await load(loader.index.get(nodeType)?.possibleTypes?.map(({ name }) => name) ?? []);
 		await load([...types].flatMap((type) => type.fields?.filter((field) => isListTypeRef(field.type)).map((field) => namedTypeName(field.type)) ?? []));
 		await load(queryFields.flatMap((field) => field.args.filter((arg) => namedTypeOf(arg.type)?.kind === 'INPUT_OBJECT').map((arg) => namedTypeName(arg.type))));
 		await load([...types].flatMap((type) => type.inputFields?.filter((field) => field.name === PK_FIELD_NAME).map((field) => namedTypeName(field.type)) ?? []));

@@ -47,6 +47,7 @@ export interface IntrospectedType {
 	fields: readonly IntrospectedField[] | null;
 	inputFields: readonly IntrospectedInputValue[] | null;
 	enumValues: readonly { name: string }[] | null;
+	possibleTypes?: readonly { name: string }[] | null;
 }
 
 export interface SchemaRoots {
@@ -77,6 +78,7 @@ const NAMED_TYPE_FRAGMENT = /* GraphQL */ `
 		}
 		inputFields { name defaultValue type { ...ConstructiveTypeRef } }
 		enumValues(includeDeprecated: true) { name }
+		possibleTypes { name }
 	}
 `;
 

@@ -94,8 +94,7 @@ export const ROOT_UPLOAD_SDL = `
 
 /**
  * Relay-only file resolution: `node(nodeId:)` + `AppFile.downloadUrl`, and NO
- * `appFile(id:)` field — so discovery picks the Relay node path. Tier-1
- * discovery ONLY (never executed), which sidesteps interface `resolveType`.
+ * `appFile(id:)` field — so discovery picks the Relay node path.
  */
 export const RELAY_ONLY_SDL = `
 	scalar UUID
@@ -110,10 +109,7 @@ export const RELAY_ONLY_SDL = `
 
 /**
  * Relay node EXECUTION fixture: `node(nodeId:)` returning the CONCRETE file type
- * (not the Node interface) so graphql-js can execute the downloadUrl query without
- * an interface `resolveType`. Exercises the node branch end-to-end (asserting the
- * global-id base64 encoding), which RELAY_ONLY_SDL (discovery-only) cannot. No
- * `appFile(id:)`, no connection, so discovery reaches the node fallback.
+ * (not the Node interface). No `appFile(id:)` or connection.
  */
 export const NODE_EXEC_SDL = `
 	scalar UUID
