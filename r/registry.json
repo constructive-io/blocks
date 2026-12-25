@@ -9836,7 +9836,7 @@
       "name": "constructive-graphql",
       "type": "registry:lib",
       "title": "Constructive GraphQL",
-      "description": "Schema introspection snapshots, request and connection helpers, and pure row and capability-mask helpers shared by Console Kit adapters and scope blocks.",
+      "description": "Schema introspection snapshots, injectable GraphQL requests, and pure row and capability-mask helpers shared by Console Kit adapters and scope blocks.",
       "registryDependencies": [
         "@constructive/console-runtime"
       ],
@@ -9859,6 +9859,11 @@
       "title": "Scope Access",
       "description": "One access core for every membership scope (app, org, or an entity type such as data_room): members, invitations, profiles, capabilities, pending invitations, workspaces and files, named from the scope by the backend's conventions.",
       "docs": "`scope-access` installed the framework-free core under `src/blocks/scope-access`. Hosts with Console Kit get it through `console-module-users`; hosts without Console Kit add `scope-panels` and wrap the app in `ScopeAccessProvider` with their endpoints, signed-in user id and token getter. Read the active workspace outside React with `activeWorkspaceId('org')` from `@/blocks/scope-access/workspace-store`.",
+      "dependencies": [
+        "@constructive-io/data@^0.11.2",
+        "@constructive-io/sdk@1.28.1",
+        "graphql"
+      ],
       "registryDependencies": [
         "@constructive/constructive-graphql",
         "@constructive/console-runtime",
@@ -9914,6 +9919,7 @@
       "description": "Connected members, files and pending-invitation panels for any membership scope, for apps without Console Kit.",
       "docs": "`scope-panels` installed `ScopeAccessProvider`, `ScopeAccessPanel {scope, entityId?}`, `ScopeFilesPanel {scope, entityId?}` and `PendingInvites` under `src/blocks/scope-access`. Put `ScopeAccessProvider host={{ endpoints: { admin, auth, data }, userId, getAccessToken }}` around the signed-in app. `scope` is a `membershipTypes.scope` name (`app`, `org`, `data_room`); every scope but `app` needs the entity's id. RLS and capabilities decide what each user sees and may change.",
       "dependencies": [
+        "graphql",
         "lucide-react"
       ],
       "registryDependencies": [
@@ -10049,6 +10055,11 @@
       "title": "Organizations Console Module",
       "description": "Console Kit discovery, metadata resolution, and Constructive adapter for the Organizations feature pack.",
       "docs": "`console-module-organizations` installed Console Kit core, the provider-neutral organizations view, and its Constructive integration. Import from `@/blocks/feature-packs/organizations/organizations-console-module` and compose the exported module with `ConstructiveConsoleKitCore`; the install inspector reports the exact import targets and transitive closure.\n\nDegraded states: Incomplete metadata or ambiguous organization and principal scope fails closed; every mutation remains policy and RLS constrained.\n\nGuide: https://constructive-io.github.io/blocks/blocks/features/organizations/",
+      "dependencies": [
+        "@constructive-io/data@^0.11.2",
+        "@constructive-io/sdk@1.28.1",
+        "graphql"
+      ],
       "registryDependencies": [
         "@constructive/console-kit-core",
         "@constructive/feature-pack-organizations",
@@ -10130,6 +10141,9 @@
       "title": "Storage Console Module",
       "description": "Console Kit discovery, metadata resolution, adapter, and modular state slice for the Storage feature pack.",
       "docs": "`console-module-storage` installed Console Kit core, the provider-neutral storage view, and its Constructive integration. Import from `@/blocks/feature-packs/storage/storage-console-module` and compose the exported module with `ConstructiveConsoleKitCore`; the install inspector reports the exact import targets and transitive closure.\n\nDegraded states: The objects endpoint alone is insufficient; incomplete contracts stay unavailable and read-only contracts hide write controls.\n\nGuide: https://constructive-io.github.io/blocks/blocks/features/storage/",
+      "dependencies": [
+        "@constructive-io/sdk@1.28.1"
+      ],
       "registryDependencies": [
         "@constructive/console-kit-core",
         "@constructive/feature-pack-storage",
@@ -10190,6 +10204,9 @@
       "title": "Billing Console Module",
       "description": "Console Kit navigation, capability discovery, and Constructive adapter for the Billing feature pack.",
       "docs": "`console-module-billing` installed Console Kit core, the Billing feature pack, and its Constructive integration. Import from `@/blocks/feature-packs/billing/billing-console-module` and compose the exported module with `ConstructiveConsoleKitCore`; the install inspector reports the exact import targets and transitive closure.\n\nDegraded states: missing plans or subscriptions keeps Billing unavailable. The public usage schema carries the catalog and subscriptions but not balances, credits, invoices, or the ledger, so the module offers the overview and plans views only.\n\nGuide: https://constructive-io.github.io/blocks/blocks/features/billing/",
+      "dependencies": [
+        "@constructive-io/sdk@1.28.1"
+      ],
       "registryDependencies": [
         "@constructive/console-kit-core",
         "@constructive/feature-pack-billing",
@@ -10265,6 +10282,11 @@
         {
           "path": "registry/constructive/blocks/console-kit/constructive/notifications-adapter.ts",
           "target": "src/blocks/console-kit/constructive/notifications-adapter.ts",
+          "type": "registry:lib"
+        },
+        {
+          "path": "registry/constructive/blocks/console-kit/constructive/notifications-client.ts",
+          "target": "src/blocks/console-kit/constructive/notifications-client.ts",
           "type": "registry:lib"
         }
       ]
