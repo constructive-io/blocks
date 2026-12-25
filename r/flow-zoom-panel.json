@@ -20,7 +20,7 @@
       "target": "@ui/flow-zoom-panel.tsx"
     }
   ],
-  "docs": "Import: `import { FlowZoomPanel } from '@/components/ui/flow-zoom-panel'`",
+  "docs": "Import: `import { FlowZoomPanel } from '@/components/ui/flow-zoom-panel'`. Requires React Flow's stylesheet: `import '@xyflow/react/dist/style.css'`.",
   "categories": [
     "layout"
   ],

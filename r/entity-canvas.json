@@ -70,5 +70,6 @@
       "target": "@ui/entity-canvas/use-cascade-highlight.ts"
     }
   ],
+  "docs": "Requires React Flow's stylesheet: `import '@xyflow/react/dist/style.css'`.",
   "type": "registry:block"
 }
