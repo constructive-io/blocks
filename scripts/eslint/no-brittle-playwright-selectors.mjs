@@ -1,6 +1,7 @@
 const selectorMethods = new Set(['locator', 'frameLocator', '$', '$$', '$eval', '$$eval', 'waitForSelector']);
 const semanticKey = /^\[\s*data-(?:col-key|testid)\s*=\s*(?:"(?:[^"\\]|\\.)*"|'(?:[^'\\]|\\.)*'|[\w\0-]+)\s*\]$/u;
 const quotedText = /^(?:"(?:[^"\\]|\\.)*"|'(?:[^'\\]|\\.)*')$/u;
+const textEngine = /^\*?text\s*=/u;
 
 function staticSelector(argument) {
   if (argument?.type === 'Literal' && typeof argument.value === 'string') {
@@ -15,22 +16,35 @@ function staticSelector(argument) {
   return '';
 }
 
+function* selectorParts(selector) {
+  let quote;
+  let start = 0;
+  for (let index = 0; index < selector.length; index += 1) {
+    const char = selector[index];
+    if (char === '\\') {
+      index += 1;
+    } else if (quote) {
+      if (char === quote) quote = undefined;
+    } else if (char === '>' && selector[index + 1] === '>') {
+      yield selector.slice(start, index).trim();
+      index += 1;
+      start = index + 1;
+    } else if (char === '"' || char === "'" || char === '`') {
+      const prefix = selector.slice(start, index).trimStart();
+      if (!textEngine.test(prefix) || !prefix.replace(textEngine, '').trim()) quote = char;
+    }
+  }
+  yield selector.slice(start).trim();
+}
+
 function brittleSelectorKind(selector) {
-  if (/^(?:xpath\s*=|\(*\/\/|\.\/\/|\.\.)/u.test(selector)) {
-    return 'xpath';
+  for (const part of selectorParts(selector)) {
+    if (!part || textEngine.test(part) || quotedText.test(part)) continue;
+    if (/^(?:xpath\s*=|\(*\/\/|\.\/\/|\.\.)/u.test(part)) return 'xpath';
+    if (part.includes('data-slot')) return 'dataSlot';
+    if (!semanticKey.test(part) && !/^role\s*=/u.test(part)) return 'css';
   }
-  if (selector.includes('data-slot')) {
-    return 'dataSlot';
-  }
-  if (
-    !selector ||
-    semanticKey.test(selector) ||
-    quotedText.test(selector) ||
-    (/^(?:text|role)\s*=/u.test(selector) && !selector.includes('>>'))
-  ) {
-    return null;
-  }
-  return 'css';
+  return null;
 }
 
 export default {
