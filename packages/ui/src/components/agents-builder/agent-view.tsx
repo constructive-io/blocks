@@ -7,7 +7,7 @@ import { cn } from '../../lib/utils';
 import { Button } from '../button';
 import { AgentCanvas } from './agent-canvas';
 import { AgentRunPanel, type RunPhase } from './agent-run-panel';
-import { agentStatus } from './agent-status';
+import { agentStatus } from '../ai/agent-status';
 import { AgentsBuilderContext, useAgentsBuilder } from './agents-builder-context';
 import { focusRingClass, NavMenuButton, pressClass, TooltipIconButton, useInert } from '../workspace-kit/primitives';
 import { useLatest } from '../workspace-kit/use-latest';

@@ -4,7 +4,7 @@ import { PenLine } from 'lucide-react';
 
 import { initials } from '../../lib/initials';
 import { cn } from '../../lib/utils';
-import { AgentRing, type StatusSignal, statusSignal } from '../agents-builder/agent-status';
+import { AgentRing, type StatusSignal, statusSignal } from '../ai/agent-status';
 import { MarkTile } from '../ai/mark-tile';
 import { TextShimmer } from '../ai/text-shimmer';
 import type { LiveSession } from './coding-agent-context';

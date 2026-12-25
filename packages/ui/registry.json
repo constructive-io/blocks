@@ -3822,10 +3822,6 @@
           "type": "registry:component"
         },
         {
-          "path": "registry/constructive/blocks/agents-builder/agent-status.tsx",
-          "type": "registry:component"
-        },
-        {
           "path": "registry/constructive/blocks/agents-builder/agent-view.tsx",
           "type": "registry:component"
         },
@@ -5062,6 +5058,10 @@
         },
         {
           "path": "registry/constructive/blocks/ai/agent-loader.tsx",
+          "type": "registry:component"
+        },
+        {
+          "path": "registry/constructive/blocks/ai/agent-status.tsx",
           "type": "registry:component"
         },
         {

@@ -5,7 +5,7 @@ import * as React from 'react';
 
 import { plural } from '../../lib/intl';
 import { cn } from '../../lib/utils';
-import { AgentRing } from '../agents-builder/agent-status';
+import { AgentRing } from '../ai/agent-status';
 import { formatCompact } from '../ai/context-ring';
 import { TaskList, TaskRow } from '../ai/task-row';
 import { focusRingClass, Segmented, TooltipIconButton } from '../workspace-kit/primitives';

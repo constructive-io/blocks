@@ -9,7 +9,7 @@ import {
 	type AgentsBuilderAction,
 	DEMO_AGENT_DETAILS,
 } from '../src/components/agents-builder';
-import { visibleRoster } from '../src/components/agents-builder/agent-status';
+import { visibleRoster } from '../src/components/ai/agent-status';
 import { CONVERSATION_TIMING, sayDuration } from '../src/components/agents-builder/use-scripted-conversation';
 
 globalThis.IS_REACT_ACT_ENVIRONMENT = true;

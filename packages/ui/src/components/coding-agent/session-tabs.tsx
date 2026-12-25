@@ -5,7 +5,7 @@ import * as React from 'react';
 
 import { formatCount, plural } from '../../lib/intl';
 import { cn } from '../../lib/utils';
-import { isWaitingOnYou, statusSignal } from '../agents-builder/agent-status';
+import { isWaitingOnYou, statusSignal } from '../ai/agent-status';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuTrigger } from '../dropdown-menu';
 import { Tabs, TabsList, TabsTrigger } from '../tabs';
 import { MiddleTruncate } from '../workspace-kit/middle-truncate';

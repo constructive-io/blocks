@@ -17,7 +17,7 @@ import { ThinkingStatus } from '../ai/thinking-status';
 import { ToolTrace } from '../ai/tool-trace';
 import { Button } from '../button';
 import { Spinner } from '../spinner';
-import { type StatusSignal, StatusGlyph, StatusLabel } from './agent-status';
+import { type StatusSignal, StatusGlyph, StatusLabel } from '../ai/agent-status';
 import { useAgentsBuilder } from './agents-builder-context';
 import { Composer } from './composer';
 import { IntegrationMark } from './integration-mark';

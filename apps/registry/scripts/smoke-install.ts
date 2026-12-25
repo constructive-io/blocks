@@ -42,6 +42,7 @@ const overlayItems = [
 const aiFiles = [
 	'agent-draft-card.tsx',
 	'agent-loader.tsx',
+	'agent-status.tsx',
 	'approval-card.tsx',
 	'approval-options.tsx',
 	'approval-split-button.tsx',
@@ -533,7 +534,7 @@ export function AiRegistrySmokeConsumer() {
 			'src/components/ui/coding-agent/use-panel-tabs.ts',
 			'src/components/ui/coding-agent/session-surface.ts',
 			'src/components/ui/coding-agent/workspace-tree.tsx',
-			'src/components/ui/agents-builder/agent-status.tsx',
+			'src/components/ui/ai/agent-status.tsx',
 			'src/components/ui/agents-builder/mascot.tsx',
 			'src/components/ui/agents-builder/playback.ts',
 			'src/components/ui/ai/ask-card.tsx',

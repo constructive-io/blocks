@@ -7,7 +7,7 @@ import { initials } from '../../lib/initials';
 import { formatCount } from '../../lib/intl';
 import { NavIcon, NavRow, NavSection, SidebarFrame } from '../workspace-kit/nav';
 import type { WorkspaceSidebarRenderProps } from '../workspace-kit/shell';
-import { AgentRing, isWaitingOnYou, statusSignal } from '../agents-builder/agent-status';
+import { AgentRing, isWaitingOnYou, statusSignal } from '../ai/agent-status';
 import { useCodingAgent } from './coding-agent-context';
 import { SessionGlyph, sessionStatusLabel, SessionTitle } from './session-glyph';
 import { withShortcut } from './shortcuts';
