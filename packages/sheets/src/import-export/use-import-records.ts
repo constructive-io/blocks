@@ -102,9 +102,9 @@ export function useImportRecords(model: TableModel | null): UseImportRecordsResu
 
 	useEffect(() => () => controllerRef.current?.abort(), []);
 
-	const canBulkCreate = Boolean(adapter.bulkCreateRows);
+	const hasBulkCreate = Boolean(adapter.bulkCreateRows);
 	const hasBulkUpsert = Boolean(adapter.bulkUpsertRows);
-	const { data: meta } = useSheetsMeta({ enabled: Boolean(model && (canBulkCreate || hasBulkUpsert)) });
+	const { data: meta } = useSheetsMeta({ enabled: Boolean(model && (hasBulkCreate || hasBulkUpsert)) });
 	const mappedFields = useMemo(() => new Set(targets.filter(({ key }) => mapping.includes(key)).flatMap(targetFields)), [mapping, targets]);
 	const matchKey = useMemo((): MatchKeySpec | undefined => {
 		if (!model) return;
@@ -128,7 +128,13 @@ export function useImportRecords(model: TableModel | null): UseImportRecordsResu
 		).map((column) => column.name) ?? [],
 		[mappedFields, matchKey, model],
 	);
-	const canBulkUpsert = hasBulkUpsert && Boolean(matchKey) && updateColumns.length > 0;
+	const ctx = useMemo(() => model && { model, tableName: model.key }, [model]);
+	const canCreateBatch = Boolean(ctx && hasBulkCreate && (adapter.canBulkCreateRows?.(ctx) ?? true));
+	const canBulkCreate = canCreateBatch && (!ctx || (adapter.canBulkCreateRows
+		? Boolean(matchKey && adapter.canBulkCreateRows(ctx, matchKey))
+		: true));
+	const canBulkUpsert = Boolean(ctx && hasBulkUpsert && matchKey && updateColumns.length > 0
+		&& (adapter.canBulkUpsertRows?.(ctx, matchKey, updateColumns) ?? true));
 	const duplicateMode = (
 		(preferredDuplicateMode === 'skip' && !canBulkCreate) || (preferredDuplicateMode === 'upsert' && !canBulkUpsert)
 	) ? 'fail' : preferredDuplicateMode;
@@ -208,18 +214,17 @@ export function useImportRecords(model: TableModel | null): UseImportRecordsResu
 	}, [adapter, execute, linkedModels, mapping, model, problems.length, source, targets]);
 
 	const start = useCallback(async () => {
-		if (!model || phase.step !== 'review' || phase.rows.length === 0) return;
+		if (!model || !ctx || phase.step !== 'review' || phase.rows.length === 0) return;
 		const { rows, issues } = phase;
 		const controller = new AbortController();
 		controllerRef.current = controller;
-		const ctx = { model, tableName: model.key };
 		setPhase({ step: 'running', rows, issues, progress: { done: 0, created: 0, failed: 0, total: rows.length } });
 		const result = await runImport(rows, (values) => adapter.createRow(ctx, values, execute), {
 			duplicateMode,
 			matchKey,
 			updateColumns,
-			bulkCreate: adapter.bulkCreateRows && ((values, options) => adapter.bulkCreateRows!(ctx, values, execute, options)),
-			bulkUpsert: adapter.bulkUpsertRows && ((values, options) => adapter.bulkUpsertRows!(ctx, values, execute, options)),
+			bulkCreate: canCreateBatch ? (values, options) => adapter.bulkCreateRows!(ctx, values, execute, options) : undefined,
+			bulkUpsert: canBulkUpsert ? (values, options) => adapter.bulkUpsertRows!(ctx, values, execute, options) : undefined,
 			signal: controller.signal,
 			describeError: (error) => writeErrorMessages(error, 'create').join(' '),
 			onProgress: (progress) => setPhase((current) => (current.step === 'running' ? { ...current, progress } : current)),
@@ -235,7 +240,7 @@ export function useImportRecords(model: TableModel | null): UseImportRecordsResu
 			}
 		}
 		setPhase({ step: 'done', issues, result, cancelled: controller.signal.aborted });
-	}, [adapter, duplicateMode, execute, matchKey, model, phase, queryClient, scopeKey, updateColumns]);
+	}, [adapter, canBulkUpsert, canCreateBatch, ctx, duplicateMode, execute, matchKey, model, phase, queryClient, scopeKey, updateColumns]);
 
 	const cancel = useCallback(() => controllerRef.current?.abort(), []);
 

@@ -1,25 +1,28 @@
 import {
 	TableModelError,
-	META_CAPABILITY_INTROSPECTION_DOCUMENT,
 	MetaContractError,
-	assessMetaCapabilities,
 	assertMetaQuery,
+	buildBulkCreateDocument,
+	buildBulkUpsertDocument,
 	buildCreateDocument,
 	buildDeleteDocument,
 	buildListDocument,
 	buildMetaDocument,
 	buildUpdateDocument,
 	createTableModelResolver,
+	probeMetaCapabilities,
 } from '@constructive-io/data';
 import type {
+	BulkCreateOperationModel,
+	BulkMutationDocument,
 	ListResult,
 	MetaCapabilities,
-	MetaCapabilityIntrospectionQuery,
 	MetaQuery,
 	MutationOptions,
 	TableModel,
 	TableModelResolver,
 } from '@constructive-io/data';
+import type { MatchKeySpec } from '@constructive-io/tabular-import';
 
 import { partialResultOf, type SheetsExecuteFn } from '../context/sheets-execute';
 import { sheetsIdentifierToRowKey, type SheetsRowIdentifier } from '../row-identity';
@@ -40,8 +43,7 @@ async function ensureMetaCapabilities(execute: SheetsExecuteFn): Promise<MetaCap
 	const cached = capabilityChecks.get(execute);
 	if (cached) return cached;
 
-	const check = execute<MetaCapabilityIntrospectionQuery>(META_CAPABILITY_INTROSPECTION_DOCUMENT).then((result) => {
-		const { compatibility, capabilities } = assessMetaCapabilities(result);
+	const check = probeMetaCapabilities(execute).then(({ compatibility, capabilities }) => {
 		if (compatibility.status !== 'compatible') throw new MetaContractError(compatibility);
 		return capabilities;
 	});
@@ -83,6 +85,29 @@ function writeNotApplied(model: TableModel, action: 'update' | 'delete'): TableM
 		? 'This record was not changed. You may not be allowed to change it, or it no longer exists.'
 		: 'This record was not deleted. You may not be allowed to delete it, or it no longer exists.';
 	return new TableModelError('WRITE_NOT_APPLIED', message, { tableKey: model.key });
+}
+
+function conflictConstraint(op: BulkCreateOperationModel | null | undefined, key: MatchKeySpec): string | undefined {
+	if (!op?.onConflictField || !op.conflictFields?.includes('constraint')) return;
+	return Object.entries(op.conflictConstraints ?? {}).find(([, columns]) =>
+		columns.length === key.columns.length && columns.every((column) => key.columns.includes(column)),
+	)?.[0];
+}
+
+function upsertConflict(model: TableModel, key: MatchKeySpec, updateColumns: readonly string[]) {
+	const op = model.operations.bulkUpsert;
+	const constraint = conflictConstraint(op, key);
+	if (!constraint || !op?.conflictFields?.includes('updateColumns') || updateColumns.length === 0) return;
+	const columns = updateColumns.map((name) => model.columns.some((column) =>
+		column.name === name && column.write.update && !column.isPrimaryKey && !key.columns.includes(name),
+	) ? op.conflictUpdateColumns?.[name] : undefined);
+	if (columns.every((column) => column !== undefined)) return { constraint, updateColumns: columns };
+}
+
+async function bulkAffectedCount(document: BulkMutationDocument, execute: SheetsExecuteFn): Promise<number> {
+	const result = document.read(await execute(document.document, document.variables));
+	// An unknown outcome must not trigger the writer's single-row retry.
+	return result.affectedCount ?? Number.NaN;
 }
 
 export function createPostGraphileAdapter(): SheetsBackendAdapter {
@@ -152,6 +177,38 @@ export function createPostGraphileAdapter(): SheetsBackendAdapter {
 			const { model } = ctx;
 			const document = buildCreateDocument(model, data, { returning: options.returning });
 			return document.read(await execute(document.document, document.variables)) as T | null;
+		},
+
+		canBulkCreateRows({ model }, matchKey) {
+			const op = model.operations.bulkCreate;
+			return Boolean(op?.affectedCount && (!matchKey || (op.conflictFields?.includes('action') && conflictConstraint(op, matchKey))));
+		},
+
+		async bulkCreateRows({ model }, rows, execute, options) {
+			const constraint = options.duplicateMode === 'skip'
+				? conflictConstraint(model.operations.bulkCreate, options.matchKey)
+				: undefined;
+			if (options.duplicateMode === 'skip' && (!constraint || !model.operations.bulkCreate?.conflictFields?.includes('action'))) {
+				throw new TableModelError('OPERATION_UNAVAILABLE', 'This table cannot skip conflicts for the selected key.', { tableKey: model.key });
+			}
+			const document = buildBulkCreateDocument(model, rows, {
+				returning: options.returning,
+				onConflict: constraint ? { constraint, action: 'IGNORE' } : undefined,
+			});
+			return { affectedCount: await bulkAffectedCount(document, execute) };
+		},
+
+		canBulkUpsertRows({ model }, matchKey, updateColumns) {
+			return Boolean(model.operations.bulkUpsert?.affectedCount && upsertConflict(model, matchKey, updateColumns));
+		},
+
+		async bulkUpsertRows({ model }, rows, execute, options) {
+			const onConflict = upsertConflict(model, options.matchKey, options.updateColumns);
+			if (!onConflict) {
+				throw new TableModelError('OPERATION_UNAVAILABLE', 'This table cannot update conflicts for the selected key and columns.', { tableKey: model.key });
+			}
+			const document = buildBulkUpsertDocument(model, rows, { returning: options.returning, onConflict });
+			return { affectedCount: await bulkAffectedCount(document, execute) };
 		},
 
 		async updateRow<T = Record<string, unknown>>(

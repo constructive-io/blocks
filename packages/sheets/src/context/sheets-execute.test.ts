@@ -242,6 +242,7 @@ describe('createSheetsUpload — presigned seam', () => {
 		let capturedInput: Record<string, unknown> | undefined;
 		let capturedDownloadId: unknown;
 		let downloadVars: Record<string, unknown> | undefined;
+		const schemaReads: string[] = [];
 		const execute = makeSchemaExecute(
 			ROOT_UPLOAD_SDL,
 			{
@@ -255,7 +256,8 @@ describe('createSheetsUpload — presigned seam', () => {
 				},
 			},
 			(source, vars) => {
-				if (source.includes('SheetsDownloadUrl')) downloadVars = vars;
+				if (source.includes('__schema') || source.includes('__type')) schemaReads.push(source);
+				if (source.includes('appFile(id:')) downloadVars = vars;
 			},
 		);
 
@@ -263,6 +265,8 @@ describe('createSheetsUpload — presigned seam', () => {
 		const upload = createSheetsUpload(config, () => 'token-123');
 		const file = new File(['hello'], 'hello.txt', { type: 'image/png' });
 		const result = await upload(file);
+		expect(schemaReads.length).toBeGreaterThan(0);
+		expect(schemaReads.every((source) => !/\btypes\s*\{/.test(source))).toBe(true);
 
 		// (a) mutation variables — input shape, hash, and NO ownerId
 		expect(capturedInput).toEqual({
@@ -319,7 +323,7 @@ describe('createSheetsUpload — presigned seam', () => {
 				},
 			},
 			(source) => {
-				if (source.includes('SheetsDownloadUrl')) downloadSource = source;
+				if (source.includes('node(nodeId:')) downloadSource = source;
 			},
 		);
 
@@ -382,15 +386,14 @@ describe('createSheetsUpload — presigned seam', () => {
 	it('auth normalization: UNAUTHENTICATED on the upload step rejects + fires onAuthError', async () => {
 		// onAuthError fires INSIDE createSheetsExecute (parseGraphQLResponse), which
 		// an injected `execute` bypasses — so this case keeps the REAL executor over
-		// a mocked fetch. The schema-driven upgrade is the introspection arm:
-		// `{ data: buildIntrospection(ROOT_UPLOAD_SDL) }` (no hand-built JSON). The
-		// upload op returns the GraphQL auth error as a transport/runtime condition.
+		// a mocked fetch. The upload resolver rejects at runtime, after capability discovery.
 		stubDigest();
 		const onAuthError = vi.fn();
-		const fetchSpy = vi.spyOn(globalThis, 'fetch');
-		fetchSpy.mockResolvedValueOnce(createJsonResponse({ data: buildIntrospection(ROOT_UPLOAD_SDL) })); // introspection
-		fetchSpy.mockResolvedValueOnce(
-			createJsonResponse({ errors: [{ message: 'Not authenticated', extensions: { code: 'UNAUTHENTICATED' } }] }),
+		const fetchFromSchema = graphqlFetchFromSchema(ROOT_UPLOAD_SDL, {});
+		const fetchSpy = vi.spyOn(globalThis, 'fetch').mockImplementation(async (url, init) =>
+			String(init?.body).includes('uploadAppFile(input: $input)')
+				? createJsonResponse({ errors: [{ message: 'Not authenticated', extensions: { code: 'UNAUTHENTICATED' } }] })
+				: fetchFromSchema(url, init),
 		);
 
 		const config: SheetsConfig = {
@@ -402,6 +405,7 @@ describe('createSheetsUpload — presigned seam', () => {
 
 		await expect(upload(createTestFile())).rejects.toMatchObject({ code: 'UNAUTHENTICATED' });
 		expect(onAuthError).toHaveBeenCalledTimes(1);
+		expect(fetchSpy.mock.calls.some(([, init]) => String(init?.body).includes('uploadAppFile(input: $input)'))).toBe(true);
 	});
 
 	it('PUT failure: S3 403 ⇒ a canonical error with a non-empty message', async () => {
@@ -639,7 +643,7 @@ describe('createSheetsUpload — presigned seam', () => {
 		expect(uploadAppFile.mock.calls[0]?.[0]).toMatchObject({ input: { bucketKey: 'selected-bucket' } });
 		expect(uploadAppFile.mock.calls[0]?.[0]).not.toHaveProperty('input.isPublic');
 		expect(dataExecute).not.toHaveBeenCalled();
-		expect(onOperation).toHaveBeenCalledTimes(2);
+		expect(onOperation.mock.calls.filter(([source]) => !String(source).includes('__'))).toHaveLength(1);
 		expect(fetch).toHaveBeenCalledTimes(1);
 	});
 
@@ -704,7 +708,7 @@ describe('createSheetsUpload — presigned seam', () => {
 				},
 			},
 			(source) => {
-				if (source.includes('SheetsDownloadUrl')) downloadSource = source;
+				if (source.includes('appFiles(')) downloadSource = source;
 			},
 		);
 
@@ -763,7 +767,7 @@ describe('createSheetsUpload — presigned seam', () => {
 				},
 			},
 			(source) => {
-				if (source.includes('SheetsDownloadUrl')) downloadSource = source;
+				if (source.includes('appFiles(')) downloadSource = source;
 			},
 		);
 
@@ -807,7 +811,7 @@ describe('createSheetsUpload — presigned seam', () => {
 				},
 			},
 			(source) => {
-				if (source.includes('SheetsDownloadUrl')) downloadSource = source;
+				if (source.includes('downloadUrl') && !source.includes('__type')) downloadSource = source;
 			},
 		);
 

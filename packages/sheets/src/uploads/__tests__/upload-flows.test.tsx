@@ -697,7 +697,7 @@ describe('Sheets file columns over the torture schema', () => {
 
 		const lookups = backends.storage.requests.filter((request) => /\bdownloadUrl\b/.test(request.source));
 		expect(lookups).toHaveLength(1);
-		expect(lookups[0]!.source).toContain('appFiles(where: $where');
+		expect(lookups[0]!.source).toMatch(/appFiles\([^)]*\bwhere: \$where/);
 		expect((lookups[0]!.variables?.where as { id: { in: string[] } }).id.in.sort()).toEqual([
 			'00000000-0000-4000-8000-0000000000f1',
 			'00000000-0000-4000-8000-0000000000ff',
@@ -796,7 +796,8 @@ describe('Sheets file columns over the torture schema', () => {
 		await press('Upload & Save');
 		await waitUntil(() => backends.updates().length === 1, 'the cell write');
 
-		expect(backends.storage.requests.some((request) => request.source.includes('IntrospectionQuery'))).toBe(true);
+		expect(backends.storage.requests.some((request) => request.source.includes('ConstructiveSchemaTypes'))).toBe(true);
+		expect(backends.storage.requests.some((request) => /\btypes\s*\{/.test(request.source))).toBe(false);
 		expect(backends.uploadInputs[0]).toMatchObject({ isPublic: true, filename: 'old-server.png' });
 		expect(backends.puts[0]!.headers).toEqual(backends.uploadPayloads[0]!.uploadHeaders);
 		expect(patchOf(backends.updates()[0]).avatar).toEqual(backends.uploadPayloads[0]!.file);

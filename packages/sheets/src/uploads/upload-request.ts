@@ -3,7 +3,7 @@
 // required field the grid cannot fill (an owner id nobody configured) stops the
 // upload before any request with a reason.
 
-import { createError, isRequiredInput, uploadBucket } from '@constructive-io/data';
+import { buildUploadDocument, createError, isRequiredInput, uploadBucket } from '@constructive-io/data';
 
 import type { SheetsStorageTransport } from '../context/sheets-context';
 import {
@@ -66,12 +66,11 @@ export function createUploadRoute(
 	op: UploadOperation,
 	context: UploadRequestContext,
 ): UploadRoute {
-	const selection = UPLOAD_PAYLOAD_FIELDS.filter((name) => op.payloadFields.has(name)).join(' ');
-	const source = `mutation SheetsUploadFile($input: ${op.argType}) { ${op.field}(${op.argName}: $input) { ${selection} } }`;
+	const selection = UPLOAD_PAYLOAD_FIELDS.filter((name) => op.payloadFields.has(name));
 	return {
 		request: async (file, signal): Promise<UploadPayload> => {
-			const data = await storage.execute<Record<string, unknown>>(source, { input: inputValues(op, file, context) }, { signal });
-			return readUploadPayload(data?.[op.field]);
+			const document = buildUploadDocument(op, inputValues(op, file, context), { selection });
+			return readUploadPayload(document.read(await storage.execute(document.document, document.variables, { signal })));
 		},
 		put: storage.put,
 	};
