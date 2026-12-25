@@ -22,6 +22,8 @@ import {
 	PromptInput,
 	PromptInputAction,
 	PromptInputActions,
+	PromptInputAttachment,
+	PromptInputAttachments,
 	PromptInputBody,
 	PromptInputTextarea,
 	PromptSuggestion,
@@ -79,6 +81,17 @@ export const ComposerWithPlan: Story = {
 	render: function ComposerStory() {
 		const [value, setValue] = useState('');
 		const [loading, setLoading] = useState(false);
+		const [pastedFiles, setPastedFiles] = useState<{ id: string; name: string; size: number; content: string }[]>([]);
+		const canSend = value.trim().length > 0 || pastedFiles.length > 0;
+		const handleSubmit = () => {
+			if (!canSend) return;
+			setLoading(true);
+			window.setTimeout(() => {
+				setLoading(false);
+				setValue('');
+				setPastedFiles([]);
+			}, 1200);
+		};
 		return (
 			<div className="mx-auto w-full max-w-xl">
 				<PlanTracker
@@ -96,17 +109,31 @@ export const ComposerWithPlan: Story = {
 					onValueChange={setValue}
 					isLoading={loading}
 					className="rounded-t-none"
-					onSubmit={() => {
-						if (!value.trim()) return;
-						setLoading(true);
-						window.setTimeout(() => {
-							setLoading(false);
-							setValue('');
-						}, 1200);
-					}}
+					onSubmit={handleSubmit}
 				>
 					<PromptInputBody>
-						<PromptInputTextarea placeholder="Ask the agent…" />
+						{pastedFiles.length > 0 ? (
+							<PromptInputAttachments>
+								{pastedFiles.map((file) => (
+									<PromptInputAttachment
+										key={file.id}
+										name={file.name}
+										meta={file.size < 1024 ? `${file.size} B` : `${(file.size / 1024).toFixed(1)} KB`}
+										onRemove={() => setPastedFiles((current) => current.filter((item) => item.id !== file.id))}
+									/>
+								))}
+							</PromptInputAttachments>
+						) : null}
+						<PromptInputTextarea
+							placeholder="Ask the agent…"
+							existingAttachmentNames={pastedFiles.map((file) => file.name)}
+							onLargePaste={(file, content) =>
+								setPastedFiles((current) => [
+									...current,
+									{ id: `${file.name}-${Date.now()}`, name: file.name, size: file.size, content },
+								])
+							}
+						/>
 						<PromptInputActions className="justify-between">
 							<div className="flex items-center gap-1">
 								<PromptInputAction tooltip="Attach">
@@ -134,15 +161,8 @@ export const ComposerWithPlan: Story = {
 									type="button"
 									size="icon-sm"
 									aria-label="Send"
-									disabled={!value.trim()}
-									onClick={() => {
-										if (!value.trim()) return;
-										setLoading(true);
-										window.setTimeout(() => {
-											setLoading(false);
-											setValue('');
-										}, 1200);
-									}}
+									disabled={!canSend}
+									onClick={handleSubmit}
 								>
 									<ArrowUp className="size-4" />
 								</Button>

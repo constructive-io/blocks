@@ -1,6 +1,6 @@
 'use client';
 
-import { ArrowUp, AtSign, CornerDownRight, FileCode2, MessageSquare, Paperclip, Plus, Slash, Square, SquareTerminal, X } from 'lucide-react';
+import { ArrowUp, AtSign, CornerDownRight, FileCode2, FileText, MessageSquare, Paperclip, Plus, Slash, Square, SquareTerminal, X } from 'lucide-react';
 import * as React from 'react';
 
 import { cn } from '../../lib/utils';
@@ -15,7 +15,7 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigge
 import { iconButtonClass } from '../workspace-kit/primitives';
 import type { SlashCommand } from './types';
 
-export type ComposerAttachment = { id: string; kind: 'file' | 'comment'; label: string; detail?: string };
+export type ComposerAttachment = { id: string; kind: 'file' | 'comment' | 'paste'; label: string; detail?: string };
 
 type Suggestion = { id: string; kind: 'command' | 'file'; label: string; detail?: string };
 
@@ -44,6 +44,7 @@ export function SessionComposer({
 	onStop,
 	attachments = [],
 	onRemoveAttachment,
+	onLargePaste,
 	queued = [],
 	onUnqueue,
 	commands,
@@ -64,6 +65,8 @@ export function SessionComposer({
 	attachments?: ComposerAttachment[];
 	/** Gives each attachment chip a remove button. */
 	onRemoveAttachment?: (id: string) => void;
+	/** Converts large plain-text pastes into a staged `pasted.txt` file chip. */
+	onLargePaste?: (file: File, text: string) => void;
 	queued?: { id: string; text: string }[];
 	/** Gives each queued follow-up a remove button. */
 	onUnqueue?: (id: string) => void;
@@ -137,20 +140,21 @@ export function SessionComposer({
 		});
 	};
 
+	const hasPaste = attachments.some((attachment) => attachment.kind === 'paste');
 	const submit = () => {
 		if (menuOpen && active) {
 			pick(active);
 			return;
 		}
 		const text = value.trim();
-		if (!text) return;
+		if (!text && !hasPaste) return;
 		onSubmit(text);
 		setValue('');
 		setCaret(0);
 	};
 
 	const shell = value.startsWith('!');
-	const canSend = value.trim().length > 0;
+	const canSend = value.trim().length > 0 || hasPaste;
 	const showUsage = usagePercent !== undefined && usagePercent >= 75 && !usageDismissed;
 	const header =
 		showUsage || queued.length > 0 ? (
@@ -235,6 +239,8 @@ export function SessionComposer({
 										icon={
 											attachment.kind === 'comment' ? (
 												<MessageSquare aria-hidden="true" className="size-3.5" />
+											) : attachment.kind === 'paste' ? (
+												<FileText aria-hidden="true" className="size-3.5" />
 											) : (
 												<FileCode2 aria-hidden="true" className="size-3.5" />
 											)
@@ -250,6 +256,8 @@ export function SessionComposer({
 							aria-controls={menuOpen ? listId : undefined}
 							aria-expanded={menuOpen}
 							placeholder={placeholder}
+							onLargePaste={onLargePaste}
+							existingAttachmentNames={attachments.map((attachment) => attachment.label)}
 							// A dismissed menu stays closed until the caret moves into a different trigger.
 							onSelect={(event) => setCaret(event.currentTarget.selectionStart)}
 							onInput={(event) => setCaret(event.currentTarget.selectionStart)}

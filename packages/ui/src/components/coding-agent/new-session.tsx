@@ -13,6 +13,7 @@ import { ProjectMark } from './session-glyph';
 import { SessionComposer } from './session-composer';
 import { frameClasses } from './session-surface';
 import type { WorkspaceLocation } from './types';
+import { useDraftContext } from './use-draft-context';
 
 const chipClass = cn(
 	'flex h-7 min-w-0 max-w-full items-center gap-1.5 rounded-md px-2 text-[0.8125rem] text-muted-foreground hover:bg-overlay-hover hover:text-foreground data-popup-open:bg-overlay-hover pointer-coarse:h-10',
@@ -34,11 +35,19 @@ export function NewSession({ session, active }: { session: LiveSession; active: 
 	const [projectId, setProjectId] = React.useState(session.projectId);
 	const [location, setLocation] = React.useState<WorkspaceLocation>('local');
 	const [model, setModel] = React.useState<ModelSelection>(data.defaultModel);
+	const draft = useDraftContext();
 	const composerRef = React.useRef<HTMLDivElement>(null);
 	const project = projectOf(projectId);
 	const place = LOCATIONS.find((entry) => entry.value === location)!;
 	const files = React.useMemo(() => Object.keys(project.files).sort(), [project.files]);
 	const branch = location === 'worktree' ? `agent/${session.id.replace('draft-', 'session-')}` : project.branch;
+
+	const send = (body: string) => {
+		const attachments = draft.take();
+		const text = [body, ...attachments].filter(Boolean).join('\n\n');
+		if (!text) return;
+		startSession(session.id, { text, projectId, location });
+	};
 
 	React.useEffect(() => {
 		if (active) composerRef.current?.querySelector('textarea')?.focus();
@@ -60,7 +69,10 @@ export function NewSession({ session, active }: { session: LiveSession; active: 
 					<SessionComposer
 						className="w-full"
 						inputRef={composerRef}
-						onSubmit={(text) => startSession(session.id, { text, projectId, location })}
+						onSubmit={send}
+						attachments={draft.attachments}
+						onRemoveAttachment={draft.remove}
+						onLargePaste={draft.attachPaste}
 						commands={data.commands}
 						files={files}
 						models={data.models}

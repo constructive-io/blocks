@@ -327,14 +327,15 @@ function scriptReducer(current: ScriptState, action: ScriptAction): ScriptState 
 		case 'send': {
 			const flow = state.flows[action.runId];
 			if (!flow) return current;
-			if (action.steer) emit(state, { kind: 'message', runId: action.runId, from: 'you', to: [action.runId], text: action.text, protocol: 'steer' });
+			const messageText = [action.text, ...(action.attachments ?? [])].filter(Boolean).join('\n\n');
+			if (action.steer) emit(state, { kind: 'message', runId: action.runId, from: 'you', to: [action.runId], text: messageText, protocol: 'steer' });
 			const status = statusOf(state, action.runId);
 			const busy = status === 'running' || status === 'waiting';
 			if (busy && !action.steer) {
-				flow.queued.push({ id: nextId(state, 'queued'), text: action.text });
+				flow.queued.push({ id: nextId(state, 'queued'), text: messageText });
 				return state;
 			}
-			const beats: SessionBeat[] = action.steer ? action.beats : [{ kind: 'user', text: action.text, delay: 0 }, ...action.beats];
+			const beats: SessionBeat[] = action.steer ? action.beats : [{ kind: 'user', text: messageText, delay: 0 }, ...action.beats];
 			// Steering a busy run slots its reply in next; a resting run starts a new turn.
 			flow.queue = busy ? [...beats.map((beat) => op(state, beat)), ...flow.queue] : beats.map((beat) => op(state, beat));
 			if (!busy) setStatus(state, action.runId, 'running');
