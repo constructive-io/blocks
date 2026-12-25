@@ -135,7 +135,7 @@ test('renders the exact Console Kit composition for every native tenant profile'
     await expect(root).toHaveAttribute('data-proof-status', 'ready');
     await expect(page.getByRole('heading', { name: 'Sign in', exact: true })).toBeVisible();
 
-    const featureNavigation = page.locator('[data-slot="sidebar-container"]');
+    const featureNavigation = root.getByRole('complementary', { name: 'Application', exact: true });
     await expect(featureNavigation).toBeVisible();
     const installed = new Set<string>(PROFILE_FEATURES[profile]);
     for (const label of FEATURE_LABELS) {

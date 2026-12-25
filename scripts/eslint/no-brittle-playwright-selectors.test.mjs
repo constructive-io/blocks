@@ -1,0 +1,50 @@
+import { describe, it } from 'node:test';
+import parser from '@typescript-eslint/parser';
+import { RuleTester } from 'eslint';
+import rule from './no-brittle-playwright-selectors.mjs';
+
+RuleTester.describe = describe;
+RuleTester.it = it;
+
+const invalid = (code, messageId) => ({ code, errors: [{ messageId }] });
+const locator = (selector) => 'page.locator(' + JSON.stringify(selector) + ')';
+
+new RuleTester({ languageOptions: { parser } }).run('no-brittle-selectors', rule, {
+  valid: [
+    'page.getByRole("button", { name: "Save" })',
+    'page.getByLabel("Name")',
+    'page.getByTestId("feature-root")',
+    'page.getByTestId("feature-root").locator("[data-col-key=name]")',
+    locator('[data-testid="feature-trigger"]'),
+    'root.locator(`[data-col-key="${columnKey}"]`)',
+    locator('text=Results'),
+    locator('"Results"'),
+    'page.locator(aLocator)',
+    'page.locator(`${selector}`)',
+    'page.locator()',
+    'document.querySelector(".class")',
+  ],
+  invalid: [
+    ...['xpath=//button', '//button', '(//button)[1]', './/button', '..'].map((selector) =>
+      invalid(locator(selector), 'xpath'),
+    ),
+    invalid('page.waitForSelector("[data-slot=dialog-popup]")', 'dataSlot'),
+    invalid('popup.locator(`[data-slot="${slot}"]`)', 'dataSlot'),
+    invalid('page.$(".trigger")', 'css'),
+    invalid('page.$$("#trigger")', 'css'),
+    invalid('page.$eval("button", (node) => node.textContent)', 'css'),
+    invalid('page.$$eval("main > a[href]", (nodes) => nodes.length)', 'css'),
+    ...[
+      'aside + main',
+      'li ~ li',
+      'tr:nth-child(3)',
+      'button:has-text("Save")',
+      'css=button',
+      '[aria-label=Save]',
+      '[data-col-key=name] > input',
+      '[data-testid=feature-root][data-state=open]',
+    ].map((selector) => invalid(locator(selector), 'css')),
+    invalid('page.locator(`#${id}`)', 'css'),
+    invalid('root["locator"]<HTMLElement>("#status")', 'css'),
+  ],
+});

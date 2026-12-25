@@ -40,6 +40,7 @@ export interface SheetsTablePickerProps {
 	ownGroupHeading?: string;
 	systemGroupHeading?: string;
 	className?: string;
+	'data-testid'?: string;
 }
 
 /**
@@ -56,6 +57,7 @@ export function SheetsTablePicker({
 	ownGroupHeading = 'Your tables',
 	systemGroupHeading = 'System tables',
 	className,
+	'data-testid': dataTestId = 'sheets-table-picker',
 }: SheetsTablePickerProps) {
 	const [open, setOpen] = useState(false);
 	const [showSystem, setShowSystem] = useShowSystemTables();
@@ -84,7 +86,7 @@ export function SheetsTablePicker({
 	return (
 		<Popover open={open} onOpenChange={setOpen}>
 			<PopoverTrigger
-				data-testid='sheets-table-picker'
+				data-testid={dataTestId}
 				title={label}
 				className={cn(
 					'flex min-w-0 max-w-[50%] shrink-0 items-center gap-1.5 rounded px-2 py-1 text-[13px] text-foreground hover:bg-accent/50',
