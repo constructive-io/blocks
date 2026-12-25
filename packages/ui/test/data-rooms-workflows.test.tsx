@@ -1,3 +1,4 @@
+import { scanPageContext } from '@constructive-io/data/page-context';
 import * as React from 'react';
 import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
@@ -111,6 +112,21 @@ const text = () => container.textContent ?? '';
 // Failure analysis precedes this suite in /tmp/blocks-test-audit/data-rooms-followup.txt.
 // These public workflows protect rejected writes, analytics scope and selection/actor isolation.
 describe('DataRooms public workflows', () => {
+	it('keeps the open question in page context when its list row is filtered out', async () => {
+		await render({ ...room, defaultTab: 'questions' });
+		const title = 'Change of control in the Halvorsen MSA';
+		await click(button(/Change of control in the Halvorsen MSA/));
+		const search = container.querySelector<HTMLInputElement>('input[placeholder="Search questions…"]')!;
+		await act(async () => {
+			Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!.call(search, 'no matching threads');
+			search.dispatchEvent(new Event('input', { bubbles: true }));
+		});
+
+		const snapshot = scanPageContext(container);
+		expect(snapshot.collections).toContainEqual(expect.objectContaining({ entity: 'data-room-question', count: 0, visibleIds: [] }));
+		expect(snapshot.focus).toContainEqual(expect.objectContaining({ entity: 'question', id: 'question-change-of-control', label: title, state: ['open'] }));
+	});
+
 	it('keeps rejected settings drafts and applies saved protection, role and agreement changes to readers', async () => {
 		const onCommand = vi.fn<(command: DataRoomsCommand) => Promise<void>>()
 			.mockRejectedValueOnce(new Error('Room service is unavailable.'))

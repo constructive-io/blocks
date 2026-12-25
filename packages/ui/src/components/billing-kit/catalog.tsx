@@ -1,5 +1,6 @@
 'use client';
 
+import { pageContext } from '@constructive-io/data/page-context';
 import { Infinity as InfinityIcon, Lock, Plus } from 'lucide-react';
 import * as React from 'react';
 
@@ -137,7 +138,7 @@ function MatrixCell({ plan, row, numeric, onChange, dirty }: { plan: Plan; row: 
  */
 export function EntitlementMatrix({ plans, groups, onChange, dirty, className }: EntitlementMatrixProps) {
 	return (
-		<TableSurface className={className} minWidth={`${14 + plans.length * 9}rem`}>
+		<TableSurface {...pageContext.collection({ entity: 'billing-entitlement', count: groups.reduce((total, group) => total + group.rows.length, 0) })} className={className} minWidth={`${14 + plans.length * 9}rem`}>
 			<thead className={tableHeadClass}>
 				<tr>
 					<th scope="col" className="sticky start-0 z-10 w-56 bg-[color-mix(in_oklab,var(--muted)_60%,var(--card))]">
@@ -158,7 +159,7 @@ export function EntitlementMatrix({ plans, groups, onChange, dirty, className }:
 						</th>
 					</tr>
 					{group.rows.map((row) => (
-						<tr key={`${row.kind}:${row.key}`} className={tableRowClass}>
+						<tr key={`${row.kind}:${row.key}`} {...pageContext.record({ id: `${row.kind}:${row.key}` })} className={tableRowClass}>
 							<th scope="row" className="sticky start-0 z-10 bg-card px-4 py-2 text-start font-normal">
 								<span className="block text-foreground [overflow-wrap:anywhere]">{row.label}</span>
 								<span className="block font-mono text-[0.6875rem] text-subtle-foreground [overflow-wrap:anywhere]">{row.key}</span>
@@ -206,7 +207,7 @@ type PlanPriceTableProps = {
 export function PlanPriceTable({ plans, provider, mode = 'live', subscribers, onTogglePlan, onTogglePrice, onAddPrice, className }: PlanPriceTableProps) {
 	const f = useBillingFormat();
 	return (
-		<TableSurface className={className} minWidth="48rem">
+		<TableSurface {...pageContext.collection({ entity: 'billing-plan', count: plans.length })} className={className} minWidth="48rem">
 			<caption className="sr-only">Billing plans and provider prices.</caption>
 			<thead className={tableHeadClass}>
 				<tr>
@@ -223,7 +224,7 @@ export function PlanPriceTable({ plans, provider, mode = 'live', subscribers, on
 			</thead>
 			{plans.map((plan) => (
 				<tbody key={plan.id}>
-					<tr className="border-t border-border bg-muted/30 [&_td]:px-4 [&_td]:py-2">
+					<tr {...pageContext.record({ id: plan.id, label: plan.displayName })} className="border-t border-border bg-muted/30 [&_td]:px-4 [&_td]:py-2">
 						<td colSpan={2}>
 							<span className="flex flex-wrap items-center gap-2">
 								<span className="min-w-0 font-medium text-foreground [overflow-wrap:anywhere]">{plan.displayName}</span>
@@ -261,7 +262,7 @@ export function PlanPriceTable({ plans, provider, mode = 'live', subscribers, on
 						</td>
 					</tr>
 					{plan.prices.map((price) => (
-						<tr key={price.id} className={cn(tableRowClass, !price.active && 'text-muted-foreground')}>
+						<tr key={price.id} {...pageContext.record({ entity: 'billing-price', id: price.id })} className={cn(tableRowClass, !price.active && 'text-muted-foreground')}>
 							<td className="ps-9!">
 								<span className="flex items-center gap-2">
 									<span className={price.active ? 'text-foreground' : undefined}>{INTERVAL_LABEL[price.interval]}</span>
@@ -326,7 +327,7 @@ export function MeterCatalogTable({ meters, onToggle, className }: MeterCatalogT
 		{ pool: undefined, rows: meters.filter((meter) => meter.meterType !== 'usage_pool' && (!meter.categoryMeter || meter.categoryMeter === 'universal')) },
 	].filter((group) => group.rows.length > 0);
 	return (
-		<TableSurface className={className} minWidth="46rem">
+		<TableSurface {...pageContext.collection({ entity: 'billing-meter', count: groups.reduce((total, group) => total + group.rows.length, 0) })} className={className} minWidth="46rem">
 			<thead className={tableHeadClass}>
 				<tr>
 					<th scope="col">Meter</th>
@@ -349,7 +350,7 @@ export function MeterCatalogTable({ meters, onToggle, className }: MeterCatalogT
 						</th>
 					</tr>
 					{rows.map((meter) => (
-						<tr key={meter.slug} className={cn(tableRowClass, !meter.active && 'text-muted-foreground')}>
+						<tr key={meter.slug} {...pageContext.record({ id: meter.slug })} className={cn(tableRowClass, !meter.active && 'text-muted-foreground')}>
 							<th scope="row" className="px-4 py-2 text-start font-normal">
 								<span className="block text-foreground [overflow-wrap:anywhere]">{meter.displayName}</span>
 								<span className="block font-mono text-[0.6875rem] text-subtle-foreground [overflow-wrap:anywhere]">{meter.slug}</span>
@@ -396,7 +397,7 @@ type CreditPackTableProps = {
 export function CreditPackTable({ packs, creditsPerCent = 1, onToggle, className }: CreditPackTableProps) {
 	const f = useBillingFormat();
 	return (
-		<TableSurface className={className} minWidth="40rem">
+		<TableSurface {...pageContext.collection({ entity: 'billing-credit-pack', count: packs.length })} className={className} minWidth="40rem">
 			<thead className={tableHeadClass}>
 				<tr>
 					<th scope="col">Pack</th>
@@ -420,7 +421,7 @@ export function CreditPackTable({ packs, creditsPerCent = 1, onToggle, className
 					const charged = Math.ceil(pack.amount / creditsPerCent);
 					const refused = pack.price.amountMinor < charged;
 					return (
-						<tr key={pack.id} className={cn(tableRowClass, !pack.active && 'text-muted-foreground')}>
+						<tr key={pack.id} {...pageContext.record({ id: pack.id })} className={cn(tableRowClass, !pack.active && 'text-muted-foreground')}>
 							<th scope="row" className="px-4 py-2 text-start font-normal">
 								<span className="block text-foreground [overflow-wrap:anywhere]">{pack.displayName}</span>
 								<span className="block font-mono text-[0.6875rem] text-subtle-foreground [overflow-wrap:anywhere]">{pack.slug}</span>

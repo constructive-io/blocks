@@ -1,3 +1,4 @@
+import { scanPageContext } from '@constructive-io/data/page-context';
 import * as React from 'react';
 import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
@@ -71,6 +72,19 @@ const rowNames = () =>
 async function openDocuments(locale?: string) {
 	await act(async () => root.render(<DataRooms data={data} defaultView="room" defaultRoomId="room-atlas" defaultTab="documents" locale={locale} />));
 }
+
+it('scans only the visible document rows and follows the opened document into its sheet', async () => {
+	await openDocuments();
+	expect(scanPageContext(container)).toMatchObject({
+		views: expect.arrayContaining([expect.objectContaining({ view: 'data-rooms/room/documents' })]),
+		collections: expect.arrayContaining([expect.objectContaining({
+			entity: 'data-room-document', count: 7, visibleIds: expect.arrayContaining(['doc-sort-0', 'doc-sort-6']),
+		})]),
+	});
+	const row = [...container.querySelectorAll('tbody button')].find((button) => button.textContent?.includes('Exhibit 10.pdf'))!;
+	await act(async () => (row as HTMLElement).click());
+	expect(scanPageContext(document.body).focus).toMatchObject([{ entity: 'data-room-document', id: 'doc-sort-0', state: ['open'] }]);
+});
 
 describe('the documents table order', () => {
 	it('sorts numbers inside names by value, so "Exhibit 2" comes before "Exhibit 10"', async () => {

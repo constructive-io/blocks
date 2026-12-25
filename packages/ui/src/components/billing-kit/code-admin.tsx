@@ -1,5 +1,6 @@
 'use client';
 
+import { pageContext } from '@constructive-io/data/page-context';
 import { Check, ChevronRight, Copy, Download, Plus, RefreshCw, Trash2 } from 'lucide-react';
 import * as React from 'react';
 
@@ -544,7 +545,7 @@ export function CreditCodeTable({ codes, describe, onToggle, onOpen, className }
 		return <EmptyState icon={Plus} title="No codes yet" description="Create a code to gift credits, e.g. compute for a hackathon." className={className} />;
 	}
 	return (
-		<TableSurface className={className} minWidth="46rem">
+		<TableSurface {...pageContext.collection({ entity: 'billing-credit-code', count: codes.length })} className={className} minWidth="46rem">
 			<thead className={tableHeadClass}>
 				<tr>
 					<th scope="col">Code</th>
@@ -565,7 +566,7 @@ export function CreditCodeTable({ codes, describe, onToggle, onOpen, className }
 					const status = codeStatus(code, f.now);
 					const presentation = CODE_STATUS[status];
 					return (
-						<tr key={code.id} className={cn(tableRowClass, status !== 'active' && 'text-muted-foreground')}>
+						<tr key={code.id} {...pageContext.record({ id: code.id })} className={cn(tableRowClass, status !== 'active' && 'text-muted-foreground')}>
 							<th scope="row" className="max-w-[18rem] px-4 py-2 text-start font-normal">
 								<code className="block font-mono text-[0.8125rem] text-foreground [overflow-wrap:anywhere]">{code.code}</code>
 								{code.note || code.batch ? (
@@ -701,4 +702,3 @@ export function CreditCodeSheet({ code, open, onOpenChange, redemptions, describ
 		</Sheet>
 	);
 }
-

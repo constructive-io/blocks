@@ -1,5 +1,6 @@
 'use client';
 
+import { pageContext } from '@constructive-io/data/page-context';
 import { Download, Eye, FileDown, Share2, Sparkles } from 'lucide-react';
 import * as React from 'react';
 
@@ -132,7 +133,7 @@ export function DocumentSheet() {
 
 	return (
 		<Sheet open={Boolean(document)} onOpenChange={(open) => (open ? null : openDocument(null))}>
-			<SheetContent side="right" className="@container/sheet w-[44rem] max-w-[96vw] gap-0 p-0 sm:max-w-[44rem]">
+			<SheetContent {...(document && room && pageContext.record({ entity: 'data-room-document', id: document.id, label: document.name, state: ['open'] }))} side="right" className="@container/sheet w-[44rem] max-w-[96vw] gap-0 p-0 sm:max-w-[44rem]">
 				{document && room ? (
 					<>
 						<div className="flex shrink-0 items-start gap-3 border-b border-border bg-muted/50 px-5 pt-5 pb-4 pe-12">

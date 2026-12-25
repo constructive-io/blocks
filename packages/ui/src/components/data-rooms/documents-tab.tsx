@@ -1,5 +1,6 @@
 'use client';
 
+import { pageContext } from '@constructive-io/data/page-context';
 import { ChevronDown, ChevronRight, FolderClosed, FolderInput, FolderOpen, FolderPlus, FolderSearch, MoreHorizontal, Search, Share2, Upload } from 'lucide-react';
 import * as React from 'react';
 
@@ -337,7 +338,7 @@ export function DocumentsTab({ room }: { room: Room }) {
 					</p>
 				) : null}
 
-				<div className="min-h-0 flex-1 overflow-y-auto px-4 pb-5">
+				<div {...pageContext.collection({ entity: 'data-room-document', count: sorted.length })} className="min-h-0 flex-1 overflow-y-auto px-4 pb-5">
 					{documents.length === 0 ? (
 						<EmptyState icon={FolderSearch} title="Nothing to open yet" description="You don’t have access to any documents in this room. Ask a room manager to share a folder with you." />
 					) : sorted.length === 0 && subfolders.length === 0 ? (
@@ -414,6 +415,7 @@ export function DocumentsTab({ room }: { room: Room }) {
 									return (
 										<tr
 											key={document.id}
+											{...pageContext.record({ id: document.id, label: document.name })}
 											aria-selected={canEdit ? checked : undefined}
 											className={cn(tableRowClass, 'cursor-pointer hover:bg-overlay-hover', checked && 'bg-primary/5')}
 											onClick={() => openDocument(document.id)}

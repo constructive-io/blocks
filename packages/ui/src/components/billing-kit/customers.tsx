@@ -1,5 +1,6 @@
 'use client';
 
+import { pageContext } from '@constructive-io/data/page-context';
 import { Building2, CalendarClock, ChevronRight, Gift, SlidersHorizontal, User, Users } from 'lucide-react';
 import * as React from 'react';
 
@@ -37,7 +38,7 @@ export function CustomerTable({ customers, plans, selectedId, onSelect, classNam
 		return <EmptyState icon={Users} title="No customers match" description="Try another filter or search." className={className} />;
 	}
 	return (
-		<TableSurface className={className} minWidth="46rem">
+		<TableSurface {...pageContext.collection({ entity: 'billing-customer', count: customers.length })} className={className} minWidth="46rem">
 					<thead className={tableHeadClass}>
 						<tr>
 							<th scope="col">Customer</th>
@@ -57,7 +58,7 @@ export function CustomerTable({ customers, plans, selectedId, onSelect, classNam
 							const selected = customer.id === selectedId;
 							const Icon = customer.kind === 'organization' ? Building2 : User;
 							return (
-								<tr key={customer.id} aria-selected={selected || undefined} className={cn(tableRowClass, 'hover:bg-muted/30', selected && 'bg-primary/[0.04]')}>
+								<tr key={customer.id} {...pageContext.record({ id: customer.id, label: customer.name })} aria-selected={selected || undefined} className={cn(tableRowClass, 'hover:bg-muted/30', selected && 'bg-primary/[0.04]')}>
 									<td>
 										<span className="flex items-center gap-2.5">
 											<span aria-hidden="true" className="grid size-7 shrink-0 place-items-center rounded-lg bg-muted text-muted-foreground">

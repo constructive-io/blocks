@@ -1,3 +1,4 @@
+import { scanPageContext } from '@constructive-io/data/page-context';
 import * as React from 'react';
 import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
@@ -122,6 +123,10 @@ describe('BillingAccount', () => {
 		expect(text()).toContain('Expires soon');
 		expect(text()).not.toContain(BILLING_ACCOUNT_TENANT_DEMO.subscription!.externalId!);
 		expect(document.body.querySelector('a[href*="dashboard.stripe.com"]')).toBeNull();
+		expect(scanPageContext(container)).toMatchObject({
+			views: [{ view: 'billing-account/invoices' }],
+			collections: expect.arrayContaining([expect.objectContaining({ entity: 'billing-invoice', visibleIds: expect.arrayContaining([BILLING_ACCOUNT_TENANT_DEMO.invoices[0].id]) })]),
+		});
 	});
 
 	it('says who issues the invoices when the provider is the merchant of record', async () => {

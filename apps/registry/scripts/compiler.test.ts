@@ -695,7 +695,7 @@ test('source manifests define one collision-free public registry contract', () =
 	assertFeaturePackRegistryContract(items);
 
 	const itemByName = new Map(items.map((item) => [item.name, item]));
-	assert.deepEqual(itemByName.get('billing-account')?.dependencies, ['lucide-react']);
-	assert.deepEqual(itemByName.get('billing-console')?.dependencies, ['lucide-react']);
+	assert.deepEqual(itemByName.get('billing-account')?.dependencies, ['lucide-react', '@constructive-io/data@^0.11.1']);
+	assert.deepEqual(itemByName.get('billing-console')?.dependencies, ['lucide-react', '@constructive-io/data@^0.11.1']);
 	assert.deepEqual(itemByName.get('feature-pack-billing')?.registryDependencies, ['billing-account']);
 });

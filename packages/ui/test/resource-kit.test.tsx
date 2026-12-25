@@ -1,3 +1,4 @@
+import { scanPageContext } from '@constructive-io/data/page-context';
 import { QueryClient } from '@tanstack/react-query';
 import * as React from 'react';
 import { act } from 'react';
@@ -7,6 +8,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
 	createMemoryJunction,
 	createMemorySource,
+	DataTable,
 	defineResource,
 	EntityFormSheet,
 	RecordDetail,
@@ -198,6 +200,64 @@ const text = (element: Element | null | undefined) => (element?.textContent ?? '
 async function settle() {
 	for (let index = 0; index < 5; index++) await act(async () => new Promise((resolve) => setTimeout(resolve, 0)));
 }
+
+it('exposes the selected list row, open detail, detail fields, and related rows as context', async () => {
+	const { resources } = workspace();
+	await render(<DataTable resource="projects" rows={[{ id: 'p1', name: 'Launch' }]} selectedId="p1" activeId="p1" />, resources);
+	expect(scanPageContext(container).focus).toMatchObject([{ entity: 'projects', id: 'p1', state: ['selected', 'active'] }]);
+	await act(async () => root?.unmount());
+	container?.remove();
+
+	await render(<RecordDetail resource="projects" id="p1" />, resources);
+	await settle();
+	expect(scanPageContext(container)).toMatchObject({
+		focus: [{ entity: 'projects', id: 'p1', state: ['open'], fields: expect.arrayContaining([expect.objectContaining({ field: 'name' })]) }],
+		collections: expect.arrayContaining([expect.objectContaining({ entity: 'tasks', visibleIds: ['t1'] })]),
+	});
+});
+
+it('exposes the full result count and only the visible IDs on a limited related list', async () => {
+	const { resources, tasks } = workspace();
+	const newTask = await tasks.create({ title: 'Review the brief', projectId: 'p1' });
+	await render(<RecordDetail resource="projects" id="p1" relatedLimit={1} />, resources);
+	await settle();
+	expect(scanPageContext(container).collections).toContainEqual(expect.objectContaining({ entity: 'tasks', count: 2, visibleIds: [newTask.id] }));
+});
+
+it('exposes the full result count and only the visible IDs on a paginated resource page', async () => {
+	const { resources } = workspace();
+	await render(<ResourcePage resource="people" pageSize={1} />, resources);
+	await settle();
+	expect(scanPageContext(container).collections).toMatchObject([{ entity: 'people', count: 2, visibleIds: ['ada'] }]);
+});
+
+it('exposes an empty collection, not an invented record, when there are no rows', async () => {
+	const { resources } = workspace();
+	await render(<DataTable resource="projects" rows={[]} />, resources);
+	expect(scanPageContext(container)).toMatchObject({
+		collections: [{ entity: 'projects', count: 0, visibleIds: [] }],
+		records: [],
+	});
+});
+
+it.each(['empty list', 'no search matches'])('exposes zero resource results: %s', async (scenario) => {
+	const { resources, tasks } = workspace();
+	if (scenario === 'empty list') await tasks.remove('t1');
+	await render(<ResourcePage resource="tasks" />, resources);
+	await settle();
+
+	if (scenario === 'no search matches') {
+		await type(document.querySelector<HTMLInputElement>('input[type="search"]')!, 'missing');
+		await act(async () => new Promise((resolve) => setTimeout(resolve, 300)));
+		await settle();
+	}
+
+	expect(text(container)).toContain(scenario === 'empty list' ? 'No tasks yet' : 'No tasks match');
+	expect(scanPageContext(container)).toMatchObject({
+		collections: [{ entity: 'tasks', count: 0, visibleIds: [] }],
+		records: [],
+	});
+});
 
 /** The control a visible label names; sheets render in a portal, so this searches the whole document. */
 function field(label: string) {
@@ -581,6 +641,7 @@ describe('Resource Kit', () => {
 		expect(text(document.body)).toContain('Couldn’t load tasks');
 		expect(text(document.body)).toContain('Field "nmae" is not defined by type "TaskFilter".');
 		expect(text(document.body)).not.toContain('Write the brief');
+		expect(scanPageContext(container)).toMatchObject({ views: [{ view: 'tasks-list' }], collections: [], records: [] });
 	});
 
 	it('names a record titled by a relation after the related records, not its id', async () => {

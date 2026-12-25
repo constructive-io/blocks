@@ -1,5 +1,6 @@
 'use client';
 
+import { pageContext } from '@constructive-io/data/page-context';
 import { PlusIcon, SearchXIcon } from 'lucide-react';
 import * as React from 'react';
 
@@ -74,42 +75,45 @@ export function ResourcePage({ resource: resourceRef, pageSize = 25, filters, re
 	let body: React.ReactNode;
 	if (failure && !stale) {
 		body = <LoadFailure what={noun} error={failure} onRetry={() => void list.refetch()} />;
-	} else if (list.data && totalCount === 0 && !debounced) {
-		body = (
-			<EmptyState
-				className="rounded-xl bg-card shadow-card"
-				icon={icon}
-				title={`No ${noun} yet`}
-				description={records.create ? `Create the first ${singular} to see it here.` : undefined}
-				action={
-					records.create ? (
-						<Button size="sm" onClick={records.create}>
-							<PlusIcon aria-hidden="true" />
-							New {singular}
-						</Button>
-					) : undefined
-				}
-			/>
-		);
 	} else if (list.data && totalCount === 0) {
 		body = (
-			<EmptyState
-				className="rounded-xl bg-card shadow-card"
-				icon={SearchXIcon}
-				title={<span className="[overflow-wrap:anywhere]">No {noun} match “{debounced}”</span>}
-				description="Try a different search."
-				action={
-					<Button size="sm" variant="outline" onClick={() => setSearch('')}>
-						Clear search
-					</Button>
-				}
-			/>
+			<div {...(!failure && !list.isPlaceholderData && pageContext.collection({ entity: resource.name, count: 0 }))}>
+				{debounced ? (
+					<EmptyState
+						className="rounded-xl bg-card shadow-card"
+						icon={SearchXIcon}
+						title={<span className="[overflow-wrap:anywhere]">No {noun} match “{debounced}”</span>}
+						description="Try a different search."
+						action={
+							<Button size="sm" variant="outline" onClick={() => setSearch('')}>
+								Clear search
+							</Button>
+						}
+					/>
+				) : (
+					<EmptyState
+						className="rounded-xl bg-card shadow-card"
+						icon={icon}
+						title={`No ${noun} yet`}
+						description={records.create ? `Create the first ${singular} to see it here.` : undefined}
+						action={
+							records.create ? (
+								<Button size="sm" onClick={records.create}>
+									<PlusIcon aria-hidden="true" />
+									New {singular}
+								</Button>
+							) : undefined
+						}
+					/>
+				)}
+			</div>
 		);
 	} else {
 		body = (
 			<DataTable
 				resource={resource}
 				rows={rows}
+				totalCount={totalCount}
 				error={stale ? `Couldn’t refresh ${noun}: ${errorMessage(list.error)}` : undefined}
 				loading={list.isPending}
 				skeletonRows={Math.min(pageSize, 8)}
@@ -123,7 +127,7 @@ export function ResourcePage({ resource: resourceRef, pageSize = 25, filters, re
 	}
 
 	return (
-		<div className={cn('@container/view flex min-h-0 min-w-0 flex-1 flex-col', className)}>
+		<div {...pageContext.view({ view: `${resource.name}-list`, label: resource.label })} className={cn('@container/view flex min-h-0 min-w-0 flex-1 flex-col', className)}>
 			<ViewFrame
 				icon={icon}
 				label={resource.label}

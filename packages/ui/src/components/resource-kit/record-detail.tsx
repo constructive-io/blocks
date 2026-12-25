@@ -1,5 +1,6 @@
 'use client';
 
+import { pageContext } from '@constructive-io/data/page-context';
 import { ChevronRightIcon, PencilIcon, SearchXIcon, Trash2Icon } from 'lucide-react';
 import * as React from 'react';
 
@@ -98,7 +99,7 @@ export function RecordDetail({ resource: resourceRef, id, relatedLimit = 5, read
 	}
 
 	return (
-		<div className={cn('@container/view flex min-h-0 min-w-0 flex-1 flex-col', className)}>
+		<div {...(row && !record.isPending && !record.isError && pageContext.record({ entity: resource.name, id, label: title, state: ['open'] }))} className={cn('@container/view flex min-h-0 min-w-0 flex-1 flex-col', className)}>
 			<ViewFrame
 				icon={icon}
 				label={title || resource.singular}
@@ -144,6 +145,7 @@ function DetailFields({ resource, row }: { resource: AnyResource; row: ResourceR
 					{short.map((field, index) => (
 						<div
 							key={field.name}
+							{...pageContext.field({ field: field.name })}
 							className={cn('grid grid-cols-1 gap-x-4 gap-y-0.5 py-2 @md/view:grid-cols-[minmax(0,12rem)_minmax(0,1fr)]', index > 0 && cn('border-t', dashedRule))}
 						>
 							<dt className="min-w-0 text-muted-foreground [overflow-wrap:anywhere]">{field.label}</dt>
@@ -155,7 +157,7 @@ function DetailFields({ resource, row }: { resource: AnyResource; row: ResourceR
 				</dl>
 			) : null}
 			{long.map((field) => (
-				<section key={field.name} aria-label={field.label} className={cn('flex flex-col gap-1.5 border-t pt-3 text-[0.8125rem]', dashedRule)}>
+				<section key={field.name} {...pageContext.field({ field: field.name })} aria-label={field.label} className={cn('flex flex-col gap-1.5 border-t pt-3 text-[0.8125rem]', dashedRule)}>
 					<h3 className="text-muted-foreground">{field.label}</h3>
 					<div className="text-foreground">
 						<FieldValue resource={resource} field={field} row={row} relation={relationLabel(field, row)} />

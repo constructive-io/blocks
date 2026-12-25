@@ -593,6 +593,7 @@ export function AiRegistrySmokeConsumer() {
 			'src/components/ui/switch.tsx',
 			'src/components/ui/checkbox.tsx',
 		],
+		expectedPackages: ['@constructive-io/data'],
 		strictNullChecks: true,
 	},
 	{
@@ -655,7 +656,7 @@ export function ResourceKitSmokeConsumer({ router, id }: { router: ResourceRoute
 			'src/components/ui/sheet.tsx',
 			'src/components/ui/alert-dialog.tsx',
 		],
-		expectedPackages: ['@tanstack/react-query', 'lucide-react'],
+		expectedPackages: ['@constructive-io/data', '@tanstack/react-query', 'lucide-react'],
 		strictNullChecks: true,
 	},
 	{
@@ -712,7 +713,7 @@ export function DashboardTilesSmokeConsumer() {
 			'src/components/ui/dashboard-tiles/dashboard-grid.tsx',
 			'src/components/ui/resource-kit/queries.ts',
 		],
-		expectedPackages: ['@tanstack/react-query'],
+		expectedPackages: ['@constructive-io/data', '@tanstack/react-query'],
 		strictNullChecks: true,
 	},
 	{
@@ -845,6 +846,7 @@ export function DashboardTilesSmokeConsumer() {
 			'src/components/ui/sheet.tsx',
 			'src/components/ui/switch.tsx',
 		],
+		expectedPackages: ['@constructive-io/data'],
 		strictNullChecks: true,
 	},
 	{
@@ -893,6 +895,7 @@ export function DashboardTilesSmokeConsumer() {
 			'src/components/ui/workspace-kit/use-latest.ts',
 			'src/components/ui/workspace-kit/view-transition.tsx',
 		],
+		expectedPackages: ['@constructive-io/data'],
 		strictNullChecks: true,
 	},
 	{

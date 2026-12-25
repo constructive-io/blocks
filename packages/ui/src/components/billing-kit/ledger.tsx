@@ -1,5 +1,6 @@
 'use client';
 
+import { pageContext } from '@constructive-io/data/page-context';
 import { History } from 'lucide-react';
 import * as React from 'react';
 
@@ -46,7 +47,7 @@ export function LedgerTimeline({ entries, meters, surface = 'background', classN
 	}
 
 	return (
-		<div className={cn('flex flex-col gap-5', className)}>
+		<div {...pageContext.collection({ entity: 'billing-ledger-entry', count: entries.length })} className={cn('flex flex-col gap-5', className)}>
 			{groups.map(([day, list]) => (
 				<section key={day} aria-label={dayHeading(list[0]!.at)}>
 					<h3 className={cn('sticky top-0 z-10 py-1 text-xs text-muted-foreground backdrop-blur-sm', surface === 'card' ? 'bg-card/90' : 'bg-background/90')}>{dayHeading(list[0]!.at)}</h3>
@@ -59,6 +60,7 @@ export function LedgerTimeline({ entries, meters, surface = 'background', classN
 							return (
 								<li
 									key={entry.id}
+									{...pageContext.record({ id: entry.id })}
 									className={cn(
 										// Narrow: the time sits above the entry. Wide: it takes its own column. The middle column keeps a floor so a long amount cannot squeeze the meter name.
 										'grid grid-cols-[minmax(8rem,1fr)_auto] items-baseline gap-x-3 gap-y-0.5 py-2 @md/view:grid-cols-[4.5rem_minmax(8rem,1fr)_auto]',

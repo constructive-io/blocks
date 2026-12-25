@@ -87,7 +87,7 @@ type WorkspaceSidebarRenderProps = {
 	onNavigate: () => void;
 };
 
-type WorkspaceShellProps = {
+type WorkspaceShellProps = React.ComponentPropsWithoutRef<'div'> & {
 	/** Rendered twice: once as the rail and once inside the navigation drawer. */
 	sidebar: (props: WorkspaceSidebarRenderProps) => React.ReactNode;
 	children: React.ReactNode;
@@ -116,6 +116,7 @@ function WorkspaceShell({
 	defaultSidebarCollapsed = false,
 	framed = false,
 	className,
+	...props
 }: WorkspaceShellProps) {
 	const [collapsed, setCollapsed] = React.useState(defaultSidebarCollapsed);
 	const [navOpen, setNavOpen] = React.useState(false);
@@ -125,6 +126,7 @@ function WorkspaceShell({
 
 	const shell = (
 		<div
+			{...props}
 			data-slot={slot}
 			data-framed={framed || undefined}
 			className={cn(

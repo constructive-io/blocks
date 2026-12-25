@@ -1,5 +1,6 @@
 'use client';
 
+import { pageContext } from '@constructive-io/data/page-context';
 import {
 	CalendarClock,
 	ChevronRight,
@@ -254,7 +255,7 @@ function RoomCard({ room, index }: { room: Room; index: number }) {
 	const closing = room.closesAt ? daysUntil(room.closesAt, data.clock) : null;
 
 	return (
-		<li className={enterClass} style={staggerStyle(index, 60)}>
+		<li {...pageContext.record({ id: room.id, label: room.name })} className={enterClass} style={staggerStyle(index, 60)}>
 			<button
 				type="button"
 				onClick={() => openRoom(room.id)}
@@ -352,6 +353,7 @@ export function HomeView() {
 
 	return (
 		<ViewFrame
+			{...pageContext.view({ view: 'data-rooms/home' })}
 			icon={House}
 			title="Home"
 			actions={
@@ -399,7 +401,7 @@ export function HomeView() {
 								title={owner?.name ?? 'Rooms'}
 								description={owner ? (depth === 0 ? owner.kind : `${owner.kind} · ${unitChain(data, group.unitId).slice(1).reverse().map((entry) => entry.name).join(' / ')}`) : undefined}
 							/>
-							<ul className="grid grid-cols-1 gap-3 @2xl/view:grid-cols-2 @5xl/view:grid-cols-3">
+							<ul {...pageContext.collection({ entity: 'data-room', count: group.rooms.length })} className="grid grid-cols-1 gap-3 @2xl/view:grid-cols-2 @5xl/view:grid-cols-3">
 								{group.rooms.map((room) => (
 									<RoomCard key={room.id} room={room} index={index++} />
 								))}

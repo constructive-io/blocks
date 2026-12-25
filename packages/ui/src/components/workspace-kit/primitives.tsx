@@ -214,7 +214,7 @@ export function ViewHeader({ icon: Icon, title, children, divider = true }: View
 	);
 }
 
-type ViewFrameProps = {
+type ViewFrameProps = Omit<React.ComponentPropsWithoutRef<'section'>, 'title'> & {
 	icon: LucideIcon;
 	title: React.ReactNode;
 	/** Header controls on the right. */
@@ -232,9 +232,9 @@ type ViewFrameProps = {
  * container-relative padding. Views keep their own scroll so the sidebar
  * never moves.
  */
-export function ViewFrame({ icon, title, actions, label, maxWidth = 'max-w-6xl', className, children }: ViewFrameProps) {
+export function ViewFrame({ icon, title, actions, label, maxWidth = 'max-w-6xl', className, children, ...props }: ViewFrameProps) {
 	return (
-		<section aria-label={label ?? (typeof title === 'string' ? title : undefined)} className="flex min-h-0 min-w-0 flex-1 flex-col">
+		<section aria-label={label ?? (typeof title === 'string' ? title : undefined)} {...props} className="flex min-h-0 min-w-0 flex-1 flex-col">
 			<ViewHeader icon={icon} title={title}>
 				{actions}
 			</ViewHeader>

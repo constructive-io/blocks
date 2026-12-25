@@ -1,7 +1,7 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 import { expect, it } from 'vitest';
 
-import { PageContextDemo } from './page-context-demo';
+import { GeneratedPageContextDemo, PageContextDemo } from './page-context-demo';
 
 it('updates the snapshot as a contact is selected, opened, edited, and closed', () => {
   render(<PageContextDemo />);
@@ -33,4 +33,21 @@ it('updates the snapshot as a contact is selected, opened, edited, and closed', 
   fireEvent.click(screen.getByRole('button', { name: 'Close details' }));
   fireEvent.click(screen.getByRole('button', { name: 'Select Maya Chen' }));
   expect(snapshot().focus).toEqual([]);
+});
+
+it('scans the generated document and updates the workspace table selection', () => {
+  render(<GeneratedPageContextDemo />);
+  const snapshot = () => JSON.parse(screen.getByLabelText('Generated snapshot JSON').textContent!);
+
+  expect(snapshot()).toMatchObject({
+    views: [{ view: 'project-list' }],
+    collections: [
+      { entity: 'project', visibleIds: ['pr-101', 'pr-102'] },
+      { entity: 'milestone', count: 1, visibleIds: ['ms-101'] },
+    ],
+    focus: [],
+  });
+
+  fireEvent.click(screen.getByRole('button', { name: 'Launch site' }));
+  expect(snapshot().focus).toMatchObject([{ entity: 'project', id: 'pr-101', state: ['selected'] }]);
 });

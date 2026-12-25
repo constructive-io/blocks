@@ -1,5 +1,6 @@
 'use client';
 
+import { pageContext } from '@constructive-io/data/page-context';
 import { PlusIcon } from 'lucide-react';
 import * as React from 'react';
 
@@ -64,11 +65,14 @@ export function RelatedList({ parent, parentId, relation, limit, readOnly }: Rel
 				}
 			/>
 			{list.data && total === 0 && !list.isError ? (
-				<EmptyState icon={icon} title={`No ${inSentence(resource.label)} yet`} className="rounded-xl bg-card py-6 shadow-card" />
+				<div {...pageContext.collection({ entity: resource.name, count: 0 })}>
+					<EmptyState icon={icon} title={`No ${inSentence(resource.label)} yet`} className="rounded-xl bg-card py-6 shadow-card" />
+				</div>
 			) : (
 				<DataTable
 					resource={resource}
 					rows={list.data?.rows ?? []}
+					totalCount={total}
 					columns={columns}
 					loading={list.isPending && !list.failureReason}
 					error={failure ? `Couldn’t load ${inSentence(resource.label)}: ${errorMessage(failure)}` : undefined}

@@ -1,5 +1,6 @@
 'use client';
 
+import { pageContext } from '@constructive-io/data/page-context';
 import { Activity, Download } from 'lucide-react';
 import * as React from 'react';
 
@@ -188,6 +189,7 @@ export function ActivityView() {
 
 	return (
 		<ViewFrame
+			{...pageContext.view({ view: 'data-rooms/activity' })}
 			icon={Activity}
 			title="Activity"
 			actions={
@@ -233,10 +235,10 @@ export function ActivityView() {
 				<EmptyState icon={Activity} title="Nothing here yet" description="Reading, uploads, and access changes in your rooms show up here." />
 			) : (
 				days.map((day, dayIndex) => (
-					<Panel key={day.key} title={day.label} className={enterClass} style={staggerStyle(Math.min(dayIndex, 4), 60)} bodyClassName="px-0 pb-1">
+					<Panel key={day.key} {...pageContext.collection({ entity: 'data-room-activity', count: day.events.length })} title={day.label} className={enterClass} style={staggerStyle(Math.min(dayIndex, 4), 60)} bodyClassName="px-0 pb-1">
 						<ul className="flex flex-col">
 							{day.events.map((event, index) => (
-								<li key={event.id} className={cn('flex items-start gap-3 px-4 py-2.5', index > 0 && cn('border-t', dashedRule))}>
+								<li key={event.id} {...pageContext.record({ id: event.id })} className={cn('flex items-start gap-3 px-4 py-2.5', index > 0 && cn('border-t', dashedRule))}>
 									<PersonAvatar person={person(event.actorId)} size="sm" className="mt-px" />
 									<p className="min-w-0 flex-1 text-pretty text-[0.8125rem] text-foreground [overflow-wrap:anywhere]">
 										<ActivitySentence event={event} />
