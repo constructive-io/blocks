@@ -379,6 +379,38 @@ describe('Constructive billing adapter usage contract', () => {
     expect(result).toMatchObject({ data: { accountId: 'user-1', lifecycle: 'unsubscribed', plans: [], meters: [] } });
   });
 
+  it('keeps peak aggregation when the meter schema exposes it', async () => {
+    const adapter = createConstructiveBillingAdapter({
+      store,
+      discovery: discovery({
+        billing: {
+          ...snapshot({
+            endpoint: 'billing',
+            queries: ['plans', 'planSubscriptions'],
+            types: [
+              { ...objectType('MeterConnection', []), fields: [field('nodes', 'Meter')] },
+              objectType('Meter', [
+                'slug', 'displayName', 'unit', 'meterType', 'creditCost',
+                'categoryMeter', 'periodInterval', 'isActive', 'aggregation'
+              ])
+            ]
+          }),
+          queryFields: {
+            plans: field('plans'),
+            planSubscriptions: field('planSubscriptions'),
+            meters: field('meters', 'MeterConnection')
+          }
+        }
+      })
+    });
+    const result = await adapter.load(runtime(({ document }) => {
+      if (!document.includes('meters(')) return {};
+      expect(document).toMatch(/\baggregation\b/u);
+      return { meters: { nodes: [{ slug: 'storage', aggregation: 'peak' }] } };
+    }), new AbortController().signal);
+    expect(result).toMatchObject({ data: { meters: [{ slug: 'storage', aggregation: 'peak' }] } });
+  });
+
   it('preserves the transport error and its GraphQL code', async () => {
     const base = runtime(() => ({}));
     const errors = [{ message: 'Usage is denied', extensions: { code: 'FORBIDDEN' } }];

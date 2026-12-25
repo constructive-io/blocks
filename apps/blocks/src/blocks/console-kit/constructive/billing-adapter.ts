@@ -25,7 +25,7 @@ import {
   connectionNodes,
   packAvailability
 } from './constructive-adapter-utils';
-import { executeConstructiveGraphQL, type ConstructiveSchemaSnapshot } from './constructive-graphql';
+import { executeConstructiveGraphQL, fieldsForType, namedTypeName, type ConstructiveSchemaSnapshot } from './constructive-graphql';
 
 export type ConstructiveBillingAdapterOptions = Readonly<{
   store: ConsoleKitStoreApi;
@@ -51,6 +51,14 @@ async function loadUsageSummary(
   const first = 500;
   const optional = <T,>(root: string, load: () => Promise<T>) =>
     !schema || schema.queryFields[root] ? load() : undefined;
+  const meterConnection = namedTypeName(schema?.queryFields.meters?.type);
+  const meterType = schema && meterConnection && namedTypeName(fieldsForType(schema, meterConnection).nodes?.type);
+  const aggregation = schema && meterType && fieldsForType(schema, meterType).aggregation;
+  const meterSelect: Parameters<typeof client.meter.findMany>[0]['select'] = {
+    slug: true, displayName: true, unit: true, meterType: true, creditCost: true,
+    categoryMeter: true, periodInterval: true, isActive: true,
+    ...(aggregation && { aggregation: true })
+  };
   const [plans, subscriptions, meters, prices, limits, meterLimits, caps] = await Promise.all([
     client.plan.findMany({
       first,
@@ -62,7 +70,7 @@ async function loadUsageSummary(
     }).unwrap(),
     optional('meters', () => client.meter.findMany({
       first,
-      select: { slug: true, displayName: true, unit: true, meterType: true, creditCost: true, categoryMeter: true, periodInterval: true, isActive: true }
+      select: meterSelect
     }).unwrap()),
     optional('planPricings', () => client.planPricing.findMany({
       first,
@@ -117,7 +125,7 @@ function metersOf(result: Record<string, unknown>): Meter[] {
       displayName: asString(row.displayName) ?? titleize(slug),
       unit: asString(row.unit) ?? 'units',
       meterType: meterType === 'usage_pool' || meterType === 'boolean' ? meterType : 'quota',
-      aggregation: 'cumulative',
+      aggregation: asString(row.aggregation) === 'peak' ? 'peak' : 'cumulative',
       creditCost: numberOf(row.creditCost),
       categoryMeter: asString(row.categoryMeter),
       periodInterval: period?.includes('year') ? 'year' : period ? 'month' : null,
