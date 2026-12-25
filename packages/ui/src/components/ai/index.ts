@@ -56,6 +56,7 @@ export {
 	type ChatContainerContentProps,
 } from './chat-container';
 export { ScrollButton, type ScrollButtonProps } from './scroll-button';
+export { usePinToBottom, type UsePinToBottomResult } from './use-pin-to-bottom';
 export { SystemMessage, type SystemMessageProps } from './system-message';
 export { useThrottledText, STREAM_THROTTLE_MS } from './use-throttled-text';
 

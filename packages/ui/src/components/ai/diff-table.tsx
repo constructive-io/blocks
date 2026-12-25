@@ -26,6 +26,7 @@ type DiffTableAddedRow = {
 
 type DiffTableProps<T extends DiffTableRowBase> = {
 	title?: React.ReactNode;
+	variant?: 'card' | 'borderless';
 	columns: DiffTableColumn<T>[];
 	rows: T[];
 	/** Rows that appear as green additions. */
@@ -43,6 +44,7 @@ type DiffTableProps<T extends DiffTableRowBase> = {
  */
 function DiffTable<T extends DiffTableRowBase>({
 	title = 'Proposed changes',
+	variant = 'card',
 	columns,
 	rows,
 	addedRows = [],
@@ -67,34 +69,36 @@ function DiffTable<T extends DiffTableRowBase>({
 
 	const showRemovedTint = stage >= 1;
 	const showAdded = stage >= 2 && addedRows.length > 0;
+	const borderless = variant === 'borderless';
 
 	return (
 		<div
 			data-slot="diff-table"
 			className={cn(
-				'w-full overflow-hidden rounded-lg bg-card shadow-card',
+				'w-full',
+				!borderless && 'overflow-hidden rounded-lg bg-card shadow-card',
 				className,
 			)}
 		>
 			{title ? (
-				<div className="flex items-center justify-between border-b border-border px-3 py-2">
-					<span className="text-[0.78125rem] font-medium text-foreground">{title}</span>
+				<div className={cn(borderless ? 'mb-2' : 'flex items-center justify-between border-b border-border px-3 py-2')}>
+					<span className={cn('font-medium', borderless ? 'text-xs text-muted-foreground' : 'text-[0.78125rem] text-foreground')}>{title}</span>
 				</div>
 			) : null}
 			<div className="overflow-x-auto">
-				<table className="w-full border-collapse text-start text-[0.8125rem]">
+				<table className={cn('w-full table-fixed text-start text-[0.8125rem]', borderless ? 'border-separate border-spacing-y-0.5' : 'border-collapse')}>
 					<thead>
-						<tr className="border-b border-border">
+						<tr className={borderless ? undefined : 'border-b border-border'}>
 							{columns.map((col) => (
 								<th
 									key={col.id}
 									scope="col"
-									className={cn(
+									className={borderless ? 'p-0' : cn(
 										'px-3 py-2 text-[0.75rem] font-medium text-muted-foreground',
 										col.className,
 									)}
 								>
-									{col.header}
+									{borderless ? <span className="sr-only">{col.header}</span> : col.header}
 								</th>
 							))}
 						</tr>
@@ -107,19 +111,22 @@ function DiffTable<T extends DiffTableRowBase>({
 									key={row.id}
 									data-removed={out ? 'true' : undefined}
 									className={cn(
-										'border-b border-border last:border-0',
+										!borderless && 'border-b border-border last:border-0',
 										'transition-colors duration-(--duration-slow) ease-out motion-reduce:transition-none',
-										out && 'bg-destructive/8',
+										!borderless && out && 'bg-destructive/8',
 									)}
 								>
 									{columns.map((col, colIndex) => (
 										<td
 											key={col.id}
 											className={cn(
-												'px-3 py-2 align-middle transition-colors duration-(--duration-slow) motion-reduce:transition-none',
+												'align-middle transition-colors duration-(--duration-slow) motion-reduce:transition-none',
+												borderless ? 'px-2 py-1 first:rounded-s-md last:rounded-e-md' : 'px-3 py-2',
+												borderless && out && 'bg-destructive/8',
 												out && 'text-destructive',
 												out && colIndex > 0 && 'line-through decoration-destructive/50',
-												!out && colIndex === 0 && 'font-medium text-foreground',
+												!out && colIndex === 0 && 'text-foreground',
+												!borderless && !out && colIndex === 0 && 'font-medium',
 												!out && colIndex > 0 && 'text-muted-foreground',
 												col.className,
 											)}
@@ -139,9 +146,9 @@ function DiffTable<T extends DiffTableRowBase>({
 											showAdded ? 'grid-rows-[1fr] opacity-100' : 'grid-rows-[0fr] opacity-0',
 										)}
 									>
-										<div className="overflow-hidden bg-success/8">
+										<div className={cn('overflow-hidden bg-success/8', borderless && 'rounded-md')}>
 											<div
-												className="grid items-center border-t border-border"
+												className={cn('grid items-center', !borderless && 'border-t border-border')}
 												style={{
 													gridTemplateColumns: `repeat(${columns.length}, minmax(0, 1fr))`,
 												}}
@@ -150,8 +157,10 @@ function DiffTable<T extends DiffTableRowBase>({
 													<div
 														key={i}
 														className={cn(
-															'min-w-0 px-3 py-2 text-success [overflow-wrap:anywhere]',
-															i === 0 && 'font-medium',
+															'min-w-0 text-success [overflow-wrap:anywhere]',
+															borderless ? 'px-2 py-1' : 'px-3 py-2',
+															!borderless && i === 0 && 'font-medium',
+															borderless && columns[i]?.className,
 														)}
 													>
 														{cell}

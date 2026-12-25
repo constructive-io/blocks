@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useLayoutEffect, useRef, useState } from 'react';
 
 import {
   AgentDraftCard,
@@ -11,7 +11,6 @@ import {
   AskCard,
   ConnectPrompt,
   type ConnectPromptStatus,
-  ChatContainer,
   ChatContainerContent,
   CodeBlock,
   ContextCard,
@@ -47,6 +46,7 @@ import {
   ToolTrace,
   UsageNotice,
   PromptInputTray,
+  usePinToBottom,
   usageTone,
 } from '@constructive-io/ui/ai';
 import { Button } from '@constructive-io/ui/button';
@@ -213,7 +213,7 @@ export function AiComponentPreview({ name }: { name: AiComponentName }) {
                 code={`package api\n\nfunc Score(ctx context.Context, sku string) (float64, error) {\n    // TODO: call inventory service\n    return 0.68, nil\n}\n`}
               />
             </CodeBlockDemo>
-            <CodeBlockDemo label="SQL" description="Heuristic highlight for query plans.">
+            <CodeBlockDemo label="SQL" description="Plain text for languages without a tokenizer.">
               <CodeBlock
                 language="SQL"
                 filename="reorder.sql"
@@ -234,11 +234,15 @@ export function AiComponentPreview({ name }: { name: AiComponentName }) {
                 code={`:root {\n  --radius: 0.5rem;\n  --primary: oklch(0.69 0.18 245);\n}\n\n.card {\n  border-radius: var(--radius);\n  border: 1px solid var(--border);\n}\n`}
               />
             </CodeBlockDemo>
-            <CodeBlockDemo label="JSON" description="Config / tool JSON payloads.">
+            <CodeBlockDemo label="Compact" description="Unnamed shell command with inline copy.">
+              <CodeBlock language="sh" code="pnpm install" />
+            </CodeBlockDemo>
+            <CodeBlockDemo label="JSON with wrapping" description="Highlighted keys and values with no horizontal scrolling.">
               <CodeBlock
                 language="JSON"
                 filename="plan.json"
-                code={`{\n  "steps": [\n    { "id": "read", "status": "done" },\n    { "id": "score", "status": "running" }\n  ],\n  "confidence": 0.86\n}\n`}
+                wrapLines
+                code={`{\n  "steps": [\n    { "id": "read", "status": "done" },\n    { "id": "score", "status": "running", "summary": "Compare this week’s inventory and daily sales against the seasonal forecast for all storefronts." }\n  ],\n  "confidence": 0.86\n}\n`}
               />
             </CodeBlockDemo>
             <CodeBlockDemo label="Diff" description="Preset for patch-style output.">
@@ -291,39 +295,7 @@ export function AiComponentPreview({ name }: { name: AiComponentName }) {
         </Frame>
       );
     case 'chat-container':
-      return (
-        <Frame
-          fullBleed
-          className="registry-block flex h-[28rem] w-full flex-col overflow-hidden p-0"
-        >
-          <p className="shrink-0 border-b border-border bg-muted/30 px-4 py-2 text-center text-[12px] text-muted-foreground">
-            Scroll up in the transcript — the jump-to-latest control appears over the messages.
-          </p>
-          <ChatContainer className="min-h-0 w-full flex-1">
-            <ChatContainerContent className="max-w-none gap-3 px-4 py-4 sm:px-6">
-              <Message from="user">
-                <MessageContent>Compare mint chip to last summer.</MessageContent>
-              </Message>
-              <Message from="assistant">
-                <MessageContent>
-                  Mint chip is up 12% with stronger weekend peaks. Scroll this panel to inspect the
-                  history, then use the floating control to jump back to the latest message.
-                </MessageContent>
-              </Message>
-              {Array.from({ length: 10 }).map((_, i) => (
-                <Message key={i} from={i % 3 === 0 ? 'user' : 'assistant'}>
-                  <MessageContent>
-                    {i % 3 === 0
-                      ? `Follow-up ${i + 1}: any stockout risk on cones?`
-                      : `Update ${i + 1}: waffle cone inventory looks healthy through next week.`}
-                  </MessageContent>
-                </Message>
-              ))}
-            </ChatContainerContent>
-            <ScrollButton />
-          </ChatContainer>
-        </Frame>
-      );
+      return <ChatContainerDemo />;
     case 'system-message':
       return (
         <Frame>
@@ -456,12 +428,14 @@ GROUP BY 1, 2`}</pre>
     case 'approval-card':
       return (
         <Frame>
-          <ApprovalCard
-            title="Apply schema migration?"
-            description="Creates table reorder_queue and two indexes."
-            confirmLabel="Apply"
-            skipLabel="Skip"
-          />
+          <div className="space-y-6">
+            <ApprovalCard
+              title="Apply schema migration?"
+              description="Creates table reorder_queue and two indexes."
+              confirmLabel="Apply"
+            />
+            <InlineApprovalDemo />
+          </div>
         </Frame>
       );
     case 'source':
@@ -488,19 +462,30 @@ GROUP BY 1, 2`}</pre>
     case 'diff-table':
       return (
         <Frame>
-          <DiffTable
-            title="Proposed menu cleanup"
-            animate
-            columns={[
-              { id: 'f', header: 'Flavor', cell: (r: { flavor: string }) => r.flavor },
-              { id: 'c', header: 'Category', cell: (r: { category: string }) => r.category },
-            ]}
-            rows={[
-              { id: '1', flavor: 'Rocky Road', category: 'Classic', removed: true },
-              { id: '2', flavor: 'Mint Chip', category: 'Classic' },
-            ]}
-            addedRows={[{ id: 'a', cells: ['Pistachio', 'Seasonal'] }]}
-          />
+          <div className="space-y-6">
+            {([
+              { variant: 'card', label: 'Boxed (default)' },
+              { variant: 'borderless', label: 'Borderless' },
+            ] as const).map(({ variant, label }) => (
+              <section key={variant} className="space-y-2">
+                <h3 className="text-sm font-medium text-foreground">{label}</h3>
+                <DiffTable
+                  title="Proposed menu cleanup"
+                  variant={variant}
+                  animate
+                  columns={[
+                    { id: 'f', header: 'Flavor', cell: (r: { flavor: string }) => r.flavor },
+                    { id: 'c', header: 'Category', cell: (r: { category: string }) => r.category },
+                  ]}
+                  rows={[
+                    { id: '1', flavor: 'Rocky Road', category: 'Classic', removed: true },
+                    { id: '2', flavor: 'Mint Chip', category: 'Classic' },
+                  ]}
+                  addedRows={[{ id: 'a', cells: ['Pistachio', 'Seasonal'] }]}
+                />
+              </section>
+            ))}
+          </div>
         </Frame>
       );
     case 'streaming-text':
@@ -674,6 +659,63 @@ GROUP BY 1, 2`}</pre>
     default:
       return null;
   }
+}
+
+function InlineApprovalDemo() {
+  const [answer, setAnswer] = useState<string>();
+  if (answer) return <p role="status" className="text-sm text-muted-foreground">{answer}</p>;
+
+  return (
+    <ApprovalCard
+      variant="inline"
+      title="Allow inventory updates?"
+      description="The agent wants to update the seasonal menu."
+      confirmLabel="Allow once"
+      confirmOptions={[{ id: 'session', label: 'Allow for this session' }]}
+      onConfirm={({ optionId }) => setAnswer(optionId === 'session' ? 'Allowed for this session' : 'Allowed once')}
+      onSkip={() => setAnswer('Skipped')}
+      footer={<span className="text-xs text-muted-foreground">Inventory tool</span>}
+    />
+  );
+}
+
+function ChatContainerDemo() {
+  const scrollRef = useRef<HTMLDivElement>(null);
+  const { detached, jumpToLatest } = usePinToBottom(scrollRef);
+
+  useLayoutEffect(() => {
+    jumpToLatest('instant');
+  }, [jumpToLatest]);
+
+  return (
+    <Frame fullBleed className="registry-block relative flex h-[28rem] w-full flex-col overflow-hidden p-0">
+      <p className="shrink-0 border-b border-border bg-muted/30 px-4 py-2 text-center text-xs text-muted-foreground">
+        Scroll up to see the jump button, then use it to return to the pending approval.
+      </p>
+      <div ref={scrollRef} className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
+        <ChatContainerContent className="gap-3">
+          {Array.from({ length: 12 }, (_, i) => (
+            <Message key={i} from={i % 2 === 0 ? 'user' : 'assistant'}>
+              <MessageContent>
+                {i % 2 === 0
+                  ? `Can you check the inventory for store ${i + 1}?`
+                  : `Store ${i} has enough waffle cones through next week.`}
+              </MessageContent>
+            </Message>
+          ))}
+          <SystemMessage title="Approval needed" variant="warning">
+            Review the proposed reorder before applying it.
+          </SystemMessage>
+        </ChatContainerContent>
+      </div>
+      <ScrollButton
+        visible={detached}
+        onJump={() => jumpToLatest()}
+        badgeLabel="Approval needed"
+        tone="warning"
+      />
+    </Frame>
+  );
 }
 
 function Monogram({ letter, color }: { letter: string; color: string }) {

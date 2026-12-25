@@ -5,6 +5,8 @@ import * as React from 'react';
 
 import { cn } from '../../lib/utils';
 import { Button } from '../button';
+import { ApprovalSplitButton, type ApprovalConfirmOption } from './approval-split-button';
+import { useArmed } from './use-armed';
 
 type ApprovalOption = {
 	id: string;
@@ -27,12 +29,21 @@ type ApprovalCardProps = {
 	questions?: ApprovalQuestion[];
 	confirmLabel?: string;
 	skipLabel?: string;
+	variant?: 'card' | 'inline';
+	rule?: boolean;
+	skipVariant?: 'secondary' | 'ghost' | 'outline';
+	confirmOptions?: ApprovalConfirmOption[];
+	armDelayMs?: number;
+	disabled?: boolean;
+	confirmDisabled?: boolean;
+	footer?: React.ReactNode;
+	settledView?: boolean;
 	destructive?: boolean;
 	/** Preview node under the title (tables, diffs, etc.). */
 	preview?: React.ReactNode;
 	/** A small line above the title in single-confirm mode, e.g. why the run paused. */
 	eyebrow?: React.ReactNode;
-	onConfirm?: (payload: { answers?: Record<string, string[]> }) => void;
+	onConfirm?: (payload: { answers?: Record<string, string[]>; optionId?: string }) => void;
 	onSkip?: () => void;
 	onDismiss?: () => void;
 	className?: string;
@@ -49,6 +60,15 @@ function ApprovalCard({
 	questions,
 	confirmLabel = 'Confirm',
 	skipLabel = 'Skip',
+	variant = 'card',
+	rule = variant === 'inline',
+	skipVariant = variant === 'inline' ? 'ghost' : 'secondary',
+	confirmOptions,
+	armDelayMs = 0,
+	disabled = false,
+	confirmDisabled = false,
+	footer,
+	settledView = variant === 'card',
 	destructive = false,
 	preview,
 	eyebrow,
@@ -62,6 +82,15 @@ function ApprovalCard({
 	const [qi, setQi] = React.useState(0);
 	const [answers, setAnswers] = React.useState<Record<string, string[]>>({});
 	const [sent, setSent] = React.useState(defaultSent);
+	const armed = useArmed(armDelayMs);
+	const confirmLocked = disabled || confirmDisabled || !armed;
+	const inline = variant === 'inline';
+	const inlineFrame = rule && 'my-1 ml-1.5 border-l border-border/60 py-1 pl-3';
+
+	const confirm = (optionId?: string) => {
+		if (settledView) setSent(true);
+		onConfirm?.(optionId === undefined ? {} : { optionId });
+	};
 
 	const question = multi ? questions![qi] : null;
 	const selected = question ? (answers[question.id] ?? []) : [];
@@ -107,7 +136,7 @@ function ApprovalCard({
 		}
 	};
 
-	if (sent) {
+	if (sent && (multi || settledView)) {
 		return (
 			<div
 				data-slot="approval-card"
@@ -131,54 +160,68 @@ function ApprovalCard({
 				data-slot="approval-card"
 				data-destructive={destructive ? 'true' : 'false'}
 				className={cn(
-					'w-full max-w-md overflow-hidden rounded-lg bg-card shadow-card',
-					destructive ? 'border-destructive/35' : 'border-border',
+					inline
+						? 'flex min-w-0 flex-col gap-2 text-sm text-muted-foreground'
+						: 'w-full max-w-md overflow-hidden rounded-lg bg-card shadow-card',
+					inline ? inlineFrame : destructive ? 'border-destructive/35' : 'border-border',
 					className,
 				)}
 			>
-				<div className="flex items-start justify-between gap-2 px-3 pt-3">
-					<div className="min-w-0 space-y-1">
-						{eyebrow ? (
-							<div className="mb-1.5 flex min-h-4 items-center gap-1.5 text-xs text-muted-foreground [&_svg]:size-3.5 [&_svg]:shrink-0">{eyebrow}</div>
-						) : null}
-						{title ? (
-							<div className="text-[0.8125rem] font-medium text-pretty text-foreground [overflow-wrap:anywhere]">{title}</div>
-						) : null}
-						{description ? (
-							<div className="text-xs text-pretty text-muted-foreground [overflow-wrap:anywhere]">{description}</div>
+				{!inline || title || description || eyebrow || onDismiss ? (
+					<div className={cn('flex items-start justify-between gap-2', !inline && 'px-3 pt-3')}>
+						<div className={cn('min-w-0', inline ? 'space-y-0.5' : 'space-y-1')}>
+							{eyebrow ? (
+								<div className="mb-1.5 flex min-h-4 items-center gap-1.5 text-xs text-muted-foreground [&_svg]:size-3.5 [&_svg]:shrink-0">{eyebrow}</div>
+							) : null}
+							{title ? (
+								<div className={cn('font-medium text-pretty text-foreground [overflow-wrap:anywhere]', !inline && 'text-[0.8125rem]')}>{title}</div>
+							) : null}
+							{description ? (
+								<div className="text-xs text-pretty text-muted-foreground [overflow-wrap:anywhere]">{description}</div>
+							) : null}
+						</div>
+						{onDismiss ? (
+							<Button
+								type="button"
+								variant="ghost"
+								size="icon-xs"
+								aria-label="Dismiss"
+								disabled={disabled}
+								onClick={onDismiss}
+							>
+								<X className="size-3.5" />
+							</Button>
 						) : null}
 					</div>
-					{onDismiss ? (
-						<Button
-							type="button"
-							variant="ghost"
-							size="icon-xs"
-							aria-label="Dismiss"
-							onClick={onDismiss}
-						>
-							<X className="size-3.5" />
-						</Button>
-					) : null}
-				</div>
-				{preview ? <div className="min-w-0 overflow-x-auto px-3 pt-2 [overflow-wrap:anywhere]">{preview}</div> : null}
-				<div className="flex flex-wrap items-center justify-end gap-1.5 p-3">
+				) : null}
+				{preview ? <div className={cn('min-w-0 overflow-x-auto [overflow-wrap:anywhere]', !inline && 'px-3 pt-2')}>{preview}</div> : null}
+				<div className={cn('flex flex-wrap items-center justify-end gap-1.5', !inline && 'p-3')}>
+					{footer != null ? <div className="me-auto min-w-0">{footer}</div> : null}
 					{onSkip ? (
-						<Button type="button" variant="secondary" size="sm" wrap onClick={onSkip}>
+						<Button type="button" variant={skipVariant} size={inline ? 'xs' : 'sm'} wrap disabled={disabled} onClick={onSkip}>
 							{skipLabel}
 						</Button>
 					) : null}
-					<Button
-						type="button"
-						size="sm"
-						wrap
-						variant={destructive ? 'destructive' : 'default'}
-						onClick={() => {
-							setSent(true);
-							onConfirm?.({});
-						}}
-					>
-						{confirmLabel}
-					</Button>
+					{confirmOptions?.length ? (
+						<ApprovalSplitButton
+							label={confirmLabel}
+							options={confirmOptions}
+							destructive={destructive}
+							disabled={confirmLocked}
+							onConfirm={confirm}
+						/>
+					) : (
+						<Button
+							type="button"
+							size={inline ? 'xs' : 'sm'}
+							wrap
+							variant={destructive ? 'destructive' : 'default'}
+							disabled={confirmLocked}
+							onClick={() => confirm()}
+						>
+							{confirmLabel}
+						</Button>
+					)}
 				</div>
 			</div>
 		);
