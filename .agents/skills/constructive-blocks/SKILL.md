@@ -1,6 +1,6 @@
 ---
 name: constructive-blocks
-description: Discover, install, compose, update, and verify current Constructive Blocks from the @constructive shadcn registry or @constructive-io npm packages. Use for Constructive primitives, AI chat, command palette, Sheets, Schema Builder, org chart, storage, billing, feature packs, Console Kit, presets, registry configuration, or Blocks integration and debugging.
+description: Discover, install, compose, update, and verify current Constructive Blocks from the @constructive shadcn registry or @constructive-io npm packages. Use for Constructive primitives, AI chat, command palette, Sheets, Schema Builder, org chart, storage, billing, feature packs, Console Kit, presets, registry configuration, Page Context Protocol, Playwright testing, or Blocks integration and debugging.
 ---
 
 # Constructive Blocks
@@ -92,6 +92,17 @@ Read [catalog and install workflow](references/catalog-and-install.md) for
 initialization, npm usage, updates, MCP, and failure handling. Read [runtime and
 verification](references/runtime-and-verification.md) before connecting Blocks
 to endpoints, sessions, adapters, or tenant data.
+
+## Follow the UI protocols
+
+- Read the [Page Context Protocol](references/page-context-protocol.md) before
+  exposing what a user is viewing to an agent. Use `data-page-context-*` for
+  compact retrieval hints alongside existing RAG workflows.
+- Read the [Playwright testing protocol](references/playwright-testing-protocol.md)
+  before writing browser tests or forwarding a test ID. Prefer accessible
+  locators; use `data-testid` when they cannot identify the target uniquely.
+- Keep the contracts independent: do not select UI by page-context attributes
+  in Playwright, or use test IDs as agent context.
 
 ## Route by intent
 
