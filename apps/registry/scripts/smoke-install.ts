@@ -928,6 +928,12 @@ const minimumReleaseAge = execFileSync(
 	['config', 'get', 'minimumReleaseAge', '--json'],
 	{ cwd: repositoryRoot, encoding: 'utf8' },
 ).trim();
+const minimumReleaseAgeExclude = JSON.parse(
+	execFileSync('pnpm', ['config', 'get', 'minimumReleaseAgeExclude', '--json'], {
+		cwd: repositoryRoot,
+		encoding: 'utf8',
+	}).trim() || '[]',
+) as string[];
 if (requestedCases && selectedCases.length !== new Set(requestedCases).size) {
 	const knownCases = new Set(cases.map((testCase) => testCase.name));
 	const unknownCases = requestedCases.filter((name) => !knownCases.has(name));
@@ -967,13 +973,13 @@ function prepareConsumer(
 	write(root, 'package.json', `${JSON.stringify(packageJson, null, 2)}\n`);
 	write(root, 'pnpm-lock.yaml', 'lockfileVersion: 9.0\n');
 	if (minimumReleaseAge) {
+		const exclusions = [...new Set([...minimumReleaseAgeExclude, '@constructive-io/*'])];
 		write(
 			root,
 			'pnpm-workspace.yaml',
 			`# Keep the repository quarantine while allowing the local tarballs under test.
 minimumReleaseAge: ${minimumReleaseAge}
-minimumReleaseAgeExclude:
-  - "@constructive-io/*"
+minimumReleaseAgeExclude: ${JSON.stringify(exclusions)}
 `,
 		);
 	}
