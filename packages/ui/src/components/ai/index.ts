@@ -11,12 +11,18 @@ export {
 	type SimpleVariant,
 } from './agent-loader';
 export {
+	DEFAULT_LARGE_PASTE_CHARS,
+	DEFAULT_LARGE_PASTE_LINES,
+	shouldCollapseLargePaste,
+	nextPastedFilename,
+	createPastedTextFile,
 	PromptInput,
 	PromptInputTextarea,
 	PromptInputActions,
 	PromptInputAction,
 	PromptInputBody,
 	usePromptInput,
+	type LargePasteThreshold,
 	type PromptInputProps,
 	type PromptInputTextareaProps,
 	type PromptInputActionsProps,

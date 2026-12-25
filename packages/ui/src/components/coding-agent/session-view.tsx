@@ -248,6 +248,7 @@ export const SessionView = React.memo(function SessionView({
 							onStop={() => harness.stop(viewRunId)}
 							attachments={draft.attachments}
 							onRemoveAttachment={draft.remove}
+							onLargePaste={draft.attachPaste}
 							queued={harness.queued(viewRunId)}
 							onUnqueue={(id) => harness.unqueue(viewRunId, id)}
 							commands={data.commands}
