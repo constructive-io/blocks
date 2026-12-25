@@ -7,6 +7,7 @@ import {
 	type DuplicateMode,
 	type ImportTable,
 	type MatchKeySpec,
+	type PlannedRow,
 	type WriteProgress,
 } from '@constructive-io/tabular-import';
 
@@ -86,7 +87,11 @@ export async function runImport(
 	const usesBulk = duplicateMode === 'upsert' || Boolean(bulkCreate && (duplicateMode === 'fail' || matchKey));
 	const classifyError = (error: unknown): ClassifiedError => {
 		const message = options.describeError(error);
-		if (isAuthenticationError(error) || getErrorCode(error) === 'ACCESS_SUSPENDED') return { kind: 'fatal', message };
+		const code = getErrorCode(error);
+		if (isAuthenticationError(error) || code === 'ACCESS_SUSPENDED' || code === 'NETWORK_ERROR'
+			|| /\b(?:load failed|failed to fetch|networkerror)\b/i.test(String(error))) {
+			return { kind: 'fatal', message };
+		}
 		if (!usesBulk) return { kind: 'row_error', message };
 		return { ...defaultClassifyError(error), message };
 	};
@@ -115,7 +120,7 @@ export async function runImport(
 			duplicateMode: 'upsert', matchKey, updateColumns: onConflict.updateColumns,
 		}))),
 	};
-	let pending = rows.map(({ row, values }) => ({ row, values, cells: [], problems: [] }));
+	let pending = rows.map<PlannedRow>(({ row, values }) => ({ row, values, cells: [], problems: [] }));
 	let retryRows = 0;
 	let stopReason: string | null = null;
 	do {
@@ -137,7 +142,9 @@ export async function runImport(
 		created += result.added;
 		updated += result.updated;
 		skipped += result.skipped;
-		failures.push(...result.failures.map(({ row, column, reason }) => ({ row, column, reason, columnIndex: null })));
+		for (const { row, column, reason } of result.failures) {
+			failures.push({ row, column, reason, columnIndex: null });
+		}
 
 		// The writer sends a prefix of eligible rows. Match-key validation can
 		// still fail out of order, so exclude those failures before taking the tail.

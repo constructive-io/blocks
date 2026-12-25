@@ -75,6 +75,21 @@ describe('runImport', () => {
 		expect(result.failures).toEqual([{ row: 5, column: '', columnIndex: null, reason: 'Error: Duplicate value for item name' }]);
 	});
 
+	it('does not replay a keyed batch after the browser loses its response', async () => {
+		const rows = [2, 5, 7].map((row) => ({ row, values: { id: row } }));
+		const create = vi.fn();
+		const bulkCreate = vi.fn().mockRejectedValue(new TypeError('Load failed'));
+		const result = await runImport(rows, create, {
+			duplicateMode: 'skip', matchKey: { columns: ['id'] }, batchRows: 2, bulkCreate,
+			describeError: () => 'The import request failed.',
+		});
+		expect(bulkCreate).toHaveBeenCalledTimes(1);
+		expect(create).not.toHaveBeenCalled();
+		expect(result.failures.map(({ row }) => row)).toEqual([2, 5]);
+		expect(result.notSent).toEqual([7]);
+		expect(result.stopReason).toBe('The import request failed.');
+	});
+
 	it('isolates a refused upsert, counts inserts and updates, and resumes batching after recovery', async () => {
 		const matchKey = { columns: ['id'] };
 		const rows = [2, 5, 7, 8, 12].map((row) => ({ row, values: { id: row, name: `Item ${row}` } }));
