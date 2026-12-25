@@ -51,7 +51,9 @@ import {
 	createTableModelResolver,
 	emptyMetaCapabilities,
 	encodeWriteValues,
+	loadMeta,
 	metaTablesOf,
+	probeMetaCapabilities,
 	tableKeyOf,
 	type GraphQLExecutor,
 	type MetaCapabilityIntrospectionQuery,
@@ -262,6 +264,27 @@ describe('table model over the captured torture schema', () => {
 		expect(queries.get(schema)).not.toContain('remoteKeys');
 		expect(queries.get(v2Schema)).toContain('remoteKeys');
 		expect(queries.get(v2Schema)).toContain('isComputed');
+	});
+
+	it.each(servers)('loads _meta through a targeted capability probe on the $label schema', async ({ meta, schema: target }) => {
+		const log: string[] = [];
+		const execute = schemaExecutor(target, meta, log);
+		const assessment = await probeMetaCapabilities(execute);
+		expect(assessment.compatibility.status).toBe('compatible');
+		expect(log).toEqual([META_CAPABILITY_INTROSPECTION_SOURCE]);
+		log.length = 0;
+		const loaded = await loadMeta(execute);
+		expect(loaded).toEqual({ meta, ...assessment });
+		expect(log).toHaveLength(2);
+		expect(log[0]).toBe(META_CAPABILITY_INTROSPECTION_SOURCE);
+		expect(log[1]?.includes('remoteKeys')).toBe(target === v2Schema);
+
+		const invalid: GraphQLExecutor = async <T>(source: string) =>
+			source === META_CAPABILITY_INTROSPECTION_SOURCE ? execute<T>(source) : ({} as T);
+		await expect(loadMeta(invalid)).rejects.toMatchObject({
+			code: 'META_CONTRACT_UNAVAILABLE',
+			compatibility: { missing: ['_meta.tables'] },
+		});
 	});
 
 	it.each(servers)('validates every document of every table against the $label schema', async ({ label, meta, schema: target }) => {

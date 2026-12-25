@@ -382,6 +382,27 @@ export interface DeleteOperationModel {
 	payloadField: string | null;
 }
 
+export interface BulkCreateOperationModel {
+	/** Root mutation field. */
+	field: string;
+	/** The mutation's input argument. */
+	input: ArgumentModel;
+	/** Input field carrying the list of rows. */
+	valuesField: string;
+	/** Input field for conflict handling, when available. */
+	onConflictField: string | null;
+	/** Keys accepted by the conflict input, when known. */
+	conflictFields?: readonly string[];
+	/** Whether the payload reports the number of affected rows. */
+	affectedCount: boolean;
+	/** Payload field returning affected rows, when available. */
+	payloadField: string | null;
+	/** The writable columns and their input shapes for this bulk operation. */
+	valueFields?: Readonly<Record<string, InputValueModel | null>>;
+}
+
+export type BulkUpsertOperationModel = BulkCreateOperationModel;
+
 export interface TableOperations {
 	/** Reading rows. Null when the table has no usable list field (the table cannot load). */
 	list: ListOperationModel | null;
@@ -391,6 +412,10 @@ export interface TableOperations {
 	update: UpdateOperationModel | null;
 	/** Deleting a row by its primary key, or null with an issue. */
 	delete: DeleteOperationModel | null;
+	/** Creating multiple rows, when exposed by this API. */
+	bulkCreate?: BulkCreateOperationModel | null;
+	/** Upserting multiple rows, when exposed by this API. */
+	bulkUpsert?: BulkUpsertOperationModel | null;
 }
 
 export interface DisplayFieldsModel {

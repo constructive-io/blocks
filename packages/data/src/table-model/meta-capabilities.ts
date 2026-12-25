@@ -1,12 +1,13 @@
 import { TypedDocumentString } from '@constructive-io/graphql-query/client';
 
-import { META_CONTRACT_REQUIREMENTS, assessMetaContract } from '../meta-query';
+import { META_CONTRACT_REQUIREMENTS, MetaContractError, assessMetaContract, assertMetaQuery } from '../meta-query';
 import type {
 	MetaContractCompatibility,
 	MetaContractIntrospectionQuery,
 	MetaIntrospectionType,
 	MetaQuery,
 } from '../meta-query.types';
+import type { GraphQLExecutor } from './schema-introspection';
 
 /**
  * `_meta` fields a client may use when the server has them. The required set
@@ -50,6 +51,10 @@ export interface MetaCapabilityAssessment {
 	compatibility: MetaContractCompatibility;
 	/** Optional fields the server has. */
 	capabilities: MetaCapabilities;
+}
+
+export interface LoadedMeta extends MetaCapabilityAssessment {
+	meta: MetaQuery;
 }
 
 const capabilityAliases = new Map<string, string>();
@@ -96,6 +101,21 @@ export function assessMetaCapabilities(
 		}),
 	) as unknown as MetaCapabilities;
 	return { compatibility, capabilities };
+}
+
+/** Probe only the types that define the required and optional `_meta` fields. */
+export async function probeMetaCapabilities(execute: GraphQLExecutor): Promise<MetaCapabilityAssessment> {
+	const result = await execute<MetaCapabilityIntrospectionQuery | null>(META_CAPABILITY_INTROSPECTION_SOURCE);
+	return assessMetaCapabilities(result);
+}
+
+/** Load the canonical `_meta` document supported by this endpoint. */
+export async function loadMeta(execute: GraphQLExecutor): Promise<LoadedMeta> {
+	const assessment = await probeMetaCapabilities(execute);
+	if (assessment.compatibility.status !== 'compatible') throw new MetaContractError(assessment.compatibility);
+	const meta = await execute<MetaQuery | null>(buildMetaQuerySource(assessment.capabilities));
+	assertMetaQuery(meta);
+	return { meta, ...assessment };
 }
 
 function has<Alias extends MetaOptionalTypeAlias>(
