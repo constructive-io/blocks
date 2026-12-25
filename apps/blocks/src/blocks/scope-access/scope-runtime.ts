@@ -1,3 +1,6 @@
+import { createClient as createAdminClient, type GraphQLAdapter, type QueryResult } from '@constructive-io/sdk/admin';
+import { createClient as createAuthClient } from '@constructive-io/sdk/auth';
+import { createClient as createStorageClient } from '@constructive-io/sdk/storage';
 import {
   createFetchConsoleTransport,
   createIdentityScopedTransport,
@@ -7,16 +10,75 @@ import {
   type ConsoleSessionSnapshot
 } from '../console-runtime';
 import {
+  executeConstructiveGraphQL,
   inspectConstructiveSchema,
   type ConstructiveGraphQLRuntime,
   type ConstructiveSchemaSnapshot
 } from '../console-kit/constructive/constructive-graphql';
+import { asRecord, asString, connectionNodes } from '../console-kit/constructive/constructive-values';
 import type { ScopeNames } from './scope-names';
 
 /** A host's endpoints, transports and session: Console Kit's adapter context, or createScopeRuntime's. */
 export type ScopeRuntime = ConstructiveGraphQLRuntime & Readonly<{
   session: ConsoleSessionSnapshot;
 }>;
+
+function scopeTransport(runtime: ScopeRuntime, endpoint: SchemaKind, signal?: AbortSignal): GraphQLAdapter {
+  return {
+    async execute<T>(document: string, variables?: Record<string, unknown>): Promise<QueryResult<T>> {
+      const data = await executeConstructiveGraphQL<T>(runtime, endpoint, document, variables, signal);
+      return { ok: true, data, errors: undefined };
+    }
+  };
+}
+
+export const scopeAdmin = (runtime: ScopeRuntime, signal?: AbortSignal) =>
+  createAdminClient({ adapter: scopeTransport(runtime, 'admin', signal) });
+
+export const scopeAuth = (runtime: ScopeRuntime, signal?: AbortSignal) =>
+  createAuthClient({ adapter: scopeTransport(runtime, 'auth', signal) });
+
+export function scopeStorage(
+  runtime: ScopeRuntime,
+  signal: AbortSignal | undefined,
+  adapt: (document: string, variables?: Record<string, unknown>) => {
+    document: string;
+    variables?: Record<string, unknown>;
+  }
+) {
+  const transport = scopeTransport(runtime, 'data', signal);
+  return createStorageClient({
+    adapter: {
+      execute<T>(document: string, variables?: Record<string, unknown>) {
+        const request = adapt(document, variables);
+        return transport.execute<T>(request.document, request.variables);
+      }
+    }
+  });
+}
+
+export type ScopePage = { first: number; after?: string };
+
+export async function scopeRows(
+  root: string,
+  loadPage: (page: ScopePage) => Promise<unknown>
+): Promise<Record<string, unknown>[]> {
+  const rows: Record<string, unknown>[] = [];
+  const seen = new Set<string>();
+  let after: string | undefined;
+  for (;;) {
+    const connection = asRecord(asRecord(await loadPage({ first: 100, after }))?.[root]);
+    rows.push(...connectionNodes(connection));
+    const info = asRecord(connection?.pageInfo);
+    if (info?.hasNextPage !== true) return rows;
+    const cursor = asString(info.endCursor);
+    if (!cursor || seen.has(cursor)) {
+      throw new Error(`The ${root} connection reported another page without a new cursor.`);
+    }
+    seen.add(cursor);
+    after = cursor;
+  }
+}
 
 export type ScopeSchemas = Readonly<{
   admin?: ConstructiveSchemaSnapshot;

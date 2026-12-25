@@ -208,6 +208,7 @@ const consoleModuleFiles: Record<FeaturePackId, readonly string[]> = {
 	notifications: [
 		'src/blocks/feature-packs/notifications/notifications-console-module.tsx',
 		'src/blocks/console-kit/constructive/notifications-adapter.ts',
+		'src/blocks/console-kit/constructive/notifications-client.ts',
 	],
 };
 
@@ -261,11 +262,14 @@ const standaloneFeaturePackCases: SmokeCase[] = featurePackIds.map((id) => ({
 	],
 }));
 
+const sdkConsoleModules: readonly FeaturePackId[] = ['users', 'organizations', 'storage', 'billing'];
+
 const consoleModuleCases: SmokeCase[] = featurePackIds.map((id) => ({
 	name: `console-module-${id}`,
 	expectedPackages: [
 		'@constructive-io/data',
 		'zustand',
+		...(sdkConsoleModules.includes(id) ? ['@constructive-io/sdk'] : []),
 	],
 	forbiddenPackages: ['@constructive-io/sheets'],
 	expected: consoleModuleClosure([id]),
@@ -296,7 +300,11 @@ const presetCases: SmokeCase[] = [
 	},
 ].map(({ id, packs }) => ({
 	name: `preset-${id}`,
-	expectedPackages: ['@constructive-io/data', 'zustand'],
+	expectedPackages: [
+		'@constructive-io/data',
+		'zustand',
+		...(sdkConsoleModules.some((pack) => packs.includes(pack)) ? ['@constructive-io/sdk'] : []),
+	],
 	forbiddenPackages: ['@constructive-io/sheets'],
 	expected: [
 		...consoleModuleClosure(packs as readonly FeaturePackId[]),
@@ -777,6 +785,7 @@ export function DashboardTilesSmokeConsumer() {
 		name: 'console-kit-nextjs',
 		expectedPackages: [
 			'@constructive-io/data',
+			'@constructive-io/sdk',
 			'zustand',
 		],
 		forbiddenPackages: ['@constructive-io/sheets'],
@@ -956,6 +965,7 @@ function prepareConsumer(
 		name: `registry-smoke-${testCase.name}`,
 		private: true,
 		version: '0.0.0',
+		packageManager: 'pnpm@10.28.0',
 		dependencies: {
 			react: '19.2.0',
 			'react-dom': '19.2.0',

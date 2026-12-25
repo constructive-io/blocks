@@ -1,3 +1,8 @@
+import { buildSelect, cleanTable, type CleanTable } from '@constructive-io/data';
+import { createClient as createAdminClient, type GraphQLAdapter, type QueryResult } from '@constructive-io/sdk/admin';
+import { createClient as createAuthClient } from '@constructive-io/sdk/auth';
+import { Kind, parse, print, visit } from 'graphql';
+
 import type { AtomicCapabilityId } from '../../../feature-packs';
 import type {
   OrganizationAccessProfile,
@@ -44,44 +49,11 @@ import {
   capabilityMaskIsSubset
 } from './constructive-adapter-utils';
 import {
-  executeConstructiveConnectionQuery,
   executeConstructiveGraphQL,
-  fieldsForType,
-  namedTypeName,
   selectExistingFields,
   type ConstructiveSchemaSnapshot
 } from './constructive-graphql';
-import { metaSelection } from './constructive-meta-utils';
-
-const UPDATE_MEMBERSHIP_MUTATION = /* GraphQL */ `
-  mutation ConsoleKitUpdateOrgMembership($input: UpdateOrgMembershipInput!) {
-    updateOrgMembership(input: $input) { orgMembership { id } }
-  }
-`;
-
-const DELETE_MEMBERSHIP_MUTATION = /* GraphQL */ `
-  mutation ConsoleKitDeleteOrgMembership($input: DeleteOrgMembershipInput!) {
-    deleteOrgMembership(input: $input) { orgMembership { id } }
-  }
-`;
-
-const CREATE_ADMIN_GRANT_MUTATION = /* GraphQL */ `
-  mutation ConsoleKitCreateOrgAdminGrant($input: CreateOrgAdminGrantInput!) {
-    createOrgAdminGrant(input: $input) { orgAdminGrant { id } }
-  }
-`;
-
-const CREATE_OWNER_GRANT_MUTATION = /* GraphQL */ `
-  mutation ConsoleKitCreateOrgOwnerGrant($input: CreateOrgOwnerGrantInput!) {
-    createOrgOwnerGrant(input: $input) { orgOwnerGrant { id } }
-  }
-`;
-
-const CREATE_PERMISSION_GRANT_MUTATION = /* GraphQL */ `
-  mutation ConsoleKitCreateOrgGrant($input: CreateOrgGrantInput!) {
-    createOrgGrant(input: $input) { orgGrant { id } }
-  }
-`;
+import type { ConstructiveMetaTableContract } from './constructive-meta-utils';
 
 const CREATE_PROFILE_GRANT_MUTATION = /* GraphQL */ `
   mutation ConsoleKitCreateOrgProfileGrant($input: CreateOrgProfileGrantInput!) {
@@ -117,82 +89,6 @@ const DELETE_PROFILE_MUTATION = /* GraphQL */ `
   }
 `;
 
-const CREATE_MEMBER_PROFILE_MUTATION = /* GraphQL */ `
-  mutation ConsoleKitCreateOrgMemberProfile($input: CreateOrgMemberProfileInput!) {
-    createOrgMemberProfile(input: $input) { orgMemberProfile { id } }
-  }
-`;
-
-const UPDATE_MEMBER_PROFILE_MUTATION = /* GraphQL */ `
-  mutation ConsoleKitUpdateOrgMemberProfile($input: UpdateOrgMemberProfileInput!) {
-    updateOrgMemberProfile(input: $input) { orgMemberProfile { id } }
-  }
-`;
-
-const UPDATE_MEMBERSHIP_SETTINGS_MUTATION = /* GraphQL */ `
-  mutation ConsoleKitUpdateOrgMembershipSetting(
-    $input: UpdateOrgMembershipSettingInput!
-  ) {
-    updateOrgMembershipSetting(input: $input) { orgMembershipSetting { id } }
-  }
-`;
-
-const UPDATE_MEMBERSHIP_DEFAULT_MUTATION = /* GraphQL */ `
-  mutation ConsoleKitUpdateOrgMembershipDefault(
-    $input: UpdateOrgMembershipDefaultInput!
-  ) {
-    updateOrgMembershipDefault(input: $input) { orgMembershipDefault { id } }
-  }
-`;
-
-const CREATE_CHART_EDGE_GRANT_MUTATION = /* GraphQL */ `
-  mutation ConsoleKitCreateOrgChartEdgeGrant($input: CreateOrgChartEdgeGrantInput!) {
-    createOrgChartEdgeGrant(input: $input) { orgChartEdgeGrant { id } }
-  }
-`;
-
-const CREATE_INVITE_MUTATION = /* GraphQL */ `
-  mutation ConsoleKitCreateOrgInvite($input: CreateOrgInviteInput!) {
-    createOrgInvite(input: $input) { orgInvite { id } }
-  }
-`;
-
-const DELETE_INVITE_MUTATION = /* GraphQL */ `
-  mutation ConsoleKitDeleteOrgInvite($input: DeleteOrgInviteInput!) {
-    deleteOrgInvite(input: $input) { orgInvite { id } }
-  }
-`;
-
-const DELETE_ORGANIZATION_MUTATION = /* GraphQL */ `
-  mutation ConsoleKitDeleteIncompleteOrganization($input: DeleteUserInput!) {
-    deleteUser(input: $input) { user { id } }
-  }
-`;
-
-const UPDATE_ORGANIZATION_MUTATION = /* GraphQL */ `
-  mutation ConsoleKitUpdateOrganization($input: UpdateUserInput!) {
-    updateUser(input: $input) { user { id } }
-  }
-`;
-
-const REVOKE_ORG_API_KEY_MUTATION = /* GraphQL */ `
-  mutation ConsoleKitRevokeOrgApiKey($input: RevokeOrgApiKeyInput!) {
-    revokeOrgApiKey(input: $input) { result }
-  }
-`;
-
-const DELETE_ORG_PRINCIPAL_MUTATION = /* GraphQL */ `
-  mutation ConsoleKitDeleteOrgPrincipal($input: DeleteOrgPrincipalInput!) {
-    deleteOrgPrincipal(input: $input) { result }
-  }
-`;
-
-const CREATE_ORG_PRINCIPAL_MUTATION = /* GraphQL */ `
-  mutation ConsoleKitCreateOrgPrincipal($input: CreateOrgPrincipalInput!) {
-    createOrgPrincipal(input: $input) { result }
-  }
-`;
-
 const ORGANIZATION_USER_FIELDS = [
   'id',
   'type',
@@ -215,12 +111,88 @@ const CREATED_OWNER_MEMBERSHIP_FIELDS = [
   'capabilities'
 ] as const;
 
-function createOrganizationMutation(userFields: readonly string[]): string {
-  return /* GraphQL */ `
-    mutation ConsoleKitCreateOrganization($input: CreateUserInput!) {
-      createUser(input: $input) { user { ${userFields.join(' ')} } }
+function organizationTransport(
+  runtime: ConsoleKitAdapterContext,
+  endpoint: 'admin' | 'auth',
+  signal?: AbortSignal
+): GraphQLAdapter {
+  return {
+    async execute<T>(document: string, variables?: Record<string, unknown>): Promise<QueryResult<T>> {
+      const data = await executeConstructiveGraphQL<T>(runtime, endpoint, document, variables, signal);
+      return { ok: true, data, errors: undefined };
     }
-  `;
+  };
+}
+
+type DirectorySelect = { id?: true };
+
+function selectFields(fields: readonly string[]): DirectorySelect {
+  return Object.fromEntries(fields.map((field) => [field, true]));
+}
+
+function loadOrganizationConnection(
+  root: string,
+  findPage: (args: { first: number; after?: string; select: DirectorySelect }) => {
+    unwrap(): Promise<unknown>;
+  },
+  fields: readonly string[]
+): Promise<Record<string, unknown>[]> {
+  const select = selectFields(fields);
+  return loadDirectoryPages(root, (page) => findPage({ ...page, select }).unwrap());
+}
+
+async function loadDirectoryPages(
+  root: string,
+  loadPage: (page: { first: number; after?: string }) => Promise<unknown>
+): Promise<Record<string, unknown>[]> {
+  const rows: Record<string, unknown>[] = [];
+  const seenCursors = new Set<string>();
+  let after: string | undefined;
+  for (;;) {
+    const result = asRecord(await loadPage({ first: 100, after }));
+    const connection = asRecord(result?.[root]);
+    for (const candidate of Array.isArray(connection?.nodes) ? connection.nodes : []) {
+      const row = asRecord(candidate);
+      if (row) rows.push(row);
+    }
+    const pageInfo = asRecord(connection?.pageInfo);
+    if (pageInfo?.hasNextPage !== true) return rows;
+    const cursor = asString(pageInfo.endCursor);
+    if (!cursor || seenCursors.has(cursor)) {
+      throw new Error(`The ${root} connection reported another page without a new cursor.`);
+    }
+    seenCursors.add(cursor);
+    after = cursor;
+  }
+}
+
+function directoryDocument(table: CleanTable, root: string, operationName: string, select: string[], page: { first: number; after?: string }): string {
+  const document = buildSelect(table, [table], {
+    ...page, includePageInfo: true, fieldSelection: { select }
+  });
+  return print(visit(parse(document.toString()), {
+    OperationDefinition(node) {
+      const connection = node.selectionSet.selections[0];
+      if (connection?.kind !== Kind.FIELD || !connection.selectionSet) return;
+      return {
+        ...node,
+        name: { kind: Kind.NAME, value: operationName },
+        selectionSet: {
+          ...node.selectionSet,
+          selections: [{
+            ...connection,
+            name: { kind: Kind.NAME, value: root },
+            selectionSet: {
+              ...connection.selectionSet,
+              selections: connection.selectionSet.selections.filter((selection) =>
+                selection.kind !== Kind.FIELD || selection.name.value !== 'totalCount'
+              )
+            }
+          }]
+        }
+      };
+    }
+  }));
 }
 
 export type ConstructiveOrganizationsAdapterOptions = Readonly<{
@@ -236,19 +208,6 @@ function supports(
 ): boolean {
   const schema = options.discovery.getSchemas()[endpoint];
   return Boolean((operation === 'query' ? schema?.queryFields : schema?.mutationFields)?.[field]);
-}
-
-function relationSelection(
-  schema: ConstructiveSchemaSnapshot,
-  typeName: string,
-  fieldName: string,
-  desiredFields: readonly string[]
-): string | null {
-  const field = fieldsForType(schema, typeName)[fieldName];
-  const relatedType = namedTypeName(field?.type);
-  if (!field || !relatedType) return null;
-  const fields = selectExistingFields(schema, relatedType, desiredFields);
-  return fields.length > 0 ? `${fieldName} { ${fields.join(' ')} }` : null;
 }
 
 function connectionSelection(
@@ -321,9 +280,6 @@ function adminDirectorySelections(
     'profileId'
     ])
     : [];
-  const profile = relationSelection(schema, 'OrgMembership', 'profile', ['name']);
-  if (profile && membershipFields.length > 0) membershipFields.push(profile);
-
   const memberProfiles = supports(options, 'admin', 'query', 'orgMemberProfiles')
     ? connectionSelection(schema, 'OrgMemberProfile', [
         'id',
@@ -608,43 +564,74 @@ async function loadOrganizations(
     );
   }
   const profileScopeReadable = selections.profiles.includes('entityId');
+  const admin = createAdminClient({ adapter: organizationTransport(runtime, 'admin', signal) });
+  const auth = createAuthClient({ adapter: organizationTransport(runtime, 'auth', signal) });
   const deniedOptionalReads = new Set<string>();
-  const optionalConnection = (
+  const optionalRead = (
     endpoint: ConsoleEndpointKind,
-    operationName: string,
     fieldName: string,
-    nodeSelection: string
-  ): Promise<Record<string, unknown>[]> => executeConstructiveConnectionQuery(
-    runtime,
-    endpoint,
-    { operationName, fieldName, nodeSelection },
-    signal
-  ).catch((cause): Record<string, unknown>[] => {
+    read: Promise<Record<string, unknown>[]>
+  ) => read.catch((cause): Record<string, unknown>[] => {
     if (!isOptionalReadDenied(cause)) throw cause;
     deniedOptionalReads.add(`${endpoint}:${fieldName}`);
     return [];
   });
-  const optionalAdminConnection = (
+  const optionalDirectory = (
+    endpoint: ConsoleEndpointKind,
     operationName: string,
+    root: string,
+    table: CleanTable,
+    fields: readonly (string | undefined)[]
+  ) => {
+    const select = [...new Set(fields.filter((field): field is string => Boolean(field)))];
+    return optionalRead(endpoint, root, loadDirectoryPages(root, (page) =>
+      executeConstructiveGraphQL(runtime, endpoint, directoryDocument(table, root, operationName, select, page), page, signal)
+    ));
+  };
+  const optionalSdkConnection = (
+    endpoint: 'admin' | 'auth',
     fieldName: string,
-    nodeFields: readonly string[]
-  ): Promise<Record<string, unknown>[]> => nodeFields.length > 0
-    ? optionalConnection('admin', operationName, fieldName, nodeFields.join(' '))
+    findPage: Parameters<typeof loadOrganizationConnection>[1],
+    fields: readonly string[]
+  ) => fields.length > 0
+    ? optionalRead(endpoint, fieldName, loadOrganizationConnection(fieldName, findPage, fields))
     : Promise.resolve([]);
+  const legacyProfileConnection = (
+    operationName: string,
+    root: string,
+    type: string,
+    fields: readonly string[]
+  ) => fields.length > 0
+    ? optionalDirectory('admin', operationName, root, {
+        name: type,
+        fields: fields.map((name) => ({ name, type: { gqlType: 'String', isArray: false } })),
+        relations: { belongsTo: [], hasOne: [], hasMany: [], manyToMany: [] }
+      }, fields)
+    : Promise.resolve([]);
+  const applicationDirectory = (
+    endpoint: ConsoleEndpointKind,
+    operationName: string,
+    contract: ConstructiveMetaTableContract,
+    fields: readonly (string | undefined)[]
+  ) => {
+    const table = cleanTable(contract.table);
+    const rawFields = (contract.table.fields ?? []).filter((field) => field != null);
+    table.fields.forEach((field, index) => { field.name = rawFields[index]!.name; });
+    return optionalDirectory(endpoint, operationName, contract.root, table, fields);
+  };
   const authSchema = options.discovery.getSchemas().auth;
   const optionalAuthConnection = (
-    operationName: string,
     fieldName: string,
+    findPage: Parameters<typeof loadOrganizationConnection>[1],
     typeName: string,
     desiredFields: readonly string[]
   ): Promise<Record<string, unknown>[]> => {
     if (!authSchema || !supports(options, 'auth', 'query', fieldName)) {
       return Promise.resolve([]);
     }
-    const fields = connectionSelection(authSchema, typeName, desiredFields);
-    return fields.length > 0
-      ? optionalConnection('auth', operationName, fieldName, fields.join(' '))
-      : Promise.resolve([]);
+    return optionalSdkConnection(
+      'auth', fieldName, findPage, connectionSelection(authSchema, typeName, desiredFields)
+    );
   };
   const [
     memberships,
@@ -667,110 +654,88 @@ async function loadOrganizations(
     applicationMemberRows
   ] =
     await Promise.all([
-      optionalAdminConnection(
-        'ConsoleKitOrganizationMembershipsPage',
-        'orgMemberships',
-        selections.memberships
+      optionalSdkConnection(
+        'admin', 'orgMemberships', (args) => admin.orgMembership.findMany(args), selections.memberships
       ),
-      optionalAdminConnection(
-        'ConsoleKitOrganizationMemberProfilesPage',
-        'orgMemberProfiles',
-        selections.memberProfiles
+      optionalSdkConnection(
+        'admin', 'orgMemberProfiles', (args) => admin.orgMemberProfile.findMany(args), selections.memberProfiles
       ),
-      optionalAdminConnection(
+      legacyProfileConnection(
         'ConsoleKitOrganizationMembershipsProfilesPage',
         'orgProfiles',
+        'OrgProfile',
         selections.profiles
       ),
-      optionalAdminConnection(
+      legacyProfileConnection(
         'ConsoleKitOrganizationProfileCapabilitiesPage',
         'orgProfileCapabilities',
+        'OrgProfileCapability',
         selections.profileCapabilities
       ),
-      optionalAdminConnection(
-        'ConsoleKitOrganizationMembershipsInvitesPage',
-        'orgInvites',
-        selections.invites
+      optionalSdkConnection(
+        'admin', 'orgInvites', (args) => admin.orgInvite.findMany(args), selections.invites
       ),
-      optionalAdminConnection(
-        'ConsoleKitOrganizationClaimedInvitesPage',
-        'orgClaimedInvites',
-        selections.claimedInvites
+      optionalSdkConnection(
+        'admin', 'orgClaimedInvites', (args) => admin.orgClaimedInvite.findMany(args), selections.claimedInvites
       ),
-      optionalAdminConnection(
-        'ConsoleKitOrganizationMembershipsCapabilitiesPage',
-        'orgCapabilities',
-        selections.capabilities
+      optionalSdkConnection(
+        'admin', 'orgCapabilities', (args) => admin.orgCapability.findMany(args), selections.capabilities
       ),
-      optionalAdminConnection(
-        'ConsoleKitOrganizationMembershipsSettingsPage',
-        'orgMembershipSettings',
-        selections.settings
+      optionalSdkConnection(
+        'admin', 'orgMembershipSettings', (args) => admin.orgMembershipSetting.findMany(args), selections.settings
       ),
-      optionalAdminConnection(
-        'ConsoleKitOrganizationMembershipDefaultsPage',
-        'orgMembershipDefaults',
-        selections.defaults
+      optionalSdkConnection(
+        'admin', 'orgMembershipDefaults', (args) => admin.orgMembershipDefault.findMany(args), selections.defaults
       ),
-      optionalAdminConnection(
-        'ConsoleKitOrganizationHierarchyPage',
-        'orgChartEdges',
-        selections.hierarchy
+      optionalSdkConnection(
+        'admin', 'orgChartEdges', (args) => admin.orgChartEdge.findMany(args), selections.hierarchy
       ),
       optionalAuthConnection(
-        'ConsoleKitOrganizationApiKeysPage',
         'orgApiKeyLists',
+        (args) => auth.orgApiKeyList.findMany(args),
         'OrgApiKeyList',
         ['id', 'keyId', 'name', 'principalId', 'orgId', 'expiresAt', 'revokedAt', 'lastUsedAt', 'createdAt']
       ),
       optionalAuthConnection(
-        'ConsoleKitOrganizationPrincipalEntitiesPage',
         'principalEntities',
+        (args) => auth.principalEntity.findMany(args),
         'PrincipalEntity',
         ['id', 'principalId', 'entityId']
       ),
       optionalAuthConnection(
-        'ConsoleKitOrganizationPrincipalsPage',
         'principals',
+        (args) => auth.principal.findMany(args),
         'Principal',
         ['id', 'userId', 'name', 'useAdminOwner', 'isReadOnly', 'bypassStepUp']
       ),
-      optionalAdminConnection(
-        'ConsoleKitOrganizationAppMembershipsPage',
-        'appMemberships',
-        selections.appMemberships
+      optionalSdkConnection(
+        'admin', 'appMemberships', (args) => admin.appMembership.findMany(args), selections.appMemberships
       ),
-      optionalAdminConnection(
-        'ConsoleKitOrganizationAppCapabilitiesPage',
-        'appCapabilities',
-        selections.appCapabilities
+      optionalSdkConnection(
+        'admin', 'appCapabilities', (args) => admin.appCapability.findMany(args), selections.appCapabilities
       ),
       userFields
-        ? executeConstructiveConnectionQuery(runtime, 'auth', {
-            operationName: 'ConsoleKitOrganizationUsersPage',
-            fieldName: 'users',
-            nodeSelection: userFields.join(' ')
-          }, signal)
+        ? loadOrganizationConnection('users', (args) => auth.user.findMany(args), userFields)
         : Promise.resolve([]),
       applicationContract
-        ? optionalConnection(
+        ? applicationDirectory(
             applicationSource!.kind,
             'ConsoleKitApplicationOrganizationsPage',
-            applicationContract.organizations.root,
-            metaSelection([
+            applicationContract.organizations,
+            [
               applicationContract.organizations.id,
               applicationContract.organizations.name,
               applicationContract.organizations.slug,
               applicationContract.organizations.avatar
-            ])
+            ]
           )
         : Promise.resolve([]),
       applicationContract?.members
-        ? optionalConnection(
+        ? applicationDirectory(
             applicationSource!.kind,
             'ConsoleKitApplicationOrganizationMembersPage',
-            applicationContract.members.root,
-            metaSelection([
+            applicationContract.members,
+            [
               applicationContract.members.id,
               applicationContract.members.organizationId,
               applicationContract.members.userId,
@@ -778,7 +743,7 @@ async function loadOrganizations(
               applicationContract.members.status,
               applicationContract.members.joinedAt,
               applicationContract.members.invitedAt
-            ])
+            ]
           )
         : Promise.resolve([])
     ]);
@@ -1476,12 +1441,8 @@ async function rollbackIncompleteOrganization(
 ): Promise<boolean> {
   if (!canDelete) return false;
   try {
-    const deleted = await executeConstructiveGraphQL<Record<string, unknown>>(
-      runtime,
-      'auth',
-      DELETE_ORGANIZATION_MUTATION,
-      { input: { id: organizationId } }
-    );
+    const auth = createAuthClient({ adapter: organizationTransport(runtime, 'auth') });
+    const deleted = await auth.user.delete({ where: { id: organizationId }, select: { id: true } }).unwrap();
     return deletedOrganizationId(deleted) === organizationId;
   } catch {
     return false;
@@ -1564,6 +1525,8 @@ export function createConstructiveOrganizationsAdapter(
         knownPrincipalOrganizations
       );
       const activeOrganizationId = loaded.data.activeOrganizationId;
+      const admin = createAdminClient({ adapter: organizationTransport(runtime, 'admin') });
+      const auth = createAuthClient({ adapter: organizationTransport(runtime, 'auth') });
       const reload = () => notifyConsoleAdapters(options.store);
       const adminSchema = options.discovery.getSchemas().admin;
       const authSchema = options.discovery.getSchemas().auth;
@@ -1945,20 +1908,10 @@ export function createConstructiveOrganizationsAdapter(
                   pendingOrganizationCreate ? 'reconcile' : 'ambiguous';
                 if (!pendingOrganizationCreate) {
                   try {
-                    const created = await executeConstructiveGraphQL<Record<string, unknown>>(
-                      runtime,
-                      'auth',
-                      createOrganizationMutation(loaded.userFields),
-                      {
-                        input: {
-                          user: {
-                            username: provisioning.username,
-                            displayName: name,
-                            type: 2
-                          }
-                        }
-                      }
-                    );
+                    const created = await auth.user.create({
+                      data: { username: provisioning.username, displayName: name, type: 2 },
+                      select: selectFields(loaded.userFields)
+                    }).unwrap();
                     returnedUser = createdOrganizationUser(created);
                     creationStatus = 'succeeded';
                   } catch (cause) {
@@ -1982,16 +1935,10 @@ export function createConstructiveOrganizationsAdapter(
                 let createdMemberships: Record<string, unknown>[];
                 try {
                   [persistedUsers, createdMemberships] = await Promise.all([
-                    executeConstructiveConnectionQuery(runtime, 'auth', {
-                      operationName: 'ConsoleKitCreatedOrganizationUsersPage',
-                      fieldName: 'users',
-                      nodeSelection: loaded.userFields.join(' ')
-                    }),
-                    executeConstructiveConnectionQuery(runtime, 'admin', {
-                      operationName: 'ConsoleKitCreatedOrganizationMembershipsPage',
-                      fieldName: 'orgMemberships',
-                      nodeSelection: CREATED_OWNER_MEMBERSHIP_FIELDS.join(' ')
-                    })
+                    loadOrganizationConnection('users', (args) => auth.user.findMany(args), loaded.userFields),
+                    loadOrganizationConnection(
+                      'orgMemberships', (args) => admin.orgMembership.findMany(args), CREATED_OWNER_MEMBERSHIP_FIELDS
+                    )
                   ]);
                 } catch (cause) {
                   if (creationStatus !== 'succeeded') {
@@ -2083,20 +2030,11 @@ export function createConstructiveOrganizationsAdapter(
                 assertActiveOrganization(organizationId);
                 const displayName = name.trim();
                 if (!displayName) throw new Error('Organization name is required.');
-                await executeConstructiveGraphQL(
-                  runtime,
-                  'auth',
-                  UPDATE_ORGANIZATION_MUTATION,
-                  {
-                    input: {
-                      id: organizationId,
-                      userPatch: {
-                        displayName,
-                        ...(slug === undefined ? {} : { username: slug.trim() })
-                      }
-                    }
-                  }
-                );
+                await auth.user.update({
+                  where: { id: organizationId },
+                  data: { displayName, ...(slug === undefined ? {} : { username: slug.trim() }) },
+                  select: { id: true }
+                }).unwrap();
                 reload();
               }
             : undefined,
@@ -2104,12 +2042,9 @@ export function createConstructiveOrganizationsAdapter(
             activeOrganization?.actionPolicy?.deleteOrganization
             ? async ({ organizationId }) => {
                 assertActiveOrganization(organizationId);
-                const deleted = await executeConstructiveGraphQL<Record<string, unknown>>(
-                  runtime,
-                  'auth',
-                  DELETE_ORGANIZATION_MUTATION,
-                  { input: { id: organizationId } }
-                );
+                const deleted = await auth.user.delete({
+                  where: { id: organizationId }, select: { id: true }
+                }).unwrap();
                 if (deletedOrganizationId(deleted) !== organizationId) {
                   throw new Error('The organization deletion could not be verified.');
                 }
@@ -2128,12 +2063,7 @@ export function createConstructiveOrganizationsAdapter(
                 if (membershipId !== currentActorMembership.id) {
                   throw new Error('Only the current actor membership can leave an organization.');
                 }
-                await executeConstructiveGraphQL(
-                  runtime,
-                  'admin',
-                  DELETE_MEMBERSHIP_MUTATION,
-                  { input: { id: membershipId } }
-                );
+                await admin.orgMembership.delete({ where: { id: membershipId }, select: { id: true } }).unwrap();
                 options.store.getState().setContext({
                   databaseId: runtime.databaseId,
                   organizationId: loaded.data.organizations.find(
@@ -2184,9 +2114,8 @@ export function createConstructiveOrganizationsAdapter(
                 if (inviteLimit !== undefined && (!Number.isInteger(inviteLimit) || inviteLimit < 1)) {
                   throw new Error('Invitation limit must be a positive integer.');
                 }
-                await executeConstructiveGraphQL(runtime, 'admin', CREATE_INVITE_MUTATION, {
-                  input: {
-                    orgInvite: {
+                await admin.orgInvite.create({
+                  data: {
                       entityId: organizationId,
                       ...(inviteSupportsChannel ? { channel } : {}),
                       ...(channel === 'email' ? { email: normalizedRecipient } : {}),
@@ -2204,9 +2133,9 @@ export function createConstructiveOrganizationsAdapter(
                       ...(inviteSupportsReadOnly && isReadOnly !== undefined
                         ? { isReadOnly }
                         : {})
-                    }
-                  }
-                });
+                  },
+                  select: { id: true }
+                }).unwrap();
                 reload();
               }
             : undefined,
@@ -2227,12 +2156,9 @@ export function createConstructiveOrganizationsAdapter(
                   if (!action) throw new Error(`Unsupported membership lifecycle field: ${field}.`);
                   assertMemberAction(membershipId, action);
                 }
-                await executeConstructiveGraphQL(runtime, 'admin', UPDATE_MEMBERSHIP_MUTATION, {
-                  input: {
-                    id: membershipId,
-                    orgMembershipPatch: Object.fromEntries(entries)
-                  }
-                });
+                await admin.orgMembership.update({
+                  where: { id: membershipId }, data: Object.fromEntries(entries), select: { id: true }
+                }).unwrap();
                 reload();
               }
             : undefined,
@@ -2240,14 +2166,12 @@ export function createConstructiveOrganizationsAdapter(
             ? async ({ organizationId, membershipId }) => {
                 assertActiveOrganization(organizationId);
                 assertMemberAction(membershipId, 'removeMember');
-                await executeConstructiveGraphQL(
-                  runtime,
-                  'admin',
-                  canDeleteMembership ? DELETE_MEMBERSHIP_MUTATION : UPDATE_MEMBERSHIP_MUTATION,
-                  canDeleteMembership
-                    ? { input: { id: membershipId } }
-                    : { input: { id: membershipId, orgMembershipPatch: { isDisabled: true } } }
-                );
+                const where = { id: membershipId };
+                const select = { id: true } as const;
+                await (canDeleteMembership
+                  ? admin.orgMembership.delete({ where, select })
+                  : admin.orgMembership.update({ where, data: { isDisabled: true }, select })
+                ).unwrap();
                 reload();
               }
             : undefined,
@@ -2258,9 +2182,9 @@ export function createConstructiveOrganizationsAdapter(
                 const member = loaded.data.members.find((candidate) => candidate.userId === actorId);
                 if (!member) throw new Error('The organization member is no longer visible.');
                 assertMemberAction(member.id, 'grantAdmin');
-                await executeConstructiveGraphQL(runtime, 'admin', CREATE_ADMIN_GRANT_MUTATION, {
-                  input: { orgAdminGrant: { entityId: organizationId, actorId, isGrant } }
-                });
+                await admin.orgAdminGrant.create({
+                  data: { entityId: organizationId, actorId, isGrant }, select: { id: true }
+                }).unwrap();
                 reload();
               }
             : undefined,
@@ -2271,9 +2195,9 @@ export function createConstructiveOrganizationsAdapter(
                 const member = loaded.data.members.find((candidate) => candidate.userId === actorId);
                 if (!member) throw new Error('The organization member is no longer visible.');
                 assertMemberAction(member.id, 'grantOwner');
-                await executeConstructiveGraphQL(runtime, 'admin', CREATE_OWNER_GRANT_MUTATION, {
-                  input: { orgOwnerGrant: { entityId: organizationId, actorId, isGrant } }
-                });
+                await admin.orgOwnerGrant.create({
+                  data: { entityId: organizationId, actorId, isGrant }, select: { id: true }
+                }).unwrap();
                 reload();
               }
             : undefined,
@@ -2305,11 +2229,9 @@ export function createConstructiveOrganizationsAdapter(
                 const member = loaded.data.members.find((candidate) => candidate.userId === actorId);
                 if (!member) throw new Error('The organization member is no longer visible.');
                 assertMemberAction(member.id, 'grantCapability');
-                await executeConstructiveGraphQL(runtime, 'admin', CREATE_PERMISSION_GRANT_MUTATION, {
-                  input: {
-                    orgGrant: { entityId: organizationId, actorId, capabilities, isGrant }
-                  }
-                });
+                await admin.orgGrant.create({
+                  data: { entityId: organizationId, actorId, capabilities, isGrant }, select: { id: true }
+                }).unwrap();
                 reload();
               }
             : undefined,
@@ -2329,36 +2251,17 @@ export function createConstructiveOrganizationsAdapter(
                   if (!canUpdateMemberProfile) {
                     throw new Error('This tenant does not expose member profile updates.');
                   }
-                  await executeConstructiveGraphQL(
-                    runtime,
-                    'admin',
-                    UPDATE_MEMBER_PROFILE_MUTATION,
-                    {
-                      input: {
-                        id: member.memberProfile.id,
-                        orgMemberProfilePatch: profilePatch
-                      }
-                    }
-                  );
+                  await admin.orgMemberProfile.update({
+                    where: { id: member.memberProfile.id }, data: profilePatch, select: { id: true }
+                  }).unwrap();
                 } else {
                   if (!canCreateMemberProfile) {
                     throw new Error('This tenant does not expose member profile creation.');
                   }
-                  await executeConstructiveGraphQL(
-                    runtime,
-                    'admin',
-                    CREATE_MEMBER_PROFILE_MUTATION,
-                    {
-                      input: {
-                        orgMemberProfile: {
-                          membershipId,
-                          entityId: organizationId,
-                          actorId: member.userId,
-                          ...profilePatch
-                        }
-                      }
-                    }
-                  );
+                  await admin.orgMemberProfile.create({
+                    data: { membershipId, entityId: organizationId, actorId: member.userId, ...profilePatch },
+                    select: { id: true }
+                  }).unwrap();
                 }
                 reload();
               }
@@ -2462,17 +2365,9 @@ export function createConstructiveOrganizationsAdapter(
                   ([field, value]) => allowedFields.has(field) && value !== undefined
                 );
                 if (entries.length === 0) throw new Error('A membership setting change is required.');
-                await executeConstructiveGraphQL(
-                  runtime,
-                  'admin',
-                  UPDATE_MEMBERSHIP_SETTINGS_MUTATION,
-                  {
-                    input: {
-                      id: settingsId,
-                      orgMembershipSettingPatch: Object.fromEntries(entries)
-                    }
-                  }
-                );
+                await admin.orgMembershipSetting.update({
+                  where: { id: settingsId }, data: Object.fromEntries(entries), select: { id: true }
+                }).unwrap();
                 reload();
               }
             : undefined,
@@ -2482,17 +2377,9 @@ export function createConstructiveOrganizationsAdapter(
                 if (defaultId !== loaded.data.membershipDefault?.id) {
                   throw new Error('The membership default row is not active.');
                 }
-                await executeConstructiveGraphQL(
-                  runtime,
-                  'admin',
-                  UPDATE_MEMBERSHIP_DEFAULT_MUTATION,
-                  {
-                    input: {
-                      id: defaultId,
-                      orgMembershipDefaultPatch: { isApproved }
-                    }
-                  }
-                );
+                await admin.orgMembershipDefault.update({
+                  where: { id: defaultId }, data: { isApproved }, select: { id: true }
+                }).unwrap();
                 reload();
               }
             : undefined,
@@ -2522,13 +2409,8 @@ export function createConstructiveOrganizationsAdapter(
                   visited.add(cursor);
                   cursor = parentByChild.get(cursor);
                 }
-                await executeConstructiveGraphQL(
-                  runtime,
-                  'admin',
-                  CREATE_CHART_EDGE_GRANT_MUTATION,
-                  {
-                    input: {
-                      orgChartEdgeGrant: {
+                await admin.orgChartEdgeGrant.create({
+                  data: {
                         entityId: organizationId,
                         childId,
                         parentId,
@@ -2537,10 +2419,9 @@ export function createConstructiveOrganizationsAdapter(
                           ? {}
                           : { positionTitle: positionTitle.trim() }),
                         ...(positionLevel === undefined ? {} : { positionLevel })
-                      }
-                    }
-                  }
-                );
+                  },
+                  select: { id: true }
+                }).unwrap();
                 reload();
               }
             : undefined,
@@ -2554,13 +2435,8 @@ export function createConstructiveOrganizationsAdapter(
                 if (!activeEdge || activeEdge.actionPolicy?.removeHierarchyEdge !== true) {
                   throw new Error('The organization chart edge cannot be removed.');
                 }
-                await executeConstructiveGraphQL(
-                  runtime,
-                  'admin',
-                  CREATE_CHART_EDGE_GRANT_MUTATION,
-                  {
-                    input: {
-                      orgChartEdgeGrant: {
+                await admin.orgChartEdgeGrant.create({
+                  data: {
                         entityId: organizationId,
                         childId: activeEdge.childId,
                         parentId: activeEdge.parentId,
@@ -2571,10 +2447,9 @@ export function createConstructiveOrganizationsAdapter(
                         ...(activeEdge.positionLevel === undefined
                           ? {}
                           : { positionLevel: activeEdge.positionLevel })
-                      }
-                    }
-                  }
-                );
+                  },
+                  select: { id: true }
+                }).unwrap();
                 reload();
               }
             : undefined,
@@ -2589,20 +2464,15 @@ export function createConstructiveOrganizationsAdapter(
                 assertActiveOrganization(organizationId);
                 const principalName = name.trim();
                 if (!principalName) throw new Error('Principal name is required.');
-                const response = await executeConstructiveGraphQL<Record<string, unknown>>(
-                  runtime,
-                  'auth',
-                  CREATE_ORG_PRINCIPAL_MUTATION,
-                  {
-                    input: {
-                      orgId: organizationId,
-                      name: principalName,
-                      useAdminOwner: useAdminOwner ?? false,
-                      isReadOnly: isReadOnly ?? true,
-                      bypassStepUp: bypassStepUp ?? false
-                    }
+                const response = await auth.mutation.createOrgPrincipal({
+                  input: {
+                    orgId: organizationId,
+                    name: principalName,
+                    useAdminOwner: useAdminOwner ?? false,
+                    isReadOnly: isReadOnly ?? true,
+                    bypassStepUp: bypassStepUp ?? false
                   }
-                );
+                }, { select: { result: true } }).unwrap();
                 const id = asString(asRecord(response.createOrgPrincipal)?.result);
                 if (!id) throw new Error('The principal creation could not be verified.');
                 knownPrincipalOrganizations.set(
@@ -2617,9 +2487,9 @@ export function createConstructiveOrganizationsAdapter(
             ? async ({ organizationId, apiKeyId }) => {
                 assertActiveOrganization(organizationId);
                 assertAuthorizedTarget(apiKeyIds, apiKeyId, 'organization API key');
-                await executeConstructiveGraphQL(runtime, 'auth', REVOKE_ORG_API_KEY_MUTATION, {
+                await auth.mutation.revokeOrgApiKey({
                   input: { orgId: organizationId, keyId: apiKeyId }
-                });
+                }, { select: { result: true } }).unwrap();
                 reload();
               }
             : undefined,
@@ -2627,9 +2497,9 @@ export function createConstructiveOrganizationsAdapter(
             ? async ({ organizationId, principalId }) => {
                 assertActiveOrganization(organizationId);
                 assertAuthorizedTarget(principalIds, principalId, 'organization principal');
-                await executeConstructiveGraphQL(runtime, 'auth', DELETE_ORG_PRINCIPAL_MUTATION, {
+                await auth.mutation.deleteOrgPrincipal({
                   input: { principalId }
-                });
+                }, { select: { result: true } }).unwrap();
                 knownPrincipalOrganizations.delete(
                   principalOrganizationKey(runtime.databaseId, principalId)
                 );
@@ -2644,9 +2514,7 @@ export function createConstructiveOrganizationsAdapter(
                   inviteId,
                   'organization invitation'
                 );
-                await executeConstructiveGraphQL(runtime, 'admin', DELETE_INVITE_MUTATION, {
-                  input: { id: inviteId }
-                });
+                await admin.orgInvite.delete({ where: { id: inviteId }, select: { id: true } }).unwrap();
                 reload();
               }
             : undefined

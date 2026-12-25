@@ -1,5 +1,4 @@
 import {
-  executeConstructiveConnectionQuery,
   executeConstructiveGraphQL,
   fieldsForType,
   namedTypeName,
@@ -7,8 +6,8 @@ import {
 } from '../console-kit/constructive/constructive-graphql';
 import { asString } from '../console-kit/constructive/constructive-values';
 import { loadMembershipTypes } from './membership-types';
-import type { ScopeRuntime, ScopeSchemas } from './scope-runtime';
-import { scopeMutation, type ScopeNames } from './scope-names';
+import { scopeAdmin, scopeAuth, scopeRows, type ScopeRuntime, type ScopeSchemas } from './scope-runtime';
+import { readScopeRows, scopeMutationDocument, scopeScalarFields, type ScopeNames } from './scope-names';
 
 /** An invitation the signed-in user can accept, in any membership scope. */
 export type PendingInvite = Readonly<{
@@ -29,6 +28,7 @@ export async function loadPendingInvites(
 ): Promise<PendingInvite[]> {
   if (runtime.session.status !== 'authenticated') return [];
   const admin = schemas.admin;
+  const client = scopeAdmin(runtime, signal);
   const scopes = (await loadMembershipTypes(runtime, admin, signal))
     .map((type) => type.scope)
     .filter((names) => Boolean(admin?.queryFields[`myPending${names.pascal}Invites`]));
@@ -39,11 +39,15 @@ export async function loadPendingInvites(
       'id', 'entityId', 'senderId', 'expiresAt'
     ]) : [];
     if (!nodeFields.includes('id')) return [];
-    const rows = await executeConstructiveConnectionQuery(runtime, 'admin', {
-      operationName: `ConsoleKitMyPending${names.pascal}Invites`,
-      fieldName,
-      nodeSelection: nodeFields.join(' ')
-    }, signal);
+    const select = { id: true, senderId: nodeFields.includes('senderId'), expiresAt: nodeFields.includes('expiresAt') };
+    const rows = names.scope === 'app'
+      ? await scopeRows(fieldName, (page) => client.myPendingAppInvitesRecord.findMany({ ...page, select }).unwrap())
+      : names.scope === 'org'
+        ? await scopeRows(fieldName, (page) => client.myPendingOrgInvitesRecord.findMany({
+            ...page, select: { ...select, entityId: nodeFields.includes('entityId') }
+          }).unwrap())
+        : await readScopeRows(runtime, 'admin', fieldName, pendingRecordType(admin!, fieldName),
+            scopeScalarFields(nodeFields), undefined, signal, admin);
     return rows.flatMap((row): PendingInvite[] => {
       const id = asString(row.id);
       if (!id) return [];
@@ -80,12 +84,12 @@ async function senderNames(
 ): Promise<Map<string, string>> {
   const names = new Map<string, string>();
   if (ids.length === 0 || !schemas.auth?.queryFields.users) return names;
-  const rows = await executeConstructiveConnectionQuery(runtime, 'auth', {
-    operationName: 'ConsoleKitInviteSenders',
-    fieldName: 'users',
-    nodeSelection: 'id displayName username',
-    in: { id: ids }
-  }, signal).catch((): Record<string, unknown>[] => []);
+  const auth = scopeAuth(runtime, signal);
+  const rows = await scopeRows('users', (page) => auth.user.findMany({
+    ...page,
+    where: { id: { in: [...ids] } },
+    select: { id: true, displayName: true, username: true }
+  }).unwrap()).catch((): Record<string, unknown>[] => []);
   for (const row of rows) {
     const id = asString(row.id);
     const name = asString(row.displayName) ?? asString(row.username);
@@ -96,12 +100,21 @@ async function senderNames(
 
 /** Accepts one pending invitation as the signed-in user. */
 export async function acceptPendingInvite(runtime: ScopeRuntime, invite: PendingInvite): Promise<void> {
-  const mutation = scopeMutation(invite.scope, 'accept', 'Invite');
-  const operation = mutation[0]!.toUpperCase() + mutation.slice(1);
+  const admin = scopeAdmin(runtime);
+  const args = { input: { inviteId: invite.id } };
+  const options = { select: { clientMutationId: true } } as const;
+  if (invite.scope.scope === 'app') {
+    await admin.mutation.acceptAppInvite(args, options).unwrap();
+    return;
+  }
+  if (invite.scope.scope === 'org') {
+    await admin.mutation.acceptOrgInvite(args, options).unwrap();
+    return;
+  }
   await executeConstructiveGraphQL(
     runtime,
     'admin',
-    `mutation ConsoleKit${operation}($input: ${operation}Input!) { ${mutation}(input: $input) { clientMutationId } }`,
-    { input: { inviteId: invite.id } }
+    scopeMutationDocument(invite.scope, 'accept', 'Invite', scopeScalarFields(['clientMutationId'])),
+    args
   );
 }

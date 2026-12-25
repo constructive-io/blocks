@@ -1,3 +1,4 @@
+import { Kind, parse, parseType, print, visit, type SelectionNode } from 'graphql';
 import type {
   StorageBucket,
   StorageFeatureData,
@@ -8,21 +9,23 @@ import type {
   StorageObjectVersion
 } from '../feature-packs/storage/storage-feature-pack';
 import {
-  executeConstructiveConnectionQuery,
   executeConstructiveGraphQL,
+  namedTypeName,
   selectExistingFields,
   type ConstructiveSchemaSnapshot
 } from '../console-kit/constructive/constructive-graphql';
 import { asBoolean, asRecord, asString } from '../console-kit/constructive/constructive-values';
 import {
+  readScopeRows,
   scopeField,
   scopeMutation,
   scopeMutationDocument,
+  scopeScalarFields,
   scopeType,
   supportsScopeObject,
   type ScopeNames
 } from './scope-names';
-import { scopeEntityId, type ScopeRuntime, type ScopeSchemas, type ScopeTarget } from './scope-runtime';
+import { scopeEntityId, scopeRows, scopeStorage, type ScopePage, type ScopeRuntime, type ScopeSchemas, type ScopeTarget } from './scope-runtime';
 
 /**
  * One scope's files on the app API: the buckets an entity (an organization,
@@ -46,6 +49,87 @@ type Storage = Readonly<{
 
 const HIDDEN_STATUSES = new Set(['rejected', 'expired']);
 
+const fixedStorage = (names: ScopeNames) => names.scope === 'app' || names.scope === 'org';
+
+function storageClient(
+  { runtime, names, data }: Storage,
+  source: string,
+  target: string,
+  signal?: AbortSignal,
+  payload?: Readonly<{ from: string; to: string }>
+) {
+  const root = data.queryFields[target] ?? data.mutationFields[target];
+  return scopeStorage(runtime, signal, (document, variables) => ({
+    variables: payload ? { ...variables, input: { [payload.to]: asRecord(variables?.input)?.[payload.from] } } : variables,
+    document: print(visit(parse(document), {
+    OperationDefinition(node) {
+      const field = node.selectionSet.selections[0];
+      if (field?.kind !== Kind.FIELD || field.name.value !== source) return;
+      return {
+        ...node,
+        variableDefinitions: node.variableDefinitions?.map((definition) => {
+          const arg = root?.args.find(({ name }) => name === definition.variable.name.value)?.type;
+          const name = namedTypeName(arg);
+          if (name) return { ...definition, type: parseType(arg?.kind === 'NON_NULL' ? `${name}!` : name) };
+          if (definition.variable.name.value === 'input' && source !== target) {
+            return { ...definition, type: parseType(`${target[0]!.toUpperCase()}${target.slice(1)}Input!`) };
+          }
+          return definition;
+        }),
+        selectionSet: {
+          ...node.selectionSet,
+          selections: [{
+            ...field,
+            name: { kind: Kind.NAME, value: target },
+            alias: target === source ? undefined : field.name,
+            selectionSet: field.selectionSet && {
+              ...field.selectionSet,
+              selections: field.selectionSet.selections.flatMap<SelectionNode>((selection) => {
+                if (selection.kind !== Kind.FIELD) return [selection];
+                if (selection.name.value === 'totalCount') return [];
+                if (source === 'deleteFile') return [{ kind: Kind.FIELD, name: { kind: Kind.NAME, value: 'clientMutationId' } }];
+                if (payload && selection.name.value === payload.from) {
+                  return [{ ...selection, name: { kind: Kind.NAME, value: payload.to } }];
+                }
+                return [selection];
+              })
+            }
+          }]
+        }
+      };
+    },
+    NamedType(node) {
+      if (node.name.value === 'BucketFilter' || node.name.value === 'FileFilter') {
+        return { ...node, name: { ...node.name, value: `${names.pascal}${node.name.value}` } };
+      }
+    }
+    }))
+  }));
+}
+
+function storageRows(
+  storage: Storage,
+  model: 'bucket' | 'file',
+  fields: readonly string[],
+  equalTo?: Record<string, string>,
+  signal?: AbortSignal
+) {
+  const { runtime, data, names } = storage;
+  const suffix = model === 'bucket' ? 'Bucket' : 'File';
+  const root = scopeField(names, `${suffix}s`);
+  if (!fixedStorage(names)) {
+    return readScopeRows(runtime, 'data', root, scopeType(names, suffix), scopeScalarFields(fields), equalTo, signal, data);
+  }
+  const source = `${model}s`;
+  const client = storageClient(storage, source, root, signal);
+  const where = equalTo && Object.fromEntries(Object.entries(equalTo).map(([field, value]) => [field, { equalTo: value }]));
+  const select: { id?: true } = Object.fromEntries(fields.map((field) => [field, true]));
+  const find = (page: ScopePage) => model === 'bucket'
+    ? client.bucket.findMany({ ...page, select, where }).unwrap()
+    : client.file.findMany({ ...page, select, where }).unwrap();
+  return scopeRows(source, find);
+}
+
 function sizeLabel(value: unknown): string | undefined {
   const bytes = typeof value === 'number' ? value : typeof value === 'string' ? Number(value) : NaN;
   if (!Number.isFinite(bytes)) return undefined;
@@ -64,13 +148,11 @@ async function sha256Hex(file: Blob): Promise<string> {
   return [...new Uint8Array(digest)].map((byte) => byte.toString(16).padStart(2, '0')).join('');
 }
 
-async function readBuckets({ runtime, data, names, entityId }: Storage, signal: AbortSignal): Promise<StorageBucket[]> {
-  const rows = await executeConstructiveConnectionQuery(runtime, 'data', {
-    operationName: `ConsoleKit${names.pascal}Buckets`,
-    fieldName: scopeField(names, 'Buckets'),
-    nodeSelection: selectExistingFields(data, scopeType(names, 'Bucket'), ['id', 'key', 'isPublic', 'description']).join(' '),
-    ...(entityId ? { equalTo: { ownerId: entityId } } : {})
-  }, signal);
+async function readBuckets(storage: Storage, signal: AbortSignal): Promise<StorageBucket[]> {
+  const { data, names, entityId } = storage;
+  const rows = await storageRows(storage, 'bucket',
+    selectExistingFields(data, scopeType(names, 'Bucket'), ['id', 'key', 'isPublic', 'description']),
+    entityId ? { ownerId: entityId } : undefined, signal);
   return rows.flatMap((row) => {
     const id = asString(row.id);
     const key = asString(row.key);
@@ -79,15 +161,12 @@ async function readBuckets({ runtime, data, names, entityId }: Storage, signal: 
 }
 
 // Every page of the bucket's files, current versions only.
-async function readFiles({ runtime, data, names }: Storage, bucketId: string, signal: AbortSignal): Promise<FileRow[]> {
-  const rows = await executeConstructiveConnectionQuery(runtime, 'data', {
-    operationName: `ConsoleKit${names.pascal}Files`,
-    fieldName: scopeField(names, 'Files'),
-    nodeSelection: selectExistingFields(data, scopeType(names, 'File'), [
+async function readFiles(storage: Storage, bucketId: string, signal: AbortSignal): Promise<FileRow[]> {
+  const { data, names } = storage;
+  const rows = await storageRows(storage, 'file',
+    selectExistingFields(data, scopeType(names, 'File'), [
       'id', 'key', 'filename', 'mimeType', 'size', 'status', 'updatedAt', 'isLatest'
-    ]).join(' '),
-    equalTo: { bucketId }
-  }, signal);
+    ]), { bucketId }, signal);
   return rows.flatMap((row) => {
     const id = asString(row.id);
     const key = asString(row.key);
@@ -143,24 +222,25 @@ function putBytes(url: string, headers: Record<string, string>, file: File, { si
 }
 
 // Signs one upload and sends the bytes; a file the bucket already holds isn't sent again.
-async function uploadFile({ runtime, names, entityId }: Storage, bucketKey: string, file: File, options: UploadOptions): Promise<void> {
-  const result = await executeConstructiveGraphQL<Record<string, unknown>>(
-    runtime,
-    'data',
-    scopeMutationDocument(names, 'upload', 'File', 'uploadUrl uploadHeaders deduplicated'),
-    {
-      input: {
-        bucketKey,
-        ...(entityId ? { ownerId: entityId } : {}),
-        contentHash: await sha256Hex(file),
-        contentType: file.type || 'application/octet-stream',
-        size: file.size,
-        filename: file.name
-      }
-    },
-    options.signal
-  );
-  const payload = asRecord(result[scopeMutation(names, 'upload', 'File')]);
+async function uploadFile(storage: Storage, bucketKey: string, file: File, options: UploadOptions): Promise<void> {
+  const { runtime, names, entityId } = storage;
+  const mutation = scopeMutation(names, 'upload', 'File');
+  const input = {
+    bucketKey,
+    ...(entityId ? { ownerId: entityId } : {}),
+    contentHash: await sha256Hex(file),
+    contentType: file.type || 'application/octet-stream',
+    size: file.size,
+    filename: file.name
+  };
+  const select = { uploadUrl: true, uploadHeaders: true, deduplicated: true } as const;
+  const payload = fixedStorage(names)
+    ? asRecord((await storageClient(storage, 'uploadFile', mutation, options.signal)
+        .mutation.uploadFile({ input }, { select }).unwrap()).uploadFile)
+    : asRecord((await executeConstructiveGraphQL<Record<string, unknown>>(
+        runtime, 'data', scopeMutationDocument(names, 'upload', 'File', scopeScalarFields(Object.keys(select))),
+        { input }, options.signal
+      ))[mutation]);
   if (asBoolean(payload?.deduplicated)) return;
   const url = asString(payload?.uploadUrl);
   if (!url) throw new Error(`${file.name} got no upload address.`);
@@ -204,23 +284,18 @@ async function readDetails({ runtime, data, names }: Storage, fileId: string, si
   const hasVersions = selectExistingFields(data, fileType, ['versionHistory']).length > 0;
   const eventsField = scopeField(names, 'FileEvents');
   const hasEvents = Boolean(data.queryFields[eventsField]);
-  const versionFields = selectExistingFields(data, fileType, ['id', 'filename', 'size', 'createdAt', 'isLatest']).join(' ');
+  const versionFields = selectExistingFields(data, fileType, ['id', 'filename', 'size', 'createdAt', 'isLatest']);
   const [fileRows, eventRows] = await Promise.all([
     hasVersions
-      ? executeConstructiveConnectionQuery(runtime, 'data', {
-          operationName: `ConsoleKit${names.pascal}FileVersions`,
-          fieldName: scopeField(names, 'Files'),
-          nodeSelection: `id versionHistory { nodes { ${versionFields} } }`,
-          equalTo: { id: fileId }
-        }, signal)
+      ? readScopeRows(runtime, 'data', scopeField(names, 'Files'), fileType, [
+          ...scopeScalarFields(['id']),
+          { name: 'versionHistory', isObject: true, selection: scopeScalarFields(versionFields) }
+        ], { id: fileId }, signal, data)
       : Promise.resolve([]),
     hasEvents
-      ? executeConstructiveConnectionQuery(runtime, 'data', {
-          operationName: `ConsoleKit${names.pascal}FileEvents`,
-          fieldName: eventsField,
-          nodeSelection: selectExistingFields(data, scopeType(names, 'FileEvent'), ['id', 'actorId', 'eventType', 'createdAt']).join(' '),
-          equalTo: { fileId }
-        }, signal)
+      ? readScopeRows(runtime, 'data', eventsField, scopeType(names, 'FileEvent'),
+          scopeScalarFields(selectExistingFields(data, scopeType(names, 'FileEvent'), ['id', 'actorId', 'eventType', 'createdAt'])),
+          { fileId }, signal, data)
       : Promise.resolve([])
   ]);
   const me = runtime.session.status === 'authenticated' ? runtime.session.identity.subjectId : undefined;
@@ -248,20 +323,32 @@ async function readDetails({ runtime, data, names }: Storage, fileId: string, si
 // without any gets them here, when the API offers the scope's create and the
 // user may (its RLS decides). A new bucket is the session user's.
 function bucketCreator(
-  { runtime, data, names, entityId }: Storage,
+  storage: Storage,
   onChange: (bucketKey?: string) => void
 ): NonNullable<ScopeFilesView['actions']>['createBucket'] {
+  const { runtime, data, names, entityId } = storage;
   const accepts = (fields: readonly string[]) => supportsScopeObject(data, names, 'create', 'Bucket', fields);
   if (!accepts(['key', ...(entityId ? ['ownerId'] : [])])) return undefined;
   const actorId = runtime.session.status === 'authenticated' ? runtime.session.identity.subjectId : undefined;
   return async ({ name, access }) => {
-    const bucket: Record<string, unknown> = { key: name, ...(entityId ? { ownerId: entityId } : {}) };
+    const bucket: { key: string; ownerId?: string; actorId?: string; type?: 'PUBLIC' | 'PRIVATE'; isPublic?: boolean } =
+      { key: name, ...(entityId ? { ownerId: entityId } : {}) };
     if (actorId && accepts(['actorId'])) bucket.actorId = actorId;
     if (accepts(['type'])) bucket.type = access === 'public' ? 'PUBLIC' : 'PRIVATE';
     if (accepts(['isPublic'])) bucket.isPublic = access === 'public';
-    await executeConstructiveGraphQL(runtime, 'data', scopeMutationDocument(names, 'create', 'Bucket'), {
-      input: { [scopeField(names, 'Bucket')]: bucket }
-    });
+    const row = scopeField(names, 'Bucket');
+    if (fixedStorage(names)) {
+      const client = storageClient(storage, 'createBucket', scopeMutation(names, 'create', 'Bucket'), undefined,
+        { from: 'bucket', to: row });
+      await client.bucket.create({
+        data: bucket as Parameters<typeof client.bucket.create>[0]['data'],
+        select: { id: true }
+      }).unwrap();
+    } else {
+      await executeConstructiveGraphQL(runtime, 'data', scopeMutationDocument(names, 'create', 'Bucket'), {
+        input: { [row]: bucket }
+      });
+    }
     onChange(name);
   };
 }
@@ -348,12 +435,7 @@ export async function loadScopeFiles(
       download: canDownload
         ? async ({ objectKey, versionId }) => {
             const file = known(objectKey);
-            const rows = await executeConstructiveConnectionQuery(runtime, 'data', {
-              operationName: `ConsoleKit${names.pascal}FileDownload`,
-              fieldName: scopeField(names, 'Files'),
-              nodeSelection: 'id downloadUrl',
-              equalTo: { id: versionId ?? file.id }
-            });
+            const rows = await storageRows(storage, 'file', ['id', 'downloadUrl'], { id: versionId ?? file.id });
             const url = asString(rows[0]?.downloadUrl);
             if (!url) throw new Error('This file has no download address for you yet.');
             globalThis.open?.(url, '_blank', 'noopener');
@@ -361,12 +443,15 @@ export async function loadScopeFiles(
         : undefined,
       deleteObject: canDelete
         ? async ({ objectKey }) => {
-            await executeConstructiveGraphQL(
-              runtime,
-              'data',
-              scopeMutationDocument(names, 'delete', 'File', 'clientMutationId'),
-              { input: { id: known(objectKey).id } }
-            );
+            const id = known(objectKey).id;
+            if (fixedStorage(names)) {
+              await storageClient(storage, 'deleteFile', scopeMutation(names, 'delete', 'File'))
+                .file.delete({ where: { id }, select: { id: true } }).unwrap();
+            } else {
+              await executeConstructiveGraphQL(runtime, 'data',
+                scopeMutationDocument(names, 'delete', 'File', scopeScalarFields(['clientMutationId'])),
+                { input: { id } });
+            }
             onChange(active.key);
           }
         : undefined

@@ -1,7 +1,20 @@
 import {
+  buildPostGraphileCreate,
+  buildPostGraphileDelete,
+  buildPostGraphileUpdate,
+  buildSelect,
+  getSelections,
+  type CleanTable,
+  type QueryFieldSelection
+} from '@constructive-io/data';
+import { Kind, parse, parseType, print, visit, type SelectionNode } from 'graphql';
+import {
+  executeConstructiveGraphQL,
+  namedTypeName,
   supportsConstructiveMutationInput,
   type ConstructiveSchemaSnapshot
 } from '../console-kit/constructive/constructive-graphql';
+import { scopeRows, type ScopeRuntime } from './scope-runtime';
 
 /**
  * The names a Constructive backend gives one membership scope's API. The
@@ -64,15 +77,104 @@ export function scopeMutationDocument(
   names: ScopeNames,
   verb: string,
   suffix: string,
-  selection = `${scopeField(names, suffix)} { id }`
+  selection: QueryFieldSelection[] = [{
+    name: scopeField(names, suffix),
+    isObject: true,
+    isBelongTo: true,
+    selection: scopeScalarFields(['id'])
+  }]
 ): string {
   const mutation = scopeMutation(names, verb, suffix);
   const operation = mutation[0]!.toUpperCase() + mutation.slice(1);
-  return `
-  mutation ConsoleKit${operation}($input: ${operation}Input!) {
-    ${mutation}(input: $input) { ${selection} }
-  }
-`;
+  const table = scopeTable(mutation, scopeType(names, suffix), ['id']);
+  const build = verb === 'update' ? buildPostGraphileUpdate
+    : verb === 'delete' ? buildPostGraphileDelete : buildPostGraphileCreate;
+  return print(visit(parse(build(table, [table]).toString()), {
+    OperationDefinition(node) {
+      const root = node.selectionSet.selections[0];
+      if (root?.kind !== Kind.FIELD) return;
+      return {
+        ...node,
+        name: { kind: Kind.NAME, value: `ConsoleKit${operation}` },
+        variableDefinitions: node.variableDefinitions?.map((definition) => ({
+          ...definition, type: parseType(`${operation}Input!`)
+        })),
+        selectionSet: {
+          ...node.selectionSet,
+          selections: [{
+            ...root,
+            name: { kind: Kind.NAME, value: mutation },
+            selectionSet: { kind: Kind.SELECTION_SET, selections: getSelections(selection) }
+          }]
+        }
+      };
+    }
+  }));
+}
+
+export const scopeScalarFields = (fields: readonly string[]): QueryFieldSelection[] =>
+  fields.map((name) => ({ name, isObject: false }));
+
+function scopeTable(root: string, type: string, fields: readonly string[]): CleanTable {
+  return {
+    name: type,
+    query: { all: root, one: null, create: `create${type}`, update: null, delete: null },
+    fields: fields.map((name) => ({ name, type: { gqlType: 'String', isArray: false } })),
+    relations: { belongsTo: [], hasOne: [], hasMany: [], manyToMany: [] }
+  };
+}
+
+export function readScopeRows(
+  runtime: ScopeRuntime,
+  endpoint: 'admin' | 'auth' | 'data',
+  root: string,
+  type: string,
+  selection: QueryFieldSelection[],
+  equalTo?: Readonly<Record<string, string>>,
+  signal?: AbortSignal,
+  schema?: ConstructiveSchemaSnapshot
+): Promise<Record<string, unknown>[]> {
+  const fields = selection.filter((field) => !field.isObject).map((field) => field.name);
+  const table = scopeTable(root, type, fields);
+  const where = equalTo && Object.fromEntries(
+    Object.entries(equalTo).map(([field, value]) => [field, { equalTo: value }])
+  );
+  const filterType = schema?.queryFields[root]?.args.find((arg) => arg.name === 'where')?.type;
+  return scopeRows(root, ({ first, after }) => {
+    const document = buildSelect(table, [table], {
+      first, after, where, fieldSelection: { select: fields }, includePageInfo: true
+    }).toString();
+    const adapted = print(visit(parse(document), {
+      OperationDefinition(node) {
+        const field = node.selectionSet.selections[0];
+        if (field?.kind !== Kind.FIELD || !field.selectionSet) return;
+        const selections = field.selectionSet.selections.flatMap<SelectionNode>((child) => {
+          if (child.kind !== Kind.FIELD) return [child];
+          if (child.name.value === 'totalCount') return [];
+          if (child.name.value !== 'nodes') return [child];
+          return [{ ...child, selectionSet: { kind: Kind.SELECTION_SET, selections: getSelections(selection) } }];
+        });
+        return {
+          ...node,
+          selectionSet: {
+            ...node.selectionSet,
+            selections: [{
+              ...field,
+              name: { kind: Kind.NAME, value: root },
+              selectionSet: { ...field.selectionSet, selections }
+            }]
+          }
+        };
+      },
+      VariableDefinition(node) {
+        if (node.variable.name.value === 'where' && filterType) {
+          const name = namedTypeName(filterType);
+          if (name) return { ...node, type: parseType(filterType.kind === 'NON_NULL' ? `${name}!` : name) };
+        }
+      }
+    }));
+    return executeConstructiveGraphQL(runtime, endpoint, adapted, { first, after, where }, signal);
+  });
 }
 
 /** Whether `<verb><Scope><Suffix>` takes its row with these fields: `createDataRoomInvite` with `email`. */

@@ -1,3 +1,5 @@
+import { createClient, type QueryResult } from '@constructive-io/sdk/usage';
+
 import type {
   BillingAccountData,
   BillingAccountView
@@ -23,121 +25,57 @@ import {
   connectionNodes,
   packAvailability
 } from './constructive-adapter-utils';
-import {
-  executeConstructiveGraphQL,
-  fieldsForType,
-  namedTypeName,
-  selectExistingFields,
-  type ConstructiveSchemaSnapshot
-} from './constructive-graphql';
+import { executeConstructiveGraphQL } from './constructive-graphql';
 
 export type ConstructiveBillingAdapterOptions = Readonly<{
   store: ConsoleKitStoreApi;
   discovery: ConstructiveCapabilityDiscovery;
 }>;
 
-type ConnectionContract = Readonly<{
-  root: string;
-  fields: readonly string[];
-  arguments: string;
-}>;
-
-type BillingDocument = Readonly<{
-  document: string;
-  contracts: ReadonlyMap<string, ConnectionContract>;
-}>;
-
-const BILLING_COLLECTIONS = [
-  {
-    root: 'plans',
-    desired: ['id', 'name', 'description', 'isActive'],
-    required: ['id', 'name'],
-    requiredRoot: true
-  },
-  {
-    root: 'planSubscriptions',
-    desired: ['id', 'entityId', 'entityType', 'organizationId', 'planId', 'isActive', 'startsAt', 'endsAt'],
-    required: ['id', 'entityId', 'planId'],
-    requiredRoot: true
-  },
-  {
-    root: 'meters',
-    desired: ['id', 'slug', 'displayName', 'unit', 'meterType', 'aggregation', 'creditCost', 'categoryMeter', 'periodInterval', 'isActive'],
-    required: ['id', 'slug'],
-    requiredRoot: false
-  },
-  {
-    root: 'planPricings',
-    desired: ['id', 'planId', 'billingInterval', 'usageType', 'price', 'currency', 'discountPercent', 'isActive'],
-    required: ['id', 'planId', 'billingInterval', 'price', 'currency'],
-    requiredRoot: false
-  },
-  {
-    root: 'planLimits',
-    desired: ['id', 'planId', 'limitName', 'maxValue'],
-    required: ['id', 'planId', 'limitName', 'maxValue'],
-    requiredRoot: false
-  },
-  {
-    root: 'planMeterLimits',
-    desired: ['id', 'planId', 'meterSlug', 'planLimit'],
-    required: ['id', 'planId', 'meterSlug', 'planLimit'],
-    requiredRoot: false
-  },
-  {
-    root: 'planCaps',
-    desired: ['id', 'planId', 'capName', 'capValue'],
-    required: ['id', 'planId', 'capName', 'capValue'],
-    requiredRoot: false
-  }
-] as const;
-
-/** The public usage schema carries the catalog and subscriptions, not balances, credits, or a ledger. */
+/** The account view uses the catalog and subscriptions, not balances, credits, or a ledger. */
 const AVAILABLE_VIEWS: BillingAccountView[] = ['overview', 'plans'];
 
-function connectionContract(
-  schema: ConstructiveSchemaSnapshot,
-  root: string,
-  desiredFields: readonly string[],
-  requiredFields: readonly string[]
-): ConnectionContract | null {
-  const rootField = schema.queryFields[root];
-  if (!rootField) return null;
-  const connectionType = namedTypeName(rootField.type);
-  const nodeType = connectionType
-    ? namedTypeName(fieldsForType(schema, connectionType).nodes?.type)
-    : null;
-  if (!nodeType) return null;
-  const fields = selectExistingFields(schema, nodeType, desiredFields);
-  if (requiredFields.some((field) => !fields.includes(field))) return null;
-  return {
-    root,
-    fields,
-    arguments: rootField.args.some((argument) => argument.name === 'first')
-      ? '(first: 500)'
-      : ''
-  };
-}
-
-function billingDocument(schema: ConstructiveSchemaSnapshot): BillingDocument {
-  const contracts = new Map<string, ConnectionContract>();
-  for (const collection of BILLING_COLLECTIONS) {
-    const contract = connectionContract(schema, collection.root, collection.desired, collection.required);
-    if (!contract && collection.requiredRoot) {
-      throw new Error(`Query.${collection.root} does not expose the required billing read contract.`);
-    }
-    if (contract) contracts.set(collection.root, contract);
-  }
-  return {
-    contracts,
-    document: `
-      query ConsoleKitBilling {
-        ${[...contracts.values()].map((contract) =>
-          `${contract.root}${contract.arguments} { nodes { ${contract.fields.join(' ')} } }`
-        ).join('\n')}
+async function loadUsageSummary(runtime: ConsoleKitAdapterContext, signal: AbortSignal) {
+  const client = createClient({
+    adapter: {
+      async execute<T>(document: string, variables?: Record<string, unknown>): Promise<QueryResult<T>> {
+        const data = await executeConstructiveGraphQL<T>(runtime, 'billing', document, variables, signal);
+        return { ok: true, data, errors: undefined };
       }
-    `
-  };
+    }
+  });
+  const first = 500;
+  const [plans, subscriptions, meters, prices, limits, meterLimits, caps] = await Promise.all([
+    client.plan.findMany({
+      first,
+      select: { id: true, name: true, description: true, isActive: true }
+    }).unwrap(),
+    client.planSubscription.findMany({
+      first,
+      select: { entityId: true, entityType: true, organizationId: true, planId: true, isActive: true }
+    }).unwrap(),
+    client.meter.findMany({
+      first,
+      select: { slug: true, displayName: true, unit: true, meterType: true, creditCost: true, categoryMeter: true, periodInterval: true, isActive: true }
+    }).unwrap(),
+    client.planPricing.findMany({
+      first,
+      select: { id: true, planId: true, billingInterval: true, usageType: true, price: true, currency: true, discountPercent: true, isActive: true }
+    }).unwrap(),
+    client.planLimit.findMany({
+      first,
+      select: { planId: true, limitName: true, maxValue: true }
+    }).unwrap(),
+    client.planMeterLimit.findMany({
+      first,
+      select: { planId: true, meterSlug: true, planLimit: true }
+    }).unwrap(),
+    client.planCap.findMany({
+      first,
+      select: { planId: true, capName: true, capValue: true }
+    }).unwrap()
+  ]);
+  return { ...plans, ...subscriptions, ...meters, ...prices, ...limits, ...meterLimits, ...caps };
 }
 
 function numberOf(value: unknown): number | null {
@@ -173,7 +111,7 @@ function metersOf(result: Record<string, unknown>): Meter[] {
       displayName: asString(row.displayName) ?? titleize(slug),
       unit: asString(row.unit) ?? 'units',
       meterType: meterType === 'usage_pool' || meterType === 'boolean' ? meterType : 'quota',
-      aggregation: asString(row.aggregation) === 'peak' ? 'peak' : 'cumulative',
+      aggregation: 'cumulative',
       creditCost: numberOf(row.creditCost),
       categoryMeter: asString(row.categoryMeter),
       periodInterval: period?.includes('year') ? 'year' : period ? 'month' : null,
@@ -279,10 +217,7 @@ export function createConstructiveBillingAdapter(
       return unsubscribe;
     },
     async load(runtime, signal) {
-      const schema = options.discovery.getSchemas().billing;
-      if (!schema) throw new Error('The billing endpoint schema is unavailable.');
-      const query = billingDocument(schema);
-      const result = await executeConstructiveGraphQL<Record<string, unknown>>(runtime, 'billing', query.document, undefined, signal);
+      const result = await loadUsageSummary(runtime, signal);
       const subscriptionRows = connectionNodes(result.planSubscriptions);
       const selectedOrganizationId = options.store.getState().context?.organizationId;
       const subscriptionRow = selectedOrganizationId

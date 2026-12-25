@@ -5,11 +5,8 @@ import type {
   UsersFeaturePackProps
 } from '../feature-packs/users/users-feature-pack';
 import { capitalized } from '../feature-packs/users/users-scope-noun';
-import {
-  executeConstructiveGraphQL,
-  supportsConstructiveMutationInput
-} from '../console-kit/constructive/constructive-graphql';
-import { assertAuthorizedTarget, expiresIn } from '../console-kit/constructive/constructive-values';
+import { executeConstructiveGraphQL, supportsConstructiveMutationInput } from '../console-kit/constructive/constructive-graphql';
+import { assertAuthorizedTarget, asRecord, asString, expiresIn } from '../console-kit/constructive/constructive-values';
 import type { LoadedScopeAccess } from './scope-access-load';
 import {
   scopeField,
@@ -19,7 +16,49 @@ import {
   supportsScopePatch,
   type ScopeNames
 } from './scope-names';
-import { scopeEntityId, type ScopeRuntime, type ScopeSchemas, type ScopeTarget } from './scope-runtime';
+import { scopeAdmin, scopeEntityId, type ScopeRuntime, type ScopeSchemas, type ScopeTarget } from './scope-runtime';
+
+async function writeScopeAccess(runtime: ScopeRuntime, names: ScopeNames, verb: string, suffix: string, input: Record<string, unknown>) {
+  if (names.scope === 'app' || names.scope === 'org') {
+    const client = scopeAdmin(runtime);
+    const app = names.scope === 'app';
+    const select = { id: true } as const;
+    const id = asString(input.id);
+    const row = asRecord(input[scopeField(names, suffix)]) ?? {};
+    const entityId = asString(row.entityId);
+    if (verb === 'create' && (app || entityId)) {
+      const data = { ...row, entityId: entityId ?? '' };
+      const capabilityId = asString(row.capabilityId);
+      const { entityId: _, ...appData } = data;
+      switch (suffix) {
+        case 'Invite': return (app ? client.appInvite.create({ data: appData, select }) : client.orgInvite.create({ data, select })).unwrap();
+        case 'OwnerGrant': return (app ? client.appOwnerGrant.create({ data: appData, select }) : client.orgOwnerGrant.create({ data, select })).unwrap();
+        case 'AdminGrant': return (app ? client.appAdminGrant.create({ data: appData, select }) : client.orgAdminGrant.create({ data, select })).unwrap();
+        case 'Grant': return (app ? client.appGrant.create({ data: appData, select }) : client.orgGrant.create({ data, select })).unwrap();
+        case 'CapabilityDefaultGrant':
+          if (capabilityId) return (app
+            ? client.appCapabilityDefaultGrant.create({ data: { ...appData, capabilityId }, select: { capabilityId: true } })
+            : client.orgCapabilityDefaultGrant.create({ data: { ...data, capabilityId }, select: { capabilityId: true } })
+          ).unwrap();
+          break;
+      }
+    }
+    if (id && verb === 'update') {
+      const where = { id };
+      const data = asRecord(input[scopeField(names, `${suffix}Patch`)]) ?? {};
+      if (suffix === 'Membership') return (app
+        ? client.appMembership.update({ where, data, select })
+        : client.orgMembership.update({ where, data, select })).unwrap();
+      if (suffix === 'Invite') return (app
+        ? client.appInvite.update({ where, data, select })
+        : client.orgInvite.update({ where, data, select })).unwrap();
+    }
+    if (id && verb === 'delete' && suffix === 'Invite') return (app
+      ? client.appInvite.delete({ where: { id }, select })
+      : client.orgInvite.delete({ where: { id }, select })).unwrap();
+  }
+  return executeConstructiveGraphQL(runtime, 'admin', scopeMutationDocument(names, verb, suffix), { input });
+}
 
 /** What the users view takes besides its data: the resource, the policy and the actions. */
 export type ScopeAccessView = Readonly<{
@@ -69,7 +108,7 @@ export function scopeAccessView(
   const supportsObject = (verb: string, suffix: string, fields: readonly string[]) =>
     supportsScopeObject(admin, names, verb, suffix, fields);
   const write = async (verb: string, suffix: string, input: Record<string, unknown>) => {
-    await executeConstructiveGraphQL(runtime, 'admin', scopeMutationDocument(names, verb, suffix), { input });
+    await writeScopeAccess(runtime, names, verb, suffix, input);
     reload();
   };
   const object = (suffix: string, fields: Record<string, unknown>) => ({
@@ -302,13 +341,9 @@ export function scopeAccessView(
             assertAuthorizedTarget(directory.mutableProfileIds, profileId, `mutable ${label} access profile`);
             assertAuthorizedTarget(knownCapabilityIds, capabilityId, `${label} capability`);
             // A definition grant names the profile, which already belongs to the entity.
-            await executeConstructiveGraphQL(
-              runtime,
-              'admin',
-              scopeMutationDocument(names, 'create', 'ProfileDefinitionGrant'),
-              { input: { [scopeField(names, 'ProfileDefinitionGrant')]: { profileId, capabilityId, isGrant: granted } } }
-            );
-            reload();
+            await write('create', 'ProfileDefinitionGrant', {
+              [scopeField(names, 'ProfileDefinitionGrant')]: { profileId, capabilityId, isGrant: granted }
+            });
           }
         : undefined,
       setDefaultCapability: canSetDefaultCapability

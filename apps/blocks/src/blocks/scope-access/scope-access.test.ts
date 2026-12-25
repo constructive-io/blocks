@@ -125,7 +125,7 @@ const rows = (call: Call) => {
       }
     };
   }
-  const field = /query \w+\(\$first: Int!, \$after: Cursor\) \{\s*(\w+)\(/u.exec(call.document)?.[1];
+  const field = /\{\s*(\w+)\(/u.exec(call.document)?.[1];
   return field ? { [field]: { nodes: [] } } : {};
 };
 
@@ -144,7 +144,8 @@ describe('scope access on an entity scope', () => {
     const directory = await loadScopeAccess(run, schemas, ROOM, new AbortController().signal);
 
     const membershipQuery = calls.find((call) => call.document.includes('dataRoomMemberships('));
-    expect(membershipQuery?.document).toContain(`where: { entityId: { equalTo: "${ROOM.entityId}" } }`);
+    expect(membershipQuery?.document).toContain('where: $where');
+    expect(membershipQuery?.variables?.where).toEqual({ entityId: { equalTo: ROOM.entityId } });
     // The capability catalog is the scope's, not one entity's.
     expect(calls.find((call) => call.document.includes('dataRoomCapabilities('))?.document).not.toContain('where:');
     expect(directory.actorIsOwner).toBe(true);
@@ -292,6 +293,7 @@ describe('pending invitations', () => {
     expect(appQuery?.document).not.toContain('entityId');
     // The senders' names come from their own rows, not the whole users table.
     const senders = calls.find((call) => call.document.includes('users('));
-    expect(senders?.document).toContain('where: { id: { in: ["owner-1"] } }');
+    expect(senders?.document).toContain('where: $where');
+    expect(senders?.variables?.where).toEqual({ id: { in: ['owner-1'] } });
   });
 });
