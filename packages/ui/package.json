@@ -770,6 +770,16 @@
         "default": "./dist/components/portal.cjs"
       }
     },
+    "./hold-to-delete-button": {
+      "import": {
+        "types": "./dist/components/hold-to-delete-button.d.ts",
+        "default": "./dist/components/hold-to-delete-button.js"
+      },
+      "require": {
+        "types": "./dist/components/hold-to-delete-button.d.cts",
+        "default": "./dist/components/hold-to-delete-button.cjs"
+      }
+    },
     "./unlink-button": {
       "import": {
         "types": "./dist/components/unlink-button.d.ts",

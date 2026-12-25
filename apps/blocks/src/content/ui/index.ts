@@ -15,6 +15,7 @@ import { collapsibleDocs } from './collapsible';
 import { dialogDocs } from './dialog';
 import { drawerDocs } from './drawer';
 import { dropdownMenuDocs } from './dropdown-menu';
+import { holdToDeleteButtonDocs } from './hold-to-delete-button';
 import { inputDocs } from './input';
 import { itemDocs } from './item';
 import { kbdDocs } from './kbd';
@@ -54,6 +55,7 @@ export const PRIMITIVE_DOCS = {
   dialog: dialogDocs,
   drawer: drawerDocs,
   'dropdown-menu': dropdownMenuDocs,
+  'hold-to-delete-button': holdToDeleteButtonDocs,
   input: inputDocs,
   item: itemDocs,
   kbd: kbdDocs,

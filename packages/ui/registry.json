@@ -3241,7 +3241,7 @@
       "categories": [
         "layout"
       ],
-      "docs": "Import: `import { FlowZoomPanel } from '@/components/ui/flow-zoom-panel'`",
+      "docs": "Import: `import { FlowZoomPanel } from '@/components/ui/flow-zoom-panel'`. Requires React Flow's stylesheet: `import '@xyflow/react/dist/style.css'`.",
       "dependencies": [
         "@xyflow/react",
         "@remixicon/react"
@@ -3334,6 +3334,29 @@
       "files": [
         {
           "path": "registry/constructive/ui/responsive-diagram.tsx",
+          "type": "registry:ui"
+        }
+      ]
+    },
+    {
+      "name": "hold-to-delete-button",
+      "type": "registry:ui",
+      "title": "Hold To Delete Button",
+      "description": "A destructive button that only completes after a sustained press.",
+      "categories": [
+        "action"
+      ],
+      "docs": "Import: `import { HoldToDeleteButton } from '@/components/ui/hold-to-delete-button'`",
+      "dependencies": [
+        "@remixicon/react",
+        "motion"
+      ],
+      "registryDependencies": [
+        "cn"
+      ],
+      "files": [
+        {
+          "path": "registry/constructive/ui/hold-to-delete-button.tsx",
           "type": "registry:ui"
         }
       ]
@@ -5471,6 +5494,7 @@
       "type": "registry:block",
       "title": "Entity Canvas",
       "description": "Interactive hierarchy canvas built on React Flow with cascade highlighting and depth accents.",
+      "docs": "Requires React Flow's stylesheet: `import '@xyflow/react/dist/style.css'`.",
       "dependencies": [
         "@remixicon/react",
         "@xyflow/react",

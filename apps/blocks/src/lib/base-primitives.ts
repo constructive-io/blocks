@@ -84,6 +84,12 @@ export const BASE_PRIMITIVES = [
     description: 'A menu of contextual actions opened from a trigger.',
   },
   {
+    name: 'hold-to-delete-button',
+    title: 'Hold To Delete Button',
+    exportName: 'HoldToDeleteButton',
+    description: 'A destructive button that only completes after a sustained press.',
+  },
+  {
     name: 'input',
     title: 'Input',
     exportName: 'Input',

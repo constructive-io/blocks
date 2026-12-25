@@ -4,6 +4,7 @@ import { getBasePrimitive, type BasePrimitiveName } from '@/lib/base-primitives'
 export const HOME_SHOWCASE_ORDER = [
   'button',
   'button-group',
+  'hold-to-delete-button',
   'input',
   'slider',
   'select',
@@ -56,6 +57,7 @@ export const HOME_SHOWCASE_DEMOS = {
   dialog: getUiDemo('dialog', 'BasicDialogDemo'),
   drawer: getUiDemo('drawer', 'BasicDrawerDemo'),
   'dropdown-menu': getUiDemo('dropdown-menu', 'BasicDropdownMenuDemo'),
+  'hold-to-delete-button': getUiDemo('hold-to-delete-button', 'BasicHoldToDeleteButtonDemo'),
   input: getUiDemo('input', 'ControlledInputDemo'),
   item: getUiDemo('item', 'ItemGroupDemo'),
   kbd: getUiDemo('kbd', 'KbdShortcutsDemo'),

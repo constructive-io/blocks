@@ -50,6 +50,13 @@ Tailwind v4 and scans the package's published component output automatically:
 @import "@constructive-io/ui/globals.css";
 ```
 
+`globals.css` does not include React Flow's styles. If you render
+`FlowZoomPanel` or `EntityCanvas`, import them once in your application:
+
+```ts
+import '@xyflow/react/dist/style.css';
+```
+
 ### 2. Add CSS Variables
 
 The imported stylesheet includes the default design tokens. Define the same

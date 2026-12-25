@@ -416,6 +416,7 @@ export {
 	type FloatingZIndex,
 } from '@constructive-io/ui/portal';
 export { UnlinkButton } from './components/unlink-button';
+export { HoldToDeleteButton, type HoldToDeleteButtonProps } from './components/hold-to-delete-button';
 
 // Complex subsystems
 export * from './components/stack';
