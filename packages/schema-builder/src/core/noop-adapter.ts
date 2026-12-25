@@ -62,5 +62,5 @@ export function createNoopSchemaBuilderAdapter(
       deleteTable: operation,
       updateTable: operation
     }
-  } as unknown as SchemaBuilderAdapter;
+  };
 }
