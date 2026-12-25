@@ -446,7 +446,7 @@ export interface TableScopeModel {
 	/** The scope name: 'app', 'database', or an entity scope such as 'org'. */
 	scope: string;
 	/** 'entity' when each row belongs to one entity (an organization, a data room). */
-	tier: 'global' | 'database' | 'entity';
+	tier?: 'global' | 'database' | 'entity';
 	/** Field that holds the row's scope key (the owning entity's id at the entity tier), or null. */
 	keyColumn: string | null;
 }

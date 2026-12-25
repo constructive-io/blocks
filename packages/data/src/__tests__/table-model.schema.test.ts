@@ -37,6 +37,7 @@ import {
 } from 'graphql';
 import { describe, expect, it } from 'vitest';
 
+import { selectConsoleDataTables } from '../console-data-tables';
 import type { MetaQuery } from '../meta-query.types';
 import {
 	META_CAPABILITY_INTROSPECTION_SOURCE,
@@ -271,32 +272,47 @@ describe('table model over the captured torture schema', () => {
 		expect(queries.get(v2Schema)).toContain('isComputed');
 	});
 
-	it('loads metadata without complete scope on older servers and retains SQL names where served', async () => {
+	it('loads the scope and SQL names each server supports', async () => {
 		const country = metaTablesOf(v2Meta).find((table) => table.name === 'Country')!;
-		const scope = { scope: 'database', tier: 'database', source: 'smartTag', keyColumn: null, entityTable: null };
+		const scope = { scope: 'org', tier: 'entity', source: 'smartTag', keyColumn: 'orgId', entityTable: null };
 		const rootValue = { _meta: { tables: [{ ...country, scope }] } };
-		const partialScope = buildClientSchema({
+		const withoutScopeField = (missing: 'tier' | 'source') => buildClientSchema({
 			__schema: {
 				...v2Introspection.__schema,
 				types: v2Introspection.__schema.types.map((type) =>
 					type.name === 'MetaScope' && type.kind === 'OBJECT'
-						? { ...type, fields: type.fields.filter((field) => field.name !== 'tier' && field.name !== 'source') }
+						? { ...type, fields: type.fields.filter((field) => field.name !== missing) }
 						: type,
 				),
 			},
 		});
 		const minimal = buildClientSchema(minimalServerIntrospection());
-		for (const target of [minimal, partialScope, v2Schema]) {
-			const { meta } = await loadMeta(async <T>(source: string): Promise<T> => {
-				const result = await graphql({ schema: target, source, rootValue });
+		const { tier, source, ...baseScope } = scope;
+		for (const [target, expected] of [
+			[minimal, undefined],
+			[withoutScopeField('tier'), { ...baseScope, source }],
+			[withoutScopeField('source'), { ...baseScope, tier }],
+			[v2Schema, scope],
+		] as const) {
+			const execute: GraphQLExecutor = async <T>(source: string, variableValues?: Record<string, unknown>) => {
+				const result = await graphql({ schema: target, source, rootValue, variableValues });
 				expect(result.errors).toBeUndefined();
 				return result.data as T;
-			});
-			const table = metaTablesOf(meta)[0];
-			const field = table?.fields?.find((field) => field?.name === 'isoCode');
+			};
+			const { meta } = await loadMeta(execute);
+			const table = metaTablesOf(meta)[0]!;
+			const field = table.fields?.find((field) => field?.name === 'isoCode');
 			expect(field?.name).toBe('isoCode');
 			expect(field?.columnName).toBe(target === minimal ? undefined : 'iso_code');
-			expect(table?.scope).toEqual(target === v2Schema ? scope : undefined);
+			expect(table.scope && { ...table.scope }).toStrictEqual(expected);
+			const model = await createTableModelResolver(meta).resolve(execute, tableKeyOf(table));
+			expect(model.scope).toStrictEqual(expected ? {
+				scope: 'org',
+				...('tier' in expected ? { tier: 'entity' } : {}),
+				keyColumn: 'orgId',
+			} : null);
+			expect(selectConsoleDataTables([table], { applicationScopes: ['org'] }).map(({ name }) => name))
+				.toEqual(expected && 'source' in expected ? ['Country'] : []);
 		}
 	});
 
