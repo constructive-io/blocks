@@ -187,6 +187,13 @@ export function HoldToDeleteButton({
 					if (event.button !== 0) return;
 					start();
 				}}
+				// Touch captures the pointer, so `pointerleave` does not fire while a finger slides off.
+				onPointerMove={(event) => {
+					if (rafRef.current === null) return;
+					const { left, right, top, bottom } = event.currentTarget.getBoundingClientRect();
+					const { clientX, clientY } = event;
+					if (clientX < left || clientX > right || clientY < top || clientY > bottom) abandon();
+				}}
 				onPointerUp={stop}
 				onPointerCancel={abandon}
 				onPointerLeave={abandon}
