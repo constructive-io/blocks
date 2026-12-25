@@ -6240,6 +6240,7 @@
       ],
       "dependencies": [
         "@constructive-io/data@^0.11.2",
+        "@constructive-io/sdk@1.28.1",
         "@constructive-io/tabular-import@^0.3.0",
         "@internationalized/date",
         "@remixicon/react",
@@ -9386,6 +9387,9 @@
       "type": "registry:lib",
       "title": "Console Runtime",
       "description": "Endpoint, session, transport, cache partitioning, and adapter contracts for identity-scoped Constructive consoles.",
+      "dependencies": [
+        "@constructive-io/sdk@1.28.1"
+      ],
       "files": [
         {
           "path": "registry/constructive/blocks/console-runtime/capabilities.ts",
@@ -9728,6 +9732,10 @@
       "title": "Authentication Console Module",
       "description": "Console Kit session flow, capability discovery, and Constructive adapter for the Authentication feature pack.",
       "docs": "`console-module-auth` installed Console Kit core, the provider-neutral auth view, and its Constructive integration. Import from `@/blocks/feature-packs/auth/auth-console-module` and compose the exported module with `ConstructiveConsoleKitCore`; the install inspector reports the exact import targets and transitive closure.\n\nDegraded states: Auth requires complete public session, credential, and password flows; pass csrfTokenProvider when required, and keep callback credentials outside Zustand.\n\nGuide: https://constructive-io.github.io/blocks/blocks/features/auth/",
+      "dependencies": [
+        "@constructive-io/sdk@1.28.1",
+        "graphql"
+      ],
       "registryDependencies": [
         "@constructive/console-kit-core",
         "@constructive/feature-pack-auth",
