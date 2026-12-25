@@ -820,7 +820,14 @@ console.log('Sheets runtime dependencies and Tailwind source contract passed ind
   );
   await run(
     'pnpm',
-    ['install', '--ignore-workspace', '--frozen-lockfile=false'],
+    [
+      'install',
+      '--ignore-workspace',
+      '--frozen-lockfile=false',
+      // This throwaway consumer can install a newly published tabular-import,
+      // just as the other packed consumers can install new first-party releases.
+      '--config.minimum-release-age=0'
+    ],
     sheetsConsumer
   );
   await access(path.join(sheetsConsumer, 'node_modules', '@constructive-io', 'sheets', 'LICENSE'));

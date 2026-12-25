@@ -54,4 +54,49 @@ describe('runImport', () => {
 		expect(result).toMatchObject({ created: 1, skipped: 1, updated: 0, notSent: [], stopReason: null });
 		expect(result.failures).toEqual([{ row: 8, column: '', columnIndex: null, reason: 'Error: Invalid value' }]);
 	});
+
+	it('retries a rejected skip batch with the same match key and reports unrelated unique conflicts', async () => {
+		const matchKey = { columns: ['id'], constraint: 'items_pkey' };
+		const rows = [2, 5, 7].map((row) => ({ row, values: { id: row } }));
+		const unrelated = Object.assign(new Error('Duplicate value for item name'), { code: '23505' });
+		const create = vi.fn().mockRejectedValue(unrelated);
+		const bulkCreate = vi.fn()
+			.mockRejectedValueOnce(unrelated)
+			.mockResolvedValueOnce({ affectedCount: 0 })
+			.mockRejectedValueOnce(unrelated)
+			.mockResolvedValueOnce({ affectedCount: 1 });
+		const result = await runImport(rows, create, { duplicateMode: 'skip', matchKey, bulkCreate, describeError });
+		expect(create).not.toHaveBeenCalled();
+		expect(bulkCreate.mock.calls).toEqual([
+			[rows.map(({ values }) => values), { duplicateMode: 'skip', matchKey }],
+			...rows.map(({ values }) => [[values], { duplicateMode: 'skip', matchKey }]),
+		]);
+		expect(result).toMatchObject({ created: 1, skipped: 1, updated: 0, notSent: [], stopReason: null });
+		expect(result.failures).toEqual([{ row: 5, column: '', columnIndex: null, reason: 'Error: Duplicate value for item name' }]);
+	});
+
+	it('isolates a refused upsert, counts inserts and updates, and resumes batching after recovery', async () => {
+		const matchKey = { columns: ['id'] };
+		const rows = [2, 5, 7, 8, 12].map((row) => ({ row, values: { id: row, name: `Item ${row}` } }));
+		const denied = new Error('This name is not allowed');
+		const create = vi.fn();
+		const bulkUpsert = vi.fn()
+			.mockRejectedValueOnce(denied)
+			.mockResolvedValueOnce({ affectedCount: 1, addedCount: 0, updatedCount: 1 })
+			.mockRejectedValueOnce(denied)
+			.mockResolvedValueOnce({ affectedCount: 1, addedCount: 1, updatedCount: 0 })
+			.mockResolvedValueOnce({ affectedCount: 2, addedCount: 1, updatedCount: 1 });
+		const onProgress = vi.fn();
+		const result = await runImport(rows, create, { duplicateMode: 'upsert', matchKey, batchRows: 3, bulkUpsert, describeError, onProgress });
+		expect(create).not.toHaveBeenCalled();
+		expect(bulkUpsert.mock.calls.map(([values]) => values)).toEqual([
+			rows.slice(0, 3).map(({ values }) => values),
+			...rows.slice(0, 3).map(({ values }) => [values]),
+			rows.slice(3).map(({ values }) => values),
+		]);
+		expect(bulkUpsert.mock.calls.every(([, options]) => options.updateColumns.length === 1 && options.updateColumns[0] === 'name')).toBe(true);
+		expect(result).toMatchObject({ created: 2, updated: 2, skipped: 0, notSent: [], stopReason: null });
+		expect(result.failures).toEqual([{ row: 5, column: '', columnIndex: null, reason: 'Error: This name is not allowed' }]);
+		expect(onProgress).toHaveBeenLastCalledWith({ done: 5, total: 5, created: 2, updated: 2, skipped: 0, failed: 1 });
+	});
 });
