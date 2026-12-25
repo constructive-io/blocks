@@ -118,6 +118,10 @@ describe('dynamic documents over a model resolved from an executable schema', ()
 			input: { records: [{ key: 'b', region: 'east', bytes: '42' }], onConflict: { constraint: 'KEY_REGION', updateColumns: ['BYTES'] } },
 		});
 		expect(upsert.read(await run(upsert))).toEqual({ affectedCount: 1, rows: [] });
+		expect(() => buildBulkUpsertDocument(model, [], {
+			onConflict: { constraint: 'KEY_REGION', updateColumns: ['BYTES'] },
+			returning: ['key'],
+		})).toThrow(expect.objectContaining({ code: 'OPERATION_UNAVAILABLE' }));
 		expect(() => buildBulkCreateDocument(model, [{ nonexistent: 1 }])).toThrow(expect.objectContaining({ code: 'UNKNOWN_FIELD' }));
 		expect(() => buildBulkCreateDocument(model, [], { returning: ['signedUrl'] })).toThrow(expect.objectContaining({ code: 'UNKNOWN_FIELD' }));
 		const disabled = { ...model, operations: { ...model.operations, bulkCreate: null, bulkUpsert: null } };
@@ -162,7 +166,8 @@ describe('dynamic documents over a model resolved from an executable schema', ()
 		expect(() => buildListDocument(model, { extraFields: ['x { key }'] }))
 			.toThrow(expect.objectContaining({ code: 'UNKNOWN_FIELD' }));
 
-		const download = buildDownloadUrlsDocument(model, ['a', 'b'])!;
+		expect(buildDownloadUrlsDocument(model, ['a', 'b'])).toBeNull();
+		const download = buildDownloadUrlsDocument(model, ['a', 'b'], { keyField: 'key' })!;
 		expect(download.operator).toBe('in');
 		expect(download.variables).toEqual({ first: 2, where: { key: { in: ['a', 'b'] } } });
 		const data = await run(download);
@@ -175,6 +180,7 @@ describe('dynamic documents over a model resolved from an executable schema', ()
 		expect(buildDownloadUrlsDocument({ ...model, storage: null }, ['a'])).toBeNull();
 		const equality = {
 			...model,
+			primaryKey: ['key'],
 			columns: model.columns.map((column) => column.filter ? {
 				...column,
 				filter: { ...column.filter, operators: column.filter.operators.filter(({ name }) => name === 'equalTo') },

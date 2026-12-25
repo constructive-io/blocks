@@ -186,6 +186,7 @@ export interface UploadDocument extends ModelDocument<RowRecord, Record<string, 
 }
 
 export interface DownloadUrlsDocumentOptions {
+	/** Single-field lookup key; required for models with a composite primary key. */
 	keyField?: string;
 	downloadUrlField?: string;
 }
@@ -517,6 +518,7 @@ export function buildDownloadUrlsDocument(
 	ids: readonly string[],
 	options: DownloadUrlsDocumentOptions = {},
 ): DownloadUrlsDocument | null {
+	if (options.keyField === undefined && model.primaryKey.length > 1) return null;
 	const list = model.operations.list;
 	const keyField = options.keyField ?? model.primaryKey[0] ?? 'id';
 	const urlField = options.downloadUrlField ?? model.storage?.downloadUrlField;
@@ -646,6 +648,7 @@ function buildBulkMutationDocument(
 	options: BulkCreateDocumentOptions | BulkUpsertDocumentOptions,
 ): BulkMutationDocument {
 	if (!op) throw unavailable(model, kind);
+	if (options.returning?.length && !op.payloadField) throw unavailable(model, `${kind} with returning columns`);
 	const { onConflict } = options;
 	const input: RowRecord = {};
 	if (onConflict) {
