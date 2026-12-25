@@ -16,6 +16,7 @@ import { dialogDocs } from './dialog';
 import { drawerDocs } from './drawer';
 import { dropdownMenuDocs } from './dropdown-menu';
 import { holdToDeleteButtonDocs } from './hold-to-delete-button';
+import { mfaCodeFormDocs } from './mfa-code-form';
 import { inputDocs } from './input';
 import { itemDocs } from './item';
 import { kbdDocs } from './kbd';
@@ -56,6 +57,7 @@ export const PRIMITIVE_DOCS = {
   drawer: drawerDocs,
   'dropdown-menu': dropdownMenuDocs,
   'hold-to-delete-button': holdToDeleteButtonDocs,
+  'mfa-code-form': mfaCodeFormDocs,
   input: inputDocs,
   item: itemDocs,
   kbd: kbdDocs,
