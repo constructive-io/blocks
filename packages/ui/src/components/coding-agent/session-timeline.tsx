@@ -5,7 +5,7 @@ import * as React from 'react';
 import { flushSync } from 'react-dom';
 
 import { plural } from '../../lib/intl';
-import { AgentRing } from '../agents-builder/agent-status';
+import { AgentRing } from '../ai/agent-status';
 import { type AskAnswer, AskCard } from '../ai/ask-card';
 import { formatCompact } from '../ai/context-ring';
 import { FeedbackBar } from '../ai/feedback-bar';

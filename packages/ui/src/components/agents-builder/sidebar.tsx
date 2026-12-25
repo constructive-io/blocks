@@ -42,7 +42,7 @@ import {
 	statusPhrase,
 	TAG_WORD,
 	visibleRoster,
-} from './agent-status';
+} from '../ai/agent-status';
 import { AppPicker } from './app-picker';
 import { useAgentsBuilder } from './agents-builder-context';
 import { IntegrationMark } from './integration-mark';

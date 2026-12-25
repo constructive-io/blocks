@@ -5,6 +5,27 @@ import * as React from 'react';
 import { cn } from '../../lib/utils';
 import type { AgentStatus, AgentStatusIndicator, AgentSummary } from './types';
 
+function threadAgentStatus({
+	status,
+	statusReason,
+	statusNote,
+}: {
+	status: 'waiting' | 'working' | 'failed' | 'idle';
+	statusReason?: string | null;
+	statusNote?: string | null;
+}): Pick<AgentSummary, 'status' | 'statusNote'> {
+	switch (status) {
+		case 'waiting':
+			return { status: statusReason === 'approval' ? 'approval' : 'input', statusNote: statusNote ?? undefined };
+		case 'working':
+			return { status: 'running' };
+		case 'failed':
+			return { status: 'failed', statusNote: statusNote ?? undefined };
+		case 'idle':
+			return { status: 'idle' };
+	}
+}
+
 /** Resolves the deprecated `running` flag into a status. */
 function agentStatus(agent: AgentSummary): AgentStatus {
 	return agent.status ?? (agent.running ? 'running' : 'idle');
@@ -349,6 +370,7 @@ export {
 	StatusLabel,
 	statusPhrase,
 	statusSignal,
+	threadAgentStatus,
 	TAG_WORD,
 	visibleRoster,
 };
