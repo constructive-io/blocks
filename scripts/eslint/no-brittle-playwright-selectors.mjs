@@ -1,4 +1,4 @@
-const selectorMethods = new Set(['locator', '$', '$$', '$eval', '$$eval', 'waitForSelector']);
+const selectorMethods = new Set(['locator', 'frameLocator', '$', '$$', '$eval', '$$eval', 'waitForSelector']);
 const semanticKey = /^\[\s*data-(?:col-key|testid)\s*=\s*(?:"(?:[^"\\]|\\.)*"|'(?:[^'\\]|\\.)*'|[\w\0-]+)\s*\]$/u;
 const quotedText = /^(?:"(?:[^"\\]|\\.)*"|'(?:[^'\\]|\\.)*')$/u;
 
