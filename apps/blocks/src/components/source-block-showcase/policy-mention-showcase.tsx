@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useTheme } from 'next-themes';
 import {
   getPolicyKnowMoreContent,
@@ -13,9 +13,14 @@ const EXAMPLE_POLICY_NAMES = ['AuthzDirectOwner', 'AuthzRelatedMemberList'];
 
 export function PolicyMentionShowcase() {
   const { resolvedTheme } = useTheme();
+  const [mounted, setMounted] = useState(false);
   const { policyTypes } = usePolicyTypes();
   const [selectedPolicy, setSelectedPolicy] = useState<MergedPolicyType>();
   const details = selectedPolicy && getPolicyKnowMoreContent(selectedPolicy.name);
+
+  useEffect(() => {
+    setMounted(true);
+  }, []);
 
   return (
     <section aria-labelledby="policy-mention-showcase-title" className="py-4">
@@ -30,7 +35,7 @@ export function PolicyMentionShowcase() {
         {policyTypes.filter((policy) => EXAMPLE_POLICY_NAMES.includes(policy.name)).map((policy) => (
           <div key={policy.name} className="min-w-0 max-w-full rounded-xl border bg-card p-3">
             <PolicyMentionPreview
-              colorMode={resolvedTheme === 'dark' ? 'dark' : 'light'}
+              colorMode={mounted && resolvedTheme === 'dark' ? 'dark' : 'light'}
               onLearnMore={() => setSelectedPolicy(policy)}
               policyType={policy}
             />
