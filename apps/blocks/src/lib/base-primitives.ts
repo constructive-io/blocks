@@ -114,6 +114,12 @@ export const BASE_PRIMITIVES = [
     description: 'An accessible label for form controls.',
   },
   {
+    name: 'mfa-code-form',
+    title: 'MFA Code Form',
+    exportName: 'MfaCodeForm',
+    description: 'A controlled verification form for authenticator, delivered, and recovery codes.',
+  },
+  {
     name: 'pagination',
     title: 'Pagination',
     exportName: 'Pagination',

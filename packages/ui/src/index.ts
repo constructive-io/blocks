@@ -417,6 +417,7 @@ export {
 } from '@constructive-io/ui/portal';
 export { UnlinkButton } from './components/unlink-button';
 export { HoldToDeleteButton, type HoldToDeleteButtonProps } from './components/hold-to-delete-button';
+export { MfaCodeForm, type MfaCodeFormProps, type MfaCodeMode, type MfaDeliveryMethod } from './components/mfa-code-form';
 
 // Complex subsystems
 export * from './components/stack';

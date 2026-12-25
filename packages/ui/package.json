@@ -780,6 +780,16 @@
         "default": "./dist/components/hold-to-delete-button.cjs"
       }
     },
+    "./mfa-code-form": {
+      "import": {
+        "types": "./dist/components/mfa-code-form.d.ts",
+        "default": "./dist/components/mfa-code-form.js"
+      },
+      "require": {
+        "types": "./dist/components/mfa-code-form.d.cts",
+        "default": "./dist/components/mfa-code-form.cjs"
+      }
+    },
     "./unlink-button": {
       "import": {
         "types": "./dist/components/unlink-button.d.ts",

@@ -3362,6 +3362,32 @@
       ]
     },
     {
+      "name": "mfa-code-form",
+      "type": "registry:ui",
+      "title": "MFA Code Form",
+      "description": "A controlled verification form for authenticator, delivered, and recovery codes.",
+      "categories": [
+        "form",
+        "auth"
+      ],
+      "docs": "Import: `import { MfaCodeForm } from '@/components/ui/mfa-code-form'`. The host owns code delivery and verification.",
+      "registryDependencies": [
+        "cn",
+        "alert",
+        "button",
+        "checkbox",
+        "field",
+        "input",
+        "input-otp"
+      ],
+      "files": [
+        {
+          "path": "registry/constructive/ui/mfa-code-form.tsx",
+          "type": "registry:ui"
+        }
+      ]
+    },
+    {
       "name": "unlink-button",
       "type": "registry:ui",
       "title": "Unlink Button",
