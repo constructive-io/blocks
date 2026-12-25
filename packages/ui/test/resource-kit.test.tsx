@@ -240,6 +240,25 @@ it('exposes an empty collection, not an invented record, when there are no rows'
 	});
 });
 
+it.each(['empty list', 'no search matches'])('exposes zero resource results: %s', async (scenario) => {
+	const { resources, tasks } = workspace();
+	if (scenario === 'empty list') await tasks.remove('t1');
+	await render(<ResourcePage resource="tasks" />, resources);
+	await settle();
+
+	if (scenario === 'no search matches') {
+		await type(document.querySelector<HTMLInputElement>('input[type="search"]')!, 'missing');
+		await act(async () => new Promise((resolve) => setTimeout(resolve, 300)));
+		await settle();
+	}
+
+	expect(text(container)).toContain(scenario === 'empty list' ? 'No tasks yet' : 'No tasks match');
+	expect(scanPageContext(container)).toMatchObject({
+		collections: [{ entity: 'tasks', count: 0, visibleIds: [] }],
+		records: [],
+	});
+});
+
 /** The control a visible label names; sheets render in a portal, so this searches the whole document. */
 function field(label: string) {
 	const element = [...document.querySelectorAll('label')].find((candidate) => text(candidate).replace(/\s*\*$/, '') === label);
