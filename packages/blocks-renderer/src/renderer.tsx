@@ -1,21 +1,63 @@
 'use client';
 
+import { pageContext, type PageContextScopeInfo } from '@constructive-io/data/page-context';
 import {
 	collectDefaultValues,
 	collectFieldConstraints,
 	collectFieldNames,
+	isWidgetNodeType,
 	validateField,
 	type UIAction,
 	type UIDocument,
 	type UINode,
+	type UINodeProps,
 } from 'blocks-schema';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 
-import { resolveNodeProps } from './bindings';
+import { readPath, resolveNodeProps, type BindingScope } from './bindings';
 import { RendererProvider, useRenderer } from './context';
 import { resolveBlock } from './registry';
 import { UnknownBlock } from './unknown-block';
 import type { BlockRegistry, RenderMode, RendererContextValue } from './types';
+
+function identifier(value: unknown) {
+	if (typeof value === 'string') return value.trim() ? value : undefined;
+	if (typeof value === 'number' && Number.isFinite(value)) return String(value);
+}
+
+function identityFromRow(row: unknown, keys: string[]) {
+	if (!row || typeof row !== 'object' || keys.length === 0) return;
+	const entries: [string, string][] = [];
+	for (const key of keys) {
+		const value = identifier((row as Record<string, unknown>)[key]);
+		if (value === undefined) return;
+		entries.push([key, value]);
+	}
+	return entries.length === 1 ? entries[0][1] : Object.fromEntries(entries);
+}
+
+function blockPageContext(node: UINode, props: UINodeProps, scope: BindingScope, inDetail: boolean) {
+	const table = identifier(props.table);
+	if (node.type === 'DataTable' || node.type === 'RelationList') {
+		return table ? pageContext.collection({ entity: table }) : undefined;
+	}
+	if (node.type === 'DetailPanel' || node.type === 'Form') {
+		const entity = table ?? identifier(props.name);
+		if (!entity) return;
+		const keys = Array.isArray(props.rowKey) ? props.rowKey.filter((key): key is string => typeof key === 'string') : ['id'];
+		const explicitId = props.recordId ?? props.id ?? scope.recordId;
+		const id = identifier(explicitId)
+			?? identityFromRow(explicitId, keys)
+			?? identityFromRow(scope.row, keys)
+			?? identityFromRow(scope.params, keys)
+			?? identifier(scope.id);
+		return id === undefined
+			? pageContext.view({ view: `${entity}-${node.type === 'Form' ? 'form' : 'detail'}` })
+			: pageContext.record({ entity, id });
+	}
+	const name = identifier(props.name);
+	if (name && (isWidgetNodeType(node.type) || inDetail)) return pageContext.field({ field: name });
+}
 
 /**
  * Renders one node and, recursively, its children: resolve the node type in the
@@ -23,6 +65,10 @@ import type { BlockRegistry, RenderMode, RendererContextValue } from './types';
  * fall back to {@link UnknownBlock}.
  */
 export function BlockRenderer({ node }: { node: UINode }) {
+	return <RenderNode node={node} inDetail={false} />;
+}
+
+function RenderNode({ node, inDetail }: { node: UINode; inDetail: boolean }) {
 	const { registry, scope } = useRenderer();
 	const Component = resolveBlock(registry, node.type);
 
@@ -31,14 +77,13 @@ export function BlockRenderer({ node }: { node: UINode }) {
 	}
 
 	const children = node.children?.length
-		? node.children.map((child) => <BlockRenderer key={child.key} node={child} />)
+		? node.children.map((child) => <RenderNode key={child.key} node={child} inDetail={inDetail || node.type === 'DetailPanel'} />)
 		: undefined;
 
-	return (
-		<Component node={node} props={resolveNodeProps(node, scope)}>
-			{children}
-		</Component>
-	);
+	const props = resolveNodeProps(node, scope);
+	const attributes = props.hidden ? undefined : blockPageContext(node, props, scope, inDetail);
+	const rendered = <Component node={node} props={props}>{children}</Component>;
+	return attributes ? <div style={{ display: 'contents' }} {...attributes}>{rendered}</div> : rendered;
 }
 
 export interface DocumentRendererProps {
@@ -47,6 +92,8 @@ export interface DocumentRendererProps {
 	initialValues?: Record<string, unknown>;
 	/** Extra data for binding expressions, e.g. `{ row, user, params }`. */
 	scope?: Record<string, unknown>;
+	/** Scope pointers for the visible document, overriding matching binding-scope values. */
+	pageContext?: PageContextScopeInfo;
 	onSubmit?: (values: Record<string, unknown>) => void;
 	onChange?: (values: Record<string, unknown>) => void;
 	onAction?: (action: UIAction, event: string) => void;
@@ -59,6 +106,7 @@ export function DocumentRenderer({
 	registry,
 	initialValues,
 	scope: externalScope,
+	pageContext: explicitScope,
 	onSubmit,
 	onChange,
 	onAction,
@@ -140,11 +188,29 @@ export function DocumentRenderer({
 		[document, registry, mode, values, errors, setValue, setError, externalScope, handleAction],
 	);
 
+	const pageScope = {
+		api: explicitScope?.api ?? identifier(externalScope?.api),
+		databaseId: explicitScope?.databaseId ?? identifier(externalScope?.databaseId),
+		orgId: explicitScope?.orgId ?? identifier(externalScope?.orgId),
+		extra: explicitScope?.extra,
+	};
+	const hasScope = Boolean(explicitScope || pageScope.api || pageScope.databaseId || pageScope.orgId);
+	const kind = identifier(document.meta?.kind);
+	const table = identifier(document.meta?.table);
+	const view = identifier(document.id) ?? (table && kind ? `${table}-${kind}` : table ?? kind);
+	const viewAttributes = view ? pageContext.view({
+		view,
+		label: identifier(readPath(document.page.props, 'title')),
+	}) : undefined;
+	const block = <BlockRenderer node={document.page} />;
+
 	return (
 		<RendererProvider value={contextValue}>
-			<div className={className}>
-				<BlockRenderer node={document.page} />
-			</div>
+			{hasScope ? (
+				<div className={className} {...pageContext.scope(pageScope)}>
+					{viewAttributes ? <div style={{ display: 'contents' }} {...viewAttributes}>{block}</div> : block}
+				</div>
+			) : <div className={className} {...viewAttributes}>{block}</div>}
 		</RendererProvider>
 	);
 }

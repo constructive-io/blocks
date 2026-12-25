@@ -101,11 +101,13 @@ export function tableToNodes(table: MetaTable, options: FormOptions = {}): UINod
 /** Create/edit screen: `Page > Form > fields`. */
 export function tableToFormDocument(table: MetaTable, options: FormOptions = {}): UIDocument {
 	const fields = tableToNodes(table, options);
+	const rowKey = primaryKeyFields(table);
 	const form: UINode = {
 		type: 'Form',
 		key: 'form',
 		props: {
 			name: table.name,
+			...(rowKey.length > 0 ? { rowKey } : {}),
 			...(options.submitLabel ? { submitLabel: options.submitLabel } : {}),
 			...(options.mode === 'update' ? { mode: 'update' } : {}),
 		},

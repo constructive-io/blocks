@@ -1,5 +1,6 @@
 'use client';
 
+import { pageContext, type PageContextState } from '@constructive-io/data/page-context';
 import { ArrowDownIcon, ArrowUpIcon, CircleAlertIcon, ExternalLinkIcon, MoreHorizontalIcon, PencilIcon, Trash2Icon } from 'lucide-react';
 import * as React from 'react';
 
@@ -19,6 +20,8 @@ type Sort = NonNullable<ListQuery['sort']>;
 export type DataTableProps = {
 	resource: ResourceRef;
 	rows: readonly ResourceRow[];
+	selectedId?: string;
+	activeId?: string;
 	/** Column field names; defaults to the resource's `columns`. The title field always leads. */
 	columns?: readonly string[];
 	sort?: Sort;
@@ -145,7 +148,7 @@ function SortableHeader({ field, index, sort, onSortChange }: { field: ResourceF
  * option badges, relation labels that link to the related record, and an
  * actions menu per row. Sorting is controlled; the table never fetches pages.
  */
-export function DataTable({ resource: resourceRef, rows, columns, sort, onSortChange, onEdit, onDelete, loading, skeletonRows = 6, emptyLabel = 'Nothing here yet.', error, className }: DataTableProps) {
+export function DataTable({ resource: resourceRef, rows, selectedId, activeId, columns, sort, onSortChange, onEdit, onDelete, loading, skeletonRows = 6, emptyLabel = 'Nothing here yet.', error, className }: DataTableProps) {
 	const resource = useResourceDefinition(resourceRef);
 	const { router, locale, currency, now } = useResourceKit();
 	const fields = React.useMemo(() => listFields(resource, columns ?? resource.columns), [resource, columns]);
@@ -158,7 +161,7 @@ export function DataTable({ resource: resourceRef, rows, columns, sort, onSortCh
 	if (loading) return <DataTableSkeleton fields={fields} rows={skeletonRows} className={className} />;
 
 	return (
-		<TableSurface minWidth="18rem" className={cn('@container/table', className)}>
+		<TableSurface {...pageContext.collection({ entity: resource.name, count: error ? undefined : rows.length })} minWidth="18rem" className={cn('@container/table', className)}>
 			<caption className="sr-only">{resource.label}</caption>
 			<thead className={tableHeadClass}>
 				<tr>
@@ -194,9 +197,13 @@ export function DataTable({ resource: resourceRef, rows, columns, sort, onSortCh
 						const name = title ?? id;
 						const href = router.detailHref(resource.name, id);
 						const folded = summaryLine(foldedFields, row, relationLabel, { locale, currency, now });
+						const state: PageContextState[] = [];
+						if (id === selectedId) state.push('selected');
+						if (id === activeId) state.push('active');
 						return (
 							<tr
 								key={id || rowIndex}
+								{...(id && pageContext.record({ id, label: title ?? undefined, state }))}
 								onClick={(event) => {
 									if ((event.target as HTMLElement).closest('a, button, [role="menuitem"]')) return;
 									router.navigate(href);

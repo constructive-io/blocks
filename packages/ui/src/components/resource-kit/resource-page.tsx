@@ -1,5 +1,6 @@
 'use client';
 
+import { pageContext } from '@constructive-io/data/page-context';
 import { PlusIcon, SearchXIcon } from 'lucide-react';
 import * as React from 'react';
 
@@ -123,7 +124,7 @@ export function ResourcePage({ resource: resourceRef, pageSize = 25, filters, re
 	}
 
 	return (
-		<div className={cn('@container/view flex min-h-0 min-w-0 flex-1 flex-col', className)}>
+		<div {...pageContext.view({ view: `${resource.name}-list`, label: resource.label })} className={cn('@container/view flex min-h-0 min-w-0 flex-1 flex-col', className)}>
 			<ViewFrame
 				icon={icon}
 				label={resource.label}

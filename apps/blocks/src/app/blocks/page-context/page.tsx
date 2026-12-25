@@ -4,7 +4,7 @@ import { CodeBlock } from '@/components/docs/code-block';
 import { DocSection } from '@/components/docs/doc-section';
 import { OG_IMAGE, withBase } from '@/lib/site';
 
-import { PageContextDemo } from './page-context-demo';
+import { GeneratedPageContextDemo, PageContextDemo } from './page-context-demo';
 
 const TITLE = 'Page Context';
 const DESCRIPTION = 'Give agents small, structured pointers to the records and fields visible on the current page.';
@@ -76,6 +76,10 @@ export default function PageContextPage() {
 
       <DocSection id="usage" title="Basic usage" description="Wrap the workspace in PageContextScope, spread typed pageContext attributes onto the rendered UI, and scan that DOM subtree when the agent needs current context.">
         <CodeBlock label="contact-view.tsx" language="tsx">{USAGE}</CodeBlock>
+      </DocSection>
+
+      <DocSection id="integrations" title="Generated apps and workspace tables" description="DocumentRenderer gives a meta-to-blocks list its view and collection markers automatically; the registered table adds the row IDs it renders. For a standalone workspace table, spread a collection marker directly onto TableSurface. Select a project to see it move into focus.">
+        <GeneratedPageContextDemo />
       </DocSection>
 
       <DocSection id="attributes" title="Attribute vocabulary" description="Every marker and its metadata are flat DOM attributes. Names below use the data-page-context- prefix unless shown in full.">

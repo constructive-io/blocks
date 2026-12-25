@@ -1,5 +1,6 @@
 'use client';
 
+import { pageContext } from '@constructive-io/data/page-context';
 import { ArrowLeft, CheckCheck, MessageSquarePlus, MessagesSquare, RotateCcw, Sparkles, UserRound, X } from 'lucide-react';
 import * as React from 'react';
 
@@ -47,7 +48,7 @@ function QuestionRow({ question, selected, onSelect }: { question: QuestionThrea
 	const doc = question.documentId ? document(question.documentId) : undefined;
 	const mine = question.assigneeId === actingId && question.status === 'open';
 	return (
-		<li>
+		<li {...pageContext.record({ id: question.id, label: question.title, state: selected ? ['active'] : [] })}>
 			<button
 				type="button"
 				aria-current={selected ? 'true' : undefined}
@@ -379,7 +380,7 @@ export function QuestionsTab({ room }: { room: Room }) {
 					rootClassName="mx-3"
 					className="pb-2"
 				/>
-				<ul className="flex min-h-0 flex-1 flex-col gap-0.5 overflow-y-auto px-1.5 pb-3">
+				<ul {...pageContext.collection({ entity: 'data-room-question', count: visible.length })} className="flex min-h-0 flex-1 flex-col gap-0.5 overflow-y-auto px-1.5 pb-3">
 					{visible.map((thread) => (
 						<QuestionRow
 							key={thread.id}

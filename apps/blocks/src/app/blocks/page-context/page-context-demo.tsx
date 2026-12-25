@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useId, useRef, useState } from 'react';
+import { createContext, useContext, useEffect, useId, useRef, useState } from 'react';
 
 import {
   pageContext,
@@ -10,12 +10,90 @@ import {
   type PageContextState,
 } from '@constructive-io/data/page-context';
 import { Button } from '@constructive-io/ui/button';
+import { TableSurface, tableHeadClass, tableRowClass } from '@constructive-io/ui/workspace-kit';
+import { DocumentRenderer, type BlockProps, type BlockRegistry } from 'blocks-renderer';
+import { tableToListDocument } from 'meta-to-blocks';
 
 const CONTACTS = [
   { id: 'ct-101', name: 'Maya Chen', company: 'Northstar Studio', stage: 'Qualified' },
   { id: 'ct-102', name: 'Eli Rivera', company: 'Fieldwork Labs', stage: 'New lead' },
   { id: 'ct-103', name: 'Amara Okafor', company: 'Harbor Works', stage: 'Follow-up' },
 ] as const;
+
+const PROJECTS = [
+  { id: 'pr-101', title: 'Launch site' },
+  { id: 'pr-102', title: 'Publish handbook' },
+];
+
+const PROJECT_DOCUMENT = tableToListDocument({
+  name: 'project',
+  fields: [{ name: 'title', type: { gqlType: 'String' } }],
+});
+
+const ProjectSelection = createContext({ selected: undefined as string | undefined, select: (_id: string) => {} });
+
+function ProjectTable({ children }: { children: React.ReactNode }) {
+  return (
+    <TableSurface minWidth="12rem">
+      <thead className={tableHeadClass}><tr><th scope="col">Project</th></tr></thead>
+      <tbody>{children}</tbody>
+    </TableSurface>
+  );
+}
+
+const PROJECT_BLOCKS: BlockRegistry = {
+  Page: ({ children }: BlockProps) => <>{children}</>,
+  DataTable: () => {
+    const { selected, select } = useContext(ProjectSelection);
+    return (
+      <ProjectTable>
+        {PROJECTS.map(({ id, title }) => (
+          <tr key={id} {...pageContext.record({ id, label: title, state: selected === id ? ['selected'] : [] })} className={tableRowClass}>
+            <td><Button variant="ghost" size="sm" aria-pressed={selected === id} onClick={() => select(id)}>{title}</Button></td>
+          </tr>
+        ))}
+      </ProjectTable>
+    );
+  },
+};
+
+export function GeneratedPageContextDemo() {
+  const container = useRef<HTMLDivElement>(null);
+  const [selected, setSelected] = useState<string>();
+  const [snapshot, setSnapshot] = useState<PageContextSnapshot>();
+
+  useEffect(() => {
+    if (container.current) setSnapshot(scanPageContext(container.current));
+  }, [selected]);
+
+  return (
+    <div className="registry-block">
+      <div className="registry-block-bar">Generated documents and workspace tables</div>
+      <div className="registry-block-stage registry-block-stage-col !p-3 sm:!p-4">
+        <div className="grid min-w-0 gap-3 min-[680px]:grid-cols-2">
+          <div ref={container} className="min-w-0 space-y-4">
+            <section className="space-y-2">
+              <h3 className="text-sm font-semibold">Generated project list</h3>
+              <ProjectSelection.Provider value={{ selected, select: (id) => setSelected(selected === id ? undefined : id) }}>
+                <DocumentRenderer document={PROJECT_DOCUMENT} registry={PROJECT_BLOCKS} />
+              </ProjectSelection.Provider>
+            </section>
+            <section className="space-y-2">
+              <h3 className="text-sm font-semibold">Workspace table</h3>
+              <TableSurface {...pageContext.collection({ entity: 'milestone', count: 1 })} minWidth="12rem">
+                <thead className={tableHeadClass}><tr><th scope="col">Milestone</th></tr></thead>
+                <tbody><tr {...pageContext.record({ id: 'ms-101' })} className={tableRowClass}><td>Release review</td></tr></tbody>
+              </TableSurface>
+            </section>
+          </div>
+          <pre aria-label="Generated snapshot JSON" tabIndex={0} className="max-h-96 overflow-auto rounded-xl border border-border bg-card px-4 py-3 text-xs leading-5">
+            {snapshot ? JSON.stringify(snapshot, null, 2) : 'Waiting for the workspace…'}
+          </pre>
+        </div>
+      </div>
+    </div>
+  );
+}
 
 export function PageContextDemo() {
   const containerRef = useRef<HTMLDivElement>(null);

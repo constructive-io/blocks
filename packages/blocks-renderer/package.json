@@ -31,6 +31,7 @@
     "clean": "makage clean"
   },
   "dependencies": {
+    "@constructive-io/data": "workspace:^",
     "blocks-schema": "workspace:^",
     "json-renderer": "workspace:^"
   },
@@ -40,7 +41,9 @@
   "devDependencies": {
     "@types/react": "^19.3.0",
     "@types/react-dom": "^19.2.3",
+    "jsdom": "^26.1.0",
     "makage": "^0.6.0",
+    "meta-to-blocks": "workspace:^",
     "react": "^19.3.0",
     "react-dom": "^19.3.0",
     "tsrs": "7.1.0-beta.tsrs5",

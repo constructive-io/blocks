@@ -1,5 +1,6 @@
 'use client';
 
+import { pageContext } from '@constructive-io/data/page-context';
 import { Ban, Building2, DoorOpen, Eye, FolderSymlink, Lock, LockOpen, type LucideIcon, Mail, MailX, MoreHorizontal, Rows3, Table2, UserMinus, UserPlus } from 'lucide-react';
 import * as React from 'react';
 
@@ -141,7 +142,7 @@ export function PeopleTab({ room }: { room: Room }) {
 						{shown.length === 0 ? (
 							<EmptyState icon={Eye} title="Nobody here yet" description={query ? 'No one matches that search.' : 'Invite people or share a folder to give them access.'} />
 						) : layout === 'list' ? (
-							<TableSurface minWidth="46rem">
+							<TableSurface {...pageContext.collection({ entity: 'data-room-person', count: shown.filter((row) => row.kind === 'person').length })} minWidth="46rem">
 								<thead className={tableHeadClass}>
 									<tr>
 										<th scope="col">Person</th>
@@ -158,7 +159,7 @@ export function PeopleTab({ room }: { room: Room }) {
 								<tbody>
 									{shown.map((row) =>
 										row.kind === 'invite' ? (
-											<tr key={row.id} className={tableRowClass}>
+											<tr key={row.id} {...pageContext.record({ entity: 'data-room-invite', id: row.id })} className={tableRowClass}>
 												<td>
 													<span className="flex min-w-0 items-center gap-2.5">
 														<span
@@ -292,7 +293,7 @@ function PersonRow({ row, room, source, manages, shares, disabled, onRun, onTrac
 	const first = firstName(person.name);
 
 	return (
-		<tr className={tableRowClass}>
+		<tr {...pageContext.record({ id: person.id, label: person.name })} className={tableRowClass}>
 			<td>
 				<button type="button" onClick={onTrace} className={cn('-mx-1 flex max-w-[20rem] min-w-0 cursor-pointer rounded-md px-1 py-0.5 text-start hover:bg-overlay-hover', focusRingClass)}>
 					<PersonLine person={person} />
@@ -403,7 +404,7 @@ function AccessMatrix({ room, people }: { room: Room; people: Extract<Row, { kin
 	}
 
 	return (
-		<TableSurface minWidth={`${16 + columns.length * 8}rem`}>
+		<TableSurface {...pageContext.collection({ entity: 'data-room-person', count: people.length })} minWidth={`${16 + columns.length * 8}rem`}>
 			<thead className={tableHeadClass}>
 				<tr>
 					<th scope="col" className="sticky start-0 z-10 bg-muted">
@@ -421,7 +422,7 @@ function AccessMatrix({ room, people }: { room: Room; people: Extract<Row, { kin
 			</thead>
 			<tbody>
 				{people.map((row) => (
-					<tr key={row.id} className={cn(tableRowClass, 'cursor-pointer hover:bg-overlay-hover')} onClick={() => openTrace(row.person.id, room.id)}>
+					<tr key={row.id} {...pageContext.record({ id: row.id, label: row.person.name })} className={cn(tableRowClass, 'cursor-pointer hover:bg-overlay-hover')} onClick={() => openTrace(row.person.id, room.id)}>
 						<th scope="row" className="sticky start-0 z-10 bg-card px-4 py-2.5 text-start font-normal">
 							<button
 								type="button"

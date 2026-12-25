@@ -1,5 +1,6 @@
 'use client';
 
+import { pageContext } from '@constructive-io/data/page-context';
 import { useDirection } from '@base-ui/react/direction-provider';
 import { Eye, Sparkles } from 'lucide-react';
 import * as React from 'react';
@@ -93,7 +94,7 @@ function RoomView({ room }: { room: Room }) {
 	const choose = (next: RoomTab) => startViewTransition(() => setTab(next));
 
 	return (
-		<div className="flex min-w-0 flex-1 flex-col">
+		<div {...pageContext.view({ view: `data-rooms/room/${active}`, label: room.name })} className="flex min-w-0 flex-1 flex-col">
 			{/* Narrow: the sections wrap to their own full-width row under the name, so a long room name cannot squeeze them out. From 52rem: one row, the name capped at 40% (the five sections need about 22rem). */}
 			<header className="flex min-h-12 shrink-0 flex-wrap items-center gap-x-3 gap-y-0.5 border-b border-border px-3 py-1.5">
 				<NavMenuButton />

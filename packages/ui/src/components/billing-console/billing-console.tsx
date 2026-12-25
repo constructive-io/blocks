@@ -1,5 +1,6 @@
 'use client';
 
+import { pageContext } from '@constructive-io/data/page-context';
 import * as React from 'react';
 
 import { useControllableState } from '../../lib/use-controllable-state';
@@ -262,6 +263,7 @@ function BillingConsole({
 		<BillingFormatProvider locale={locale} timeZone={timeZone} now={now}>
 			<BillingConsoleContext.Provider value={context}>
 				<WorkspaceShell
+					{...pageContext.view({ view: `billing-console/${view}` })}
 					slot="billing-console"
 					className={className}
 					defaultSidebarCollapsed={defaultSidebarCollapsed}

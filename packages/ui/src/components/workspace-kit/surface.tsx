@@ -32,10 +32,10 @@ export const nativeSelectClass = cn('h-8 rounded-md border border-border bg-card
  * edge visible over full-bleed header rows. An edge fades while there is more
  * to scroll to, so a table cut off on a phone reads as scrollable.
  */
-export function TableSurface({ children, className, minWidth = '40rem' }: { children: React.ReactNode; className?: string; minWidth?: string }) {
+export function TableSurface({ children, className, minWidth = '40rem', ...props }: React.ComponentPropsWithoutRef<'div'> & { minWidth?: string }) {
 	const { ref, style } = useScrollFade<HTMLDivElement>();
 	return (
-		<div className={cn(surfaceInsetClass, 'rounded-xl bg-card shadow-card', className)}>
+		<div {...props} className={cn(surfaceInsetClass, 'rounded-xl bg-card shadow-card', className)}>
 			<SurfaceBody>
 				<div ref={ref} className="relative overflow-x-auto" style={style}>
 					<table className="w-full border-collapse text-[0.8125rem]" style={{ minWidth }}>

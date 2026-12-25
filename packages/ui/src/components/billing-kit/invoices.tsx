@@ -1,5 +1,6 @@
 'use client';
 
+import { pageContext } from '@constructive-io/data/page-context';
 import { ChevronRight, CircleDollarSign, CreditCard, FileText, Landmark, type LucideIcon, Receipt, Scale, Undo2, Wallet } from 'lucide-react';
 import * as React from 'react';
 
@@ -37,7 +38,7 @@ export function InvoiceTable({ invoices, onOpen, className }: InvoiceTableProps)
 		return <EmptyState icon={Receipt} title="No invoices yet" description="Invoices appear after the first renewal or purchase." className={className} />;
 	}
 	return (
-		<TableSurface className={className}>
+		<TableSurface {...pageContext.collection({ entity: 'billing-invoice', count: invoices.length })} className={className}>
 			<caption className="sr-only">Billing invoices for this account.</caption>
 					<thead className={tableHeadClass}>
 						<tr>
@@ -58,7 +59,7 @@ export function InvoiceTable({ invoices, onOpen, className }: InvoiceTableProps)
 							const linesId = `${invoice.id}-lines`;
 							return (
 								<React.Fragment key={invoice.id}>
-									<tr className={tableRowClass}>
+									<tr {...pageContext.record({ id: invoice.id, state: expanded ? ['open'] : [] })} className={tableRowClass}>
 										<td>
 											<button
 												type="button"
