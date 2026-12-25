@@ -194,6 +194,7 @@ const consoleModuleFiles: Record<FeaturePackId, readonly string[]> = {
 		'src/blocks/feature-packs/organizations/organizations-console-module.tsx',
 		'src/blocks/feature-packs/organizations/organizations-meta-contract.ts',
 		'src/blocks/console-kit/constructive/organizations-adapter.ts',
+		'src/blocks/console-kit/constructive/organization-profiles-client.ts',
 	],
 	storage: [
 		'src/blocks/feature-packs/storage/storage-console-module.tsx',

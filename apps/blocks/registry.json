@@ -754,6 +754,11 @@
           "path": "registry/constructive/blocks/console-kit/constructive/organizations-adapter.ts",
           "target": "src/blocks/console-kit/constructive/organizations-adapter.ts",
           "type": "registry:lib"
+        },
+        {
+          "path": "registry/constructive/blocks/console-kit/constructive/organization-profiles-client.ts",
+          "target": "src/blocks/console-kit/constructive/organization-profiles-client.ts",
+          "type": "registry:lib"
         }
       ]
     },

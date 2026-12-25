@@ -54,40 +54,7 @@ import {
   type ConstructiveSchemaSnapshot
 } from './constructive-graphql';
 import type { ConstructiveMetaTableContract } from './constructive-meta-utils';
-
-const CREATE_PROFILE_GRANT_MUTATION = /* GraphQL */ `
-  mutation ConsoleKitCreateOrgProfileGrant($input: CreateOrgProfileGrantInput!) {
-    createOrgProfileGrant(input: $input) { orgProfileGrant { id } }
-  }
-`;
-
-const CREATE_PROFILE_DEFINITION_GRANT_MUTATION = /* GraphQL */ `
-  mutation ConsoleKitCreateOrgProfileDefinitionGrant(
-    $input: CreateOrgProfileDefinitionGrantInput!
-  ) {
-    createOrgProfileDefinitionGrant(input: $input) {
-      orgProfileDefinitionGrant { id }
-    }
-  }
-`;
-
-const CREATE_PROFILE_MUTATION = /* GraphQL */ `
-  mutation ConsoleKitCreateOrgProfile($input: CreateOrgProfileInput!) {
-    createOrgProfile(input: $input) { orgProfile { id } }
-  }
-`;
-
-const UPDATE_PROFILE_MUTATION = /* GraphQL */ `
-  mutation ConsoleKitUpdateOrgProfile($input: UpdateOrgProfileInput!) {
-    updateOrgProfile(input: $input) { orgProfile { id } }
-  }
-`;
-
-const DELETE_PROFILE_MUTATION = /* GraphQL */ `
-  mutation ConsoleKitDeleteOrgProfile($input: DeleteOrgProfileInput!) {
-    deleteOrgProfile(input: $input) { orgProfile { id } }
-  }
-`;
+import { createOrganizationProfilesClient } from './organization-profiles-client';
 
 const ORGANIZATION_USER_FIELDS = [
   'id',
@@ -1526,6 +1493,7 @@ export function createConstructiveOrganizationsAdapter(
       );
       const activeOrganizationId = loaded.data.activeOrganizationId;
       const admin = createAdminClient({ adapter: organizationTransport(runtime, 'admin') });
+      const organizationProfiles = createOrganizationProfilesClient(runtime);
       const auth = createAuthClient({ adapter: organizationTransport(runtime, 'auth') });
       const reload = () => notifyConsoleAdapters(options.store);
       const adminSchema = options.discovery.getSchemas().admin;
@@ -2206,15 +2174,11 @@ export function createConstructiveOrganizationsAdapter(
                 assertActiveOrganization(organizationId);
                 assertMemberAction(membershipId, 'assignProfile');
                 assertAuthorizedTarget(profileIds, profileId, 'organization access profile');
-                await executeConstructiveGraphQL(runtime, 'admin', CREATE_PROFILE_GRANT_MUTATION, {
-                  input: {
-                    orgProfileGrant: {
-                      membershipId,
-                      profileId,
-                      entityId: organizationId,
-                      isGrant
-                    }
-                  }
+                await organizationProfiles.createGrant({
+                  membershipId,
+                  profileId,
+                  entityId: organizationId,
+                  isGrant
                 });
                 reload();
               }
@@ -2271,16 +2235,12 @@ export function createConstructiveOrganizationsAdapter(
                 assertActiveOrganization(organizationId);
                 const profileName = name.trim();
                 if (!profileName) throw new Error('Access profile name is required.');
-                await executeConstructiveGraphQL(runtime, 'admin', CREATE_PROFILE_MUTATION, {
-                  input: {
-                    orgProfile: {
-                      entityId: organizationId,
-                      name: profileName,
-                      ...(description === undefined
-                        ? {}
-                        : { description: description.trim() })
-                    }
-                  }
+                await organizationProfiles.create({
+                  entityId: organizationId,
+                  name: profileName,
+                  ...(description === undefined
+                    ? {}
+                    : { description: description.trim() })
                 });
                 reload();
               }
@@ -2295,16 +2255,11 @@ export function createConstructiveOrganizationsAdapter(
                 }
                 const profileName = name.trim();
                 if (!profileName) throw new Error('Access profile name is required.');
-                await executeConstructiveGraphQL(runtime, 'admin', UPDATE_PROFILE_MUTATION, {
-                  input: {
-                    id: profileId,
-                    orgProfilePatch: {
-                      name: profileName,
-                      ...(description === undefined
-                        ? {}
-                        : { description: description.trim() })
-                    }
-                  }
+                await organizationProfiles.update(profileId, {
+                  name: profileName,
+                  ...(description === undefined
+                    ? {}
+                    : { description: description.trim() })
                 });
                 reload();
               }
@@ -2317,9 +2272,7 @@ export function createConstructiveOrganizationsAdapter(
                 if (profile?.actionPolicy?.deleteAccessProfile !== true) {
                   throw new Error('This access profile cannot be deleted.');
                 }
-                await executeConstructiveGraphQL(runtime, 'admin', DELETE_PROFILE_MUTATION, {
-                  input: { id: profileId }
-                });
+                await organizationProfiles.delete(profileId);
                 reload();
               }
             : undefined,
@@ -2332,16 +2285,7 @@ export function createConstructiveOrganizationsAdapter(
                 if (profile?.actionPolicy?.setProfileCapability !== true) {
                   throw new Error('This access profile cannot be changed.');
                 }
-                await executeConstructiveGraphQL(
-                  runtime,
-                  'admin',
-                  CREATE_PROFILE_DEFINITION_GRANT_MUTATION,
-                  {
-                    input: {
-                      orgProfileDefinitionGrant: { profileId, capabilityId, isGrant }
-                    }
-                  }
-                );
+                await organizationProfiles.createDefinitionGrant({ profileId, capabilityId, isGrant });
                 reload();
               }
             : undefined,
