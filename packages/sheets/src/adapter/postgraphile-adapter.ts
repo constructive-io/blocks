@@ -105,9 +105,15 @@ function upsertConflict(model: TableModel, key: MatchKeySpec, updateColumns: rea
 }
 
 async function bulkAffectedCount(document: BulkMutationDocument, execute: SheetsExecuteFn): Promise<number> {
-	const result = document.read(await execute(document.document, document.variables));
-	// An unknown outcome must not trigger the writer's single-row retry.
-	return result.affectedCount ?? Number.NaN;
+	try {
+		const result = document.read(await execute(document.document, document.variables));
+		// An unknown outcome must not trigger the writer's single-row retry.
+		return result.affectedCount ?? Number.NaN;
+	} catch (error) {
+		const partial = partialResultOf(error);
+		if (!partial) throw error;
+		return document.read(partial.data).affectedCount ?? Number.NaN;
+	}
 }
 
 export function createPostGraphileAdapter(): SheetsBackendAdapter {

@@ -18,7 +18,7 @@ import { createPostGraphileAdapter } from '../../adapter/postgraphile-adapter';
 import type { SheetsBackendAdapter } from '../../adapter/sheets-adapter';
 import { createTortureBackend, tortureIntrospection, tortureMeta, type TortureBackend } from '../../adapter/__tests__/torture-backend';
 import { SheetsProvider } from '../../context/sheets-provider';
-import type { SheetsExecuteFn } from '../../context/sheets-execute';
+import { withResponseErrors, type SheetsExecuteFn } from '../../context/sheets-execute';
 import { useTableModel } from '../../hooks/use-table-model';
 import { Sheets } from '../../grid/sheets';
 import type { SheetsHandle } from '../../grid/sheets.types';
@@ -215,7 +215,7 @@ const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 // ---------------------------------------------------------------------------
 
 describe('import', () => {
-	it.each(['create', 'upsert', 'none'])('uses the real bulk adapter only for tables exposing a bulk mutation (%s)', async (mode) => {
+	it.each(['create', 'partial-create', 'upsert', 'none'])('uses the real bulk adapter only for tables exposing a bulk mutation (%s)', async (mode) => {
 		const introspection = mode !== 'none' ? introspectionFromSchema(extendSchema(buildClientSchema(tortureIntrospection('v2')), parse(`
 			input CountryBulkValue { isoCode: String!, name: String! }
 			input BulkCreateCountryInput { values: [CountryBulkValue!]! }
@@ -235,6 +235,12 @@ describe('import', () => {
 			wrap: async (source, variables, run) => {
 				if (!source.includes(`${operation}(input:`)) return run();
 				bulkWrite(variables);
+				if (mode === 'partial-create') {
+					const message = 'Could not serialize a returned cell';
+					throw withResponseErrors(new Error(message), {
+						bulkCreateCountries: { affectedCount: 2, returning: [{ name: null }] },
+					}, [{ message, path: ['bulkCreateCountries', 'returning', 0, 'name'] }]);
+				}
 				return { [operation]: { affectedCount: 2, returning: [] } };
 			},
 		});
