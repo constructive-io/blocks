@@ -276,7 +276,12 @@ export type {
 	AdapterListResult,
 	AdapterPageInfo,
 	AdapterTableModelOptions,
+	AdapterBulkCreateOptions,
+	AdapterBulkCreateResult,
+	AdapterBulkUpsertOptions,
+	AdapterBulkUpsertResult,
 } from './adapter/sheets-adapter';
+export type { DuplicateMode, MatchKeySpec } from '@constructive-io/tabular-import';
 export { createPostGraphileAdapter } from './adapter/postgraphile-adapter';
 export { useSheetsAdapter } from './adapter/use-sheets-adapter';
 

@@ -12,6 +12,7 @@ import type {
 	SortSpec,
 	TableModel,
 } from '@constructive-io/data';
+import type { MatchKeySpec } from '@constructive-io/tabular-import';
 
 import type { SheetsExecuteFn } from '../context/sheets-execute';
 import type { SheetsRowIdentifier } from '../row-identity';
@@ -69,6 +70,29 @@ export interface AdapterTableModelOptions {
 	displayOverrides?: DisplayFieldOverrides;
 }
 
+export type AdapterBulkCreateOptions = MutationOptions & (
+	| { duplicateMode: 'fail'; matchKey?: never }
+	| { duplicateMode: 'skip'; matchKey: MatchKeySpec }
+);
+
+export interface AdapterBulkUpsertOptions extends MutationOptions {
+	duplicateMode: 'upsert';
+	matchKey: MatchKeySpec;
+	/** Only these columns may be changed on conflict. */
+	updateColumns: readonly string[];
+}
+
+export interface AdapterBulkCreateResult {
+	/** Number of rows inserted, excluding skipped conflicts. */
+	affectedCount: number;
+}
+
+export interface AdapterBulkUpsertResult {
+	affectedCount: number;
+	addedCount: number;
+	updatedCount: number;
+}
+
 export interface SheetsBackendAdapter {
 	/** Read the schema metadata. The default adapter checks and runs the July 2026 `_meta` contract. */
 	fetchMeta(execute: SheetsExecuteFn): Promise<MetaQuery>;
@@ -98,6 +122,22 @@ export interface SheetsBackendAdapter {
 		execute: SheetsExecuteFn,
 		options?: MutationOptions,
 	): Promise<T | null>;
+
+	/** Create a batch atomically. In skip mode, ignore conflicts on the match key. */
+	bulkCreateRows?(
+		ctx: AdapterTableContext,
+		rows: readonly Record<string, unknown>[],
+		execute: SheetsExecuteFn,
+		options: AdapterBulkCreateOptions,
+	): Promise<AdapterBulkCreateResult>;
+
+	/** Insert or update a batch atomically using the supplied match key. */
+	bulkUpsertRows?(
+		ctx: AdapterTableContext,
+		rows: readonly Record<string, unknown>[],
+		execute: SheetsExecuteFn,
+		options: AdapterBulkUpsertOptions,
+	): Promise<AdapterBulkUpsertResult>;
 
 	/** Update a row by its primary key (a scalar for a one-field key, or the key object); resolves to the updated row (or null). */
 	updateRow<T = Record<string, unknown>>(

@@ -7,6 +7,7 @@
 // matches no field, or more than one, starts unmapped.
 
 import type { ColumnModel, RelationModel, TableModel } from '@constructive-io/data';
+import { squash } from '@constructive-io/tabular-import';
 
 import { fieldLabel, relationLabelIn } from '../cell-types/field-label';
 
@@ -19,10 +20,6 @@ export type ImportMapping = readonly (string | null)[];
 
 /** Kinds a file cell cannot carry: files need an upload, the rest can only be viewed. */
 const NOT_IMPORTABLE = new Set(['file', 'binary', 'vector', 'fulltext', 'unknown']);
-
-function normalized(text: string): string {
-	return text.replace(/[^A-Za-z0-9]/g, '').toLowerCase();
-}
 
 /** Fields of a new record a file can fill, in the model's order. */
 export function importTargets(model: TableModel): ImportTarget[] {
@@ -52,11 +49,11 @@ export function targetFields(target: ImportTarget): string[] {
 export function matchHeaders(headers: readonly string[], targets: readonly ImportTarget[]): (string | null)[] {
 	const used = new Set<string>();
 	return headers.map((header) => {
-		const wanted = normalized(header);
+		const wanted = squash(header);
 		if (!wanted) return null;
 		const matches = targets.filter((target) => {
 			const name = target.kind === 'column' ? target.column.name : target.relation.fieldName;
-			return normalized(name) === wanted || normalized(target.label) === wanted;
+			return squash(name) === wanted || squash(target.label) === wanted;
 		});
 		const [match] = matches;
 		if (matches.length !== 1 || !match || used.has(match.key)) return null;

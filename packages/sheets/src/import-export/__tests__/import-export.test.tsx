@@ -13,6 +13,8 @@ import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } 
 
 import type { MetaQuery, SortSpec } from '@constructive-io/data';
 
+import { createPostGraphileAdapter } from '../../adapter/postgraphile-adapter';
+import type { SheetsBackendAdapter } from '../../adapter/sheets-adapter';
 import { createTortureBackend, tortureMeta, type TortureBackend } from '../../adapter/__tests__/torture-backend';
 import { SheetsProvider } from '../../context/sheets-provider';
 import type { SheetsExecuteFn } from '../../context/sheets-execute';
@@ -94,7 +96,7 @@ type ExecuteWrapper = (source: string, variables: Record<string, unknown> | unde
 
 async function mount(
 	table: string,
-	options: { meta?: MetaQuery; view?: ExportProps; wrap?: ExecuteWrapper; setup?: (backend: TortureBackend) => void } = {},
+	options: { meta?: MetaQuery; view?: ExportProps; wrap?: ExecuteWrapper; setup?: (backend: TortureBackend) => void; adapter?: SheetsBackendAdapter } = {},
 ): Promise<TortureBackend> {
 	const backend = createTortureBackend({ server: 'v2', meta: options.meta });
 	options.setup?.(backend);
@@ -110,6 +112,7 @@ async function mount(
 					auth: { mode: 'embedded', getToken: () => 'test', getIdentityKey: () => 'user-1' },
 					execute,
 					queryClient,
+					adapter: options.adapter,
 				}}
 			>
 				<Controls table={table} view={options.view} />
@@ -211,6 +214,42 @@ const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 // ---------------------------------------------------------------------------
 
 describe('import', () => {
+	it.each([
+		['Fail on duplicates', '1 record was added.', undefined],
+		['Skip duplicates', '1 record was added. 1 row was skipped as a duplicate.', 'skip'],
+		['Update matching records', '1 record was added. 1 record was updated.', 'upsert'],
+	] as const)('imports through the bulk adapter: %s', async (label, summary, mode) => {
+		const bulkCreateRows = vi.fn<NonNullable<SheetsBackendAdapter['bulkCreateRows']>>().mockResolvedValue({ affectedCount: 1 });
+		const bulkUpsertRows = vi.fn<NonNullable<SheetsBackendAdapter['bulkUpsertRows']>>().mockResolvedValue({
+			affectedCount: 2, addedCount: 1, updatedCount: 1,
+		});
+		const createRow = vi.fn(async () => null);
+		await mount('Country', { adapter: { ...createPostGraphileAdapter(), createRow, bulkCreateRows, bulkUpsertRows } });
+		await paste(mode ? 'isoCode,name\nUS,United States\nXY,New country' : 'isoCode,name\nXY,New country');
+		await click(await button('Check rows'));
+		const trigger = await waitUntil(() => document.querySelector<HTMLElement>('[aria-label="Duplicate records"]'));
+		if (mode) await choose(trigger, label);
+		else expect(trigger.textContent).toContain(label);
+		await click(await button(mode ? 'Import 2 rows' : 'Import 1 row'));
+		expect((await status(/^1 record was added\./)).textContent).toBe(summary);
+		expect(createRow).not.toHaveBeenCalled();
+		if (mode === 'upsert') {
+			expect(bulkCreateRows).not.toHaveBeenCalled();
+			expect(bulkUpsertRows).toHaveBeenCalledWith(
+				expect.objectContaining({ model: expect.objectContaining({ name: 'Country' }) }),
+				[{ isoCode: 'US', name: 'United States' }, { isoCode: 'XY', name: 'New country' }],
+				expect.any(Function),
+				expect.objectContaining({ duplicateMode: mode, matchKey: expect.objectContaining({ columns: ['isoCode'] }), updateColumns: ['name'] }),
+			);
+		} else {
+			expect(bulkUpsertRows).not.toHaveBeenCalled();
+			expect(bulkCreateRows).toHaveBeenCalledTimes(1);
+			expect(bulkCreateRows.mock.calls[0]?.[3]).toEqual(
+				mode ? expect.objectContaining({ duplicateMode: 'skip', matchKey: expect.objectContaining({ columns: ['isoCode'] }) }) : { duplicateMode: 'fail' },
+			);
+		}
+	});
+
 	it('checks every row, links records only by an exact key or a unique label, and creates the rows that pass', async () => {
 		const backend = await mount('Project', {
 			// A second "Grace Hopper" makes that name ambiguous; her e-mail address still names one person.
@@ -250,6 +289,7 @@ describe('import', () => {
 
 		await click(await button('Check rows'));
 		await status(/^2 rows are ready to import\. 5 rows have problems and will not be imported\.$/);
+		expect(document.querySelector('[aria-label="Duplicate records"]')).toBeNull();
 		expect(byText('[role="dialog"] td', 'No record has "Nobody" as its id or full name or email.')).toBeTruthy();
 		// Lookups compare exact values only.
 		const personLookups = listRequests(backend, 'Person').map((request) => JSON.stringify(request.variables?.where ?? null));

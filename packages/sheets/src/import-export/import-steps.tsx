@@ -219,6 +219,29 @@ export function ReviewStep({ flow, rows, issues }: { flow: UseImportRecordsResul
 				{plural(rows.length, 'row is', 'rows are')} ready to import.
 				{failedRows > 0 && ` ${plural(failedRows, 'row has', 'rows have')} problems and will not be imported.`}
 			</p>
+			{(flow.canBulkCreate || flow.canBulkUpsert) && (
+				<div className='space-y-1'>
+					<p className='text-sm font-medium'>Duplicate records</p>
+					<Select
+						value={flow.duplicateMode}
+						onValueChange={(mode) => {
+							if (mode === 'fail' || mode === 'skip' || mode === 'upsert') flow.setDuplicateMode(mode);
+						}}
+					>
+						<SelectTrigger aria-label='Duplicate records'>
+							<SelectValue />
+						</SelectTrigger>
+						<SelectContent>
+							<SelectItem value='fail'>Fail on duplicates</SelectItem>
+							{flow.canBulkCreate && <SelectItem value='skip'>Skip duplicates</SelectItem>}
+							{flow.canBulkUpsert && <SelectItem value='upsert'>Update matching records</SelectItem>}
+						</SelectContent>
+					</Select>
+					{flow.duplicateMode !== 'fail' && flow.matchKey && (
+						<p className='text-muted-foreground text-xs'>Matching by {flow.matchKey.columns.join(', ')}.</p>
+					)}
+				</div>
+			)}
 			<div className='overflow-x-auto'>
 				<table className='w-full text-sm'>
 					<caption className='sr-only'>
@@ -302,8 +325,11 @@ export function refusalReasons(failures: readonly ImportIssue[], limit = TOP_REA
 
 export function DoneStep({ result, issues, cancelled }: { result: ImportRunResult; issues: readonly ImportIssue[]; cancelled: boolean }) {
 	const skipped = new Set(issues.map((issue) => issue.row)).size;
+	const { updated = 0, skipped: duplicates = 0 } = result;
 	const lines = [
 		`${plural(result.created, 'record')} ${result.created === 1 ? 'was' : 'were'} added.`,
+		updated > 0 ? `${plural(updated, 'record was', 'records were')} updated.` : null,
+		duplicates > 0 ? `${plural(duplicates, 'row was', 'rows were')} skipped as ${duplicates === 1 ? 'a duplicate' : 'duplicates'}.` : null,
 		result.failures.length > 0 ? `${plural(result.failures.length, 'row was', 'rows were')} refused.` : null,
 		skipped > 0 ? `${plural(skipped, 'row was', 'rows were')} not imported because of problems in the file.` : null,
 		result.notSent.length > 0
