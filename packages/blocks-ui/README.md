@@ -111,7 +111,3 @@ export function MyInput({ props }: BlockProps) {
   );
 }
 ```
-
-## License
-
-MIT

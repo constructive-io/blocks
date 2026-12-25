@@ -91,7 +91,3 @@ selectFields(table, options?): MetaField[]
 isSystemField(field): boolean
 titleize(name): string
 ```
-
-## License
-
-MIT — see the repository [LICENSE](../../LICENSE).

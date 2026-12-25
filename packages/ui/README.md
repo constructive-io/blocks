@@ -244,7 +244,3 @@ pnpm build
 # Type check
 pnpm lint:types
 ```
-
-## License
-
-MIT

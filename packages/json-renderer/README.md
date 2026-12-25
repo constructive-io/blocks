@@ -146,7 +146,3 @@ const stringAdapter: RendererAdapter<(props: NodeProps) => string, string> = {
 
 `blocks-renderer` is the reference implementation (React + shadcn); its
 `reactAdapter` export states the contract its components satisfy.
-
-## License
-
-MIT
