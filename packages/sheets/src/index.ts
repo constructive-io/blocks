@@ -18,6 +18,7 @@ export type {
 	SheetsPutOptions,
 	SheetsPutResponse,
 } from './context/sheets-context';
+export type { SheetsAuthClient } from './auth/auth-types';
 export type {
 	SheetsExecuteFn,
 	SheetsExecuteOptions,

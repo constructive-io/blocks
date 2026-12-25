@@ -12,12 +12,6 @@ export interface AuthResultRecord {
 }
 
 // ============================================================================
-// Generic Helper
-// ============================================================================
-
-export type MutationVariables<TInput> = { input: TInput };
-
-// ============================================================================
 // SignIn Mutation
 // ============================================================================
 
@@ -25,15 +19,6 @@ export interface SignInInput {
 	email: string;
 	password: string;
 	rememberMe?: boolean;
-}
-
-export type SignInMutationVariables = MutationVariables<SignInInput>;
-
-export interface SignInMutationResult {
-	signIn?: {
-		result?: AuthResultRecord | null;
-		clientMutationId?: string | null;
-	} | null;
 }
 
 // ============================================================================
@@ -45,28 +30,12 @@ export interface SignUpInput {
 	password: string;
 }
 
-export type SignUpMutationVariables = MutationVariables<SignUpInput>;
-
-export interface SignUpMutationResult {
-	signUp?: {
-		clientMutationId?: string | null;
-	} | null;
-}
-
 // ============================================================================
 // Forgot Password Mutation
 // ============================================================================
 
 export interface ForgotPasswordInput {
 	email: string;
-}
-
-export type ForgotPasswordMutationVariables = MutationVariables<ForgotPasswordInput>;
-
-export interface ForgotPasswordMutationResult {
-	forgotPassword?: {
-		clientMutationId?: string | null;
-	} | null;
 }
 
 // ============================================================================
@@ -79,13 +48,11 @@ export interface ResetPasswordInput {
 	roleId?: string;
 }
 
-export type ResetPasswordMutationVariables = MutationVariables<ResetPasswordInput>;
-
-export interface ResetPasswordMutationResult {
-	resetPassword?: {
-		result?: boolean | null;
-		clientMutationId?: string | null;
-	} | null;
+export interface SheetsAuthClient {
+	signIn(input: SignInInput): Promise<AuthResultRecord | null | undefined>;
+	signUp(input: SignUpInput): Promise<void>;
+	forgotPassword(input: ForgotPasswordInput): Promise<void>;
+	resetPassword(input: ResetPasswordInput): Promise<boolean | null | undefined>;
 }
 
 // ============================================================================

@@ -98,6 +98,7 @@ export default defineConfig({
 	noExternal: [
 		// Bundle these INTO the vendor dist
 		'@constructive-io/data',
+		/^@constructive-io\/sdk(\/.*)?$/,
 		'@constructive-io/ui',
 		'@remixicon/react',
 		'lucide-react',

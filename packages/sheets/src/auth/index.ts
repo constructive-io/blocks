@@ -8,4 +8,5 @@ export { SheetsAuthGate } from './auth-gate';
 export type { SheetsAuthGateProps } from './auth-gate';
 export { SheetsAccountMenu } from './ui/account-menu';
 export type { SheetsAccountMenuProps } from './ui/account-menu';
+export type { SheetsAuthClient } from './auth-types';
 export { useSheetsLogin, useSheetsRegister, useSheetsForgotPassword, useSheetsResetPassword } from './hooks';
