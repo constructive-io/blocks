@@ -14,25 +14,46 @@ import {
 const primitiveRoute = (name: string) => `/blocks/blocks/ui/${name}/`;
 const billingRoute = (name: 'account' | 'console') => `/blocks/blocks/billing/${name}/`;
 
-function billingPreviewFrame(page: Page): FrameLocator {
-  return page.frameLocator(
-    '[data-slot="application-block-showcase-preview"] iframe[title$="inline live preview"]',
-  );
+function primitiveOverview(page: Page) {
+  return page.getByRole('article').getByRole('region').filter({
+    has: page.getByRole('heading', { level: 1 }),
+  });
+}
+
+function billingPreview(page: Page, name: 'account' | 'console' = 'account') {
+  const title = name === 'account' ? 'Billing Account' : 'Billing Console';
+  return page.getByRole('region', { name: `${title} live preview`, exact: true });
+}
+
+function billingPreviewIframe(page: Page, name: 'account' | 'console' = 'account') {
+  const title = name === 'account' ? 'Billing Account' : 'Billing Console';
+  return billingPreview(page, name).getByTitle(`${title} inline live preview`, { exact: true });
+}
+
+function billingPreviewFrame(page: Page, name: 'account' | 'console' = 'account'): FrameLocator {
+  return billingPreviewIframe(page, name).contentFrame();
+}
+
+function billingPreviewFits(page: Page) {
+  return billingPreviewIframe(page).evaluate((iframe: HTMLIFrameElement) => {
+    const root = iframe.contentDocument?.documentElement;
+    return root !== undefined && root.scrollWidth <= root.clientWidth;
+  });
 }
 
 async function visitPrimitive(page: Page, name: string) {
   const response = await page.goto(primitiveRoute(name), { waitUntil: 'networkidle' });
   expect(response?.status()).toBe(200);
-  await expect(page.locator('main')).toBeVisible();
+  await expect(page.getByRole('main')).toBeVisible();
   await expect(page.getByRole('button', { name: /Switch to (light|dark) theme/ })).toBeEnabled();
 }
 
 async function visitBilling(page: Page, name: 'account' | 'console') {
   const response = await page.goto(billingRoute(name), { waitUntil: 'networkidle' });
   expect(response?.status()).toBe(200);
-  await expect(page.locator('main')).toBeVisible();
-  await expect(page.locator('[data-slot="application-block-showcase-preview"]')).toBeVisible();
-  await expect(billingPreviewFrame(page).getByRole('radiogroup', {
+  await expect(page.getByRole('main')).toBeVisible();
+  await expect(billingPreview(page, name)).toBeVisible();
+  await expect(billingPreviewFrame(page, name).getByRole('radiogroup', {
     name: name === 'account' ? 'Scenario' : 'Scope',
   })).toBeVisible();
 }
@@ -92,15 +113,15 @@ const billingTest = test.extend<{ billingArtifacts: void }>({
   }, { auto: true, timeout: 10_000 }],
 });
 
-async function setBillingViewport(page: Page, name: 'Mobile' | 'Tablet' | 'Desktop') {
+async function setBillingViewport(page: Page, name: 'Mobile' | 'Tablet' | 'Desktop', billing: 'account' | 'console' = 'account') {
   const width = { Mobile: 390, Tablet: 768, Desktop: 1280 }[name];
-  const preview = page.locator('[data-slot="application-block-showcase-preview"]');
-  await preview.getByRole('button', { name: `${name} preview, ${width} pixels` }).click();
-  await expect.poll(() => preview.locator('iframe').evaluate(
+  const frame = billingPreviewIframe(page, billing);
+  await billingPreview(page, billing).getByRole('button', { name: `${name} preview, ${width} pixels` }).click();
+  await expect.poll(() => frame.evaluate(
     (frame) => (frame as HTMLIFrameElement).contentWindow?.innerWidth,
   )).toBe(width);
   // Pointer actionability also waits for the resized frame's visible bounds to settle.
-  await preview.locator('iframe').hover();
+  await frame.hover();
 }
 
 async function chooseBillingScenario(frame: FrameLocator, name: string) {
@@ -144,63 +165,48 @@ async function openFromKeyboard(trigger: Locator) {
 const overlayCases = [
   {
     slug: 'alert-dialog',
-    triggerSlot: 'alert-dialog-trigger',
     triggerName: 'Delete database',
-    contentSlot: 'alert-dialog-content',
     role: 'alertdialog',
     accessibleName: 'Delete production-db?',
   },
   {
     slug: 'dialog',
-    triggerSlot: 'dialog-trigger',
     triggerName: 'Rename database',
-    contentSlot: 'dialog-popup',
     role: 'dialog',
     accessibleName: 'Rename database',
   },
   {
     slug: 'drawer',
-    triggerSlot: 'drawer-trigger',
     triggerName: 'Open quick actions',
-    contentSlot: 'drawer-content',
     role: 'dialog',
     accessibleName: 'Quick actions',
   },
   {
     slug: 'dropdown-menu',
-    triggerSlot: 'dropdown-menu-trigger',
     triggerName: 'Actions',
-    contentSlot: 'dropdown-menu-content',
     role: 'menu',
   },
   {
     slug: 'popover',
-    triggerSlot: 'popover-trigger',
     triggerName: 'Connection limits',
-    contentSlot: 'popover-content',
     role: 'dialog',
     accessibleName: 'Connection limits',
   },
   {
     slug: 'select',
-    triggerSlot: 'select-trigger',
+    triggerRole: 'combobox',
     triggerName: 'Environment',
-    contentSlot: 'select-list',
     role: 'listbox',
   },
   {
     slug: 'sheet',
-    triggerSlot: 'sheet-trigger',
     triggerName: 'Edit organization',
-    contentSlot: 'sheet-content',
     role: 'dialog',
     accessibleName: 'Organization settings',
   },
   {
     slug: 'tooltip',
-    triggerSlot: 'tooltip-trigger',
     triggerName: 'Create database',
-    contentSlot: 'tooltip-content',
     role: 'tooltip',
   },
 ] as const;
@@ -209,11 +215,14 @@ for (const overlay of overlayCases) {
   test(`${overlay.slug} opens from the keyboard, exposes semantics, and returns focus`, async ({ page }) => {
     await visitPrimitive(page, overlay.slug);
 
-    const trigger = page.locator(`#overview [data-slot="${overlay.triggerSlot}"]`);
+    const trigger = primitiveOverview(page).getByRole('triggerRole' in overlay ? overlay.triggerRole : 'button', {
+      name: overlay.triggerName,
+      exact: true,
+    });
     await expect(trigger).toHaveAccessibleName(overlay.triggerName);
     await openFromKeyboard(trigger);
 
-    const content = page.locator(`[data-slot="${overlay.contentSlot}"]`);
+    const content = page.getByRole(overlay.role);
     await expect(content).toBeVisible();
     await expect(content).toHaveAttribute('role', overlay.role);
     if ('accessibleName' in overlay && overlay.accessibleName) {
@@ -239,7 +248,7 @@ test('controlled overlay examples reflect one open and one close request', async
   for (const [slug, triggerName, openStatus, closedStatus] of controlledCases) {
     await test.step(slug, async () => {
       await visitPrimitive(page, slug);
-      const trigger = page.locator('#state').getByRole('button', { name: triggerName });
+      const trigger = page.getByRole('button', { name: triggerName, exact: true });
       await trigger.click();
       await expect(page.getByText(openStatus)).toBeVisible();
       await page.keyboard.press('Escape');
@@ -251,28 +260,32 @@ test('controlled overlay examples reflect one open and one close request', async
 
 test('supported pointer dismissal closes floating and modal surfaces', async ({ page }) => {
   const cases = [
-    ['dropdown-menu', 'Actions', 'dropdown-menu-content', '[role="presentation"][data-base-ui-inert]', 'trigger'],
-    ['popover', 'Connection limits', 'popover-content', 'main h1', 'main'],
-    ['dialog', 'Rename database', 'dialog-popup', '[data-slot="dialog-viewport"]', 'trigger'],
-    ['drawer', 'Open quick actions', 'drawer-content', '[data-slot="drawer-overlay"]', 'trigger'],
-    ['sheet', 'Edit organization', 'sheet-content', '[data-slot="sheet-overlay"]', 'trigger'],
+    ['dropdown-menu', 'Actions', 'menu'],
+    ['popover', 'Connection limits', 'dialog'],
+    ['dialog', 'Rename database', 'dialog'],
+    ['drawer', 'Open quick actions', 'dialog'],
+    ['sheet', 'Edit organization', 'dialog'],
   ] as const;
 
-  for (const [slug, triggerName, contentSlot, outsideSelector, focusTarget] of cases) {
+  for (const [slug, triggerName, role] of cases) {
     await test.step(slug, async () => {
       await visitPrimitive(page, slug);
-      const trigger = page.getByRole('button', { name: triggerName });
+      const trigger = primitiveOverview(page).getByRole('button', { name: triggerName, exact: true });
       await trigger.click();
-      const content = page.locator(`[data-slot="${contentSlot}"]`);
+      const content = page.getByRole(role);
       await expect(content).toBeVisible();
-      await page.locator(outsideSelector).click({ position: { x: 2, y: 2 } });
-      await expect(content).toBeHidden();
-      if (focusTarget === 'trigger') {
-        await expect(trigger).toBeFocused();
+      const main = page.getByRole('main');
+      if (slug === 'popover') {
+        await main.getByRole('heading', { level: 1 }).click({ position: { x: 2, y: 2 } });
       } else {
-        // Non-modal popovers preserve intentional pointer focus outside the popup.
-        await expect(page.locator(focusTarget)).toBeFocused();
+        // Click outside the visible surface without selecting its implementation-only backdrop.
+        const bounds = (await content.boundingBox())!;
+        expect(bounds.x > 2 || bounds.y > 2).toBe(true);
+        await page.mouse.click(2, 2);
       }
+      await expect(content).toBeHidden();
+      // Non-modal popovers preserve intentional pointer focus outside the popup.
+      await expect(slug === 'popover' ? main : trigger).toBeFocused();
     });
   }
 });
@@ -281,7 +294,7 @@ const nestedCases = [
   {
     slug: 'dialog',
     parentTrigger: 'Create connection',
-    parentSlot: 'dialog-popup',
+    parentName: 'Create connection',
     childTrigger: 'Configure',
     childName: 'Connection pool',
     childClose: 'Apply',
@@ -289,7 +302,7 @@ const nestedCases = [
   {
     slug: 'drawer',
     parentTrigger: 'Configure backup',
-    parentSlot: 'drawer-content',
+    parentName: 'Backup schedule',
     childTrigger: 'Change',
     childName: 'Backup window',
     childClose: '02:00',
@@ -297,7 +310,7 @@ const nestedCases = [
   {
     slug: 'sheet',
     parentTrigger: 'Edit environment',
-    parentSlot: 'sheet-content',
+    parentName: 'Production environment',
     childTrigger: 'Change',
     childName: 'Deployment region',
     childClose: 'us-east-1',
@@ -309,7 +322,7 @@ for (const nested of nestedCases) {
     await visitPrimitive(page, nested.slug);
     await page.getByRole('button', { name: nested.parentTrigger }).click();
 
-    const parent = page.locator(`[data-slot="${nested.parentSlot}"]`);
+    const parent = page.getByRole('dialog', { name: nested.parentName, exact: true });
     await expect(parent).toBeVisible();
     await parent.getByRole('button', { name: nested.childTrigger }).click();
 
@@ -329,7 +342,9 @@ test('dialog survives rapid cycles, unmounts after exit, and honors reduced moti
   await visitPrimitive(page, 'dialog');
 
   const trigger = page.getByRole('button', { name: 'Rename database' });
-  const popup = page.locator('[data-slot="dialog-popup"]');
+  const popup = page.getByRole('dialog', { includeHidden: true }).filter({
+    has: page.getByText('Rename database', { exact: true }),
+  });
   for (let cycle = 0; cycle < 3; cycle += 1) {
     await trigger.click();
     await expect(popup).toBeVisible();
@@ -343,7 +358,7 @@ test('documentation order, anchors, and shared install/source mode remain synchr
   page.on('pageerror', (error) => pageErrors.push(error.message));
   await visitPrimitive(page, 'select');
 
-  const sections = page.locator('article > section');
+  const sections = page.getByRole('article').getByRole('region');
   await expect(sections).toHaveCount(8);
   expect(await sections.evaluateAll((elements) => elements.map((element) => element.id))).toEqual([
     'overview',
@@ -356,14 +371,15 @@ test('documentation order, anchors, and shared install/source mode remain synchr
     'api-reference',
   ]);
 
-  const install = page.locator('#installation');
+  const install = page.getByRole('region', { name: 'Installation', exact: true });
   await install.getByRole('tab', { name: 'registry' }).click();
   await expect(install).toContainText('pnpm dlx shadcn@latest add @constructive/select');
   await expect(install).toContainText("from '@/components/ui/select'");
   await expect(install).toContainText('The npm package is not required.');
 
-  await page.locator('#overview').getByRole('tab', { name: 'source' }).click();
-  const sourcePanel = page.locator('#overview [role="tabpanel"]');
+  const overview = primitiveOverview(page);
+  await overview.getByRole('tab', { name: 'source' }).click();
+  const sourcePanel = overview.getByRole('tabpanel');
   await expect(sourcePanel).toContainText(/from ["']@\/components\/ui\/select["']/);
   await expect(sourcePanel).not.toContainText("from '@constructive-io/ui/select'");
   expect(pageErrors).toEqual([]);
@@ -432,8 +448,8 @@ billingTest('billing preview scenarios expose account kinds, lifecycle failures,
   await expect(frame.getByRole('button', { name: 'Billing account: Northwind Labs' })).toBeVisible();
 
   await visitBilling(page, 'console');
-  const consoleFrame = billingPreviewFrame(page);
-  await setBillingViewport(page, 'Desktop');
+  const consoleFrame = billingPreviewFrame(page, 'console');
+  await setBillingViewport(page, 'Desktop', 'console');
   await consoleFrame.getByRole('radiogroup', { name: 'Scope' }).getByRole('radio', { name: 'Tenant app', exact: true }).click();
   await navigateBilling(consoleFrame, 'Provider', true);
   const provider = consoleFrame.getByRole('region', { name: 'Provider', exact: true });
@@ -457,8 +473,8 @@ billingTest('billing preview scenarios expose account kinds, lifecycle failures,
 
 billingTest('billing breakpoint shortcuts resize the real iframe and full screen restores focus', async ({ page }) => {
   await visitBilling(page, 'account');
-  const preview = page.locator('[data-slot="application-block-showcase-preview"]');
-  const inlineFrame = preview.locator('iframe[title="Billing Account inline live preview"]');
+  const preview = billingPreview(page);
+  const inlineFrame = billingPreviewIframe(page);
   await expect(inlineFrame).toHaveAttribute('src', /\/blocks\/blocks\/billing\/account\/preview\/$/);
   await expect.poll(() => inlineFrame.evaluate((frame) => (frame as HTMLIFrameElement).contentWindow?.innerWidth)).toBe(1280);
   await setBillingViewport(page, 'Mobile');
@@ -481,7 +497,8 @@ billingTest('billing breakpoint shortcuts resize the real iframe and full screen
   await expect(dialog).toBeVisible();
   await expect(dialog.getByRole('button', { name: 'Mobile preview, 390 pixels' })).toBeFocused();
   await dialog.getByRole('button', { name: 'Tablet preview, 768 pixels' }).click();
-  await expect.poll(() => dialog.locator('iframe').evaluate((frame) => (frame as HTMLIFrameElement).contentWindow?.innerWidth)).toBe(768);
+  const fullscreenFrame = dialog.getByTitle('Billing Account full-screen live preview', { exact: true });
+  await expect.poll(() => fullscreenFrame.evaluate((frame) => (frame as HTMLIFrameElement).contentWindow?.innerWidth)).toBe(768);
   await page.keyboard.press('Escape');
   await expect(dialog).toBeHidden();
   await expect(fullscreenTrigger).toBeFocused();
@@ -493,7 +510,7 @@ billingTest('billing narrow plan content reflows inside a desktop sidebar and su
   await setBillingViewport(page, 'Tablet');
   // At 784px the shell still has a desktop rail, leaving narrow space for the view.
   await page.getByRole('separator', { name: 'Resize preview width' }).press('ArrowRight');
-  await expect.poll(() => page.locator('[data-slot="application-block-showcase-preview"] iframe').evaluate(
+  await expect.poll(() => billingPreviewIframe(page).evaluate(
     (element) => (element as HTMLIFrameElement).contentWindow?.innerWidth,
   )).toBe(784);
   const frame = billingPreviewFrame(page);
@@ -505,7 +522,7 @@ billingTest('billing narrow plan content reflows inside a desktop sidebar and su
   expect(narrowWidth).toBeLessThan(640);
   const { free, pro } = await planHeadingBounds(frame);
   expect(pro.y).toBeGreaterThanOrEqual(free.y + free.height - 1);
-  expect(await frame.locator('html').evaluate((element) => element.scrollWidth <= element.clientWidth)).toBe(true);
+  expect(await billingPreviewFits(page)).toBe(true);
   await sidebar.getByRole('button', { name: 'Collapse sidebar' }).click();
   await expect.poll(() => plans.evaluate((element) => element.getBoundingClientRect().width)).toBeGreaterThan(narrowWidth + 100);
   await expect(plans.getByRole('button', { name: 'Switch to Pro' })).toBeEnabled();
@@ -515,8 +532,8 @@ billingTest('billing narrow plan content reflows inside a desktop sidebar and su
 
 billingTest('billing catalog supports keyboard choices and a refused code leaves other credits usable', async ({ page }) => {
   await visitBilling(page, 'console');
-  await setBillingViewport(page, 'Desktop');
-  const frame = billingPreviewFrame(page);
+  await setBillingViewport(page, 'Desktop', 'console');
+  const frame = billingPreviewFrame(page, 'console');
   await navigateBilling(frame, 'Catalog', true);
   const group = frame.getByRole('radiogroup', { name: 'Catalog section' });
   const plans = group.getByRole('radio', { name: /Plans & prices/ });
@@ -584,8 +601,8 @@ billingTest('billing tables have accessible captions, scoped headers, and action
   await expect(account.getByRole('status').filter({ hasText: 'The host would open invoice' })).toContainText('inv-0924');
 
   await visitBilling(page, 'console');
-  await setBillingViewport(page, 'Desktop');
-  const consoleFrame = billingPreviewFrame(page);
+  await setBillingViewport(page, 'Desktop', 'console');
+  const consoleFrame = billingPreviewFrame(page, 'console');
   await navigateBilling(consoleFrame, 'Catalog', true);
   const prices = consoleFrame.getByRole('table', { name: 'Billing plans and provider prices.' });
   await expect(prices).toBeVisible();
@@ -602,7 +619,9 @@ billingTest('billing meter details have a name and description, restore focus, a
   await setBillingViewport(page, 'Desktop');
   const frame = billingPreviewFrame(page);
   await navigateBilling(frame, 'Usage');
-  expect(await frame.locator('html').evaluate(() => window.matchMedia('(prefers-reduced-motion: reduce)').matches)).toBe(true);
+  expect(await billingPreviewIframe(page).evaluate((iframe: HTMLIFrameElement) =>
+    iframe.contentWindow?.matchMedia('(prefers-reduced-motion: reduce)').matches,
+  )).toBe(true);
   const trigger = frame.getByRole('region', { name: 'Usage', exact: true }).getByRole('button', { name: /^SMS/ });
   for (let cycle = 0; cycle < 2; cycle += 1) {
     await trigger.click();
@@ -626,7 +645,7 @@ billingTest('billing account reflows and stays usable at an equivalent 200 perce
   await page.setViewportSize({ width: 720, height: 500 });
   await visitBilling(page, 'account');
   await setBillingViewport(page, 'Mobile');
-  await page.locator('[data-slot="application-block-showcase-preview"] iframe').scrollIntoViewIfNeeded();
+  await billingPreviewIframe(page).scrollIntoViewIfNeeded();
   const frame = billingPreviewFrame(page);
   const openNavigation = frame.getByRole('button', { name: 'Open navigation', exact: true });
   await openNavigation.click();
@@ -636,11 +655,11 @@ billingTest('billing account reflows and stays usable at an equivalent 200 perce
   await expect(drawer).toBeHidden();
   await expect(frame.getByRole('region', { name: 'Plans', exact: true }).getByRole('button', { name: 'Switch to Pro' })).toBeEnabled();
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true);
-  expect(await frame.locator('html').evaluate((element) => element.scrollWidth <= element.clientWidth)).toBe(true);
+  expect(await billingPreviewFits(page)).toBe(true);
   await navigateBilling(frame, 'Credits');
   const credits = frame.getByRole('region', { name: 'Credits', exact: true });
   await credits.getByRole('textbox', { name: 'Have a code?' }).fill('HACKWEEK-2026');
   await credits.getByRole('button', { name: 'Redeem', exact: true }).click();
   await expect(credits.getByRole('status')).toContainText('HACKWEEK-2026 added');
-  expect(await frame.locator('html').evaluate((element) => element.scrollWidth <= element.clientWidth)).toBe(true);
+  expect(await billingPreviewFits(page)).toBe(true);
 });

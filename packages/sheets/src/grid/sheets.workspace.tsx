@@ -63,6 +63,7 @@ export interface SheetsWorkspaceProps {
 	csvExport?: ComponentProps<typeof Sheets>['csvExport'];
 	infiniteScroll?: boolean;
 	className?: string;
+	'data-testid'?: string;
 }
 
 const GRID_QUERY_DEFAULTS = {
@@ -111,6 +112,7 @@ export function SheetsWorkspace({
 	csvExport = SAFE_SHEETS_CSV_EXPORT,
 	infiniteScroll = true,
 	className,
+	'data-testid': dataTestId = 'sheets-block',
 }: SheetsWorkspaceProps) {
 	const gridRef = useRef<SheetsHandle>(null);
 	const [queryClient] = useState(() => new QueryClient({ defaultOptions: GRID_QUERY_DEFAULTS }));
@@ -181,7 +183,7 @@ export function SheetsWorkspace({
 	return (
 		<div
 			className={cn('relative flex h-full min-h-0 flex-col overflow-clip', className)}
-			data-testid='sheets-block'
+			data-testid={dataTestId}
 		>
 			<div className={cn('flex min-h-0 flex-1 flex-col', covered && 'invisible')}>
 				<div className='flex shrink-0 items-center gap-2 border-b border-border px-3 py-2'>
