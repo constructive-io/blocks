@@ -120,6 +120,7 @@ describe('MfaCodeForm', () => {
 		await render(props);
 		expect(container!.querySelector('[role="status"]')?.textContent).toBe('Code emailed.');
 		expect(container!.querySelector('[role="status"]')).toBe(status);
+		expect(container!.textContent?.split('Code emailed.')).toHaveLength(2);
 		await render({ ...props, error: 'Code expired.' });
 		expect(container!.querySelector('[role="alert"]')?.textContent).toBe('Code expired.');
 		expect(container!.querySelector('[role="status"]')).toBe(status);

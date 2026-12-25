@@ -86,7 +86,7 @@ export function MfaCodeForm({
 	const isCentered = align === 'center';
 	const isStack = layout === 'stack';
 	const isBusy = pending || sending;
-	const statusMessage = error ? '' : sending ? 'Sending a code…' : (notice ?? '');
+	const statusMessage = !error ? (sending ? 'Sending a code…' : notice) : null;
 	const isValid = isRecovery
 		? RECOVERY_CODE.test(value.trim())
 		: value.length === codeLength && /^\d+$/.test(value);
@@ -148,14 +148,16 @@ export function MfaCodeForm({
 					/>
 				)}
 			</Field>
-			<span role='status' aria-live='polite' className='sr-only'>{statusMessage}</span>
-			{error ? (
+			<div role='status' aria-live='polite' className='empty:absolute'>
+				{statusMessage && (
+					<Alert role='none' variant='info'>
+						<AlertDescription>{statusMessage}</AlertDescription>
+					</Alert>
+				)}
+			</div>
+			{error && (
 				<Alert variant='destructive'>
 					<AlertDescription id={errorId}>{error}</AlertDescription>
-				</Alert>
-			) : statusMessage && (
-				<Alert role='none' variant='info'>
-					<AlertDescription>{statusMessage}</AlertDescription>
 				</Alert>
 			)}
 			{!isRecovery && onTrustDeviceChange && (
