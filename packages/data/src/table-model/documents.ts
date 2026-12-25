@@ -1,8 +1,9 @@
 import { TypedDocumentString } from '@constructive-io/graphql-query/client';
+import { parseType, print } from 'graphql';
 
 import { PAGE_INFO_FIELDS } from './build-operations';
 import { TableModelError } from './table-key';
-import type { ColumnModel, RelationModel, TableModel } from './types';
+import type { BulkCreateOperationModel, ColumnModel, ListOperationModel, RelationModel, TableModel } from './types';
 import { encodeColumnValue, encodeWriteValues } from './value-codec';
 
 /**
@@ -77,6 +78,8 @@ export interface ListDocumentOptions extends RelationSelectionOptions {
 	 * links. Omitted: every readable column.
 	 */
 	columns?: readonly string[];
+	/** Additional scalar fields outside the model's columns, such as a computed URL. */
+	extraFields?: readonly string[];
 }
 
 export interface ListPageInfo {
@@ -126,8 +129,86 @@ export interface MutationDocumentOptions {
 	returning?: readonly string[];
 }
 
+export interface BulkConflictOptions {
+	/** GraphQL enum value for the unique constraint. */
+	constraint: string;
+	/** GraphQL enum values for the columns to update. */
+	updateColumns?: readonly string[];
+	action?: string;
+}
+
+export interface BulkCreateDocumentOptions extends MutationDocumentOptions {
+	onConflict?: BulkConflictOptions;
+}
+
+export interface BulkUpsertDocumentOptions extends MutationDocumentOptions {
+	onConflict: Required<Pick<BulkConflictOptions, 'constraint' | 'updateColumns'>>;
+}
+
+export interface BulkMutationResult {
+	affectedCount: number | null;
+	rows: RowRecord[];
+}
+
+export interface BulkMutationDocument extends ModelDocument<RowRecord, Record<string, unknown>> {
+	read(data: unknown): BulkMutationResult;
+}
+
+export type TotalCountDocumentOptions = Pick<ListDocumentOptions, 'where'>;
+
+export interface TotalCountDocument extends ModelDocument<RowRecord, Record<string, unknown>> {
+	read(data: unknown): number | null;
+}
+
+export interface SampleIdsDocumentOptions extends Pick<ListDocumentOptions, 'first' | 'where' | 'orderBy'> {
+	/** Explicit readable key fields to sample. Defaults to the primary key. */
+	keyFields?: readonly string[];
+}
+
+export interface SampleIdsDocument extends ModelDocument<RowRecord, Record<string, unknown>> {
+	read(data: unknown, errors?: readonly ResponseErrorLike[]): RowRecord[];
+}
+
+export interface UploadDocumentOperation {
+	field: string;
+	argName: string;
+	argType: string;
+	payloadFields: ReadonlySet<string> | readonly string[];
+}
+
+export interface UploadDocumentOptions {
+	/** Payload fields to select. Defaults to every field in the operation descriptor. */
+	selection?: readonly string[];
+}
+
+export interface UploadDocument extends ModelDocument<RowRecord, Record<string, unknown>> {
+	read(data: unknown): unknown;
+}
+
+export interface DownloadUrlsDocumentOptions {
+	/** Single-field lookup key; required for models with a composite primary key. */
+	keyField?: string;
+	downloadUrlField?: string;
+}
+
+export interface DownloadUrlsDocument extends ModelDocument<RowRecord, Record<string, unknown>> {
+	operator: 'in' | 'equalTo';
+	keyField: string;
+	downloadUrlField: string;
+	/** For an equality-only filter, build one request per ID. */
+	variablesFor(ids: readonly string[]): Record<string, unknown>;
+	read(data: unknown): Map<string, string>;
+}
+
 function documentOf(source: string, variables: Record<string, unknown>): ModelDocument<RowRecord, Record<string, unknown>> {
 	return { document: new TypedDocumentString<RowRecord, Record<string, unknown>>(source), source, variables };
+}
+
+function fieldName(name: string, model?: TableModel): string {
+	if (!/^[_A-Za-z][_0-9A-Za-z]*$/.test(name)) {
+		throw new TableModelError('UNKNOWN_FIELD', `"${name}" is not a GraphQL field name.`, { tableKey: model?.key });
+	}
+	return name;
 }
 
 function unavailable(model: TableModel, operation: string): TableModelError {
@@ -289,10 +370,7 @@ function readPageInfo(value: unknown): ListPageInfo | null {
 }
 
 /** List rows through the table's list field. */
-export function buildListDocument(model: TableModel, options: ListDocumentOptions = {}): ListDocument {
-	const list = model.operations.list;
-	if (!list) throw unavailable(model, 'list');
-
+function listRequest(model: TableModel, list: ListOperationModel, options: ListDocumentOptions) {
 	const definitions: string[] = [];
 	const args: string[] = [];
 	const variables: Record<string, unknown> = {};
@@ -319,25 +397,30 @@ export function buildListDocument(model: TableModel, options: ListDocumentOption
 		bind(list.orderBy, 'orderBy', orderByValues(model, options.orderBy), 'SORT_UNAVAILABLE', 'This table cannot be sorted.');
 	}
 
-	const relations = selectedRelations(model, options.relations);
-	const pageSize = pageSizeOf(options);
-	const rowSelection = [
-		columnsSelection(model, listColumnNames(model, options.columns, relations)),
-		...relations.map((relation) => relationSelection(relation, pageSize)),
-	]
-		.filter(Boolean)
-		.join(' ');
+	return (operation: string, body: string) => documentOf(
+		`query Model${operation}_${model.name}${definitions.length ? `(${definitions.join(', ')})` : ''} {
+	${list.field}${args.length ? `(${args.join(', ')})` : ''} ${body}
+}`,
+		variables,
+	);
+}
+
+function buildListProjection(
+	model: TableModel,
+	list: ListOperationModel,
+	options: ListDocumentOptions,
+	rowSelection: string,
+	relations: readonly RelationModel[] = [],
+	operation = 'List',
+): ListDocument {
 	const withTotal = list.totalCount && options.totalCount !== false;
 	const withPageInfo = list.pageInfo && options.pageInfo !== false;
 	const body = list.shape === 'connection'
 		? `{ nodes { ${rowSelection} }${withTotal ? ' totalCount' : ''}${withPageInfo ? ` pageInfo { ${PAGE_INFO_FIELDS.join(' ')} }` : ''} }`
 		: `{ ${rowSelection} }`;
-	const source = `query ModelList_${model.name}${definitions.length ? `(${definitions.join(', ')})` : ''} {
-	${list.field}${args.length ? `(${args.join(', ')})` : ''} ${body}
-}`;
 
 	return {
-		...documentOf(source, variables),
+		...listRequest(model, list, options)(operation, body),
 		read(data, errors = []) {
 			const value = (data as Record<string, unknown> | null | undefined)?.[list.field];
 			if (errors.length > 0 && value == null) {
@@ -355,6 +438,123 @@ export function buildListDocument(model: TableModel, options: ListDocumentOption
 				totalCount: withTotal && typeof connection.totalCount === 'number' ? connection.totalCount : null,
 				pageInfo: withPageInfo ? readPageInfo(connection.pageInfo) : null,
 			};
+		},
+	};
+}
+
+export function buildListDocument(model: TableModel, options: ListDocumentOptions = {}): ListDocument {
+	const list = model.operations.list;
+	if (!list) throw unavailable(model, 'list');
+
+	const relations = selectedRelations(model, options.relations);
+	const pageSize = pageSizeOf(options);
+	const columns = listColumnNames(model, options.columns, relations);
+	const selectedNames = new Set(columns ?? model.columns.filter((column) => column.readable).map((column) => column.name));
+	for (const relation of relations) selectedNames.add(relation.fieldName);
+	const extraFields = [...new Set((options.extraFields ?? []).map((name) => fieldName(name, model)))]
+		.filter((name) => !selectedNames.has(name));
+	const rowSelection = [
+		columnsSelection(model, columns),
+		...relations.map((relation) => relationSelection(relation, pageSize)),
+		...extraFields,
+	].filter(Boolean).join(' ');
+	return buildListProjection(model, list, options, rowSelection, relations);
+}
+
+export function buildTotalCountDocument(model: TableModel, options: TotalCountDocumentOptions = {}): TotalCountDocument {
+	const list = model.operations.list;
+	if (list?.shape !== 'connection' || !list.totalCount) throw unavailable(model, 'totalCount');
+	return {
+		...listRequest(model, list, options)('TotalCount', '{ totalCount }'),
+		read(data) {
+			const count = (data as Record<string, { totalCount?: unknown } | null> | null)?.[list.field]?.totalCount;
+			return typeof count === 'number' ? count : null;
+		},
+	};
+}
+
+export function buildSampleIdsDocument(model: TableModel, options: SampleIdsDocumentOptions = {}): SampleIdsDocument {
+	const list = model.operations.list;
+	if (!list) throw unavailable(model, 'list');
+	const keys = [...new Set(options.keyFields ?? model.primaryKey)];
+	if (!keys.length) {
+		throw new TableModelError('KEY_INCOMPLETE', 'There are no key fields to sample.', { tableKey: model.key });
+	}
+	const projection = buildListProjection(
+		model, list, { ...options, totalCount: false, pageInfo: false }, columnsSelection(model, keys), [], 'SampleIds',
+	);
+	return {
+		...projection,
+		read(data, errors) {
+			return projection.read(data, errors).rows;
+		},
+	};
+}
+
+export function buildUploadDocument(
+	operation: UploadDocumentOperation,
+	input: Readonly<RowRecord>,
+	options: UploadDocumentOptions = {},
+): UploadDocument {
+	const field = fieldName(operation.field);
+	const argName = fieldName(operation.argName);
+	const argType = print(parseType(operation.argType));
+	const available = new Set(operation.payloadFields);
+	const fields = [...new Set(options.selection ?? available)].map((name) => {
+		if (!available.has(name)) throw new TableModelError('UNKNOWN_FIELD', `"${name}" is not an upload payload field.`);
+		return fieldName(name);
+	});
+	const source = `mutation ModelUpload($input: ${argType}) { ${field}(${argName}: $input) { ${fields.join(' ') || '__typename'} } }`;
+	return {
+		...documentOf(source, { input }),
+		read(data) {
+			return (data as RowRecord | null)?.[field] ?? null;
+		},
+	};
+}
+
+export function buildDownloadUrlsDocument(
+	model: TableModel,
+	ids: readonly string[],
+	options: DownloadUrlsDocumentOptions = {},
+): DownloadUrlsDocument | null {
+	if (options.keyField === undefined && model.primaryKey.length > 1) return null;
+	const list = model.operations.list;
+	const keyField = options.keyField ?? model.primaryKey[0] ?? 'id';
+	const urlField = options.downloadUrlField ?? model.storage?.downloadUrlField;
+	const key = model.columns.find((column) => column.name === keyField && column.readable);
+	const filter = key?.filter;
+	if (!list?.filter || !key || !filter || !urlField) return null;
+	const downloadUrlField = fieldName(urlField, model);
+	const operators = new Set(filter.operators.map(({ name }) => name));
+	const operator = operators.has('in') ? 'in' : operators.has('equalTo') ? 'equalTo' : null;
+	if (!operator) return null;
+
+	const optionsFor = (ids: readonly string[]) => ({
+		first: list.first ? (operator === 'in' ? ids.length : Math.min(ids.length, 1)) : undefined,
+		where: { [filter.field]: { [operator]: operator === 'in' ? [...ids] : ids[0] } },
+	});
+	const projection = buildListProjection(
+		model, list, { ...optionsFor(ids), totalCount: false, pageInfo: false },
+		`${columnSelection(key)} ${downloadUrlField}`, [], 'DownloadUrls',
+	);
+	return {
+		...projection,
+		operator,
+		keyField,
+		downloadUrlField,
+		variablesFor(ids) {
+			const { first, where } = optionsFor(ids);
+			return first === undefined ? { where } : { first, where };
+		},
+		read(data) {
+			const urls = new Map<string, string>();
+			for (const row of projection.read(data).rows) {
+				const id = row[keyField];
+				const url = row[downloadUrlField];
+				if (typeof id === 'string' && typeof url === 'string' && url) urls.set(id, url);
+			}
+			return urls;
 		},
 	};
 }
@@ -438,6 +638,78 @@ export function buildCreateDocument(
 	${create.field}(${create.input.name}: $input) { ${create.payloadField} { ${columnsSelection(model, options.returning)} } }
 }`;
 	return { ...documentOf(source, variables), read: (data) => readPayloadRow(data, create.field, create.payloadField) };
+}
+
+function buildBulkMutationDocument(
+	model: TableModel,
+	values: readonly Readonly<RowRecord>[],
+	kind: 'bulkCreate' | 'bulkUpsert',
+	op: BulkCreateOperationModel | null | undefined,
+	options: BulkCreateDocumentOptions | BulkUpsertDocumentOptions,
+): BulkMutationDocument {
+	if (!op) throw unavailable(model, kind);
+	if (options.returning?.length && !op.payloadField) throw unavailable(model, `${kind} with returning columns`);
+	const { onConflict } = options;
+	const input: RowRecord = {};
+	if (onConflict) {
+		if (!op.onConflictField) throw unavailable(model, `${kind} with conflict handling`);
+		const allowed = op.conflictFields;
+		const conflict: BulkConflictOptions = { ...onConflict };
+		if (kind === 'bulkCreate' && allowed?.includes('action')) conflict.action ??= 'IGNORE';
+		const unsupported = allowed && Object.keys(conflict).find((name) => !allowed.includes(name));
+		if (unsupported) throw unavailable(model, `${kind} with conflict option "${unsupported}"`);
+		input[op.onConflictField] = conflict;
+	}
+
+	const fields = op.valueFields;
+	const inputModel = fields ? {
+		...model,
+		columns: model.columns.map((column) => {
+			const value = Object.hasOwn(fields, column.name) ? fields[column.name] : null;
+			return {
+				...column,
+				value: { ...column.value, input: value ?? null },
+				write: { ...column.write, create: column.readable && Boolean(value), createReason: null },
+			};
+		}),
+	} : model;
+	input[op.valuesField] = values.map((row) => encodeWriteValues(inputModel, row, 'create'));
+
+	const returning = op.payloadField ? columnsSelection(model, options.returning) : '';
+	const selection = [op.affectedCount ? 'affectedCount' : '', returning ? `${op.payloadField} { ${returning} }` : '']
+		.filter(Boolean).join(' ') || '__typename';
+	const operation = kind === 'bulkCreate' ? 'BulkCreate' : 'BulkUpsert';
+	const source = `mutation Model${operation}_${model.name}($input: ${op.input.type}) { ${op.field}(${op.input.name}: $input) { ${selection} } }`;
+	return {
+		...documentOf(source, { input }),
+		read(data) {
+			const payload = (data as Record<string, RowRecord | null> | null)?.[op.field];
+			const count = payload?.affectedCount;
+			const rows = op.payloadField && returning ? payload?.[op.payloadField] : null;
+			return {
+				affectedCount: op.affectedCount && typeof count === 'number' ? count : null,
+				rows: Array.isArray(rows)
+					? rows.filter((row): row is RowRecord => Boolean(row) && typeof row === 'object' && !Array.isArray(row))
+					: [],
+			};
+		},
+	};
+}
+
+export function buildBulkCreateDocument(
+	model: TableModel,
+	values: readonly Readonly<RowRecord>[],
+	options: BulkCreateDocumentOptions = {},
+): BulkMutationDocument {
+	return buildBulkMutationDocument(model, values, 'bulkCreate', model.operations.bulkCreate, options);
+}
+
+export function buildBulkUpsertDocument(
+	model: TableModel,
+	values: readonly Readonly<RowRecord>[],
+	options: BulkUpsertDocumentOptions,
+): BulkMutationDocument {
+	return buildBulkMutationDocument(model, values, 'bulkUpsert', model.operations.bulkUpsert, options);
 }
 
 /** Update one row by its primary key. `patch` is encoded by the write codec. */

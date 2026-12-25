@@ -2,6 +2,7 @@ import type { MetaschemaTable } from '../meta-query.types';
 import {
 	isListTypeRef,
 	isNonNullTypeRef,
+	isRequiredInput,
 	namedTypeOf,
 	printTypeRef,
 	type IntrospectedField,
@@ -12,6 +13,7 @@ import {
 import type { TypeLookup } from './type-lookup';
 import type {
 	ArgumentModel,
+	BulkCreateOperationModel,
 	CreateOperationModel,
 	DeleteOperationModel,
 	ListOperationModel,
@@ -213,6 +215,53 @@ function buildCreate(ctx: OperationContext): { create: CreateOperationModel | nu
 	};
 }
 
+function buildBulk(ctx: OperationContext, kind: 'BulkCreate' | 'BulkUpsert'): BulkCreateOperationModel | null {
+	const { table, roots, lookup } = ctx;
+	const tableType = table.inflection?.tableType ?? table.name;
+	const inputName = `${kind}${tableType}Input`;
+	for (const field of roots.mutation?.fields ?? []) {
+		const arg = field.args.find(({ type }) =>
+			!isListTypeRef(type) && namedTypeOf(type)?.name === inputName && namedTypeOf(type)?.kind === 'INPUT_OBJECT',
+		);
+		const input = arg && argumentModel(arg);
+		if (!arg || !input || field.args.some((other) => other !== arg && isRequiredInput(other))) continue;
+		if (isListTypeRef(field.type) || namedTypeOf(field.type)?.kind !== 'OBJECT') continue;
+
+		const inputs = lookup.typeOf(arg.type)?.inputFields ?? [];
+		const lists = inputs.filter(({ type }) => isListTypeRef(type) && namedTypeOf(type)?.kind === 'INPUT_OBJECT');
+		const values = lists.find(({ name }) => name === 'values') ?? (lists.length === 1 ? lists[0] : undefined);
+		if (!values) continue;
+		const rowInput = lookup.typeOf(values.type);
+		const payload = lookup.typeOf(field.type);
+		const conflict = inputs.find(({ name, type }) => name === 'onConflict' && namedTypeOf(type)?.kind === 'INPUT_OBJECT');
+		const conflictInput = conflict && lookup.typeOf(conflict.type);
+		if (!rowInput || !payload || (conflict && !conflictInput)) continue;
+
+		const rowLists = (payload.fields ?? []).filter(({ type, args }) =>
+			isListTypeRef(type) && namedTypeOf(type)?.name === tableType && !args.some(isRequiredInput),
+		);
+		const rowField = rowLists.find(({ name }) => name === 'returning') ?? (rowLists.length === 1 ? rowLists[0] : undefined);
+		const permitted = new Set((table.fields ?? []).flatMap((column) =>
+			column && !column.isComputed && column.isWritableOnCreate !== false ? [column.name] : [],
+		));
+		return {
+			field: field.name,
+			input,
+			valuesField: values.name,
+			onConflictField: conflict?.name ?? null,
+			conflictFields: conflictInput?.inputFields?.map(({ name }) => name),
+			affectedCount: (payload.fields ?? []).some(({ name, type, args }) =>
+				name === 'affectedCount' && namedTypeOf(type)?.kind === 'SCALAR' && !isListTypeRef(type) && !args.some(isRequiredInput),
+			),
+			payloadField: rowField?.name ?? null,
+			valueFields: Object.fromEntries((rowInput.inputFields ?? []).flatMap(({ name, type }) =>
+				permitted.has(name) ? [[name, lookup.inputValue(type)] as const] : [],
+			)),
+		};
+	}
+	return null;
+}
+
 /** Why records of a table without a primary key cannot be changed or deleted; a view is named as one. */
 function noKeyReason(table: OperationContext['table'], action: 'changed' | 'deleted'): string {
 	return table.kind === 'view'
@@ -288,7 +337,11 @@ export function buildOperations(ctx: OperationContext): OperationsBuild {
 	const { create, recordType } = buildCreate(ctx);
 	const { update, patchType } = buildUpdate(ctx);
 	return {
-		operations: { list, create, update, delete: buildDelete(ctx) },
+		operations: {
+			list, create, update, delete: buildDelete(ctx),
+			bulkCreate: buildBulk(ctx, 'BulkCreate'),
+			bulkUpsert: buildBulk(ctx, 'BulkUpsert'),
+		},
 		recordType,
 		patchType,
 		filterType,

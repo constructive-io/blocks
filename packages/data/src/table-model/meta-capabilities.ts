@@ -1,12 +1,13 @@
 import { TypedDocumentString } from '@constructive-io/graphql-query/client';
 
-import { META_CONTRACT_REQUIREMENTS, assessMetaContract } from '../meta-query';
+import { META_CONTRACT_REQUIREMENTS, MetaContractError, assessMetaContract, assertMetaQuery } from '../meta-query';
 import type {
 	MetaContractCompatibility,
 	MetaContractIntrospectionQuery,
 	MetaIntrospectionType,
 	MetaQuery,
 } from '../meta-query.types';
+import type { GraphQLExecutor } from './schema-introspection';
 
 /**
  * `_meta` fields a client may use when the server has them. The required set
@@ -17,7 +18,7 @@ export const META_OPTIONAL_CAPABILITIES = {
 	metaTable: { typeName: 'MetaTable', fields: ['kind', 'description', 'isJunction', 'tableName'] },
 	metaField: {
 		typeName: 'MetaField',
-		fields: ['allowedValues', 'isRequiredOnCreate', 'isWritableOnCreate', 'isWritableOnUpdate', 'isComputed', 'file'],
+		fields: ['columnName', 'allowedValues', 'isRequiredOnCreate', 'isWritableOnCreate', 'isWritableOnUpdate', 'isComputed', 'file'],
 	},
 	metaType: { typeName: 'MetaType', fields: ['maxLength', 'precision', 'scale'] },
 	metaBelongsTo: { typeName: 'MetaBelongsToRelation', fields: ['refKeys'] },
@@ -50,6 +51,10 @@ export interface MetaCapabilityAssessment {
 	compatibility: MetaContractCompatibility;
 	/** Optional fields the server has. */
 	capabilities: MetaCapabilities;
+}
+
+export interface LoadedMeta extends MetaCapabilityAssessment {
+	meta: MetaQuery;
 }
 
 const capabilityAliases = new Map<string, string>();
@@ -98,6 +103,21 @@ export function assessMetaCapabilities(
 	return { compatibility, capabilities };
 }
 
+/** Probe only the types that define the required and optional `_meta` fields. */
+export async function probeMetaCapabilities(execute: GraphQLExecutor): Promise<MetaCapabilityAssessment> {
+	const result = await execute<MetaCapabilityIntrospectionQuery | null>(META_CAPABILITY_INTROSPECTION_SOURCE);
+	return assessMetaCapabilities(result);
+}
+
+/** Load the canonical `_meta` document supported by this endpoint. */
+export async function loadMeta(execute: GraphQLExecutor): Promise<LoadedMeta> {
+	const assessment = await probeMetaCapabilities(execute);
+	if (assessment.compatibility.status !== 'compatible') throw new MetaContractError(assessment.compatibility);
+	const meta = await execute<MetaQuery | null>(buildMetaQuerySource(assessment.capabilities));
+	assertMetaQuery(meta);
+	return { meta, ...assessment };
+}
+
 function has<Alias extends MetaOptionalTypeAlias>(
 	capabilities: MetaCapabilities,
 	alias: Alias,
@@ -139,6 +159,7 @@ function uploadSelection(capabilities: MetaCapabilities): string {
 export function buildMetaQuerySource(capabilities: MetaCapabilities = emptyMetaCapabilities()): string {
 	const tableExtras = present(capabilities, 'metaTable', ['kind', 'description', 'isJunction', 'tableName']);
 	const typeExtras = present(capabilities, 'metaType', ['maxLength', 'precision', 'scale']);
+	const fieldExtras = present(capabilities, 'metaField', ['columnName']);
 	const tableFieldExtras = [
 		present(capabilities, 'metaField', [
 			'allowedValues',
@@ -266,6 +287,7 @@ export function buildMetaQuerySource(capabilities: MetaCapabilities = emptyMetaC
 		isForeignKey
 		description
 		enumValues { name values }
+		${fieldExtras}
 	}
 
 	fragment ConstructiveMetaTableField on MetaField {
