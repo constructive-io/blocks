@@ -43,8 +43,8 @@ export function NewSession({ session, active }: { session: LiveSession; active: 
 	const branch = location === 'worktree' ? `agent/${session.id.replace('draft-', 'session-')}` : project.branch;
 
 	const send = (body: string) => {
-		const context = draft.take();
-		const text = [context, body].filter(Boolean).join('\n\n');
+		const attachments = draft.take();
+		const text = [body, ...attachments].filter(Boolean).join('\n\n');
 		if (!text) return;
 		startSession(session.id, { text, projectId, location });
 	};
