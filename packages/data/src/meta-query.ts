@@ -278,6 +278,13 @@ export const META_DOCUMENT = new TypedDocumentString<MetaQuery, Record<string, n
 export function assessMetaContract(
 	result: MetaContractIntrospectionQuery | null | undefined,
 ): MetaContractCompatibility {
+	return assessMetaRequirements(result, META_CONTRACT_REQUIREMENTS);
+}
+
+export function assessMetaRequirements(
+	result: MetaContractIntrospectionQuery | null | undefined,
+	requirements: Partial<Record<MetaContractTypeAlias, { typeName: string; fields: readonly string[] }>>,
+): MetaContractCompatibility {
 	if (!result?.queryType) {
 		return {
 			contractVersion: META_CONTRACT_VERSION,
@@ -287,8 +294,8 @@ export function assessMetaContract(
 	}
 
 	const missing: string[] = [];
-	for (const [typeAlias, requirement] of Object.entries(META_CONTRACT_REQUIREMENTS) as Array<
-		[MetaContractTypeAlias, (typeof META_CONTRACT_REQUIREMENTS)[MetaContractTypeAlias]]
+	for (const [typeAlias, requirement] of Object.entries(requirements) as Array<
+		[MetaContractTypeAlias, { typeName: string; fields: readonly string[] }]
 	>) {
 		const type = result[typeAlias];
 		if (!type) {

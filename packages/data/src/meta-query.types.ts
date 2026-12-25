@@ -368,10 +368,10 @@ export type MetaschemaScopeTier = 'global' | 'database' | 'entity';
 export interface MetaschemaScope {
 	__typename?: 'MetaScope';
 	scope: string;
-	tier: MetaschemaScopeTier;
+	tier?: MetaschemaScopeTier;
 	keyColumn?: string | null;
 	entityTable?: string | null;
-	source: 'smartTag';
+	source?: 'smartTag';
 }
 
 export interface MetaIntrospectionField {

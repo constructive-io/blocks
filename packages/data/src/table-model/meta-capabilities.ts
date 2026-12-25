@@ -1,6 +1,6 @@
 import { TypedDocumentString } from '@constructive-io/graphql-query/client';
 
-import { META_CONTRACT_REQUIREMENTS, MetaContractError, assessMetaContract, assertMetaQuery } from '../meta-query';
+import { META_CONTRACT_REQUIREMENTS, MetaContractError, assessMetaRequirements, assertMetaQuery } from '../meta-query';
 import type {
 	MetaContractCompatibility,
 	MetaContractIntrospectionQuery,
@@ -9,13 +9,16 @@ import type {
 } from '../meta-query.types';
 import type { GraphQLExecutor } from './schema-introspection';
 
-/**
- * `_meta` fields a client may use when the server has them. The required set
- * stays {@link META_CONTRACT_REQUIREMENTS}; everything here is optional, so an
- * older server keeps loading and the query only selects what exists.
- */
+const { metaScope, ...metaRequirements } = META_CONTRACT_REQUIREMENTS;
+const capabilityRequirements = {
+	...metaRequirements,
+	metaTable: { ...metaRequirements.metaTable, fields: metaRequirements.metaTable.fields.filter((field) => field !== 'scope') },
+};
+
+/** `_meta` fields a capability-aware query selects only when served. */
 export const META_OPTIONAL_CAPABILITIES = {
-	metaTable: { typeName: 'MetaTable', fields: ['kind', 'description', 'isJunction', 'tableName'] },
+	metaTable: { typeName: 'MetaTable', fields: ['kind', 'description', 'isJunction', 'tableName', 'scope'] },
+	metaScope,
 	metaField: {
 		typeName: 'MetaField',
 		fields: ['columnName', 'allowedValues', 'isRequiredOnCreate', 'isWritableOnCreate', 'isWritableOnUpdate', 'isComputed', 'file'],
@@ -47,7 +50,7 @@ export type MetaCapabilityIntrospectionQuery = MetaContractIntrospectionQuery & 
 };
 
 export interface MetaCapabilityAssessment {
-	/** Required-contract result, identical to {@link assessMetaContract}. */
+	/** Required-contract result for the capability-aware query. */
 	compatibility: MetaContractCompatibility;
 	/** Optional fields the server has. */
 	capabilities: MetaCapabilities;
@@ -58,7 +61,7 @@ export interface LoadedMeta extends MetaCapabilityAssessment {
 }
 
 const capabilityAliases = new Map<string, string>();
-for (const [alias, { typeName }] of Object.entries(META_CONTRACT_REQUIREMENTS)) capabilityAliases.set(alias, typeName);
+for (const [alias, { typeName }] of Object.entries(capabilityRequirements)) capabilityAliases.set(alias, typeName);
 for (const [alias, { typeName }] of Object.entries(META_OPTIONAL_CAPABILITIES)) capabilityAliases.set(alias, typeName);
 
 /** One request: the field names of every required and optional Meta type. */
@@ -90,7 +93,7 @@ export function emptyMetaCapabilities(): MetaCapabilities {
 export function assessMetaCapabilities(
 	result: MetaCapabilityIntrospectionQuery | null | undefined,
 ): MetaCapabilityAssessment {
-	const compatibility = assessMetaContract(result);
+	const compatibility = assessMetaRequirements(result, capabilityRequirements);
 	const capabilities = Object.fromEntries(
 		(Object.entries(META_OPTIONAL_CAPABILITIES) as Array<
 			[MetaOptionalTypeAlias, (typeof META_OPTIONAL_CAPABILITIES)[MetaOptionalTypeAlias]]
@@ -158,6 +161,9 @@ function uploadSelection(capabilities: MetaCapabilities): string {
  */
 export function buildMetaQuerySource(capabilities: MetaCapabilities = emptyMetaCapabilities()): string {
 	const tableExtras = present(capabilities, 'metaTable', ['kind', 'description', 'isJunction', 'tableName']);
+	const scope = has(capabilities, 'metaTable', 'scope') && has(capabilities, 'metaScope', 'scope')
+		? `scope { ${present(capabilities, 'metaScope', metaScope.fields)} }`
+		: '';
 	const typeExtras = present(capabilities, 'metaType', ['maxLength', 'precision', 'scale']);
 	const fieldExtras = present(capabilities, 'metaField', ['columnName']);
 	const tableFieldExtras = [
@@ -255,7 +261,7 @@ export function buildMetaQuerySource(capabilities: MetaCapabilities = emptyMetaC
 				}
 				i18n { translationTable translatableFields { name type } }
 				realtime { subscriptionFieldName }
-				scope { scope tier keyColumn entityTable source }
+				${scope}
 			}
 		}
 	}
