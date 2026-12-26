@@ -6,7 +6,7 @@
   "dependencies": [
     "lucide-react",
     "@base-ui/react",
-    "@constructive-io/data@^0.11.2"
+    "@constructive-io/data@^0.11.3"
   ],
   "registryDependencies": [
     "@constructive/cn",
