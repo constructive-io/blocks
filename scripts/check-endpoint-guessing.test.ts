@@ -50,8 +50,10 @@ test('rejects appending /graphql to an origin', () => {
       "export const d = new URL('/graphql', origin);",
       "url.pathname = '/graphql';",
       'export const e = `${protocol}//${host}:${port}/graphql?x=1`;',
+      'export const f = new URL(`/graphql?x=${y}`, origin);',
+      "export const g = new URL('/graphql?x=' + y, origin);",
     ].join('\n'),
-  }), lines(file, 'graphql-append', 6));
+  }), lines(file, 'graphql-append', 8));
 });
 
 test('rejects writing public endpoint env vars', () => {

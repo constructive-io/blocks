@@ -61,7 +61,7 @@ function appendsLiteral(node: ts.Expression): boolean {
 }
 
 function isGraphqlPath(node: ts.Expression | undefined): boolean {
-  return !!node && ts.isStringLiteralLike(node) && GRAPHQL_PATH.test(node.text);
+  return !!node && GRAPHQL_PATH.test(flatten(node));
 }
 
 function assignedName(node: ts.Expression): string | undefined {
