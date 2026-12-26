@@ -18,7 +18,7 @@ const SKIPPED_PATHS = /(^|\/)public\/r$|^scripts\/check-endpoint-guessing\.test\
 
 const SCRIPT_FILE = /\.[cm]?[jt]sx?$/;
 const MARKDOWN_FILE = /\.mdx?$/;
-const TEXT_FILE = /\.(sh|ya?ml)$|(^|\/)(Dockerfile|\.env(\.(?!local$)[\w-]+)*)$/;
+const TEXT_FILE = /\.(sh|ya?ml)$|(^|\/)(package\.json|Dockerfile|\.env(\.(?!local$)[\w-]+)*)$/;
 const SCRIPT_FENCE = /^(ts|tsx|js|jsx|typescript|javascript)$/;
 
 const HOLE = '\u0000';

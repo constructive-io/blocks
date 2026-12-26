@@ -90,6 +90,20 @@ test('checks doc code blocks, shell, YAML and env files', () => {
   ]);
 });
 
+test('checks package.json scripts', () => {
+  const file = 'apps/demo/package.json';
+  assert.deepEqual(check({
+    [file]: [
+      '{',
+      '  "scripts": {',
+      '    "build": "NEXT_PUBLIC_GRAPHQL_ENDPOINT=https://x.test/query next build",',
+      '    "dev": "cross-env VITE_AUTH_ENDPOINT=https://x.test/query vite"',
+      '  }',
+      '}',
+    ].join('\n'),
+  }), [`${file}:3 endpoint-env`, `${file}:4 endpoint-env`]);
+});
+
 test('accepts supplied URLs, env reads, file paths and generated output', () => {
   assert.deepEqual(check({
     'apps/demo/src/config.ts': [
