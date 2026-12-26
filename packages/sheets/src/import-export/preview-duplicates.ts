@@ -1,4 +1,5 @@
 import { previewDuplicates, type DryRunPreview, type DuplicateMode, type MatchKeySpec, type PlannedRow } from '@constructive-io/tabular-import';
+import type { ColumnValueKind } from '@constructive-io/data';
 
 import type { AdapterTableContext, SheetsBackendAdapter } from '../adapter/sheets-adapter';
 import type { SheetsExecuteFn } from '../context/sheets-execute';
@@ -6,6 +7,9 @@ import type { ImportRow } from './import-plan';
 
 const LOOKUP_BATCH_SIZE = 200;
 const LOOKUP_CONCURRENCY = 8;
+const BATCHABLE_KEY_KINDS: ReadonlySet<ColumnValueKind> = new Set([
+	'text', 'uuid', 'integer', 'bigint', 'boolean', 'enum',
+]);
 
 export async function previewImportDuplicates(
 	ctx: AdapterTableContext,
@@ -45,14 +49,15 @@ export async function previewImportDuplicates(
 				return result.rows[0] ?? null;
 			};
 			const [single] = filters;
-			if (filters.length === 1 && single.supportsIn && single.column.readable) {
+			if (filters.length === 1 && single.supportsIn && single.column.readable
+				&& !single.column.value.isArray && BATCHABLE_KEY_KINDS.has(single.column.value.kind)) {
 				const keyOf = (value: unknown) => {
 					const kind = single.column.value.kind;
 					if (kind === 'uuid') return String(value).toLowerCase();
-					if (kind === 'integer' || kind === 'bigint' || kind === 'decimal') {
-						return String(value).replace(/^\+/, '').replace(/^(-?)0+(?=\d)/, '$1').replace(/(\.\d*?)0+$/, '$1').replace(/\.$/, '').replace(/^-0$/, '0');
+					if (kind === 'integer' || kind === 'bigint') {
+						return String(value).replace(/^\+/, '').replace(/^(-?)0+(?=\d)/, '$1').replace(/^-0$/, '0');
 					}
-					return typeof value === 'object' ? JSON.stringify(value) : String(value);
+					return String(value);
 				};
 				for (let offset = 0; offset < keys.length; offset += LOOKUP_BATCH_SIZE) {
 					signal.throwIfAborted();

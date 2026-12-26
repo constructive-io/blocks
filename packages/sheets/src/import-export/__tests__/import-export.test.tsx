@@ -300,6 +300,21 @@ describe('import', () => {
 			expect.objectContaining({ where: { warehouseCode: { equalTo: 'East' }, sku: { equalTo: 'A1' } } }), expect.any(Function));
 	});
 
+	it('counts both decimal spellings as conflicts with the same stored key', async () => {
+		const meta = tortureMeta('v2');
+		const table = meta._meta!.tables!.find((table) => table?.name === 'SpecialValue')!;
+		const field = table.fields!.find((field) => field?.name === 'numericValue')!;
+		table.uniqueConstraints = [{ name: 'numeric_value_key', fields: [field] }];
+		const adapter = createPostGraphileAdapter();
+		const listRows = vi.spyOn(adapter, 'listRows').mockResolvedValue({ rows: [{ numericValue: '0.1' }], totalCount: 1 });
+		await mount('SpecialValue', { meta, adapter });
+		await paste('numericValue,label\n.1,First row\n0.1,Second row');
+		await click(await button('Check rows'));
+		await waitUntil(() => byText('[aria-label="Duplicate preview"]', /0 to add.*2 to fail.*numericValue/));
+		expect(listRows).toHaveBeenCalledWith(expect.anything(),
+			expect.objectContaining({ where: { numericValue: { equalTo: '.1' } } }), expect.any(Function));
+	});
+
 	it('previews extracting repeated parents without changing the active table mapping', async () => {
 		await mount('Country');
 		await paste('isoCode,name,Customer Code,Customer Name\nXY,One,C1,Ada\nXZ,Two,C1,Ada\nXA,Three,C2,Grace\nXB,Four,C2,');
