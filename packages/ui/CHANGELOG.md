@@ -3,6 +3,14 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+## [0.19.2](https://github.com/constructive-io/blocks/compare/@constructive-io/ui@0.19.1...@constructive-io/ui@0.19.2) (2026-12-26)
+
+**Note:** Version bump only for package @constructive-io/ui
+
+
+
+
+
 ## [0.19.1](https://github.com/constructive-io/blocks/compare/@constructive-io/ui@0.19.0...@constructive-io/ui@0.19.1) (2026-12-25)
 
 

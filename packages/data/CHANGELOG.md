@@ -3,6 +3,17 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+## [0.11.3](https://github.com/constructive-io/blocks/compare/@constructive-io/data@0.11.2...@constructive-io/data@0.11.3) (2026-12-26)
+
+
+### Bug Fixes
+
+* **data:** accept _meta endpoints without MetaTable.scope in the capability-aware loader ([#120](https://github.com/constructive-io/blocks/issues/120)) ([7737f3f](https://github.com/constructive-io/blocks/commit/7737f3f85874038062f7417d74b15a8cf7c2d177))
+
+
+
+
+
 ## [0.11.2](https://github.com/constructive-io/blocks/compare/@constructive-io/data@0.11.1...@constructive-io/data@0.11.2) (2026-12-25)
 
 

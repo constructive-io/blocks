@@ -3,6 +3,14 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+## [0.4.10](https://github.com/constructive-io/blocks/compare/meta-to-blocks@0.4.9...meta-to-blocks@0.4.10) (2026-12-26)
+
+**Note:** Version bump only for package meta-to-blocks
+
+
+
+
+
 ## [0.4.9](https://github.com/constructive-io/blocks/compare/meta-to-blocks@0.4.8...meta-to-blocks@0.4.9) (2026-12-25)
 
 
