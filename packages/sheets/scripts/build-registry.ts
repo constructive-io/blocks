@@ -23,7 +23,7 @@ buildSourceRegistry({
 	dependencies: [
 		CONSTRUCTIVE_DATA_PACKAGE,
 		'@constructive-io/sdk@1.28.1',
-		'@constructive-io/tabular-import@^0.3.0',
+		'@constructive-io/tabular-import@^0.4.0',
 		'@internationalized/date',
 		'@remixicon/react',
 		'@tanstack/react-form',

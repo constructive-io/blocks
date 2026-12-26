@@ -16,7 +16,7 @@
       "dependencies": [
         "@constructive-io/data",
         "@constructive-io/sdk@1.28.1",
-        "@constructive-io/tabular-import@^0.3.0",
+        "@constructive-io/tabular-import@^0.4.0",
         "@internationalized/date",
         "@remixicon/react",
         "@tanstack/react-form",
@@ -1328,6 +1328,11 @@
           "type": "registry:lib"
         },
         {
+          "path": "registry/constructive/blocks/sheets/import-export/preview-duplicates.ts",
+          "target": "@ui/sheets/import-export/preview-duplicates.ts",
+          "type": "registry:lib"
+        },
+        {
           "path": "registry/constructive/blocks/sheets/import-export/read-all-rows.ts",
           "target": "@ui/sheets/import-export/read-all-rows.ts",
           "type": "registry:lib"
@@ -1335,6 +1340,11 @@
         {
           "path": "registry/constructive/blocks/sheets/import-export/run-import.ts",
           "target": "@ui/sheets/import-export/run-import.ts",
+          "type": "registry:lib"
+        },
+        {
+          "path": "registry/constructive/blocks/sheets/import-export/table-schema.ts",
+          "target": "@ui/sheets/import-export/table-schema.ts",
           "type": "registry:lib"
         },
         {

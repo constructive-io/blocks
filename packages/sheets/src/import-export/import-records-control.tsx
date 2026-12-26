@@ -5,6 +5,7 @@ import { useId, useState } from 'react';
 import { RiUploadLine } from '@remixicon/react';
 
 import type { TableModel } from '@constructive-io/data';
+import type { WorkbookSource } from '@constructive-io/tabular-import';
 import { Button } from '@constructive-io/ui/button';
 import {
 	Dialog,
@@ -26,6 +27,8 @@ export interface ImportRecordsControlProps {
 	model: TableModel | null;
 	/** Name used in the dialog title and the error report's file name. Default: the table name. */
 	tableLabel?: string;
+	/** Parsed sheets or preview-only table_schema artifacts supplied by the host. */
+	workbookSources?: readonly WorkbookSource[];
 }
 
 const DESCRIPTIONS = {
@@ -37,8 +40,8 @@ const DESCRIPTIONS = {
 	done: 'The import has finished.',
 } as const;
 
-export function ImportRecordsControl({ model, tableLabel }: ImportRecordsControlProps) {
-	const flow = useImportRecords(model);
+export function ImportRecordsControl({ model, tableLabel, workbookSources }: ImportRecordsControlProps) {
+	const flow = useImportRecords(model, workbookSources);
 	const [open, setOpen] = useState(false);
 	const reasonId = useId();
 	const { phase } = flow;
@@ -76,7 +79,7 @@ export function ImportRecordsControl({ model, tableLabel }: ImportRecordsControl
 				<ToolButton
 					icon={RiUploadLine}
 					label='Import'
-					title={flow.unavailableReason ? undefined : 'Import records from a CSV file'}
+					title={flow.unavailableReason ? undefined : 'Import records from spreadsheet files'}
 					disabled={Boolean(flow.unavailableReason)}
 					aria-describedby={flow.unavailableReason ? reasonId : undefined}
 					onClick={() => setOpen(true)}
@@ -124,7 +127,7 @@ export function ImportRecordsControl({ model, tableLabel }: ImportRecordsControl
 							)}
 							{phase.step === 'mapping' && (
 								<Button
-									disabled={flow.problems.length > 0 || flow.loadingLinkedTables}
+									disabled={flow.workbookPlan?.previewOnly || flow.problems.length > 0 || flow.loadingLinkedTables}
 									title={flow.loadingLinkedTables ? 'The linked tables are still loading.' : undefined}
 									onClick={() => void flow.check()}
 								>
@@ -133,7 +136,7 @@ export function ImportRecordsControl({ model, tableLabel }: ImportRecordsControl
 							)}
 							{phase.step === 'review' && (
 								<Button
-									disabled={phase.rows.length === 0}
+									disabled={flow.workbookPlan?.previewOnly || phase.rows.length === 0}
 									title={phase.rows.length === 0 ? 'No row is ready to import.' : undefined}
 									onClick={() => void flow.start()}
 								>

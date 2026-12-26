@@ -13,6 +13,7 @@ import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } 
 import { buildClientSchema, extendSchema, introspectionFromSchema, parse } from 'graphql';
 
 import type { MetaQuery, SortSpec } from '@constructive-io/data';
+import type { WorkbookSource } from '@constructive-io/tabular-import';
 
 import { createPostGraphileAdapter } from '../../adapter/postgraphile-adapter';
 import type { SheetsBackendAdapter } from '../../adapter/sheets-adapter';
@@ -83,11 +84,11 @@ interface ExportProps {
 	columns?: readonly string[];
 }
 
-function Controls({ table, view }: { table: string; view?: ExportProps }) {
+function Controls({ table, view, workbookSources }: { table: string; view?: ExportProps; workbookSources?: readonly WorkbookSource[] }) {
 	const { model } = useTableModel(table);
 	return (
 		<div>
-			<ImportRecordsControl model={model} />
+			<ImportRecordsControl model={model} workbookSources={workbookSources} />
 			<ExportViewControl model={model} {...view} />
 		</div>
 	);
@@ -98,7 +99,7 @@ type ExecuteWrapper = (source: string, variables: Record<string, unknown> | unde
 
 async function mount(
 	table: string,
-	options: { meta?: MetaQuery; introspection?: ReturnType<typeof introspectionFromSchema>; view?: ExportProps; wrap?: ExecuteWrapper; setup?: (backend: TortureBackend) => void; adapter?: SheetsBackendAdapter } = {},
+	options: { meta?: MetaQuery; introspection?: ReturnType<typeof introspectionFromSchema>; view?: ExportProps; wrap?: ExecuteWrapper; setup?: (backend: TortureBackend) => void; adapter?: SheetsBackendAdapter; workbookSources?: readonly WorkbookSource[] } = {},
 ): Promise<TortureBackend> {
 	const backend = createTortureBackend({ server: 'v2', meta: options.meta, introspection: options.introspection });
 	options.setup?.(backend);
@@ -117,7 +118,7 @@ async function mount(
 					adapter: options.adapter,
 				}}
 			>
-				<Controls table={table} view={options.view} />
+				<Controls table={table} view={options.view} workbookSources={options.workbookSources} />
 			</SheetsProvider>,
 		),
 	);
@@ -192,6 +193,12 @@ async function choose(trigger: HTMLElement, label: string) {
 const fieldSelect = (column: string) =>
 	waitUntil(() => document.querySelector<HTMLElement>(`[aria-label="Field for ${column}"]`), `the field select of ${column}`);
 
+async function selectFiles(...files: File[]) {
+	const input = await waitUntil(() => document.querySelector<HTMLInputElement>('input[aria-label="Choose a file to import"]'));
+	Object.defineProperty(input, 'files', { configurable: true, value: files });
+	await act(async () => input.dispatchEvent(new Event('change', { bubbles: true })));
+}
+
 /** A saved file's text, byte-order mark kept. */
 async function fileText(blob: Blob): Promise<string> {
 	const buffer = await new Promise<ArrayBuffer>((resolve, reject) => {
@@ -216,6 +223,105 @@ const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 // ---------------------------------------------------------------------------
 
 describe('import', () => {
+	it('previews inserts and matches before writing, and updates the counts when the duplicate mode changes', async () => {
+		const adapter = createPostGraphileAdapter();
+		const listRows = vi.spyOn(adapter, 'listRows');
+		const bulkCreateRows = vi.fn().mockResolvedValue({ affectedCount: 1 });
+		const bulkUpsertRows = vi.fn().mockResolvedValue({ affectedCount: 2 });
+		Object.assign(adapter, { bulkCreateRows, bulkUpsertRows, canBulkCreateRows: undefined, canBulkUpsertRows: undefined });
+		const backend = await mount('Country', { adapter });
+		await paste('isoCode,name\nJP,Updated Japan\nXY,New country');
+		await click(await button('Check rows'));
+		const preview = (text: RegExp) => waitUntil(() => byText('[aria-label="Duplicate preview"]', text));
+		await preview(/1 to add.*0 to update.*0 to skip.*1 to fail.*isoCode/);
+		const trigger = await waitUntil(() => document.querySelector<HTMLElement>('[aria-label="Duplicate records"]'));
+		await choose(trigger, 'Skip duplicates');
+		await preview(/1 to add.*0 to update.*1 to skip.*0 to fail/);
+		await choose(trigger, 'Update matching records');
+		await preview(/1 to add.*1 to update.*0 to skip.*0 to fail/);
+		expect(listRows).toHaveBeenCalledWith(expect.objectContaining({ tableName: expect.stringContaining('Country') }),
+			expect.objectContaining({ where: expect.objectContaining({ isoCode: expect.any(Object) }), includeTotalCount: false, signal: expect.any(AbortSignal) }),
+			expect.any(Function));
+		expect(backend.mutations).toHaveLength(0);
+		expect(bulkCreateRows).not.toHaveBeenCalled();
+		expect(bulkUpsertRows).not.toHaveBeenCalled();
+	});
+
+	it('keeps an unavailable match lookup separate from row validation', async () => {
+		const adapter = createPostGraphileAdapter();
+		vi.spyOn(adapter, 'listRows').mockRejectedValue(new Error('Lookup unavailable'));
+		await mount('Country', { adapter });
+		await paste('isoCode,name\nJP,Updated Japan');
+		await click(await button('Check rows'));
+		await waitUntil(() => byText('[role="alert"]', /Duplicate preview is unavailable/));
+		expect((await button('Import 1 row')).disabled).toBe(false);
+	});
+
+	it('matches both fields of a composite key before reporting an existing row', async () => {
+		const adapter = createPostGraphileAdapter();
+		const listRows = vi.spyOn(adapter, 'listRows');
+		await mount('WarehouseItem', {
+			adapter,
+			setup: (backend) => { backend.rows.WarehouseItem = [{ warehouseCode: 'East', sku: 'A1', quantity: 3 }]; },
+		});
+		await paste('warehouseCode,sku,quantity\nEast,A1,7\nWest,A1,9\nEast,B2,5');
+		await click(await button('Check rows'));
+		await waitUntil(() => byText('[aria-label="Duplicate preview"]', /2 to add.*1 to fail.*warehouseCode, sku/));
+		expect(listRows).toHaveBeenCalledWith(expect.objectContaining({ tableName: expect.stringContaining('WarehouseItem') }),
+			expect.objectContaining({ where: { warehouseCode: { equalTo: 'East' }, sku: { equalTo: 'A1' } } }), expect.any(Function));
+	});
+
+	it('previews extracting repeated parents without changing the active table mapping', async () => {
+		await mount('Country');
+		await paste('isoCode,name,Customer Code,Customer Name\nXY,One,C1,Ada\nXZ,Two,C1,Ada\nXA,Three,C2,Grace\nXB,Four,C2,');
+		const panel = await waitUntil(() => document.querySelector('[aria-label="Normalization preview"]'));
+		expect(panel.textContent).toMatch(/customer.*2 extracted rows.*customer_code/);
+		expect(panel.textContent).toMatch(/records.*customer.*row 5.*Customer Name/i);
+		expect((await button('Check rows')).disabled).toBe(false);
+	});
+
+	it('infers a join across selected files and imports only the selected sheet', async () => {
+		const backend = await mount('Country');
+		await openImport();
+		await selectFiles(
+			new File(['Customer Code,Name\nA1,Ada\nB2,Grace'], 'Customers.csv'),
+			new File(['isoCode\tname\tCustomer Code\nXY\tNew country\tA1\nXZ\tOther country\tA1'], 'Orders.tsv'),
+		);
+		const panel = await waitUntil(() => document.querySelector('[aria-label="Workbook preview"]'));
+		expect(panel.textContent).toMatch(/2 sheets.*customers.*orders.*orders\.customer_code.*customers\.customer_code.*100%/i);
+		const picker = await waitUntil(() => document.querySelector<HTMLSelectElement>('[aria-label="Sheet to import"]'));
+		await act(async () => {
+			picker.value = '1';
+			picker.dispatchEvent(new Event('change', { bubbles: true }));
+		});
+		await click(await button('Check rows'));
+		await click(await button('Import 2 rows'));
+		await status(/^2 records were added/);
+		expect(creates(backend, 'Country')).toHaveLength(2);
+		expect(backend.rows.Country).toContainEqual(expect.objectContaining({ isoCode: 'XY', name: 'New country' }));
+	});
+
+	it.each(['file', 'host'] as const)('shows a table_schema %s as preview-only and never imports sampled rows', async (input) => {
+		const artifact = {
+			version: 1,
+			datapackage: { name: 'countries', resources: [{ name: 'countries', title: 'Countries', type: 'table',
+				schema: { fields: [{ name: 'isoCode', type: 'string' }, { name: 'name', type: 'string' }] } }] },
+			profile: { countries: { row_count: 100, preview: [['XY', 'Sample country']], fields: {} } },
+		} as const satisfies WorkbookSource;
+		const backend = await mount('Country', { workbookSources: input === 'host' ? [artifact] : undefined });
+		await openImport();
+		if (input === 'file') {
+			await selectFiles(new File(['{"datapackage":{}}'], 'invalid.json', { type: 'application/json' }));
+			await waitUntil(() => byText('[role="alert"] li', /not a valid table_schema artifact/));
+			await selectFiles(new File([JSON.stringify(artifact)], 'countries.json', { type: 'application/json' }));
+		}
+		const panel = await waitUntil(() => document.querySelector('[aria-label="Workbook preview"]'));
+		expect(panel.textContent).toMatch(/1 sheet.*preview-only/i);
+		expect(byText('button', 'Check rows')).toBeUndefined();
+		expect(document.querySelector('[aria-label="Sheet to import"]')).toBeNull();
+		expect(backend.mutations).toHaveLength(0);
+	});
+
 	it.each(['create', 'partial-create', 'rejected-create', 'upsert', 'none'])('uses the real bulk adapter only for tables exposing a bulk mutation (%s)', async (mode) => {
 		const introspection = mode !== 'none' ? introspectionFromSchema(extendSchema(buildClientSchema(tortureIntrospection('v2')), parse(`
 			input CountryBulkValue { isoCode: String!, name: String! }
