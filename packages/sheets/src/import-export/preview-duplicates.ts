@@ -75,5 +75,5 @@ export async function previewImportDuplicates(
 			return existing;
 		},
 	});
-	return hasExistingMatch ? preview : null;
+	return hasExistingMatch || preview.toUpdate > 0 || preview.toSkip > 0 || preview.toFail > 0 ? preview : null;
 }

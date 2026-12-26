@@ -278,6 +278,13 @@ describe('import', () => {
 		expect((await button('Import 1 row')).disabled).toBe(false);
 	});
 
+	it('shows a conflict when two rows share a new match key', async () => {
+		await mount('Country');
+		await paste('isoCode,name\nXY,First name\nXY,Second name');
+		await click(await button('Check rows'));
+		await waitUntil(() => byText('[aria-label="Duplicate preview"]', /1 to add.*0 to update.*0 to skip.*1 to fail.*isoCode/));
+	});
+
 	it('matches both fields of a composite key before reporting an existing row', async () => {
 		const adapter = createPostGraphileAdapter();
 		const listRows = vi.spyOn(adapter, 'listRows');
