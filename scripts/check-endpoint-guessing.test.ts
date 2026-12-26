@@ -52,8 +52,9 @@ test('rejects appending /graphql to an origin', () => {
       'export const e = `${protocol}//${host}:${port}/graphql?x=1`;',
       'export const f = new URL(`/graphql?x=${y}`, origin);',
       "export const g = new URL('/graphql?x=' + y, origin);",
+      "export const h = [origin, 'graphql'].join('/');",
     ].join('\n'),
-  }), lines(file, 'graphql-append', 8));
+  }), lines(file, 'graphql-append', 9));
 });
 
 test('rejects writing public endpoint env vars', () => {
@@ -116,6 +117,8 @@ test('accepts supplied URLs, env reads, file paths and generated output', () => 
       'export const schema = `${directory}/graphql/schema.graphql`;',
       'export const id = `console-api-${index}`;',
       'export const path = `/v1/api-${version}`;',
+      "export const folders = ['graphql', directory].join('/');",
+      "export const names = [kind, 'graphql'].join(', ');",
     ].join('\n'),
     'apps/demo/.next/server.js': 'x = `${origin}/graphql`;',
     'packages/demo/dist/index.js': 'x = `api-${db}`;',

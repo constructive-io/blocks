@@ -64,6 +64,15 @@ function isGraphqlPath(node: ts.Expression | undefined): boolean {
   return !!node && GRAPHQL_PATH.test(flatten(node));
 }
 
+/** `[origin, 'graphql'].join('/')` */
+function joinsGraphql(node: ts.CallExpression): boolean {
+  if (!ts.isPropertyAccessExpression(node.expression) || node.expression.name.text !== 'join') return false;
+  const parts = node.expression.expression;
+  const separator = node.arguments[0];
+  return !!separator && ts.isStringLiteralLike(separator) && separator.text === '/' &&
+    ts.isArrayLiteralExpression(parts) && parts.elements.length > 1 && isGraphqlPath(parts.elements.at(-1));
+}
+
 function assignedName(node: ts.Expression): string | undefined {
   if (ts.isPropertyAccessExpression(node)) return node.name.text;
   if (ts.isElementAccessExpression(node) && ts.isStringLiteralLike(node.argumentExpression)) {
@@ -102,6 +111,7 @@ function scriptViolations(file: string, source: string): Found[] {
       node.expression.name.text === 'concat' && node.arguments.some(isGraphqlPath)) {
       report(node, 'graphql-append');
     }
+    if (ts.isCallExpression(node) && joinsGraphql(node)) report(node, 'graphql-append');
     if (ts.isNewExpression(node) && node.expression.getText(tree) === 'URL' &&
       (node.arguments?.length ?? 0) > 1 && isGraphqlPath(node.arguments![0])) {
       report(node, 'graphql-append');
