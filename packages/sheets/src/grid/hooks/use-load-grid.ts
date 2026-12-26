@@ -1,7 +1,7 @@
 import { useMemo } from 'react';
 import type { ReactNode } from 'react';
 
-import { assessTableWriteCapability, findMetaTable, getRowIdentityDefinition, metaTablesOf } from '@constructive-io/data';
+import { assessTableWriteCapability, findMetaTable, metaTablesOf } from '@constructive-io/data';
 import type {
 	FieldSelection,
 	MetaField,
@@ -15,8 +15,6 @@ import { useSheetsTable, type UseTableResult } from '../../hooks/use-sheets-tabl
 import { useTableModel } from '../../hooks/use-table-model';
 import { gridRelationSelection } from '../../hooks/list-query';
 import { gridRelationFieldNames } from '../../relations/relation-columns';
-import { createColumnSchemaFromMeta } from '../../cell-types/type-mapping';
-import type { TableSchema, ColumnSchema } from '../../cell-types/types';
 import { resolveSheetsRowIdentity } from '../../row-identity';
 
 type MetaTable = NonNullable<NonNullable<NonNullable<MetaQuery['_meta']>['tables']>[number]>;
@@ -47,7 +45,6 @@ export interface DataLoadingContextValue {
 	/** The table model: kinds, options, write flags, relations, sort and filter names. Null while it loads. */
 	tableModel: TableModel | null;
 	writeCapability: TableWriteCapability | null;
-	tableSchema: TableSchema | null;
 	fieldMetaMap: Map<string, MetaField>;
 	allRelationFields: string[];
 }
@@ -93,8 +90,6 @@ export function useDataLoading({
 
 	const tableMeta = useMemo<MetaTable | null>(() => findTableMeta(meta, tableName), [meta, tableName]);
 
-	// Table schema for form integration
-	const tableSchema = useMemo<TableSchema | null>(() => buildTableSchema(tableMeta), [tableMeta]);
 	const writeCapability = useMemo<TableWriteCapability | null>(
 		() => tableMeta ? assessTableWriteCapability(tableMeta) : null,
 		[tableMeta],
@@ -171,7 +166,6 @@ export function useDataLoading({
 			tableMeta,
 			tableModel,
 			writeCapability,
-			tableSchema,
 			fieldMetaMap,
 			allRelationFields,
 		}),
@@ -190,7 +184,6 @@ export function useDataLoading({
 			tableMeta,
 			tableModel,
 			writeCapability,
-			tableSchema,
 			fieldMetaMap,
 			allRelationFields,
 		],
@@ -210,36 +203,6 @@ export function findTableMeta(meta: MetaQuery | undefined, tableRef: string): Me
 	} catch {
 		return null;
 	}
-}
-
-function buildTableSchema(metaTable: MetaTable | null): TableSchema | null {
-	if (!metaTable) return null;
-
-	const columns: ColumnSchema[] = [];
-	for (const field of metaTable.fields ?? []) {
-		if (!field) continue;
-		columns.push(createColumnSchemaFromMeta(field));
-	}
-
-	const identity = getRowIdentityDefinition(metaTable);
-	const primaryKeyFields = identity.status === 'keyed'
-		? identity.fields.map((field) => field.fieldName)
-		: [];
-
-	const inflection = metaTable.inflection;
-
-	const metadata: TableSchema['metadata'] = {
-		label: metaTable.name ?? undefined,
-		description: inflection?.tableType ?? inflection?.allRows ?? undefined,
-		primaryKey: primaryKeyFields.length > 0 ? primaryKeyFields : undefined,
-	};
-
-	return {
-		id: metaTable.name ?? 'unknown-table',
-		name: metaTable.name ?? 'unknown-table',
-		columns,
-		metadata,
-	};
 }
 
 // Convenience hooks for accessing specific parts of the context

@@ -74,12 +74,6 @@ export const avatarDocs = definePrimitiveDocs({
           type: 'number',
           description: 'Milliseconds to wait before showing the fallback, which can prevent a brief flash during normal image loading.',
         },
-        {
-          name: 'delayMs',
-          type: 'number',
-          deprecated: true,
-          description: 'Compatibility alias for delay. Use delay in new code; delay takes precedence when both are set.',
-        },
       ],
       upstream: baseUiAvatar,
     },

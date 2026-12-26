@@ -14,9 +14,6 @@ const meta: Meta<typeof Separator> = {
 			control: { type: 'select' },
 			options: ['horizontal', 'vertical'],
 		},
-		decorative: {
-			control: { type: 'boolean' },
-		},
 	},
 };
 

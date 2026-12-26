@@ -9,9 +9,10 @@
  */
 import { useCallback, useMemo } from 'react';
 
-import { isImageField, type FieldMetadata } from '../cell-types/cell-type-resolver';
+import type { CleanField } from '@constructive-io/data';
 import { fieldLabel, relationLabelIn } from '../cell-types/field-label';
-import { getColumnWidthByMeta } from '../grid/sheets.utils';
+import { cellTypeForColumn } from '../cell-types/column-routing';
+import { defaultWidthForCellType } from '../cell-types/column-width';
 import { gridColumnKeys } from '../relations/relation-columns';
 
 import { useRelationMetadataCache, type RelationMetadata } from './use-relation-metadata-cache';
@@ -32,11 +33,11 @@ export interface RelationColumnInfo {
 	columns: RelationGridColumn[];
 	columnKeys: string[];
 	relationMetadata: Record<string, RelationMetadata>;
-	metaFields?: FieldMetadata[];
+	metaFields?: Pick<CleanField, 'name' | 'type'>[];
 	hasRelationErrors: boolean;
 	relationCount: number;
 	// Helper functions (backward compatible)
-	isImageField: (fieldMeta: FieldMetadata | undefined, fieldName?: string) => boolean;
+	isImageField: (fieldName: string) => boolean;
 	findImageColumnKey: (columnKeys: string[], fieldMetaMap: Map<string, unknown>, currentColKey?: string) => string;
 	getRelationKind: (fieldName: string) => RelationKind | null;
 	isRelationField: (fieldName: string) => boolean;
@@ -59,20 +60,12 @@ export function useRelationColumns(tableName?: string, _rows?: unknown[]): Relat
 	const { model, relationMetadata, tableRelations, cacheState, getRelationKind, isRelationField, invalidateRelationCache } =
 		useRelationMetadataCache(tableName);
 
-	const metaFields = useMemo<FieldMetadata[] | undefined>(() => {
+	const metaFields = useMemo<RelationColumnInfo['metaFields']>(() => {
 		return tableRelations?.fields.map((field) => ({
 			name: field.name,
 			type: field.type,
 		}));
 	}, [tableRelations]);
-
-	const metaFieldByName = useMemo(() => {
-		const map = new Map<string, FieldMetadata>();
-		for (const field of metaFields ?? []) {
-			if (field?.name) map.set(field.name, field);
-		}
-		return map;
-	}, [metaFields]);
 
 	const columnKeys = useMemo<string[]>(() => (model ? gridColumnKeys(model) : []), [model]);
 
@@ -86,35 +79,31 @@ export function useRelationColumns(tableName?: string, _rows?: unknown[]): Relat
 
 	const columns: RelationGridColumn[] = useMemo(() => {
 		const relationByField = new Map((model?.relations ?? []).map((relation) => [relation.fieldName, relation]));
+		const columnsByName = new Map((model?.columns ?? []).map((column) => [column.name, column]));
 		return columnKeys.map((fieldName) => {
 			const relation = relationByField.get(fieldName);
-			const metaField = metaFieldByName.get(fieldName);
+			const column = columnsByName.get(fieldName);
 			const width = relation
 				? relation.kind === 'hasMany' || relation.kind === 'manyToMany'
 					? LIST_RELATION_WIDTH
 					: SINGLE_RELATION_WIDTH
-				: metaField
-					? getColumnWidthByMeta(metaField)
+				: column
+					? defaultWidthForCellType(cellTypeForColumn(column))
 					: DEFAULT_WIDTH;
 			return { id: fieldName, title: relation ? relationLabelIn(model, relation) : fieldLabel(fieldName), width } satisfies RelationGridColumn;
 		});
-	}, [columnKeys, metaFieldByName, model]);
+	}, [columnKeys, model]);
 
-	// Helper function using centralized image field detection
-	const checkIsImageField = useCallback((fieldMeta: FieldMetadata | undefined, fieldName?: string): boolean => {
-		return isImageField(fieldMeta, fieldName);
-	}, []);
+	const checkIsImageField = useCallback((fieldName: string): boolean =>
+		model?.columns.some((column) => column.name === fieldName && column.value.file?.kind === 'image') ?? false,
+	[model]);
 
 	// The column key of an image cell: the current column when it holds images, else the first image column.
 	const findImageColumnKey = useCallback(
-		(keys: string[], fieldMetaMap: Map<string, unknown>, currentColKey?: string): string => {
-			if (currentColKey && fieldMetaMap.has(currentColKey)) {
-				const fieldMeta = fieldMetaMap.get(currentColKey) as FieldMetadata | undefined;
-				if (checkIsImageField(fieldMeta, currentColKey)) return currentColKey;
-			}
+		(keys: string[], _fieldMetaMap: Map<string, unknown>, currentColKey?: string): string => {
+			if (currentColKey && checkIsImageField(currentColKey)) return currentColKey;
 			for (const key of keys) {
-				const fieldMeta = fieldMetaMap.get(key) as FieldMetadata | undefined;
-				if (fieldMeta && checkIsImageField(fieldMeta, key)) return key;
+				if (checkIsImageField(key)) return key;
 			}
 			return currentColKey || keys[0] || '';
 		},

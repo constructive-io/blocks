@@ -63,14 +63,6 @@ type PopoverContentProps = React.ComponentProps<typeof PopoverPrimitive.Popup> &
 	sideOffset?: number;
 	showArrow?: boolean;
 	side?: 'top' | 'bottom' | 'left' | 'right';
-	/** @deprecated Base UI uses different focus management */
-	onOpenAutoFocus?: (e: Event) => void;
-	/** @deprecated Base UI uses different focus management */
-	onCloseAutoFocus?: (e: Event) => void;
-	/** @deprecated Use onOpenChange on Root instead */
-	onFocusOutside?: (e: Event) => void;
-	/** @deprecated Use onOpenChange on Root instead */
-	onEscapeKeyDown?: () => void;
 };
 
 function PopoverContent({
@@ -80,10 +72,6 @@ function PopoverContent({
 	showArrow = false,
 	side = 'bottom',
 	children,
-	onOpenAutoFocus: _onOpenAutoFocus,
-	onCloseAutoFocus: _onCloseAutoFocus,
-	onFocusOutside: _onFocusOutside,
-	onEscapeKeyDown: _onEscapeKeyDown,
 	...props
 }: PopoverContentProps) {
 	const { container, zIndexClass } = useFloatingOverlayPortalProps();
@@ -123,15 +111,6 @@ function PopoverContent({
 	);
 }
 
-/**
- * PopoverAnchor - placeholder for positioning anchor.
- * @deprecated Base UI Popover positions relative to Trigger by default.
- * For custom anchoring, use Popover.Positioner with anchor prop.
- */
-function PopoverAnchor({ ...props }: React.HTMLAttributes<HTMLDivElement>) {
-	return <div data-slot="popover-anchor" {...props} />;
-}
-
 function PopoverTitle({ className, ...props }: React.ComponentProps<typeof PopoverPrimitive.Title>) {
 	return (
 		<PopoverPrimitive.Title
@@ -154,7 +133,6 @@ function PopoverDescription({ className, ...props }: React.ComponentProps<typeof
 
 export {
 	Popover,
-	PopoverAnchor,
 	PopoverClose,
 	PopoverContent,
 	PopoverDescription,

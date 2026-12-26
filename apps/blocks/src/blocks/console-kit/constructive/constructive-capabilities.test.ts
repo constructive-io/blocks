@@ -509,13 +509,13 @@ describe('Constructive capability discovery lifecycle', () => {
                 { name: 'id', type: { gqlType: 'UUID', isArray: false, pgType: 'uuid' } },
                 { name: 'key', type: { gqlType: 'String', isArray: false, pgType: 'text' } }
               ],
-              primaryKeyConstraints: [{
+              constraints: { primaryKey: {
                 name: 'workspace_buckets_pkey',
                 fields: [{
                   name: 'id',
                   type: { gqlType: 'UUID', isArray: false, pgType: 'uuid' }
                 }]
-              }],
+              } },
               storage: { isBucketsTable: true, isFilesTable: false }
             }, {
               name: 'workspace_files',
@@ -525,13 +525,13 @@ describe('Constructive capability discovery lifecycle', () => {
                 { name: 'key', type: { gqlType: 'String', isArray: false, pgType: 'text' } },
                 { name: 'bucketId', type: { gqlType: 'UUID', isArray: false, pgType: 'uuid' } }
               ],
-              primaryKeyConstraints: [{
+              constraints: { primaryKey: {
                 name: 'workspace_files_pkey',
                 fields: [{
                   name: 'id',
                   type: { gqlType: 'UUID', isArray: false, pgType: 'uuid' }
                 }]
-              }],
+              } },
               relations: {
                 belongsTo: [{
                   isUnique: false,
@@ -631,18 +631,18 @@ describe('Constructive capability discovery lifecycle', () => {
                 name: 'name',
                 type: { gqlType: 'String', isArray: false, pgType: 'text' }
               }],
-              primaryKeyConstraints: [{
+              constraints: { primaryKey: {
                 name: 'organizations_pkey',
                 fields: [id]
-              }]
+              } }
             }, {
               name: 'members',
               query: { all: 'tenantMembers' },
               fields: [id, organizationId],
-              primaryKeyConstraints: [{
+              constraints: { primaryKey: {
                 name: 'members_pkey',
                 fields: [id]
-              }],
+              } },
               relations: {
                 belongsTo: [{
                   isUnique: false,

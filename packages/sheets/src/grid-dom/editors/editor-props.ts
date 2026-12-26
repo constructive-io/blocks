@@ -11,7 +11,7 @@
 
 import type { ColumnModel, RelationModel, TableModel } from '@constructive-io/data';
 
-import type { FieldMetadata } from '../../cell-types/cell-type-resolver';
+import type { MetaField } from '@constructive-io/data';
 import type { SheetsCell } from '../../cell-model/sheets-cell';
 import type { DraftSubmitResult } from '../../grid/draft-types';
 import type { RelationInfo } from '../../store/relation-info-slice';
@@ -27,7 +27,7 @@ export interface EditorProps {
 	row?: Readonly<Record<string, unknown>> | null;
 	rowIndex: number;
 	tableName?: string;
-	fieldMeta?: FieldMetadata;
+	fieldMeta?: MetaField;
 	relationInfo?: RelationInfo;
 	/** The table-model column behind this cell, or null when the cell is not a column. */
 	column?: ColumnModel | null;

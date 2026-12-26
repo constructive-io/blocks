@@ -77,7 +77,7 @@ export function SchemaEdge({
 					}}
 					className='nodrag nopan'
 				>
-					<TooltipProvider delayDuration={100}>
+					<TooltipProvider delay={100}>
 						<Tooltip>
 							<TooltipTrigger asChild>
 								<div

@@ -37,8 +37,7 @@ attributes.
   fields, and the open record panel; Schema Builder uses the same protocol.
 - Expose only safe identifiers and short labels. Do not put credentials,
   private field values, or full records in attributes, including query and
-  extra metadata. Use `data-chat-*` only as a legacy migration fallback, not
-  for new markup.
+  extra metadata.
 
 ## Read current context
 

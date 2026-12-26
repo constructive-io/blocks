@@ -82,7 +82,6 @@ export function AuthEntryPanel({
   policy,
   actions,
   notice,
-  verificationNotice,
   passwordPolicy,
   challengeContributions = [],
   onModeChange,
@@ -127,7 +126,6 @@ export function AuthEntryPanel({
         : undefined;
   const minPasswordLength = normalizedPasswordLength(passwordPolicy?.minLength);
   const maxPasswordLength = normalizedPasswordLength(passwordPolicy?.maxLength);
-  const activeNotice = notice ?? verificationNotice;
 
   React.useEffect(() => {
     setPassword('');
@@ -230,12 +228,12 @@ export function AuthEntryPanel({
         </CardHeader>
         <form noValidate onSubmit={(event) => void submit(event)}>
           <CardContent className='flex flex-col gap-4 px-6 pb-6'>
-            {activeNotice ? (
+            {notice ? (
               <Alert
-                role={activeNotice.status === 'error' ? 'alert' : 'status'}
-                variant={activeNotice.status === 'error' ? 'destructive' : 'default'}
+                role={notice.status === 'error' ? 'alert' : 'status'}
+                variant={notice.status === 'error' ? 'destructive' : 'default'}
               >
-                <AlertDescription>{activeNotice.message}</AlertDescription>
+                <AlertDescription>{notice.message}</AlertDescription>
               </Alert>
             ) : null}
             <FieldGroup>

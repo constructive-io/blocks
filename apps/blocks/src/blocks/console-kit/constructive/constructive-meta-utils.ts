@@ -60,50 +60,11 @@ export function metaFieldName(
 export function metaPrimaryKeyField(
   table: MetaschemaTable
 ): string | undefined {
-  const constraints = table.constraints;
-  const hasConstraintMetadata = constraints !== undefined && constraints !== null;
-  if (constraints && !Array.isArray(constraints)) {
-    const current = constraints.primaryKey;
-    if (!current) return undefined;
-    const fields = (current.fields ?? []).filter(
-      (field): field is MetaschemaField =>
-        field != null && isConstructiveGraphQLName(field.name)
-    );
-    return fields.length === 1 ? fields[0]?.name : undefined;
-  }
-
-  if (Array.isArray(constraints)) {
-    const current = constraints.filter(
-      (constraint) => constraint?.__typename === 'MetaPrimaryKeyConstraint'
-    );
-    if (current.length !== 1) return undefined;
-    const fields = (current[0]?.fields ?? []).filter(
-      (field): field is MetaschemaField =>
-        field != null && isConstructiveGraphQLName(field.name)
-    );
-    return fields.length === 1 ? fields[0]?.name : undefined;
-  }
-
-  const hasLegacyMetadata = table.primaryKeyConstraints !== undefined &&
-    table.primaryKeyConstraints !== null;
-  const legacy = (table.primaryKeyConstraints ?? []).filter(
-    (constraint): constraint is NonNullable<typeof constraint> =>
-      constraint != null
+  const fields = (table.constraints?.primaryKey?.fields ?? []).filter(
+    (field): field is MetaschemaField =>
+      field != null && isConstructiveGraphQLName(field.name)
   );
-  if (legacy.length > 0) {
-    if (legacy.length !== 1) return undefined;
-    const fields = (legacy[0]?.fields ?? []).filter(
-      (field): field is MetaschemaField =>
-        field != null && isConstructiveGraphQLName(field.name)
-    );
-    return fields.length === 1 ? fields[0]?.name : undefined;
-  }
-
-  // The id fallback exists only for cached metadata predating PK fields. An
-  // explicit no-PK or composite-PK declaration must never be collapsed to id.
-  return hasConstraintMetadata || hasLegacyMetadata
-    ? undefined
-    : metaFieldName(table, ['id']);
+  return fields.length === 1 ? fields[0]?.name : undefined;
 }
 
 export function metaTableNames(table: MetaschemaTable): string[] {

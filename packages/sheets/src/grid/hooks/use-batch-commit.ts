@@ -129,7 +129,7 @@ interface ResolvedWrite {
 
 const NO_RELATIONS: Map<string, unknown> = new Map();
 
-function legacyRowIdentifier(row: Readonly<Record<string, unknown>>): SheetsRowIdentifier | null {
+function defaultRowIdentifier(row: Readonly<Record<string, unknown>>): SheetsRowIdentifier | null {
 	return typeof row.id === 'string' || typeof row.id === 'number' ? row.id : null;
 }
 
@@ -138,7 +138,7 @@ export function useBatchCommit({
 	fieldMetaMap,
 	relationInfoByField,
 	update,
-	getRowIdentifier = legacyRowIdentifier,
+	getRowIdentifier = defaultRowIdentifier,
 	readOnlyFields,
 	isCellReadOnly,
 	resolveCell,

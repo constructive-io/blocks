@@ -53,21 +53,21 @@ export const Stress: StoryObj = {
 		return (
 			<div className="flex w-full flex-col gap-8">
 				<div className="h-64 w-full rounded-md border" data-testid="three">
-					<ResizablePanelGroup direction="horizontal">
+					<ResizablePanelGroup orientation="horizontal">
 						{panes.map((pane, index) => (
 							<PanelWithHandle key={index} first={index === 0} pane={pane} size={even(index, panes.length)} />
 						))}
 					</ResizablePanelGroup>
 				</div>
 				<div style={{ width: 280, maxWidth: '100%' }} className="h-64 rounded-md border" data-testid="narrow">
-					<ResizablePanelGroup direction="horizontal">
+					<ResizablePanelGroup orientation="horizontal">
 						{panes.slice(0, 2).map((pane, index, pair) => (
 							<PanelWithHandle key={index} first={index === 0} pane={pane} size={even(index, pair.length)} />
 						))}
 					</ResizablePanelGroup>
 				</div>
 				<div className="h-72 w-full rounded-md border" data-testid="vertical">
-					<ResizablePanelGroup direction="vertical">
+					<ResizablePanelGroup orientation="vertical">
 						{panes.map((pane, index) => (
 							<PanelWithHandle key={index} first={index === 0} pane={pane} size={even(index, panes.length)} />
 						))}

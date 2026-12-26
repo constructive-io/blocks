@@ -28,9 +28,7 @@ function table(input: Readonly<{
     name: input.name,
     query: { all: input.root },
     fields: tableFields,
-    primaryKeyConstraints: primaryKey
-      ? [{ name: `${input.name}_pkey`, fields: [primaryKey] }]
-      : []
+    constraints: { primaryKey: primaryKey ? { name: `${input.name}_pkey`, fields: [primaryKey] } : null }
   };
 }
 

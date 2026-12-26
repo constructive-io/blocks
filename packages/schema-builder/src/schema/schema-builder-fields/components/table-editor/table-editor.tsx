@@ -176,7 +176,7 @@ export function TableEditor() {
 	} = useFieldDnD(currentTable as TableDefinition | null);
 
 	return (
-		<TooltipProvider delayDuration={300}>
+		<TooltipProvider delay={300}>
 			<DndContext
 				sensors={sensors}
 				collisionDetection={customCollisionDetection}

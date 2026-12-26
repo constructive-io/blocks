@@ -219,7 +219,6 @@ replacements:
 | auth error detection, `isAuthenticationError` (`@constructive-io/data`) | Only HTTP 401, or the error code `UNAUTHENTICATED` or `BAD_TOKEN_DEFINITION` (on the error or any entry of its `errors`; the list is `AUTHENTICATION_ERROR_CODES`). The message text no longer counts, so a permission error that says "unauthorized" no longer signs the user out. |
 | `sheetsQueryKeys` table keys | Built from `TableModel.key` segments (`[Name, schema]`); a key from a bare name is a prefix of every schema's entry, so invalidating by name still works. |
 | `executeFieldUpload` | Now `executeFieldUpload({ table: TableModel, column, rowKey }, file \| null, { execute, adapter, send })`; it no longer takes a `MetaTable` and refuses list columns (write the list with `useFileCellWriter`). |
-| `useSheetsFieldUpload`, `UseFieldUploadOptions` | Deprecated: a wrapper over `useFileUploadState` and `useFileCellWriter`, for single-file columns. |
 | `UploadResponse` | Now `unknown`: a projection, a link, a list or null. |
 | `SheetsConfig.upload` | Now `SheetsUploadConfig` (`bucketKey`, `isPublic`, `ownerId`, `filesType`, `columns`, `processing`); `{ bucketKey }` still works. |
 | `SheetsConfig.map` | New and optional (`SheetsMapConfig`): the map's tiles and place search, each a host service or `'off'`. Leaving it out keeps OpenStreetMap tiles and its Nominatim search. |
@@ -235,10 +234,10 @@ replacements:
 | `DataGridProps` (`Sheets` props) | Adds `filters` / `onFiltersChange`, `sort` / `onSortChange`, `search` / `onSearchChange`, `columns` / `onColumnsChange`, `onOpenTable` (`{ tableKey, tableName, filters, reason }`), `recordId` / `onRecordOpenChange`, `csvExport` (`{ protectFormulas }`, off by default), `readOnly` (`true` or a reason). |
 | `SheetsHandle` | Adds `openRecord(recordId)`, `openNewRecord()`, `closeRecord()`. |
 | `ModelFormField.cellType` | Now `string` (was `CellType`); `buildModelFormSpec` takes an optional `{ typeOverrides }`. |
-| `CellTypeMatchInput` | Adds `kind`, `semantic`, `column`; `pgAlias` is deprecated. |
+| `CellTypeMatchInput` | Adds `kind`, `semantic`, `column`; removes `pgAlias`. |
 | `useDataGridColumns(tableName, rows)` | The `rows` argument is ignored; columns come from the model. |
-| `mapToFrontendCellType`, `resolveCellType`, `isImageField`, `buildScalarFormSpec` | Deprecated; use `cellTypeForColumn(column)` (or `column.value.file`) and `buildModelFormSpec(model, mode)` with `buildModelFormSchema(spec)`. |
-| `SheetsAuthGate` and the auth hooks from the root entry | Deprecated there; import them from `@constructive-io/sheets/auth`. |
+| `mapToFrontendCellType`, `resolveCellType`, `isImageField`, `buildScalarFormSpec` | Removed; use `cellTypeForColumn(column)` (or `column.value.file`) and `buildModelFormSpec(model, mode)` with `buildModelFormSchema(spec)`. |
+| `SheetsAuthGate` and the auth hooks from the root entry | Removed from root; import them from `@constructive-io/sheets/auth`. |
 | `TableWithCategory` (`SheetsTableSelector` items) | Adds an optional `label`, which the list shows; `name` stays the value `onTableChange` receives. The search matches both. |
 | `TableWithCategory.system` | Marks a table a platform module made. Mark them with `isSystemTable(metaTable, tableRolesFromCatalog(platformTables))` from `@constructive-io/data`: the platform API's table `category` decides for the tables it lists (`APP` is the owner's); for the rest, and without it, storage and database-scope tables count. The list hides them until "Show system tables" is on. |
 | `keymap` bindings | Several bindings may match one key: the grid tries them in order and runs the first whose command can run; before, only the first match was tried. |
@@ -269,8 +268,6 @@ replacements:
   cancel) with `source: 'upload'`. Sheets never deletes the file row an unfinished
   upload left; the storage service expires it, and `unfinishedUploadOf(error)` names
   it for a host with its own cleanup.
-- `useSheetsFieldUpload`'s mutation has a key under `'sheets'`
-  (`sheetsMutationKeys`), like every other Sheets mutation.
 - Dates and times display as `YYYY-MM-DD`, `HH:mm:ss` and `YYYY-MM-DD HH:mm:ss`, with
   no `T` or offset and a fraction of a second only when it is not zero; a value with
   a time zone is shown in the viewer's zone, with the exact text and the zone in its

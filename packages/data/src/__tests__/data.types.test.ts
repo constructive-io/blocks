@@ -36,11 +36,8 @@ describe("data.types", () => {
 						type: {
 							gqlType: "GeometryPoint",
 							isArray: false,
-							modifier: null,
-							pgAlias: "point",
 							pgType: "geometry",
 							subtype: "Point",
-							typmod: 4326,
 						},
 					},
 				],
@@ -55,11 +52,8 @@ describe("data.types", () => {
 					type: {
 						gqlType: "GeometryPoint",
 						isArray: false,
-						modifier: null,
-						pgAlias: "point",
 						pgType: "geometry",
 						subtype: "Point",
-						typmod: 4326,
 					},
 				}),
 			);
@@ -76,11 +70,8 @@ describe("data.types", () => {
 						type: {
 							gqlType: "String",
 							isArray: true,
-							modifier: null,
-							pgAlias: "text",
 							pgType: "text[]",
 							subtype: null,
-							typmod: null,
 						},
 					},
 				],

@@ -7,21 +7,15 @@ import { useFloatingOverlayPortalProps } from '@constructive-io/ui/portal';
 import { cn } from '../lib/utils';
 import { Button, type ButtonProps } from './button';
 
-type TooltipProviderProps = React.ComponentProps<typeof TooltipPrimitive.Provider> & {
-	/** @deprecated Use delay instead */
-	delayDuration?: number;
-};
+type TooltipProviderProps = React.ComponentProps<typeof TooltipPrimitive.Provider>;
 
-function TooltipProvider({ delay = 600, delayDuration, ...props }: TooltipProviderProps) {
-	return <TooltipPrimitive.Provider data-slot="tooltip-provider" delay={delayDuration ?? delay} {...props} />;
+function TooltipProvider({ delay = 600, ...props }: TooltipProviderProps) {
+	return <TooltipPrimitive.Provider data-slot="tooltip-provider" delay={delay} {...props} />;
 }
 
-type TooltipProps = React.ComponentProps<typeof TooltipPrimitive.Root> & {
-	/** @deprecated Use delay on Trigger instead */
-	delayDuration?: number;
-};
+type TooltipProps = React.ComponentProps<typeof TooltipPrimitive.Root>;
 
-function Tooltip({ delayDuration: _delayDuration, ...props }: TooltipProps) {
+function Tooltip({ ...props }: TooltipProps) {
 	return <TooltipPrimitive.Root data-slot="tooltip" {...props} />;
 }
 

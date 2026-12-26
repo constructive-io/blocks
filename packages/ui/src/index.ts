@@ -149,7 +149,6 @@ export {
 	Popover,
 	PopoverTrigger,
 	PopoverContent,
-	PopoverAnchor,
 	PopoverClose,
 	PopoverTitle,
 	PopoverDescription,
@@ -404,7 +403,6 @@ export { ProgressiveBlurScrollContainer } from './components/progressive-blur-sc
 export { ResponsiveDiagram } from './components/responsive-diagram';
 export {
 	PortalRoot,
-	usePortalContainer,
 	usePortalContext,
 	useRootPortalContainer,
 	useInModalOverlay,

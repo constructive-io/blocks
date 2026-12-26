@@ -63,9 +63,6 @@ export function isUIDocument(value: unknown): value is UIDocument {
 	return isDocumentEnvelope(value, UI_DOCUMENT_KIND);
 }
 
-/** @deprecated Use {@link isUIDocument}. */
-export const isUISchema = isUIDocument;
-
 export function createDocument(page: UINode, options: { id?: string; meta?: UIDocumentMetadata } = {}): UIDocument {
 	return createEnvelope(UI_DOCUMENT_KIND, page, options) as UIDocument;
 }

@@ -47,14 +47,6 @@ type DropdownMenuContentProps = React.ComponentProps<typeof MenuPrimitive.Popup>
 	sideOffset?: number;
 	side?: 'top' | 'bottom' | 'left' | 'right';
 	align?: 'start' | 'center' | 'end';
-	/** @deprecated Not supported in Base UI */
-	onPointerDown?: (e: React.PointerEvent) => void;
-	/** @deprecated Not supported in Base UI */
-	onPointerDownOutside?: (e: Event) => void;
-	/** @deprecated Not supported in Base UI */
-	onCloseAutoFocus?: (e: Event) => void;
-	/** @deprecated Base UI menus mount on open automatically */
-	forceMount?: boolean;
 };
 
 function DropdownMenuContent({
@@ -62,10 +54,10 @@ function DropdownMenuContent({
 	sideOffset = 4,
 	side = 'bottom',
 	align = 'start',
-	onPointerDown: _onPointerDown,
-	onPointerDownOutside: _onPointerDownOutside,
-	onCloseAutoFocus: _onCloseAutoFocus,
-	forceMount: _forceMount,
+
+
+
+
 	children,
 	...props
 }: DropdownMenuContentProps) {

@@ -186,10 +186,10 @@ function metaTable(input: Readonly<{
     name: input.name,
     query: { all: input.root },
     fields: tableFields,
-    primaryKeyConstraints: [{
+    constraints: { primaryKey: {
       name: `${input.name}_pkey`,
       fields: tableFields.filter((candidate) => candidate.name === 'id')
-    }]
+    } }
   };
 }
 
@@ -727,7 +727,7 @@ describe('Constructive auth adapter RLS contract', () => {
       }
       return {};
     }, 'user-1', false), new AbortController().signal);
-    expect(verificationEntry.verificationNotice).toEqual({
+    expect(verificationEntry.notice).toEqual({
       status: 'success',
       message: 'Your email address has been verified. You can sign in now.'
     });
@@ -823,7 +823,7 @@ describe('Constructive auth adapter RLS contract', () => {
       new AbortController().signal
     );
     expect(attempts).toBe(2);
-    expect(recovered.verificationNotice).toMatchObject({ status: 'success' });
+    expect(recovered.notice).toMatchObject({ status: 'success' });
   });
 });
 

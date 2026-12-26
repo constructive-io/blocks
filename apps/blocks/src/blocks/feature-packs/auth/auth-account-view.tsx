@@ -91,7 +91,6 @@ export function AuthAccountView({
   policy,
   actions,
   notice,
-  verificationNotice,
   passwordPolicy,
   accountSection,
   defaultAccountSection = 'profile',
@@ -124,7 +123,6 @@ export function AuthAccountView({
   const displayNameId = `${fieldIdPrefix}-display-name`;
   const currentPasswordId = `${fieldIdPrefix}-current-password`;
   const newPasswordId = `${fieldIdPrefix}-new-password`;
-  const activeNotice = notice ?? verificationNotice;
   const identityId = account.status === 'ready' ? account.data.identity.id : undefined;
   const section = accountSection ?? uncontrolledSection;
 
@@ -182,12 +180,12 @@ export function AuthAccountView({
   return (
     <div className='mx-auto flex w-full max-w-2xl flex-col gap-6'>
       <h1 className='sr-only'>Account</h1>
-      {activeNotice ? (
+      {notice ? (
         <Alert
-          role={activeNotice.status === 'error' ? 'alert' : 'status'}
-          variant={activeNotice.status === 'error' ? 'destructive' : 'default'}
+          role={notice.status === 'error' ? 'alert' : 'status'}
+          variant={notice.status === 'error' ? 'destructive' : 'default'}
         >
-          <AlertDescription>{activeNotice.message}</AlertDescription>
+          <AlertDescription>{notice.message}</AlertDescription>
         </Alert>
       ) : null}
       <FeaturePackLimitations

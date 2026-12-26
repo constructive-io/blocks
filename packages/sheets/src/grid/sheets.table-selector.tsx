@@ -185,7 +185,7 @@ export const SheetsTableSelector = memo(function SheetsTableSelector({
 	}
 
 	return (
-		<TooltipProvider delayDuration={150}>
+		<TooltipProvider delay={150}>
 			<div
 				data-part-id='sheets-table-selector'
 				className='bg-background flex h-full max-h-[calc(100vh-4rem)] flex-col'

@@ -513,10 +513,6 @@ writes a cell value with the confirmation wait. `executeFieldUpload({ table,
 column, rowKey }, file | null, { execute, adapter, send })` uploads one file into a
 single-file column (or clears it) and writes the cell; it replaces the earlier
 `executeFieldUpload(target, file, transport)` that took a `MetaTable`.
-`useSheetsFieldUpload(tableName, fieldName, recordId, options)` still works as a
-deprecated wrapper over these hooks, for single-file columns. Its mutation key
-starts with `'sheets'`, like every Sheets query and mutation, so a global
-`MutationCache` handler can skip Sheets' own errors.
 
 ### Upload a file outside a cell
 
@@ -574,8 +570,7 @@ works on every error Sheets' own upload paths throw: from `uploadToFilesTable`,
 from a column's `send` (`useColumnStorage`), from `createSheetsUpload`, and on the
 error the grid reports to `SheetsConfig.onError` with `source: 'upload'` (every
 failed upload in a file cell, except a cancel). An uploader the host injects with
-`executeUpload` keeps its own errors. The earlier `callUploadOp` returns the payload instead and
-leaves the check to the caller, as before.
+`executeUpload` keeps its own errors.
 
 
 ## Reference: the Dashboard integration

@@ -205,8 +205,6 @@ export type AuthFeaturePackProps = Readonly<{
   view: 'entry' | 'account';
   account?: FeaturePackResource<AuthAccountData>;
   notice?: AuthFeatureNotice;
-  /** @deprecated Use notice for callback and verification feedback. */
-  verificationNotice?: AuthFeatureNotice;
   mode?: AuthEntryMode;
   passwordPolicy?: AuthPasswordPolicy;
   challengeContributions?: readonly AuthChallengeContribution[];

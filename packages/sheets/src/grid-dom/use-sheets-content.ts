@@ -14,7 +14,7 @@ import { useCallback, useMemo, useRef } from 'react';
 
 import type { CellTypeRegistry } from '../cell-types/cell-type-registry';
 import type { CellType } from '../cell-types/types';
-import type { FieldMetadata } from '../cell-types/cell-type-resolver';
+import type { MetaField } from '@constructive-io/data';
 import type { CellCreationMetadata } from '../grid/grid-cell-types';
 import type { CellProps } from '../cell-model/cell-props';
 import type { SheetsCell } from '../cell-model/sheets-cell';
@@ -56,7 +56,7 @@ export interface SheetsCellResolution {
 	rowIdentifier?: SheetsRowIdentifier | null;
 	readOnlyReason?: string;
 	/** Field metadata for the column — fed to a native overlay editor's EditorProps.fieldMeta. */
-	fieldMeta?: FieldMetadata;
+	fieldMeta?: MetaField;
 	/** Relation info for the column (when relational) — fed to a native overlay editor's EditorProps.relationInfo. */
 	relationInfo?: RelationInfo;
 	/** The table-model column behind this cell, or null when the cell is not a column. */
@@ -70,7 +70,7 @@ export interface SheetsCellResolution {
 export interface UseSheetsContentArgs {
 	data: SheetsRow[];
 	columnKeys: string[];
-	fieldMetaMap: ReadonlyMap<string, FieldMetadata>;
+	fieldMetaMap: ReadonlyMap<string, MetaField>;
 	registry: CellTypeRegistry;
 	tableName?: string;
 	options?: RelationOptions;
@@ -229,7 +229,7 @@ export function useSheetsContent(args: UseSheetsContentArgs) {
 			const draftMeta = getDraftMeta(rowData);
 			const isDraftRow = Boolean(draftMeta?.isDraft);
 
-			const fieldMeta: FieldMetadata | undefined = fieldMetaMap.get(colKey);
+			const fieldMeta: MetaField | undefined = fieldMetaMap.get(colKey);
 			const column = columnByName.get(colKey) ?? null;
 			const relation = relationByField.get(colKey) ?? null;
 			const relationInfo = relationInfoByField.get(colKey);
@@ -259,10 +259,9 @@ export function useSheetsContent(args: UseSheetsContentArgs) {
 			const route = modelRoute
 				? null
 				: resolveGridCellRoute({
-					colKey,
-					fieldMeta,
+					column,
 					relationInfo,
-					isRelationFallback,
+					isRelationFallback: Boolean(relation) || isRelationFallback,
 					hasForeignKeyField: canEditRelationInline,
 				});
 			// A table-model relation opens the relation editor, which decides each link and says why;
@@ -273,19 +272,19 @@ export function useSheetsContent(args: UseSheetsContentArgs) {
 			);
 
 			// A table-model relation hands its factory and editor the raw related record(s) of
-			// `row[relation.fieldName]`; only legacy relation info (no model relation) is wrapped.
+			// `row[relation.fieldName]`; only relation info without a model relation is wrapped.
 			let valueForCell = rawValue;
-			const legacyRelationInfo = relation ? undefined : relationInfo;
+			const unmodeledRelationInfo = relation ? undefined : relationInfo;
 
-			if (legacyRelationInfo && legacyRelationInfo.relationField && legacyRelationInfo.relationField !== colKey) {
-				const relatedValue = (rowData as any)?.[legacyRelationInfo.relationField];
+			if (unmodeledRelationInfo && unmodeledRelationInfo.relationField && unmodeledRelationInfo.relationField !== colKey) {
+				const relatedValue = (rowData as any)?.[unmodeledRelationInfo.relationField];
 				if (relatedValue !== undefined && relatedValue !== null) {
 					valueForCell = relatedValue;
 				} else if (typeof rawValue === 'string' && rawValue && !isDraftId(rawValue)) {
 					valueForCell = { id: rawValue };
 				}
-			} else if (legacyRelationInfo && valueForCell == null) {
-				const fkField = legacyRelationInfo.foreignKeyField;
+			} else if (unmodeledRelationInfo && valueForCell == null) {
+				const fkField = unmodeledRelationInfo.foreignKeyField;
 				const fkValue = fkField ? (rowData as any)?.[fkField] : undefined;
 				if (fkValue && !isDraftId(fkValue)) {
 					valueForCell = { id: fkValue };

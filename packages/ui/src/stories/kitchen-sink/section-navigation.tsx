@@ -84,7 +84,7 @@ export function NavigationSection() {
 				</ScrollArea>
 			</Specimen>
 			<Specimen label='Resizable' wide>
-				<ResizablePanelGroup direction='horizontal' className='h-40 rounded-md border'>
+				<ResizablePanelGroup orientation='horizontal' className='h-40 rounded-md border'>
 					<ResizablePanel defaultSize={35} className='flex items-center justify-center text-sm text-muted-foreground'>
 						Schema
 					</ResizablePanel>

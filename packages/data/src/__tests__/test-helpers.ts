@@ -83,16 +83,6 @@ export function createMockTable(name: string): MetaschemaTable {
 			patchType: `${capitalized}Patch`,
 			tableType: capitalized,
 			updatePayloadType: `Update${capitalized}Payload`,
-			allRowsSimple: name,
-			createField: `create${capitalized}`,
-			deleteByPrimaryKey: `delete${capitalized}`,
-			edgeField: `${name}Edge`,
-			enumType: capitalized,
-			inputType: `${capitalized}Input`,
-			patchField: 'patch',
-			tableFieldName: name,
-			typeName: capitalized,
-			updateByPrimaryKey: `update${capitalized}`,
 		},
 		relations: {
 			belongsTo: [],
@@ -150,11 +140,8 @@ export function createMockField(
 		type: {
 			gqlType,
 			isArray,
-			modifier: null,
-			pgAlias: null,
 			pgType: gqlType.toLowerCase(),
 			subtype: null,
-			typmod: null,
 		},
 	};
 }
@@ -173,11 +160,8 @@ export function createCleanTable(name: string): CleanTable {
 				type: {
 					gqlType: field!.type!.gqlType,
 					isArray: field!.type!.isArray,
-					modifier: field!.type!.modifier,
-					pgAlias: field!.type!.pgAlias,
 					pgType: field!.type!.pgType,
 					subtype: field!.type!.subtype,
-					typmod: field!.type!.typmod,
 				},
 			})) || [],
 		relations: {

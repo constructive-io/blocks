@@ -1,11 +1,7 @@
-import { CellRegistry } from '../cell-types/cell-registry';
 import type { MetaField, TableModel } from '@constructive-io/data';
-import { mapToFrontendCellType } from '../cell-types/type-mapping';
-import { DEFAULT_COLUMN_WIDTH, defaultWidthForCellType } from '../cell-types/column-width';
 import type { RelationInfo } from '../store/relation-info-slice';
 import { fieldLabel } from '../cell-types/field-label';
 
-import type { FieldMetadata } from '../cell-types/cell-type-resolver';
 import { compactJsonPreview } from './sheets.formatters';
 
 export function formatColumnHeader(fieldName: string): string {
@@ -14,20 +10,6 @@ export function formatColumnHeader(fieldName: string): string {
 		.replace(/^./, (str) => str.toUpperCase())
 		.replace(/_/g, ' ')
 		.trim();
-}
-
-/** Default column width from raw field metadata: a registered width, else the cell type's default (long numbers are wider). */
-export function getColumnWidthByMeta(field: FieldMetadata): number {
-	const t = field.type;
-	if (!t) return DEFAULT_COLUMN_WIDTH;
-	const cellType = mapToFrontendCellType({
-		gqlType: t.gqlType,
-		isArray: !!t.isArray,
-		pgType: t.pgType,
-		subtype: t.subtype ?? null,
-	});
-	const entry = CellRegistry.get(cellType);
-	return entry?.metadata?.width ?? defaultWidthForCellType(cellType);
 }
 
 export function mapFromFieldMetaMap(fieldMetaMap: Map<string, MetaField>): Record<string, MetaField | undefined> {

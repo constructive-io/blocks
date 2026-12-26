@@ -483,7 +483,6 @@ export async function transferFile(file: File, route: UploadRoute, options: Tran
 
 export {
 	__resetUploadCapabilityCache,
-	callUploadOp,
 	createPresignedSheetsUpload,
 	discoverSoleUploadCapability,
 	discoverUploadCapability,
@@ -493,4 +492,4 @@ export {
 	resolveDownloadUrl,
 	resolveUploadCapability,
 } from './sheets-upload-discovery';
-export type { IntrospectionSchema, LegacyUploadPayload, UploadCapability } from './sheets-upload-discovery';
+export type { IntrospectionSchema, UploadCapability } from './sheets-upload-discovery';

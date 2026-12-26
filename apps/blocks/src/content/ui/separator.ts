@@ -26,7 +26,6 @@ export const separatorDocs = definePrimitiveDocs({
   ],
   accessibility: [
     'Separator uses Base UI separator semantics, including orientation. Place it where a structural divider is meaningful to assistive technology.',
-    'The deprecated decorative prop is ignored. Use a CSS border or another presentation-only element when no separator semantics are intended.',
     'Do not use Separator as a substitute for a heading, list boundary, or other native structure that better describes the relationship between groups.',
   ],
   api: [
@@ -39,12 +38,6 @@ export const separatorDocs = definePrimitiveDocs({
           type: "'horizontal' | 'vertical'",
           default: "'horizontal'",
           description: 'Sets both the separator semantics and its rendered axis.',
-        },
-        {
-          name: 'decorative',
-          type: 'boolean',
-          deprecated: true,
-          description: 'Compatibility prop that is ignored because Base UI owns separator accessibility.',
         },
       ],
       upstream: baseUiSeparator,

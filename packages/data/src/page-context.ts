@@ -185,7 +185,7 @@ export function scanPageContext(root?: ParentNode, opts?: ScanPageContextOptions
 	}
 
 	const prefix = 'data-page-context-';
-	const markers = '[data-page-context], [data-chat-component]';
+	const markers = '[data-page-context]';
 	const attr = (el: Element, name: string, length?: number) => clean(el.getAttribute(prefix + name), length);
 	const named = (node: ParentNode): node is ParentNode & Element => node.nodeType === 1;
 	const includingRoot = (node: ParentNode, selector: string) => [
@@ -236,11 +236,11 @@ export function scanPageContext(root?: ParentNode, opts?: ScanPageContextOptions
 		if (current && current !== 'false') state.add('active');
 		return [...state];
 	};
-	const extraOf = (el: Element, legacy = false) => {
-		const extraPrefix = legacy ? 'data-chat-' : prefix + 'x-';
+	const extraOf = (el: Element) => {
+		const extraPrefix = prefix + 'x-';
 		const entries: [string, string][] = [];
 		for (const { name, value } of el.attributes) {
-			if (!name.startsWith(extraPrefix) || (legacy && name === 'data-chat-component')) continue;
+			if (!name.startsWith(extraPrefix)) continue;
 			const key = name.slice(extraPrefix.length);
 			if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(key) || key.length > 64) continue;
 			if (entries.length === 8) {
@@ -345,11 +345,6 @@ export function scanPageContext(root?: ParentNode, opts?: ScanPageContextOptions
 	const nodes = includingRoot(scanRoot, markers).filter(visible);
 	for (const el of nodes) {
 		const kind = el.getAttribute('data-page-context');
-		const legacyView = kind ? undefined : clean(el.getAttribute('data-chat-component'));
-		if (legacyView) {
-			views.push({ view: legacyView, extra: extraOf(el, true) });
-			continue;
-		}
 		if (kind === 'scope' || kind === 'view' || kind === 'collection' || kind === 'record') {
 			firstContext ??= el;
 		}

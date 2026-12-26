@@ -10,7 +10,7 @@
 
 import type { JSONSchema, JSONSchemaType } from 'json-schema-to-blocks';
 import { titleize } from './naming';
-import type { FieldOverride, MetaConstraints, MetaField, MetaOptions, MetaTable, MetaType } from './types';
+import type { FieldOverride, MetaField, MetaOptions, MetaTable, MetaType } from './types';
 
 /** Columns the database maintains; a create form should not ask for them. */
 const AUDIT_COLUMNS = new Set(['created_at', 'createdAt', 'updated_at', 'updatedAt', 'deleted_at', 'deletedAt']);
@@ -125,16 +125,6 @@ export function typeToSchema(type: MetaType | null | undefined): JSONSchema {
 	return { type: 'string', maxLength: 255 };
 }
 
-/**
- * `constraints` is the current grouped shape; cached pre-July metadata sends a
- * flat array instead, which carries none of the fields read here.
- */
-export function structuredConstraints(table: MetaTable): MetaConstraints | undefined {
-	const constraints = table.constraints;
-	if (!constraints || Array.isArray(constraints)) return undefined;
-	return constraints as MetaConstraints;
-}
-
 function isArrayColumn(field: MetaField): boolean {
 	return (
 		Boolean(field.type?.isArray) ||
@@ -154,7 +144,7 @@ function foreignKeyAnnotation(table: MetaTable, field: MetaField): Record<string
 	if (!field.isForeignKey) return undefined;
 
 	const candidates = [
-		...(structuredConstraints(table)?.foreignKey ?? []),
+		...(table.constraints?.foreignKey ?? []),
 		...(table.foreignKeyConstraints ?? []),
 	];
 

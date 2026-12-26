@@ -242,7 +242,6 @@ export {
 	useColumnStorage,
 	useFileCellWriter,
 	useFileUploadState,
-	useSheetsFieldUpload,
 } from './hooks/use-sheets-upload';
 export type {
 	FieldUploadTarget,
@@ -252,7 +251,6 @@ export type {
 	UploadProgress,
 	UploadResponse,
 	UseColumnStorageResult,
-	UseFieldUploadOptions,
 } from './hooks/use-sheets-upload';
 export type { ColumnStorage, SendFile, SendFileOptions } from './uploads/column-storage';
 export { uploadToFilesTable } from './uploads/upload-to-files-table';
@@ -287,7 +285,6 @@ export { createPostGraphileAdapter } from './adapter/postgraphile-adapter';
 export { useSheetsAdapter } from './adapter/use-sheets-adapter';
 
 // -- Cell Type System ---------------------------------------------------------
-export { CellRegistry } from './cell-types/cell-registry';
 export {
 	BOOLEAN_TYPES,
 	BUILTIN_EDITOR_TYPES,
@@ -302,8 +299,7 @@ export {
 	VIEWER_ONLY_TYPES,
 	isArrayCellType,
 } from './cell-types/cell-type-groups';
-export { mapToFrontendCellType, isStructuredDataType, createColumnSchemaFromMeta } from './cell-types/type-mapping';
-export { resolveCellType, isImageField } from './cell-types/cell-type-resolver';
+export { isStructuredDataType } from './cell-types/type-mapping';
 export type {
 	CellType,
 	CellCategory,
@@ -312,10 +308,6 @@ export type {
 	ColumnSchema,
 	TableSchema,
 	RowData,
-	BaseCellProps,
-	CellRenderer,
-	CellRegistryEntry,
-	CellPlugin,
 } from './cell-types/types';
 
 // -- Cell Type Extension API --------------------------------------------------
@@ -353,10 +345,6 @@ export type { ExtractedRange } from './selection/cell-extract';
 export { fillDownWrites, fillRightWrites } from './selection/fill';
 
 // -- Dynamic Forms ------------------------------------------------------------
-export {
-	buildScalarFormSpec,
-	findTableFormSpec,
-} from './forms/form-spec-builder';
 export { buildZodSchema } from './forms/zod-schema';
 export { useDynamicCreate, useDynamicUpdate } from './forms/mutations';
 export { createMetadataHash } from './forms/metadata-hash';
@@ -366,21 +354,6 @@ export type { ModelFormField, ModelFormMode, ModelFormSpec } from './forms/model
 export { cellTypeForColumn } from './cell-types/column-routing';
 export { parseColumnInput, formatColumnValue } from './cell-types/column-value';
 export type { ColumnInputResult, ColumnInputOptions } from './cell-types/column-value';
-
-// -- Auth (Standalone Mode) ---------------------------------------------------
-/**
- * @deprecated Import from the dedicated `auth` entry point instead:
- * `@constructive-io/sheets/auth` for npm or `@/components/ui/sheets/auth` for a
- * registry source install. These root exports may be removed in a future major.
- */
-export { SheetsAuthGate } from './auth/auth-gate';
-export type { SheetsAuthGateProps } from './auth/auth-gate';
-export { SheetsAccountMenu } from './auth/ui/account-menu';
-export type { SheetsAccountMenuProps } from './auth/ui/account-menu';
-export { useSheetsLogin } from './auth/hooks/use-login';
-export { useSheetsRegister } from './auth/hooks/use-register';
-export { useSheetsForgotPassword } from './auth/hooks/use-forgot-password';
-export { useSheetsResetPassword } from './auth/hooks/use-reset-password';
 
 // -- Feedback System ----------------------------------------------------------
 export { FeedbackProvider, useFeedback, useOptionalFeedback, useOperationFeedback, ModelIssuesNotice, SaveStatus, WriteErrorStack, writeErrorMessages } from './grid/feedback';

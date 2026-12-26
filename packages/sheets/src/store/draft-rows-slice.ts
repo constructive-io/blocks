@@ -456,7 +456,6 @@ export function computeDraftMetaSignature(
       ? [
           typeMeta.gqlType ?? '',
           typeMeta.isArray ? '1' : '0',
-          typeMeta.pgAlias ?? '',
           typeMeta.pgType ?? '',
           typeMeta.subtype ?? '',
         ].join(':')

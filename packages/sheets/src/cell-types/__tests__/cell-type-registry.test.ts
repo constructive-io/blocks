@@ -49,8 +49,8 @@ describe('createCellTypeRegistry', () => {
 	});
 
 	it('resolveTypeKey returns the builtin fallback when no consumer match hits', () => {
-		const reg = createCellTypeRegistry([defineCellType({ typeKey: 'rating', match: (m) => m.pgAlias === 'rating' })], makeBuiltins());
-		expect(reg.resolveTypeKey({ gqlType: 'Int', isArray: false, pgAlias: 'rating' }, () => 'number')).toBe('rating');
+		const reg = createCellTypeRegistry([defineCellType({ typeKey: 'rating', match: (m) => m.pgType === 'rating' })], makeBuiltins());
+		expect(reg.resolveTypeKey({ gqlType: 'Int', isArray: false, pgType: 'rating' }, () => 'number')).toBe('rating');
 		expect(reg.resolveTypeKey({ gqlType: 'Int', isArray: false }, () => 'number')).toBe('number');
 	});
 

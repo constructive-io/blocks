@@ -5,12 +5,9 @@ import { Separator as SeparatorPrimitive } from '@base-ui/react/separator';
 
 import { cn } from '../lib/utils';
 
-type SeparatorProps = React.ComponentProps<typeof SeparatorPrimitive> & {
-	/** @deprecated Base UI handles accessibility automatically */
-	decorative?: boolean;
-};
+type SeparatorProps = React.ComponentProps<typeof SeparatorPrimitive>;
 
-function Separator({ className, orientation = 'horizontal', decorative: _decorative, ...props }: SeparatorProps) {
+function Separator({ className, orientation = 'horizontal', ...props }: SeparatorProps) {
 	return (
 		<SeparatorPrimitive
 			data-slot="separator-root"

@@ -80,10 +80,6 @@ export const popoverDocs = definePrimitiveDocs({
         { name: 'align', type: "'start' | 'center' | 'end'", default: "'center'", description: 'Alignment along the trigger edge.' },
         { name: 'sideOffset', type: 'number', default: '4', description: 'Distance from the trigger.' },
         { name: 'showArrow', type: 'boolean', default: 'false', description: 'Renders an arrow pointing toward the trigger.' },
-        { name: 'onOpenAutoFocus', type: 'function', deprecated: true, description: 'Compatibility prop; Base UI uses its focus contract.' },
-        { name: 'onCloseAutoFocus', type: 'function', deprecated: true, description: 'Compatibility prop; Base UI manages focus return.' },
-        { name: 'onFocusOutside', type: 'function', deprecated: true, description: 'Compatibility prop; inspect onOpenChange event details.' },
-        { name: 'onEscapeKeyDown', type: 'function', deprecated: true, description: 'Compatibility prop; inspect onOpenChange event details.' },
       ],
       upstream: baseUiPopover,
     },
@@ -103,12 +99,6 @@ export const popoverDocs = definePrimitiveDocs({
         },
       ],
       upstream: baseUiPopover,
-    },
-    {
-      name: 'PopoverAnchor',
-      description: 'Deprecated compatibility placeholder that renders a div and does not change Base UI positioning.',
-      props: [{ name: 'children', type: 'ReactNode', deprecated: true, description: 'Compatibility content only; use the trigger as the anchor.' }],
-      upstream: reactDomCommonProps,
     },
   ],
 });

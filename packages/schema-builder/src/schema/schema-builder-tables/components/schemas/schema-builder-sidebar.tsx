@@ -391,7 +391,7 @@ export function SchemaBuilderSidebar({
 	// from selectedSchemaKey via useSchemaBuilderSelectors
 
 	return (
-		<TooltipProvider delayDuration={150}>
+		<TooltipProvider delay={150}>
 			<div
 				{...pageContext.collection({
 					entity: 'table', count: tables.length, extra: { 'table-count': tables.length },

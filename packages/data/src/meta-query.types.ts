@@ -29,7 +29,7 @@ export interface MetaschemaTable {
 	fields?: Array<MetaschemaField | null> | null;
 	inflection?: MetaschemaTableInflection | null;
 	indexes?: Array<MetaschemaIndex | null> | null;
-	constraints?: MetaschemaConstraints | MetaschemaConstraint[] | null;
+	constraints?: MetaschemaConstraints | null;
 	foreignKeyConstraints?: Array<MetaschemaForeignKeyConstraint | null> | null;
 	primaryKeyConstraints?: Array<MetaschemaPrimaryKeyConstraint | null> | null;
 	uniqueConstraints?: Array<MetaschemaUniqueConstraint | null> | null;
@@ -47,11 +47,6 @@ export interface MetaschemaTable {
 	isJunction?: boolean | null;
 	/** Optional capability: the SQL table name (with `schemaName`, the table's physical identity). */
 	tableName?: string | null;
-
-	/** @deprecated Legacy pre-July contract field. */
-	checkConstraints?: Array<MetaschemaCheckConstraint | null> | null;
-	/** @deprecated Legacy pre-July contract field. */
-	exclusionConstraints?: Array<MetaschemaExclusionConstraint | null> | null;
 }
 
 /** Preferred current-contract name. */
@@ -150,13 +145,6 @@ export interface MetaschemaType {
 	precision?: number | null;
 	/** Optional capability: declared numeric scale. */
 	scale?: number | null;
-
-	/** @deprecated Legacy pre-July contract field. */
-	modifier?: number | null;
-	/** @deprecated Legacy pre-July contract field. */
-	pgAlias?: string | null;
-	/** @deprecated Legacy pre-July contract field. */
-	typmod?: number | null;
 }
 
 /** Preferred current-contract name. */
@@ -176,18 +164,6 @@ export interface MetaschemaTableInflection {
 	createPayloadType?: string | null;
 	updatePayloadType?: string | null;
 	deletePayloadType?: string | null;
-
-	/** @deprecated Legacy pre-July contract fields retained for source compatibility. */
-	allRowsSimple?: string | null;
-	createField?: string | null;
-	deleteByPrimaryKey?: string | null;
-	edgeField?: string | null;
-	enumType?: string | null;
-	inputType?: string | null;
-	patchField?: string | null;
-	tableFieldName?: string | null;
-	typeName?: string | null;
-	updateByPrimaryKey?: string | null;
 }
 
 export interface MetaschemaIndex {
@@ -204,26 +180,6 @@ export interface MetaschemaConstraints {
 	primaryKey?: MetaschemaPrimaryKeyConstraint | null;
 	unique?: Array<MetaschemaUniqueConstraint | null> | null;
 	foreignKey?: Array<MetaschemaForeignKeyConstraint | null> | null;
-}
-
-/** Legacy flat constraint union retained for cached pre-July metadata. */
-export type MetaschemaConstraint =
-	| MetaschemaCheckConstraint
-	| MetaschemaExclusionConstraint
-	| MetaschemaForeignKeyConstraint
-	| MetaschemaPrimaryKeyConstraint
-	| MetaschemaUniqueConstraint;
-
-export interface MetaschemaCheckConstraint {
-	__typename?: 'MetaschemaCheckConstraint';
-	name: string;
-	fields?: Array<MetaschemaField | null> | null;
-}
-
-export interface MetaschemaExclusionConstraint {
-	__typename?: 'MetaschemaExclusionConstraint';
-	name: string;
-	fields?: Array<MetaschemaField | null> | null;
 }
 
 export interface MetaschemaForeignKeyConstraint {
@@ -282,8 +238,6 @@ export interface MetaschemaTableHasRelation {
 	referencedBy: MetaschemaTableReference;
 	/** Optional capability: fields on the related table that point at this table, in `keys` order. */
 	remoteKeys?: Array<MetaschemaField | null> | null;
-	/** @deprecated Legacy pre-July contract field. */
-	foreignKeys?: Array<MetaschemaField | null> | null;
 }
 
 export interface MetaschemaTableManyToManyRelation {

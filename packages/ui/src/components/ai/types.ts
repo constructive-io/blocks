@@ -15,8 +15,6 @@ export type AgentSummary = {
 	unread?: boolean;
 	/** What the agent waits on or why it failed, shown in the row tooltip, e.g. "Post the summary to #revenue". */
 	statusNote?: string;
-	/** @deprecated Use `status: 'running'`. */
-	running?: boolean;
 	/** The project the agent belongs to. Agents without one list after the projects. */
 	projectId?: string;
 	/**

@@ -103,9 +103,8 @@ export interface MetaTable {
 	fields?: readonly (MetaField | null)[] | null;
 	query?: MetaTableQuery | null;
 	relations?: MetaRelations | null;
-	constraints?: MetaConstraints | readonly unknown[] | null;
+	constraints?: MetaConstraints | null;
 	foreignKeyConstraints?: readonly (MetaForeignKey | null)[] | null;
-	primaryKeyConstraints?: readonly ({ fields?: readonly (MetaField | null)[] | null } | null)[] | null;
 	storage?: { isFilesTable?: boolean | null; isBucketsTable?: boolean | null } | null;
 	i18n?: { translatableFields?: readonly ({ name: string } | null)[] | null } | null;
 }
