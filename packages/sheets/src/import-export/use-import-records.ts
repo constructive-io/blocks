@@ -56,6 +56,7 @@ export interface UseImportRecordsResult {
 	canBulkUpsert: boolean;
 	matchKey: MatchKeySpec | undefined;
 	duplicatePreview: DuplicatePreview | null;
+	loadingDuplicatePreview: boolean;
 	workbookPlan: WorkbookImportPlan | null;
 	workbookSheets: readonly string[];
 	normalization: { inference: NormalizationInference; plan: NormalizedImportPlan } | null;
@@ -204,8 +205,9 @@ export function useImportRecords(model: TableModel | null, workbookSources?: rea
 	const review = phase.step === 'review' ? phase : null;
 	const duplicatePreview = review?.duplicatePreview?.mode === duplicateMode && review.duplicatePreview.matchKey === matchKey
 		? review.duplicatePreview : null;
+	const loadingDuplicatePreview = Boolean(review && !duplicatePreview && matchKey && review.rows.length > 0 && !previewOnly);
 	useEffect(() => {
-		if (!review || duplicatePreview || !matchKey || review.rows.length === 0) return;
+		if (!review || !loadingDuplicatePreview) return;
 		const controller = new AbortController();
 		void loadDuplicatePreview(review.rows, controller.signal).then((result) => {
 			if (!controller.signal.aborted) {
@@ -213,7 +215,7 @@ export function useImportRecords(model: TableModel | null, workbookSources?: rea
 			}
 		});
 		return () => controller.abort();
-	}, [duplicatePreview, loadDuplicatePreview, matchKey, review]);
+	}, [loadDuplicatePreview, loadingDuplicatePreview, review]);
 
 	const linkedTargetKeys = useMemo(() => {
 		const keys = new Set<string>();
@@ -306,15 +308,13 @@ export function useImportRecords(model: TableModel | null, workbookSources?: rea
 				links.set(key, await resolveLinkedRecords(target.relation, { adapter, execute, target: linked }, texts, controller.signal));
 			}
 			const { rows, issues } = finishImportRows(drafts, source.table.header, links);
-			if (controller.signal.aborted) return;
-			const duplicatePreview = await loadDuplicatePreview(rows, controller.signal);
-			if (!controller.signal.aborted) setPhase({ step: 'review', rows, issues, duplicatePreview });
+			if (!controller.signal.aborted) setPhase({ step: 'review', rows, issues, duplicatePreview: null });
 		} catch {
 			setPhase({ step: 'mapping', error: controller.signal.aborted ? null : 'The rows could not be checked. Try again.' });
 		} finally {
 			if (controller.signal.aborted) setPhase((current) => current.step === 'checking' ? { step: 'mapping' } : current);
 		}
-	}, [adapter, execute, linkedModels, loadDuplicatePreview, mapping, model, previewOnly, problems.length, source, targets]);
+	}, [adapter, execute, linkedModels, mapping, model, previewOnly, problems.length, source, targets]);
 
 	const start = useCallback(async () => {
 		if (!model || !ctx || previewOnly || phase.step !== 'review' || phase.rows.length === 0) return;
@@ -377,6 +377,7 @@ export function useImportRecords(model: TableModel | null, workbookSources?: rea
 		canBulkUpsert,
 		matchKey,
 		duplicatePreview,
+		loadingDuplicatePreview,
 		workbookPlan,
 		workbookSheets,
 		normalization,

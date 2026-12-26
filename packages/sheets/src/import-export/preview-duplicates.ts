@@ -4,6 +4,7 @@ import type { AdapterTableContext, SheetsBackendAdapter } from '../adapter/sheet
 import type { SheetsExecuteFn } from '../context/sheets-execute';
 import type { ImportRow } from './import-plan';
 
+const LOOKUP_BATCH_SIZE = 200;
 const LOOKUP_CONCURRENCY = 8;
 
 export async function previewImportDuplicates(
@@ -17,11 +18,13 @@ export async function previewImportDuplicates(
 	signal: AbortSignal,
 ): Promise<DryRunPreview | null> {
 	const filters = matchKey.columns.map((name) => {
-		const filter = ctx.model.columns.find((column) => column.name === name)?.filter;
+		const column = ctx.model.columns.find((column) => column.name === name);
+		const filter = column?.filter;
+		const supportsIn = filter?.operators.some(({ name }) => name === 'in') ?? false;
 		const operator = filter?.operators.find(({ name }) => name === 'equalTo' || name === 'eq')?.name
-			?? filter?.operators.find(({ name }) => name === 'in')?.name;
-		if (!filter || !operator) throw new Error(`No equality filter for ${name}`);
-		return { name, field: filter.field, operator };
+			?? (supportsIn ? 'in' : undefined);
+		if (!column || !filter || !operator) throw new Error(`No equality filter for ${name}`);
+		return { name, field: filter.field, operator, supportsIn, column };
 	});
 	const columns = ctx.model.columns.filter((column) =>
 		column.readable && (matchKey.columns.includes(column.name) || updateColumns.includes(column.name))
@@ -34,15 +37,38 @@ export async function previewImportDuplicates(
 		updateColumns,
 		async lookupExisting(keys) {
 			const existing: (Record<string, unknown> | null)[] = [];
-			for (let offset = 0; offset < keys.length; offset += LOOKUP_CONCURRENCY) {
+			const lookupOne = async (key: Record<string, unknown>) => {
+				const where = Object.fromEntries(filters.map(({ name, field, operator }) =>
+					[field, { [operator]: operator === 'in' ? [key[name]] : key[name] }],
+				));
+				const result = await adapter.listRows(ctx, { where, columns, limit: 1, includeTotalCount: false, signal }, execute);
+				return result.rows[0] ?? null;
+			};
+			const [single] = filters;
+			if (filters.length === 1 && single.supportsIn && single.column.readable) {
+				const keyOf = (value: unknown) => {
+					const kind = single.column.value.kind;
+					if (kind === 'uuid') return String(value).toLowerCase();
+					if (kind === 'integer' || kind === 'bigint' || kind === 'decimal') {
+						return String(value).replace(/^\+/, '').replace(/^(-?)0+(?=\d)/, '$1').replace(/(\.\d*?)0+$/, '$1').replace(/\.$/, '').replace(/^-0$/, '0');
+					}
+					return typeof value === 'object' ? JSON.stringify(value) : String(value);
+				};
+				for (let offset = 0; offset < keys.length; offset += LOOKUP_BATCH_SIZE) {
+					signal.throwIfAborted();
+					const values = keys.slice(offset, offset + LOOKUP_BATCH_SIZE).map((key) => key[single.name]);
+					const where = { [single.field]: { in: values } };
+					const result = await adapter.listRows(ctx, { where, columns, limit: values.length, includeTotalCount: false, signal }, execute);
+					const byValue = new Map(result.rows.map((row) => [keyOf(row[single.name]), row]));
+					const requested = new Set(values.map(keyOf));
+					if ([...byValue.keys()].some((key) => !requested.has(key))) break;
+					hasExistingMatch ||= result.rows.length > 0;
+					existing.push(...values.map((value) => byValue.get(keyOf(value)) ?? null));
+				}
+			}
+			for (let offset = existing.length; offset < keys.length; offset += LOOKUP_CONCURRENCY) {
 				signal.throwIfAborted();
-				const lookups = await Promise.all(keys.slice(offset, offset + LOOKUP_CONCURRENCY).map(async (key) => {
-					const where = Object.fromEntries(filters.map(({ name, field, operator }) =>
-						[field, { [operator]: operator === 'in' ? [key[name]] : key[name] }],
-					));
-					const result = await adapter.listRows(ctx, { where, columns, limit: 1, includeTotalCount: false, signal }, execute);
-					return result.rows[0] ?? null;
-				}));
+				const lookups = await Promise.all(keys.slice(offset, offset + LOOKUP_CONCURRENCY).map(lookupOne));
 				hasExistingMatch ||= lookups.some((row) => row !== null);
 				existing.push(...lookups);
 			}

@@ -316,6 +316,7 @@ export function ReviewStep({ flow, rows, issues }: { flow: UseImportRecordsResul
 					)}
 				</div>
 			)}
+			{flow.loadingDuplicatePreview && <p role='status' className='text-sm'>Checking for duplicate records…</p>}
 			{flow.duplicatePreview?.counts && (
 				<p role='status' aria-label='Duplicate preview' className='text-sm'>
 					{flow.duplicatePreview.counts.toInsert.toLocaleString()} to add,{' '}

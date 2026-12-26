@@ -240,11 +240,32 @@ describe('import', () => {
 		await choose(trigger, 'Update matching records');
 		await preview(/1 to add.*1 to update.*0 to skip.*0 to fail/);
 		expect(listRows).toHaveBeenCalledWith(expect.objectContaining({ tableName: expect.stringContaining('Country') }),
-			expect.objectContaining({ where: expect.objectContaining({ isoCode: expect.any(Object) }), includeTotalCount: false, signal: expect.any(AbortSignal) }),
+			expect.objectContaining({ where: { isoCode: { in: ['JP', 'XY'] } }, limit: 2, includeTotalCount: false, signal: expect.any(AbortSignal) }),
 			expect.any(Function));
 		expect(backend.mutations).toHaveLength(0);
 		expect(bulkCreateRows).not.toHaveBeenCalled();
 		expect(bulkUpsertRows).not.toHaveBeenCalled();
+	});
+
+	it('shows the review while the duplicate preview is still loading', async () => {
+		const adapter = createPostGraphileAdapter();
+		const { promise, resolve } = Promise.withResolvers<void>();
+		const listRows = adapter.listRows;
+		const lookup = vi.spyOn(adapter, 'listRows').mockImplementation(async (...args) => {
+			await promise;
+			return listRows(...args);
+		});
+		await mount('Country', { adapter });
+		await paste('isoCode,name\nXY,New country\nJP,Updated Japan');
+		await click(await button('Check rows'));
+		try {
+			await status(/2 rows are ready to import/);
+			await status(/Checking for duplicate records/);
+			expect(lookup).toHaveBeenCalledTimes(1);
+		} finally {
+			await act(async () => resolve());
+		}
+		await waitUntil(() => byText('[aria-label="Duplicate preview"]', /1 to add.*1 to fail/));
 	});
 
 	it('keeps an unavailable match lookup separate from row validation', async () => {
