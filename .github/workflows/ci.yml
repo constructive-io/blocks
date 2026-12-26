@@ -46,6 +46,8 @@ jobs:
 
       - name: Check API lanes
         run: pnpm check:api-lanes
+      - name: Check endpoint guessing
+        run: pnpm check:endpoint-guessing
 
       - name: Build packages
         run: pnpm build:packages
@@ -68,7 +70,7 @@ jobs:
           - name: sheets 2/2
             run: pnpm --filter @constructive-io/sheets test --shard=2/2
           - name: other packages
-            run: pnpm -r --filter '!@constructive-io/sheets' test && pnpm test:console-kit-inspector && pnpm test:api-lanes
+            run: pnpm -r --filter '!@constructive-io/sheets' test && pnpm test:console-kit-inspector && pnpm test:api-lanes && pnpm test:endpoint-guessing
     steps:
       # On a pull request the checkout is the merge commit, so HEAD^1 is the
       # base branch. VITEST_CHANGED makes each Vitest run select only the tests

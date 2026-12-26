@@ -131,9 +131,10 @@ fun up --local --db consolekitblocks
 ```
 
 The Blocks fixture calls the native `metaschema_generators.provision_database`
-procedure with the current preset module arrays, reads the resulting endpoint
-map from the service metadata tables, and adds a direct-owner application table
-for CRUD/RLS coverage. The fixture explicitly changes the app-membership
+procedure with the current preset module arrays, reads each published API's
+complete URL from `routing_public.apis_service_url` (GraphQL `Api.serviceUrl`)
+without rebuilding it, so it needs a Constructive DB that provides that function,
+and adds a direct-owner application table for CRUD/RLS coverage. The fixture explicitly changes the app-membership
 defaults to auto-approved and auto-verified, recorded as
 `membershipFixtureMode: "auto-approved-and-verified"` in its secret-free
 manifest. This isolates Console Kit session and tenant-RLS behavior from mail

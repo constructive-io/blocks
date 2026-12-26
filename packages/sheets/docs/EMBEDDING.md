@@ -249,16 +249,18 @@ buckets tables), `selectConsoleDataTables(meta._meta.tables)` from
 
 ## 5. Tenants
 
-Pass `databaseId` when the host can switch databases. The cache key of every
+Pass `databaseId` when the host can switch databases, with that database's
+endpoint URL exactly as the backend returns it (never assembled from a hostname,
+prefix or path). The cache key of every
 query holds the database, the endpoint and the identity key, so switching any of
 them never shows another scope's rows.
 
 ```tsx
 const config = useMemo<SheetsConfig>(() => ({
-  endpoint: `https://api.example.com/db/${databaseId}/graphql`,
-  databaseId,
+  endpoint: database.endpoint,
+  databaseId: database.id,
   auth: { mode: 'embedded', getToken, getIdentityKey: () => currentUser.id },
-}), [databaseId, currentUser.id]);
+}), [database, currentUser.id]);
 ```
 
 ## 6. File columns

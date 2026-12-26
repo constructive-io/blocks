@@ -19,7 +19,6 @@ export type NativeFixtureCliOptions = Readonly<{
   constructiveDbPath?: string;
   platformDatabase: string;
   manifestPath: string;
-  graphqlOrigin: string;
   domain: string;
   host: string;
   port: number;
@@ -44,7 +43,6 @@ Required:
 
 Options:
   --manifest PATH         Exact-ID journal (default: .local/console-kit-native-fixture.json)
-  --graphql-origin URL    Public GraphQL origin (default: http://localhost:6464)
   --domain DOMAIN         Tenant root domain (default: localhost)
   --host HOST             PostgreSQL host (default: PGHOST or localhost)
   --port PORT             PostgreSQL port (default: PGPORT or 5432)
@@ -85,7 +83,6 @@ export function parseNativeFixtureCliArgs(
   let constructiveDbPath: string | undefined;
   let platformDatabase = '';
   let manifestPath = resolve(cwd, '.local/console-kit-native-fixture.json');
-  let graphqlOrigin = `http://localhost:${env.GRAPHQL_PORT || '6464'}`;
   let domain = 'localhost';
   let host = env.PGHOST || 'localhost';
   let port = positivePort(env.PGPORT || '5432');
@@ -121,11 +118,6 @@ export function parseNativeFixtureCliArgs(
       index += 1;
       continue;
     }
-    if (argument === '--graphql-origin') {
-      graphqlOrigin = optionValue(argv, index, argument);
-      index += 1;
-      continue;
-    }
     if (argument === '--domain') {
       domain = optionValue(argv, index, argument);
       index += 1;
@@ -157,10 +149,6 @@ export function parseNativeFixtureCliArgs(
     throw new Error('--constructive-db must be an absolute path.');
   }
   if (!isAbsolute(manifestPath)) manifestPath = resolve(cwd, manifestPath);
-  const parsedOrigin = new URL(graphqlOrigin);
-  if (parsedOrigin.origin !== graphqlOrigin.replace(/\/$/u, '')) {
-    throw new Error('--graphql-origin must contain only a scheme, host, and optional port.');
-  }
   if (command === 'run' && childCommand.length === 0) {
     throw new Error('run requires a command after --.');
   }
@@ -173,7 +161,6 @@ export function parseNativeFixtureCliArgs(
     constructiveDbPath,
     platformDatabase,
     manifestPath,
-    graphqlOrigin: parsedOrigin.origin,
     domain,
     host,
     port,
@@ -329,7 +316,6 @@ export async function runNativeFixtureCli(options: NativeFixtureCliOptions): Pro
   const manifest = await provisionNativeFixture(database, {
     constructiveDbPath: options.constructiveDbPath!,
     platformDatabase: options.platformDatabase,
-    graphqlOrigin: options.graphqlOrigin,
     domain: options.domain,
     keepOnFailure: options.keep,
     writeManifest: (value) => writeNativeFixtureManifest(options.manifestPath, value)

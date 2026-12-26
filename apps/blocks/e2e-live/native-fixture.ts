@@ -10,7 +10,7 @@ import {
   NATIVE_FIXTURE_VERSION,
   OFFICIAL_PRESETS,
   assertNativeFixtureManifest,
-  endpointUrl,
+  fixtureEndpointUrl,
   fixtureNonEmptyString as nonEmptyString,
   fixtureRecord as record,
   fixtureUuid as uuid,
@@ -28,7 +28,6 @@ export {
   NATIVE_FIXTURE_VERSION,
   OFFICIAL_PRESETS,
   assertNativeFixtureManifest,
-  endpointUrl,
   tenantEndpoint
 } from './native-fixture-contract';
 export type {
@@ -54,7 +53,6 @@ export interface NativeFixtureDatabase {
 export type NativeFixtureOptions = Readonly<{
   constructiveDbPath: string;
   platformDatabase: string;
-  graphqlOrigin?: string;
   domain?: string;
   keepOnFailure?: boolean;
   runId?: string;
@@ -325,14 +323,12 @@ export function endpointDiscoveryRequest(databaseId: string): SqlRequest {
       SELECT COALESCE(
         jsonb_agg(
           jsonb_build_object(
-            'apiId', routes.api_id,
-            'apiName', routes.api_name,
-            'domainId', routes.domain_id,
-            'domain', routes.domain,
-            'subdomain', routes.subdomain,
-            'schemas', routes.schemas
+            'apiId', discovered.api_id,
+            'apiName', discovered.api_name,
+            'url', discovered.url,
+            'schemas', discovered.schemas
           )
-          ORDER BY routes.api_name, routes.subdomain, routes.domain
+          ORDER BY discovered.api_name
         ),
         '[]'::jsonb
       )::text
@@ -340,32 +336,23 @@ export function endpointDiscoveryRequest(databaseId: string): SqlRequest {
         SELECT
           api.id AS api_id,
           api.name AS api_name,
-          domain_record.id AS domain_id,
-          domain_record.domain,
-          domain_record.subdomain,
+          routing_public.apis_service_url(api) AS url,
           COALESCE(
             jsonb_agg(DISTINCT schema.schema_name)
               FILTER (WHERE schema.id IS NOT NULL),
             '[]'::jsonb
           ) AS schemas
-        FROM services_public.apis AS api
-        JOIN services_public.domains AS domain_record
-          ON domain_record.api_id = api.id
-         AND domain_record.database_id = api.database_id
-        LEFT JOIN services_public.api_schemas AS api_schema
+        FROM routing_public.apis AS api
+        LEFT JOIN routing_public.api_schemas AS api_schema
           ON api_schema.api_id = api.id
          AND api_schema.database_id = api.database_id
         LEFT JOIN metaschema_public.schema AS schema
           ON schema.id = api_schema.schema_id
         WHERE api.database_id = :'database_id'::uuid
-          AND api.is_public = TRUE
-        GROUP BY
-          api.id,
-          api.name,
-          domain_record.id,
-          domain_record.domain,
-          domain_record.subdomain
-      ) AS routes
+          AND api.is_published = TRUE
+        GROUP BY api.id
+      ) AS discovered
+      WHERE discovered.url IS NOT NULL
     `,
     variables: { database_id: databaseId }
   };
@@ -475,7 +462,7 @@ export function cleanupVerificationRequest(
   };
 }
 
-function parseDiscoveredEndpoints(value: unknown, graphqlOrigin: string): NativeEndpoint[] {
+function parseDiscoveredEndpoints(value: unknown): NativeEndpoint[] {
   if (!Array.isArray(value)) throw new Error('Endpoint discovery did not return an array.');
   return value.map((raw, index): NativeEndpoint => {
     const endpoint = record(raw, `endpoints[${index}]`);
@@ -483,15 +470,10 @@ function parseDiscoveredEndpoints(value: unknown, graphqlOrigin: string): Native
     if (!Array.isArray(schemas) || schemas.some((schema) => typeof schema !== 'string')) {
       throw new Error(`endpoints[${index}].schemas must be an array of strings.`);
     }
-    const domain = nonEmptyString(endpoint.domain, `endpoints[${index}].domain`);
-    const subdomain = nonEmptyString(endpoint.subdomain, `endpoints[${index}].subdomain`);
     return {
       apiId: uuid(endpoint.apiId, `endpoints[${index}].apiId`),
       apiName: nonEmptyString(endpoint.apiName, `endpoints[${index}].apiName`),
-      domainId: uuid(endpoint.domainId, `endpoints[${index}].domainId`),
-      domain,
-      subdomain,
-      url: endpointUrl(graphqlOrigin, { domain, subdomain }),
+      url: fixtureEndpointUrl(endpoint.url, `endpoints[${index}].url`),
       schemas: [...new Set(schemas)].sort()
     };
   });
@@ -641,7 +623,6 @@ export async function provisionNativeFixture(
   const now = options.now ?? (() => new Date());
   const constructiveDbPath = await realpath(options.constructiveDbPath);
   const loaded = await loadOfficialPresetModules(constructiveDbPath);
-  const graphqlOrigin = new URL(options.graphqlOrigin ?? 'http://localhost:6464').origin;
   const domain = options.domain ?? 'localhost';
   if (!HOST_PART.test(domain)) throw new Error('--domain must be a valid domain name.');
   const runId = options.runId ?? randomUUID();
@@ -661,7 +642,6 @@ export async function provisionNativeFixture(
     constructiveDbPath,
     presetModulePath: loaded.presetModulePath,
     platformDatabase: options.platformDatabase,
-    graphqlOrigin,
     membershipFixtureMode: 'auto-approved-and-verified',
     databaseIds: [],
     cleanedDatabaseIds: [],
@@ -712,17 +692,17 @@ export async function provisionNativeFixture(
         throw new Error(`${definition.profile} provisioned an unexpected fixture table.`);
       }
       const rawEndpoints = await database.json<unknown>(endpointDiscoveryRequest(databaseId));
-      const endpoints = parseDiscoveredEndpoints(rawEndpoints, graphqlOrigin);
+      const endpoints = parseDiscoveredEndpoints(rawEndpoints);
       for (const requiredApi of ['api', 'auth', 'admin']) {
         if (endpoints.filter((endpoint) => endpoint.apiName === requiredApi).length !== 1) {
-          throw new Error(`${definition.profile} must expose exactly one public ${requiredApi} endpoint.`);
+          throw new Error(`${definition.profile} must expose exactly one published ${requiredApi} endpoint.`);
         }
       }
       if (
         definition.storageApiName &&
         endpoints.filter((endpoint) => endpoint.apiName === definition.storageApiName).length !== 1
       ) {
-        throw new Error('The routed Storage fixture has no public admin endpoint.');
+        throw new Error('The routed Storage fixture has no published admin endpoint.');
       }
 
       const tenant: NativeFixtureTenant = {

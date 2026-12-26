@@ -390,7 +390,8 @@ describe('createSheetsUpload — presigned seam', () => {
 		// a mocked fetch. The upload resolver rejects at runtime, after capability discovery.
 		stubDigest();
 		const onAuthError = vi.fn();
-		const fetchFromSchema = graphqlFetchFromSchema(ROOT_UPLOAD_SDL, {});
+		const endpoint = 'https://auth.example.com/graphql';
+		const fetchFromSchema = graphqlFetchFromSchema(endpoint, ROOT_UPLOAD_SDL, {});
 		const fetchSpy = vi.spyOn(globalThis, 'fetch').mockImplementation(async (url, init) =>
 			String(init?.body).includes('uploadAppFile(input: $input)')
 				? createJsonResponse({ errors: [{ message: 'Not authenticated', extensions: { code: 'UNAUTHENTICATED' } }] })
@@ -398,7 +399,7 @@ describe('createSheetsUpload — presigned seam', () => {
 		);
 
 		const config: SheetsConfig = {
-			endpoint: 'https://auth.example.com/graphql',
+			endpoint,
 			auth: { mode: 'embedded', getToken: () => 'token-123' },
 			onAuthError,
 		};
@@ -671,7 +672,7 @@ describe('createSheetsUpload — presigned seam', () => {
 	it('uses the storage URL and current host auth when no storage executor is injected', async () => {
 		const endpoint = 'https://storage.example.com/graphql';
 		const payload = uploadPayload({ uploadUrl: null, fileId: 'f', key: 'k', deduplicated: true }, { url: 'https://cdn.local/k' });
-		const fetch = vi.spyOn(globalThis, 'fetch').mockImplementation(graphqlFetchFromSchema(ROOT_UPLOAD_SDL, {
+		const fetch = vi.spyOn(globalThis, 'fetch').mockImplementation(graphqlFetchFromSchema(endpoint, ROOT_UPLOAD_SDL, {
 			uploadAppFile: () => ({ ...payload, file: { ...payload.file, filename: null } }),
 			appFile: () => ({ id: 'f', downloadUrl: 'https://cdn.local/k' }),
 		}));

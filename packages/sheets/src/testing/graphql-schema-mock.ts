@@ -28,11 +28,11 @@
  *     exact-variables guards, callers pass `onVariables(source, variables)` and
  *     assert on the raw object directly.
  *
- *   Tier 1.5 — `graphqlFetchFromSchema(sdl, rootValue, { onPut })`: a `fetch`
- *     impl that runs GraphQL POSTs through the schema and lets the S3 PUT
- *     through. For the factory-seam path where `execute` is NOT injected (it is
- *     built from endpoint/getToken over real fetch) — so those tests also
- *     validate every GraphQL document's shape.
+ *   Tier 1.5 — `graphqlFetchFromSchema(endpoint, sdl, rootValue, { onPut })`: a
+ *     `fetch` impl that runs requests to the supplied `endpoint` URL through the
+ *     schema and lets the S3 PUT through. For the factory-seam path where
+ *     `execute` is NOT injected (it is built from endpoint/getToken over real
+ *     fetch) — so those tests also validate every GraphQL document's shape.
  *
  * Sent inputs are captured via the `rootValue` resolvers (e.g.
  * `uploadAppFile: (args) => { captured = args.input; ... }`), which both
@@ -344,14 +344,15 @@ function jsonResponse(body: unknown): Response {
 
 /**
  * A `fetch` impl for the factory-seam path (where `execute` is built from
- * endpoint/getToken, not injected). GraphQL POSTs to `<endpoint>/graphql` are
- * parsed and run through the schema — so introspection, the upload op, the
- * downloadUrl query, AND the row-patch mutation are all shape-validated and
- * resolved. The S3 PUT (any non-`/graphql` url) stays a plain `Response`;
+ * endpoint/getToken, not injected). Requests to `endpoint`, the full URL the host
+ * configured, are parsed and
+ * run through the schema — so introspection, the upload op, the downloadUrl query, AND the row-patch mutation are all shape-validated and
+ * resolved. The S3 PUT (any other url) stays a plain `Response`;
  * `onPut` lets a test inject a 403/network condition (the PUT is not GraphQL,
  * so graphql-js cannot execute it).
  */
 export function graphqlFetchFromSchema(
+	endpoint: string,
 	sdl: string,
 	rootValue: Record<string, unknown>,
 	opts?: { onPut?: (url: string, init?: RequestInit) => Response | Promise<Response> },
@@ -360,7 +361,7 @@ export function graphqlFetchFromSchema(
 
 	const impl = async (url: unknown, init?: RequestInit): Promise<Response> => {
 		const u = String(url);
-		if (u.endsWith('/graphql')) {
+		if (u === endpoint) {
 			const raw = typeof init?.body === 'string' ? init.body : '{}';
 			const { query, variables } = JSON.parse(raw) as {
 				query: string;
