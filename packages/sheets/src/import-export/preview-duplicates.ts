@@ -1,4 +1,4 @@
-import { previewDuplicates, type DryRunPreview, type DuplicateMode, type MatchKeySpec } from '@constructive-io/tabular-import';
+import { previewDuplicates, type DryRunPreview, type DuplicateMode, type MatchKeySpec, type PlannedRow } from '@constructive-io/tabular-import';
 
 import type { AdapterTableContext, SheetsBackendAdapter } from '../adapter/sheets-adapter';
 import type { SheetsExecuteFn } from '../context/sheets-execute';
@@ -31,7 +31,7 @@ export async function previewImportDuplicates(
 	).map((column) => column.name);
 	let hasExistingMatch = false;
 	const preview = await previewDuplicates({
-		rows: rows.map((row) => ({ ...row, cells: [], problems: [] })),
+		rows: rows.map<PlannedRow>((row) => ({ ...row, cells: [], problems: [] })),
 		duplicateMode,
 		matchKey,
 		updateColumns,
