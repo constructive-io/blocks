@@ -79,7 +79,7 @@ function WorkbookPreview({ flow }: { flow: UseImportRecordsResult }) {
 						onChange={(event) => { if (event.target.value !== '') flow.selectSheet(Number(event.target.value)); }}
 					>
 						<option value='' disabled>Choose a sheet</option>
-						{flow.workbookSheets.map((name, index) => <option key={index} value={index}>{name}</option>)}
+						{flow.workbookSheets.map(({ name, hasRows }, index) => <option key={index} value={index} disabled={!hasRows}>{name}</option>)}
 					</select>
 				</label>
 			)}

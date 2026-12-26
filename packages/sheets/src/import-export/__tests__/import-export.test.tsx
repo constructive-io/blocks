@@ -329,6 +329,26 @@ describe('import', () => {
 		expect(backend.rows.Country).toContainEqual(expect.objectContaining({ isoCode: 'XY', name: 'New country' }));
 	});
 
+	it('lets users import a populated sheet even when another sheet has only headers', async () => {
+		const backend = await mount('Country');
+		await openImport();
+		const empty = new File(['isoCode,name'], 'Empty.csv');
+		await selectFiles(empty, new File(['isoCode,name'], 'Also empty.csv'));
+		await waitUntil(() => byText('[role="alert"] li', /No sheets have rows to import/));
+		await selectFiles(empty, new File(['isoCode,name\nXY,New country'], 'Countries.csv'));
+		await waitUntil(() => byText('[aria-label="Workbook preview"] p', /2 sheets/));
+		const picker = await waitUntil(() => document.querySelector<HTMLSelectElement>('[aria-label="Sheet to import"]'));
+		expect(Array.from(picker.options).find((option) => option.text === 'Empty.csv')?.disabled).toBe(true);
+		await act(async () => {
+			picker.value = '1';
+			picker.dispatchEvent(new Event('change', { bubbles: true }));
+		});
+		await click(await button('Check rows'));
+		await click(await button('Import 1 row'));
+		await status(/^1 record was added/);
+		expect(creates(backend, 'Country')).toHaveLength(1);
+	});
+
 	it.each(['file', 'host'] as const)('shows a table_schema %s as preview-only and never imports sampled rows', async (input) => {
 		const artifact = {
 			version: 1,

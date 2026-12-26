@@ -58,7 +58,7 @@ export interface UseImportRecordsResult {
 	duplicatePreview: DuplicatePreview | null;
 	loadingDuplicatePreview: boolean;
 	workbookPlan: WorkbookImportPlan | null;
-	workbookSheets: readonly string[];
+	workbookSheets: readonly { name: string; hasRows: boolean }[];
 	normalization: { inference: NormalizationInference; plan: NormalizedImportPlan } | null;
 	/** Why the current mapping cannot be checked yet; empty when it can. */
 	problems: readonly string[];
@@ -93,24 +93,24 @@ const PASTED_NAME = 'Pasted text';
 /** What a UTF-8 reader puts in place of bytes it cannot decode. */
 const REPLACEMENT_CHARACTER = '\uFFFD';
 
-function readSource(text: string, name: string, delimiter?: Delimiter): ImportSource | string {
+function readSource(text: string, name: string, delimiter?: Delimiter, allowHeaderOnly = false): ImportSource | string {
 	const table = readDelimitedTable(text, delimiter);
 	if (table.header.every((cell) => cell.trim() === '')) return 'There are no rows to import. The first row must name the columns.';
-	if (table.records.length === 0) return 'There is a header row, but no rows under it to import.';
+	if (!allowHeaderOnly && table.records.length === 0) return 'There is a header row, but no rows under it to import.';
 	if (table.unclosedQuoteRow !== null) {
 		return `A quoted value that starts on row ${table.unclosedQuoteRow} is never closed. Check the quotes in the file and try again.`;
 	}
 	return { name, text, table, warnings: text.includes(REPLACEMENT_CHARACTER) ? [NOT_UTF8_WARNING] : [] };
 }
 
-async function readWorkbookEntry(file: File): Promise<WorkbookEntry> {
+async function readWorkbookEntry(file: File, allowHeaderOnly: boolean): Promise<WorkbookEntry> {
 	const text = await readTextFile(file).catch(() => { throw new Error(`${file.name} could not be read.`); });
 	if (/\.json$/i.test(file.name) || file.type === 'application/json') {
 		const input = readTableSchema(text);
 		if (!input) throw new Error(`${file.name} is not a valid table_schema artifact.`);
 		return { input };
 	}
-	const source = readSource(text, file.name);
+	const source = readSource(text, file.name, undefined, allowHeaderOnly);
 	if (typeof source === 'string') throw new Error(source);
 	return { input: { name: source.name.replace(/\.(csv|tsv|txt)$/i, ''), csv: source.table }, source };
 }
@@ -149,7 +149,9 @@ export function useImportRecords(model: TableModel | null, workbookSources?: rea
 	const workbookPlan = useMemo(() => workbook.length > 1 || workbook.some(({ input }) => !('csv' in input))
 		? planWorkbookImport(workbook.map(({ input }) => input)) : null, [workbook]);
 	const previewOnly = workbookPlan?.previewOnly ?? false;
-	const workbookSheets = useMemo(() => workbook.flatMap(({ source }) => source ? [source.name] : []), [workbook]);
+	const workbookSheets = useMemo(() => workbook.flatMap(({ source }) =>
+		source ? [{ name: source.name, hasRows: source.table.records.length > 0 }] : [],
+	), [workbook]);
 	const normalization = useMemo(() => {
 		if (!source || workbookPlan) return null;
 		const inference = inferNormalization(source.table);
@@ -259,8 +261,12 @@ export function useImportRecords(model: TableModel | null, workbookSources?: rea
 			controllerRef.current = controller;
 			setPhase({ step: 'source', reading: true, error: null });
 			try {
-				const entries = await Promise.all(files.map(readWorkbookEntry));
+				const entries = await Promise.all(files.map((file) => readWorkbookEntry(file, files.length > 1)));
 				if (controller.signal.aborted) return;
+				if (entries.every(({ source }) => source?.table.records.length === 0)) {
+					setPhase({ step: 'source', reading: false, error: 'No sheets have rows to import.' });
+					return;
+				}
 				const single = entries.length === 1 ? entries[0].source : undefined;
 				setLocalWorkbook(single ? [] : entries);
 				if (single) applySource(single);
@@ -279,7 +285,7 @@ export function useImportRecords(model: TableModel | null, workbookSources?: rea
 	);
 	const selectSheet = useCallback((index: number) => {
 		const selected = workbook[index]?.source;
-		if (!previewOnly && selected) applySource(selected);
+		if (!previewOnly && selected && selected.table.records.length > 0) applySource(selected);
 	}, [applySource, previewOnly, workbook]);
 
 	const setDelimiter = useCallback(
