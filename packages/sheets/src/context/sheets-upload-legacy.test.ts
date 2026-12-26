@@ -75,12 +75,23 @@ describe('discoverUploadCapability', () => {
 		expect(execute.mock.calls.filter(([document]) => String(document).includes('__schema'))).toHaveLength(1);
 	});
 
-	it('discovers an unnamed root upload by shape without requiring bucketKey', async () => {
-		const execute = executor(DATABASE_ONLY);
+	it('skips an earlier mutation that cannot accept the bucket key', async () => {
+		const execute = executor(introspection(
+			'uploadFile(input: UploadFileInput!): UploadPayload uploadBucketFile(input: UploadAppFileInput!): UploadPayload',
+			DATABASE_PLANE + APP_PLANE,
+		));
 
 		await expect(discoverUploadCapability('https://storage.test/graphql', asExecute(execute))).resolves.toMatchObject({
-			uploadFieldName: 'uploadFile',
+			uploadFieldName: 'uploadBucketFile',
 		});
+	});
+
+	it('requires a bucket key input for unnamed discovery without storage metadata', async () => {
+		const execute = executor(DATABASE_ONLY);
+
+		await expect(discoverUploadCapability('https://storage.test/graphql', asExecute(execute))).rejects.toThrow(
+			'Uploads are not enabled for this endpoint.',
+		);
 	});
 
 	it('finds a named op of any shape, and the grid takes a sole op without bucketKey', async () => {

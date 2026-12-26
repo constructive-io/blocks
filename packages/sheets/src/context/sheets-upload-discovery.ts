@@ -68,7 +68,7 @@ interface DownloadByIdResult {
 }
 
 interface StorageCapabilities {
-	/** The op `discoverUploadCapability(endpoint, execute)` returns: `uploadAppFile`, otherwise the first matching root mutation. */
+	/** The op `discoverUploadCapability(endpoint, execute)` returns: `uploadAppFile`, else the first matching op that takes a `bucketKey` without table metadata. */
 	upload: UploadCapability | null;
 	/** Every root upload op the endpoint exposes, one per storage plane. */
 	uploads: Omit<UploadCapability, 'download'>[];
@@ -318,7 +318,7 @@ function resolveStorageCapabilities(
 				inputFieldNames: (typeByName.get(inputTypeName)?.inputFields ?? []).map((f) => f.name),
 			};
 			uploads.push(candidate);
-			if (upload?.uploadFieldName === 'uploadAppFile') continue;
+			if ((!table && !inputHasFields(inputTypeName, [...INPUT_FIELDS, 'bucketKey'])) || upload?.uploadFieldName === 'uploadAppFile') continue;
 			if (field.name === 'uploadAppFile') upload = candidate;
 			else upload ??= candidate;
 		}
