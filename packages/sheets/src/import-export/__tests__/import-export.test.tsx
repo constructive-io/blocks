@@ -249,7 +249,8 @@ describe('import', () => {
 
 	it('shows the review while the duplicate preview is still loading', async () => {
 		const adapter = createPostGraphileAdapter();
-		const { promise, resolve } = Promise.withResolvers<void>();
+		let resolve!: () => void;
+		const promise = new Promise<void>((done) => { resolve = done; });
 		const listRows = adapter.listRows;
 		const lookup = vi.spyOn(adapter, 'listRows').mockImplementation(async (...args) => {
 			await promise;
