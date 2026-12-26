@@ -20,7 +20,7 @@ type Story = StoryObj<typeof meta>;
 
 export const Horizontal: Story = {
 	render: () => (
-		<ResizablePanelGroup direction='horizontal' className='h-48 w-[560px] rounded-md border'>
+		<ResizablePanelGroup orientation='horizontal' className='h-48 w-[560px] rounded-md border'>
 			<ResizablePanel defaultSize={30} className='flex items-center justify-center text-sm text-muted-foreground'>
 				Schema
 			</ResizablePanel>
@@ -34,7 +34,7 @@ export const Horizontal: Story = {
 
 export const Vertical: Story = {
 	render: () => (
-		<ResizablePanelGroup direction='vertical' className='h-72 w-[560px] rounded-md border'>
+		<ResizablePanelGroup orientation='vertical' className='h-72 w-[560px] rounded-md border'>
 			<ResizablePanel defaultSize={60} className='flex items-center justify-center text-sm text-muted-foreground'>
 				Editor
 			</ResizablePanel>
@@ -48,7 +48,7 @@ export const Vertical: Story = {
 
 export const ThreePane: Story = {
 	render: () => (
-		<ResizablePanelGroup direction='horizontal' className='h-48 w-[640px] rounded-md border'>
+		<ResizablePanelGroup orientation='horizontal' className='h-48 w-[640px] rounded-md border'>
 			<ResizablePanel defaultSize={25} className='flex items-center justify-center text-sm text-muted-foreground'>
 				Nav
 			</ResizablePanel>

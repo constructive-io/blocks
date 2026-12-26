@@ -117,9 +117,7 @@ function referencedStorageBucket(
     addReference(relation.references.name, relation.keys);
   }
 
-  const current = file.constraints && !Array.isArray(file.constraints)
-    ? file.constraints.foreignKey
-    : undefined;
+  const current = file.constraints?.foreignKey;
   for (const foreignKey of [
     ...(current ?? []),
     ...(file.foreignKeyConstraints ?? [])

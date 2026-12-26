@@ -20,7 +20,7 @@ function TableNodeComponent({ id, data }: NodeProps<TableNodeType>) {
   const targetConnections = data.connections?.target ?? EMPTY_SET;
 
   return (
-    <TooltipProvider delayDuration={200}>
+    <TooltipProvider delay={200}>
       {/* The kit's canvas node (NodeShell): a quiet bezel around a raised card, concentric 14/10px corners. */}
       <div
         data-selected={data.selected || undefined}

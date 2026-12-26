@@ -2,24 +2,15 @@
 //
 // Uploads a host starts outside a cell, over the captured torture schema with the
 // storage service's upload protocol played by the fake of the upload tests:
-//   • `uploadToFilesTable` puts a file into a files table through the model;
-//   • `useSheetsFieldUpload` keeps its mutation under the 'sheets' key prefix, so a
-//     host's global mutation handlers can skip Sheets' own errors.
+// `uploadToFilesTable` puts a file into a files table through the model.
 
-import { act } from 'react';
-import { createRoot, type Root } from 'react-dom/client';
-import { MutationCache, QueryClient } from '@tanstack/react-query';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type { SheetsStorageTransport } from '../../context/sheets-context';
 import type { SheetsExecuteFn } from '../../context/sheets-execute';
-import { SheetsProvider } from '../../context/sheets-provider';
 import { unfinishedUploadOf } from '../../context/sheets-upload-presigned';
-import { useSheetsFieldUpload } from '../../hooks/use-sheets-upload';
 import { uploadToFilesTable } from '../upload-to-files-table';
 import { createUploadBackends, type UploadBackends, type UploadBackendsOptions } from './upload-backends';
-
-(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
 function png(name: string, bytes = 'png-bytes'): File {
 	return new File([bytes], name, { type: 'image/png' });
@@ -132,59 +123,5 @@ describe('uploadToFilesTable', () => {
 		expect(unfinishedUploadOf(error)).toMatchObject({ fileId: (backends.uploadPayloads[0] as { fileId: string }).fileId, filesType: 'AppFile' });
 		expect(backends.puts).toHaveLength(0);
 		expect(backends.storage.mutations).toEqual([]);
-	});
-});
-
-describe('useSheetsFieldUpload', () => {
-	let root: Root;
-	let container: HTMLDivElement;
-
-	beforeEach(() => {
-		container = document.createElement('div');
-		document.body.appendChild(container);
-		root = createRoot(container);
-	});
-
-	afterEach(async () => {
-		await act(async () => root.unmount());
-		container.remove();
-	});
-
-	it("keeps its mutation under the 'sheets' key prefix, where a host's global error handler can skip it", async () => {
-		mountBackends();
-		const failed: Array<readonly unknown[] | undefined> = [];
-		const queryClient = new QueryClient({
-			mutationCache: new MutationCache({ onError: (_error, _variables, _context, mutation) => failed.push(mutation.options.mutationKey) }),
-			defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
-		});
-		let upload: ReturnType<typeof useSheetsFieldUpload> | null = null;
-		function Probe() {
-			upload = useSheetsFieldUpload('DomainKind', 'avatar', null);
-			return null;
-		}
-
-		await act(async () =>
-			root.render(
-				<SheetsProvider
-					config={{
-						endpoint: 'https://data.test/graphql',
-						auth: { mode: 'embedded', getToken: () => null, getIdentityKey: () => 'user-1' },
-						execute: backends.data.execute,
-						storage: storageOf(),
-						queryClient,
-					}}
-				>
-					<Probe />
-				</SheetsProvider>,
-			),
-		);
-		// No record: the mutation fails at once with "Missing record context for upload".
-		await act(async () => {
-			await upload!.mutateAsync(null).catch(() => undefined);
-		});
-
-		expect(failed).toHaveLength(1);
-		expect(failed[0]?.[0]).toBe('sheets');
-		expect(failed[0]).toEqual(expect.arrayContaining(['mutation', 'field-upload', 'avatar']));
 	});
 });

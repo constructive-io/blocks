@@ -1,12 +1,5 @@
 // Deterministic _meta + row fixtures for the Storybook showcase.
 //
-// Cell type is resolved from SCHEMA META, never the value (resolveCellType). pgAlias is the
-// forcing channel: setting field.type.pgAlias to a target type drives mapToFrontendCellType to
-// that CellType regardless of gqlType (see cell-types/type-mapping.ts mapAliasToCellType).
-// buildAllCellTypesTable emits ONE field per (forceable) CellType so the grid paints every view.
-//
-// Row values cover strings, numbers, booleans, ISO dates, relations, images,
-// and GeoJSON. A seeded PRNG keeps the 10k stress fixture reproducible.
 import type { MetaTable, MetaField } from '../../forms/types';
 import type { SheetsRow } from '../../grid/row-model';
 import type { CellType } from '../../cell-types/types';
@@ -28,8 +21,8 @@ function mulberry32(seed: number): () => number {
 interface FieldSpec {
 	name: string;
 	gqlType: string;
-	/** Forces the resolved CellType (pgAlias has top priority in mapToFrontendCellType). */
-	pgAlias?: string;
+	/** Chooses the sample value generated for this field. */
+	sampleType?: string;
 	pgType?: string;
 	isArray?: boolean;
 	subtype?: string | null;
@@ -37,8 +30,10 @@ interface FieldSpec {
 	hasDefault?: boolean;
 }
 
+const sampleTypeByField = new WeakMap<MetaField, string>();
+
 function buildMetaField(spec: FieldSpec): MetaField {
-	return {
+	const field = {
 		name: spec.name,
 		isNotNull: spec.isNotNull ?? false,
 		hasDefault: spec.hasDefault ?? false,
@@ -46,12 +41,13 @@ function buildMetaField(spec: FieldSpec): MetaField {
 			gqlType: spec.gqlType,
 			isArray: spec.isArray ?? false,
 			pgType: spec.pgType ?? 'text',
-			pgAlias: spec.pgAlias ?? null,
 			isNotNull: spec.isNotNull ?? false,
 			hasDefault: spec.hasDefault ?? false,
 			subtype: spec.subtype ?? null
 		}
 	} as MetaField;
+	if (spec.sampleType) sampleTypeByField.set(field, spec.sampleType);
+	return field;
 }
 
 interface TableSpec {
@@ -110,66 +106,65 @@ function cap(s: string): string {
 
 // ─── All-cell-types fixture: one column per forceable CellType ────────────────────────────────
 // Ordered to match the CellType union (cell-types/types.ts). `id` stays a UUID so the readonly
-// rule fires; every other column forces its type via pgAlias. `unknown` is the implicit fallback
-// of resolveCellType (an unmapped type degrades to 'text'), so it has no dedicated forced column.
+// rule fires; the other columns specify a sample value type.
 const ALL_CELL_TYPE_FIELDS: FieldSpec[] = [
-	{ name: 'id', gqlType: 'UUID', pgAlias: 'uuid', pgType: 'uuid', isNotNull: true },
+	{ name: 'id', gqlType: 'UUID', sampleType: 'uuid', pgType: 'uuid', isNotNull: true },
 	// Text-based
-	{ name: 'text', gqlType: 'String', pgAlias: 'text' },
-	{ name: 'textarea', gqlType: 'String', pgAlias: 'textarea' },
-	{ name: 'email', gqlType: 'String', pgAlias: 'email' },
-	{ name: 'url', gqlType: 'String', pgAlias: 'url' },
-	{ name: 'phone', gqlType: 'String', pgAlias: 'phone' },
-	{ name: 'citext', gqlType: 'String', pgAlias: 'citext', pgType: 'citext' },
-	{ name: 'bpchar', gqlType: 'String', pgAlias: 'bpchar', pgType: 'bpchar' },
+	{ name: 'text', gqlType: 'String', sampleType: 'text' },
+	{ name: 'textarea', gqlType: 'String', sampleType: 'textarea' },
+	{ name: 'email', gqlType: 'String', sampleType: 'email' },
+	{ name: 'url', gqlType: 'String', sampleType: 'url' },
+	{ name: 'phone', gqlType: 'String', sampleType: 'phone' },
+	{ name: 'citext', gqlType: 'String', sampleType: 'citext', pgType: 'citext' },
+	{ name: 'bpchar', gqlType: 'String', sampleType: 'bpchar', pgType: 'bpchar' },
 	// Numeric
-	{ name: 'number', gqlType: 'Float', pgAlias: 'number', pgType: 'float8' },
-	{ name: 'integer', gqlType: 'Int', pgAlias: 'integer', pgType: 'int4' },
-	{ name: 'smallint', gqlType: 'Int', pgAlias: 'smallint', pgType: 'int2' },
-	{ name: 'decimal', gqlType: 'BigFloat', pgAlias: 'decimal', pgType: 'numeric' },
-	{ name: 'currency', gqlType: 'Float', pgAlias: 'currency', pgType: 'money' },
-	{ name: 'percentage', gqlType: 'Float', pgAlias: 'percentage' },
+	{ name: 'number', gqlType: 'Float', sampleType: 'number', pgType: 'float8' },
+	{ name: 'integer', gqlType: 'Int', sampleType: 'integer', pgType: 'int4' },
+	{ name: 'smallint', gqlType: 'Int', sampleType: 'smallint', pgType: 'int2' },
+	{ name: 'decimal', gqlType: 'BigFloat', sampleType: 'decimal', pgType: 'numeric' },
+	{ name: 'currency', gqlType: 'Float', sampleType: 'currency', pgType: 'money' },
+	{ name: 'percentage', gqlType: 'Float', sampleType: 'percentage' },
 	// Date / time
-	{ name: 'date', gqlType: 'Date', pgAlias: 'date', pgType: 'date' },
-	{ name: 'datetime', gqlType: 'Datetime', pgAlias: 'datetime', pgType: 'timestamp' },
-	{ name: 'time', gqlType: 'Time', pgAlias: 'time', pgType: 'time' },
-	{ name: 'timestamptz', gqlType: 'Datetime', pgAlias: 'timestamptz', pgType: 'timestamptz' },
-	{ name: 'interval', gqlType: 'Interval', pgAlias: 'interval', pgType: 'interval' },
+	{ name: 'date', gqlType: 'Date', sampleType: 'date', pgType: 'date' },
+	{ name: 'datetime', gqlType: 'Datetime', sampleType: 'datetime', pgType: 'timestamp' },
+	{ name: 'time', gqlType: 'Time', sampleType: 'time', pgType: 'time' },
+	{ name: 'timestamptz', gqlType: 'Datetime', sampleType: 'timestamptz', pgType: 'timestamptz' },
+	{ name: 'interval', gqlType: 'Interval', sampleType: 'interval', pgType: 'interval' },
 	// Boolean
-	{ name: 'boolean', gqlType: 'Boolean', pgAlias: 'boolean', pgType: 'bool' },
-	{ name: 'toggle', gqlType: 'Boolean', pgAlias: 'toggle' },
-	{ name: 'bit', gqlType: 'String', pgAlias: 'bit', pgType: 'bit' },
+	{ name: 'boolean', gqlType: 'Boolean', sampleType: 'boolean', pgType: 'bool' },
+	{ name: 'toggle', gqlType: 'Boolean', sampleType: 'toggle' },
+	{ name: 'bit', gqlType: 'String', sampleType: 'bit', pgType: 'bit' },
 	// Structured
-	{ name: 'json', gqlType: 'JSON', pgAlias: 'json', pgType: 'json' },
-	{ name: 'jsonb', gqlType: 'JSON', pgAlias: 'jsonb', pgType: 'jsonb' },
-	{ name: 'array', gqlType: 'String', pgAlias: 'array', isArray: true },
+	{ name: 'json', gqlType: 'JSON', sampleType: 'json', pgType: 'json' },
+	{ name: 'jsonb', gqlType: 'JSON', sampleType: 'jsonb', pgType: 'jsonb' },
+	{ name: 'array', gqlType: 'String', sampleType: 'array', isArray: true },
 	// Typed arrays
-	{ name: 'textArray', gqlType: 'String', pgAlias: 'text-array', isArray: true },
-	{ name: 'uuidArray', gqlType: 'UUID', pgAlias: 'uuid-array', isArray: true },
-	{ name: 'numberArray', gqlType: 'BigFloat', pgAlias: 'number-array', isArray: true },
-	{ name: 'integerArray', gqlType: 'Int', pgAlias: 'integer-array', isArray: true },
-	{ name: 'dateArray', gqlType: 'Date', pgAlias: 'date-array', isArray: true },
+	{ name: 'textArray', gqlType: 'String', sampleType: 'text-array', isArray: true },
+	{ name: 'uuidArray', gqlType: 'UUID', sampleType: 'uuid-array', isArray: true },
+	{ name: 'numberArray', gqlType: 'BigFloat', sampleType: 'number-array', isArray: true },
+	{ name: 'integerArray', gqlType: 'Int', sampleType: 'integer-array', isArray: true },
+	{ name: 'dateArray', gqlType: 'Date', sampleType: 'date-array', isArray: true },
 	// Geometry
-	{ name: 'geometry', gqlType: 'GeoJSON', pgAlias: 'geometry', pgType: 'geometry' },
-	{ name: 'geometryPoint', gqlType: 'GeoJSON', pgAlias: 'geometry-point', subtype: 'GeometryPoint' },
-	{ name: 'geometryCollection', gqlType: 'GeometryGeometryCollection', pgAlias: 'geometry-collection' },
+	{ name: 'geometry', gqlType: 'GeoJSON', sampleType: 'geometry', pgType: 'geometry' },
+	{ name: 'geometryPoint', gqlType: 'GeoJSON', sampleType: 'geometry-point', subtype: 'GeometryPoint' },
+	{ name: 'geometryCollection', gqlType: 'GeometryGeometryCollection', sampleType: 'geometry-collection' },
 	// Network
-	{ name: 'inet', gqlType: 'String', pgAlias: 'inet', pgType: 'inet' },
+	{ name: 'inet', gqlType: 'String', sampleType: 'inet', pgType: 'inet' },
 	// Media
-	{ name: 'image', gqlType: 'String', pgAlias: 'image' },
-	{ name: 'file', gqlType: 'JSON', pgAlias: 'file' },
-	{ name: 'video', gqlType: 'String', pgAlias: 'video' },
-	{ name: 'audio', gqlType: 'String', pgAlias: 'audio' },
-	{ name: 'upload', gqlType: 'JSON', pgAlias: 'upload' },
+	{ name: 'image', gqlType: 'String', sampleType: 'image' },
+	{ name: 'file', gqlType: 'JSON', sampleType: 'file' },
+	{ name: 'video', gqlType: 'String', sampleType: 'video' },
+	{ name: 'audio', gqlType: 'String', sampleType: 'audio' },
+	{ name: 'upload', gqlType: 'JSON', sampleType: 'upload' },
 	// Special
-	{ name: 'uuid', gqlType: 'UUID', pgAlias: 'uuid', pgType: 'uuid' },
-	{ name: 'color', gqlType: 'String', pgAlias: 'color' },
-	{ name: 'rating', gqlType: 'Int', pgAlias: 'rating' },
-	{ name: 'tags', gqlType: 'String', pgAlias: 'tags' },
-	{ name: 'tsvector', gqlType: 'String', pgAlias: 'tsvector', pgType: 'tsvector' },
-	{ name: 'origin', gqlType: 'String', pgAlias: 'origin' },
+	{ name: 'uuid', gqlType: 'UUID', sampleType: 'uuid', pgType: 'uuid' },
+	{ name: 'color', gqlType: 'String', sampleType: 'color' },
+	{ name: 'rating', gqlType: 'Int', sampleType: 'rating' },
+	{ name: 'tags', gqlType: 'String', sampleType: 'tags' },
+	{ name: 'tsvector', gqlType: 'String', sampleType: 'tsvector', pgType: 'tsvector' },
+	{ name: 'origin', gqlType: 'String', sampleType: 'origin' },
 	// Relation (display-only here — value object carries displayName; RelationView reads it)
-	{ name: 'relation', gqlType: 'JSON', pgAlias: 'relation' }
+	{ name: 'relation', gqlType: 'JSON', sampleType: 'relation' }
 ];
 
 export function buildAllCellTypesTable(): MetaTable {
@@ -178,12 +173,12 @@ export function buildAllCellTypesTable(): MetaTable {
 
 // ─── Simple fixture: a few common columns for focused stories ─────────────────────────────────
 const SIMPLE_FIELDS: FieldSpec[] = [
-	{ name: 'id', gqlType: 'UUID', pgAlias: 'uuid', pgType: 'uuid', isNotNull: true },
-	{ name: 'name', gqlType: 'String', pgAlias: 'text' },
-	{ name: 'email', gqlType: 'String', pgAlias: 'email' },
-	{ name: 'age', gqlType: 'Int', pgAlias: 'integer' },
-	{ name: 'isActive', gqlType: 'Boolean', pgAlias: 'boolean', pgType: 'bool' },
-	{ name: 'createdAt', gqlType: 'Datetime', pgAlias: 'timestamptz', pgType: 'timestamptz' }
+	{ name: 'id', gqlType: 'UUID', sampleType: 'uuid', pgType: 'uuid', isNotNull: true },
+	{ name: 'name', gqlType: 'String', sampleType: 'text' },
+	{ name: 'email', gqlType: 'String', sampleType: 'email' },
+	{ name: 'age', gqlType: 'Int', sampleType: 'integer' },
+	{ name: 'isActive', gqlType: 'Boolean', sampleType: 'boolean', pgType: 'bool' },
+	{ name: 'createdAt', gqlType: 'Datetime', sampleType: 'timestamptz', pgType: 'timestamptz' }
 ];
 
 export function buildSimpleTable(name = 'people'): MetaTable {
@@ -195,19 +190,19 @@ export function buildRelationTables(): { posts: MetaTable; authors: MetaTable } 
 	const authors = buildMetaTable({
 		name: 'authors',
 		fields: [
-			{ name: 'id', gqlType: 'UUID', pgAlias: 'uuid', pgType: 'uuid', isNotNull: true },
-			{ name: 'displayName', gqlType: 'String', pgAlias: 'text' },
-			{ name: 'email', gqlType: 'String', pgAlias: 'email' }
+			{ name: 'id', gqlType: 'UUID', sampleType: 'uuid', pgType: 'uuid', isNotNull: true },
+			{ name: 'displayName', gqlType: 'String', sampleType: 'text' },
+			{ name: 'email', gqlType: 'String', sampleType: 'email' }
 		]
 	});
 	const posts = buildMetaTable({
 		name: 'posts',
 		fields: [
-			{ name: 'id', gqlType: 'UUID', pgAlias: 'uuid', pgType: 'uuid', isNotNull: true },
-			{ name: 'title', gqlType: 'String', pgAlias: 'text' },
-			{ name: 'author', gqlType: 'JSON', pgAlias: 'relation' },
-			{ name: 'authorId', gqlType: 'UUID', pgAlias: 'uuid', pgType: 'uuid' },
-			{ name: 'publishedAt', gqlType: 'Datetime', pgAlias: 'timestamptz', pgType: 'timestamptz' }
+			{ name: 'id', gqlType: 'UUID', sampleType: 'uuid', pgType: 'uuid', isNotNull: true },
+			{ name: 'title', gqlType: 'String', sampleType: 'text' },
+			{ name: 'author', gqlType: 'JSON', sampleType: 'relation' },
+			{ name: 'authorId', gqlType: 'UUID', sampleType: 'uuid', pgType: 'uuid' },
+			{ name: 'publishedAt', gqlType: 'Datetime', sampleType: 'timestamptz', pgType: 'timestamptz' }
 		],
 		belongsTo: [{ fieldName: 'author', references: 'authors', keyName: 'authorId' }]
 	});
@@ -256,7 +251,7 @@ function placeholderMedia(bg: string, label: string): string {
 // Generate one cell value appropriate to the (forced) CellType, keyed off the column name +
 // metadata. Mirrors display-cases.ts representative values so each view paints a realistic cell.
 function valueForField(spec: FieldSpec, rng: () => number, rowIndex: number): unknown {
-	const alias = spec.pgAlias;
+	const alias = spec.sampleType;
 	const name = spec.name;
 
 	if (name === 'id') return uuidLike(rng);
@@ -367,11 +362,11 @@ function valueForField(spec: FieldSpec, rng: () => number, rowIndex: number): un
 export function makeRows(table: MetaTable, count: number, seed = 1): SheetsRow[] {
 	const rng = mulberry32(seed);
 	const fields = (table.fields ?? []).filter((f): f is MetaField => f != null);
-	// Reconstruct the FieldSpec view the generator needs (name + pgAlias + isArray) from meta.
+	// Reconstruct the FieldSpec view the generator needs (name + sampleType + isArray) from meta.
 	const specs: FieldSpec[] = fields.map((f) => ({
 		name: f.name,
 		gqlType: f.type.gqlType,
-		pgAlias: f.type.pgAlias ?? undefined,
+		sampleType: sampleTypeByField.get(f),
 		isArray: f.type.isArray,
 		subtype: f.type.subtype
 	}));

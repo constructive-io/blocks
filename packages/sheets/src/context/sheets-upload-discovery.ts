@@ -68,7 +68,7 @@ interface DownloadByIdResult {
 }
 
 interface StorageCapabilities {
-	/** The op `discoverUploadCapability(endpoint, execute)` returns: `uploadAppFile`, else the first op that takes a `bucketKey`. */
+	/** The op `discoverUploadCapability(endpoint, execute)` returns: `uploadAppFile`, otherwise the first matching root mutation. */
 	upload: UploadCapability | null;
 	/** Every root upload op the endpoint exposes, one per storage plane. */
 	uploads: Omit<UploadCapability, 'download'>[];
@@ -288,8 +288,6 @@ function resolveStorageCapabilities(
 
 	const PAYLOAD_FIELDS = ['uploadUrl', 'fileId', 'key', 'deduplicated'];
 	const INPUT_FIELDS = ['contentHash', 'contentType', 'size'];
-	// The earlier API only knew ops that take a `bucketKey`; its pick keeps that rule.
-	const LEGACY_INPUT_FIELDS = [...INPUT_FIELDS, 'bucketKey'];
 
 	const mutationType = schema.mutationType ? typeByName.get(schema.mutationType.name) : null;
 	const queryType = schema.queryType ? typeByName.get(schema.queryType.name) : null;
@@ -320,10 +318,7 @@ function resolveStorageCapabilities(
 				inputFieldNames: (typeByName.get(inputTypeName)?.inputFields ?? []).map((f) => f.name),
 			};
 			uploads.push(candidate);
-			// The pick of the earlier API (`discoverUploadCapability` without a name, and
-			// `createSheetsUpload`). The grid's fallback (`discoverSoleUploadCapability`)
-			// refuses to choose between planes.
-			if ((!table && !inputHasFields(inputTypeName, LEGACY_INPUT_FIELDS)) || (upload?.uploadFieldName === 'uploadAppFile')) continue;
+			if (upload?.uploadFieldName === 'uploadAppFile') continue;
 			if (field.name === 'uploadAppFile') upload = candidate;
 			else upload ??= candidate;
 		}
@@ -334,7 +329,7 @@ function resolveStorageCapabilities(
 		if (t.kind === 'OBJECT' && t.name && t.fields?.some((f) => f.name === 'downloadUrl')) fileTypes.add(t.name);
 	}
 
-	// Legacy: the file type is read from the upload op's name (uploadAppFile → AppFile).
+	// Without a table model, use the upload mutation name to find its file type.
 	// Only this fallback does so; the model-driven path reads it from `_meta`.
 	const filesTypeOf = (field?: string) => tables.find((table) => table.storage?.upload?.mutation === field)?.name
 		?? field?.replace(/^upload/, '') ?? 'AppFile';
@@ -533,12 +528,12 @@ function uploadDocument(cap: UploadCapability, input: UploadOpInput, selection: 
 		field: cap.uploadFieldName,
 		argName: cap.argName ?? 'input',
 		argType: cap.argType ?? `${cap.inputTypeName}!`,
-		payloadFields: cap.payloadFieldNames ?? LEGACY_PAYLOAD_FIELDS,
+		payloadFields: cap.payloadFieldNames ?? DEFAULT_PAYLOAD_FIELDS,
 	}, uploadInputOf(cap, input), { selection });
 }
 
-/** Payload fields of the earlier API, selected when the op's payload fields are not known. */
-const LEGACY_PAYLOAD_FIELDS = ['uploadUrl', 'fileId', 'key', 'deduplicated', 'file'] as const;
+/** Default payload fields when a capability does not specify a selection. */
+const DEFAULT_PAYLOAD_FIELDS = ['uploadUrl', 'fileId', 'key', 'deduplicated', 'file'] as const;
 
 /** Invoke a discovered upload op and normalize its payload (strict: see `readUploadPayload`). */
 export async function requestDiscoveredUpload(
@@ -549,45 +544,9 @@ export async function requestDiscoveredUpload(
 ): Promise<UploadPayload> {
 	const payloadFields = cap.payloadFieldNames?.length
 		? UPLOAD_PAYLOAD_FIELDS.filter((name) => cap.payloadFieldNames!.includes(name))
-		: LEGACY_PAYLOAD_FIELDS;
+		: DEFAULT_PAYLOAD_FIELDS;
 	const document = uploadDocument(cap, input, payloadFields);
 	return readUploadPayload(document.read(await execute(document.document, document.variables, { signal })));
-}
-
-/** The payload of the earlier API: the server's answer as it was sent. */
-export interface LegacyUploadPayload {
-	uploadUrl: string | null;
-	fileId: string;
-	key: string;
-	deduplicated: boolean;
-	file: Omit<SheetsFileValue, 'filename'> & { filename?: string | null };
-}
-
-/**
- * Earlier API: send the discovered upload op and return its payload as the
- * server sent it. The file projection must carry an id, key, bucket, type and
- * size, and nothing is added to it. A new file without an `uploadUrl` is left
- * to the caller, which knows the `fileId` and can remove the row.
- */
-export async function callUploadOp(
-	execute: SheetsExecuteFn,
-	cap: UploadCapability,
-	input: UploadOpInput,
-): Promise<LegacyUploadPayload> {
-	const selection = LEGACY_PAYLOAD_FIELDS.filter((field) => !cap.payloadFieldNames || cap.payloadFieldNames.includes(field));
-	const document = uploadDocument(cap, input, selection);
-	const payload = document.read(await execute(document.document, document.variables)) as LegacyUploadPayload | null;
-	if (!payload) {
-		throw createError.badRequest('Upload failed: no payload returned from upload mutation.');
-	}
-	const file = payload.file;
-	if (
-		!file || typeof file.id !== 'string' || typeof file.key !== 'string' ||
-		typeof file.bucket_id !== 'string' || typeof file.mime !== 'string' || typeof file.size !== 'number'
-	) {
-		throw createError.badRequest('Upload failed: server returned an invalid file projection.');
-	}
-	return payload;
 }
 
 function projectionToFileValue(file: FileProjection, fallbackName: string, fallbackMime: string): SheetsFileValue {

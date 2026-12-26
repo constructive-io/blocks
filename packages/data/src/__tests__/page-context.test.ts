@@ -56,18 +56,18 @@ describe('Page Context Protocol', () => {
 
 	it('uses only the top visible dialog and ignores hidden or inactive ancestors', () => {
 		document.body.innerHTML = `
-			<div data-slot="stack-card" data-is-top="false"><dialog open aria-modal="true"><div data-chat-component="old"></div></dialog></div>
+			<div data-slot="stack-card" data-is-top="false"><dialog open aria-modal="true"><div data-page-context="view" data-page-context-view="old"></div></dialog></div>
 			<div data-slot="stack-card" data-is-top="true" data-page-context="scope" data-page-context-api="app">
-				<div data-chat-component="background"></div>
-				<dialog open aria-modal="true"><div data-chat-component="behind"></div></dialog>
+				<div data-page-context="view" data-page-context-view="background"></div>
+				<dialog open aria-modal="true"><div data-page-context="view" data-page-context-view="behind"></div></dialog>
 				<dialog open aria-modal="true">
-					<div hidden><div data-chat-component="hidden"></div></div>
-					<div aria-hidden="true"><div data-chat-component="aria-hidden"></div></div>
-					<div style="display:none"><div data-chat-component="display-none"></div></div>
-					<div style="visibility:hidden"><div data-chat-component="invisible"></div></div>
-					<div data-chat-component="table-editor" data-chat-table-name="users" data-chat-field-count="8"></div>
+					<div hidden><div data-page-context="view" data-page-context-view="hidden"></div></div>
+					<div aria-hidden="true"><div data-page-context="view" data-page-context-view="aria-hidden"></div></div>
+					<div style="display:none"><div data-page-context="view" data-page-context-view="display-none"></div></div>
+					<div style="visibility:hidden"><div data-page-context="view" data-page-context-view="invisible"></div></div>
+					<div data-page-context="view" data-page-context-view="table-editor" data-page-context-x-table-name="users" data-page-context-x-field-count="8"></div>
 				</dialog>
-				<dialog aria-modal="true"><div data-chat-component="closed"></div></dialog>
+				<dialog aria-modal="true"><div data-page-context="view" data-page-context-view="closed"></div></dialog>
 			</div>`;
 		const snapshot = scanPageContext();
 		expect(snapshot.scope).toEqual({ api: 'app' });
@@ -95,7 +95,7 @@ describe('Page Context Protocol', () => {
 			<div data-page-context="collection" data-page-context-entity="user">
 				<div data-page-context="record" data-page-context-id="1"></div>
 			</div>
-			<dialog open data-chat-component="modeless"></dialog>
+			<dialog open data-page-context="view" data-page-context-view="modeless"></dialog>
 			<div role="dialog" data-page-context="record" data-page-context-entity="user" data-page-context-id="1" data-page-context-state="open"></div>`;
 		expect(scanPageContext()).toMatchObject({
 			focus: [{ id: '1', state: ['open'] }],

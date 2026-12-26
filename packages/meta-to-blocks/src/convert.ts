@@ -10,7 +10,7 @@
 
 import { createDocument, type UIDocument, type UINode } from 'blocks-schema';
 import { schemaToNodes } from 'json-schema-to-blocks';
-import { selectFields, structuredConstraints, tableToSchema, typeToSchema } from './schema';
+import { selectFields, tableToSchema, typeToSchema } from './schema';
 import { titleize } from './naming';
 import type { DetailOptions, FormOptions, ListOptions, MetaField, MetaOptions, MetaTable } from './types';
 
@@ -38,9 +38,7 @@ function tableProps(table: MetaTable): Record<string, unknown> {
 }
 
 function primaryKeyFields(table: MetaTable): string[] {
-	const fromConstraints = structuredConstraints(table)?.primaryKey?.fields;
-	const fromLegacy = table.primaryKeyConstraints?.find((entry) => entry?.fields)?.fields;
-	const fields = fromConstraints ?? fromLegacy;
+	const fields = table.constraints?.primaryKey?.fields;
 	const names = (fields ?? []).map((field) => field?.name).filter((name): name is string => Boolean(name));
 	if (names.length > 0) return names;
 

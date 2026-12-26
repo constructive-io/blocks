@@ -1,6 +1,6 @@
 import type { ColumnModel, RelationModel, TableModel } from '@constructive-io/data';
 
-import type { FieldMetadata } from '../cell-types/cell-type-resolver';
+import type { MetaField } from '@constructive-io/data';
 import type { RelationInfo } from '../store/relation-info-slice';
 
 // Relation rendering options surfaced to cell factories alongside metadata
@@ -13,7 +13,7 @@ export interface RelationCellOptions {
 export interface CellCreationMetadata {
 	cellType: string;
 	fieldName: string;
-	fieldMeta?: FieldMetadata;
+	fieldMeta?: MetaField;
 	relationInfo?: RelationInfo;
 	/** The table-model column behind this cell, or null when the cell is not a column (a relation, a draft action). */
 	column?: ColumnModel | null;

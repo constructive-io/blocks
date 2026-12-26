@@ -33,10 +33,7 @@ function AvatarImage({ className, ...props }: React.ComponentProps<typeof Avatar
 	);
 }
 
-type AvatarFallbackProps = React.ComponentProps<typeof AvatarPrimitive.Fallback> & {
-	/** @deprecated Use delay prop instead */
-	delayMs?: number;
-};
+type AvatarFallbackProps = React.ComponentProps<typeof AvatarPrimitive.Fallback>;
 
 /**
  * Shown while the image loads or when it fails. Pass one or two characters
@@ -44,11 +41,10 @@ type AvatarFallbackProps = React.ComponentProps<typeof AvatarPrimitive.Fallback>
  * clipped by the circle. The font scales with the avatar (about 38% of its
  * width, never below 11px).
  */
-function AvatarFallback({ className, delayMs, delay, ...props }: AvatarFallbackProps) {
+function AvatarFallback({ className, ...props }: AvatarFallbackProps) {
 	return (
 		<AvatarPrimitive.Fallback
 			data-slot="avatar-fallback"
-			delay={delay ?? delayMs}
 			className={cn(
 				'bg-secondary flex size-full items-center justify-center rounded-[inherit] text-[length:max(0.6875rem,37.5cqw)] whitespace-nowrap',
 				className,

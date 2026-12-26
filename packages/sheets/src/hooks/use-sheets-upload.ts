@@ -5,7 +5,7 @@
 // (storage transport, adapter, host upload config, query cache).
 
 import { useCallback, useMemo } from 'react';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 
 import type { ColumnModel, TableModel } from '@constructive-io/data';
 
@@ -20,7 +20,6 @@ import { FILE_NOT_LIVE_CODE, LINK_NEEDS_PUBLIC_MESSAGE, fileWriteMessage, writeF
 import { pendingWriteKey, setPendingFileWrite } from '../uploads/pending-file-writes';
 import { processingPolicyOf, type ProcessingPolicy } from '../uploads/upload-config';
 import { sheetsMutationKeys, sheetsQueryKeys } from './query-keys';
-import { useTableModel } from './use-table-model';
 import type { MediaUrlResolver } from './use-sheets-media-url';
 
 export type UploadProgress = UploadProgressEvent;
@@ -326,67 +325,6 @@ export async function executeFieldUpload(
 		onProcessing: transport.onProcessing,
 		signal: transport.signal,
 	});
-}
-
-// ============================================================================
-// Earlier hook, kept as a thin wrapper
-// ============================================================================
-
-/** @deprecated Options of {@link useSheetsFieldUpload}. */
-export interface UseFieldUploadOptions {
-	onProgress?: (progress: UploadProgress) => void;
-	onSuccess?: (data: UploadResponse) => void;
-	onError?: (error: Error) => void;
-	/** Ignored, as before. */
-	showToast?: boolean;
-	/** Ignored, as before. */
-	successMessage?: string;
-	/** Ignored, as before. */
-	successToastDelayMs?: number;
-}
-
-/**
- * @deprecated Use {@link useFileUploadState} with {@link useFileCellWriter}, or
- * {@link executeFieldUpload}. Uploads one file into a single-file column (or
- * clears it with null) through the model-driven path.
- */
-export function useSheetsFieldUpload(
-	tableName: string,
-	fieldName: string,
-	recordId: SheetsRowIdentifier | null,
-	options: UseFieldUploadOptions = {},
-) {
-	const { scopeKey } = useSheetsContext();
-	const { model: table } = useTableModel(tableName);
-	const column = table?.columns.find((candidate) => candidate.name === fieldName) ?? null;
-	const upload = useFileUploadState(table, column);
-	const writeCell = useFileCellWriter();
-
-	async function write(id: SheetsRowIdentifier, file: File | null): Promise<UploadResponse> {
-		if (!table || !column) throw new Error(`Field '${fieldName}' not found in table '${tableName}'.`);
-		let value: unknown = null;
-		if (file) {
-			if (upload.status !== 'ready') throw new Error(upload.status === 'unavailable' ? upload.reason : 'Storage is not ready yet.');
-			const projection = await upload.send(file, { onProgress: options.onProgress, recordId: typeof id === 'object' ? undefined : id });
-			value = await cellElementFor(column, projection, upload, file);
-		}
-		return writeCell({ table, column, rowKey: id, rowId: typeof id === 'object' ? JSON.stringify(id) : String(id), value });
-	}
-
-	const mutation = useMutation<UploadResponse, Error, File | null>({
-		// Under the 'sheets' prefix and the table's entries, like every Sheets query and
-		// mutation, so a host's global mutation handlers can tell Sheets' own writes apart.
-		mutationKey: sheetsMutationKeys.table(scopeKey, table?.key ?? tableName, 'field-upload', fieldName),
-		mutationFn: (file) => {
-			if (recordId == null) throw new Error('Missing record context for upload');
-			return write(recordId, file);
-		},
-		onSuccess: options.onSuccess,
-		onError: options.onError,
-	});
-
-	const resolveRowIdentifier = (row: Readonly<Record<string, unknown>>) => (table ? rowKeyOfRow(table, row) : null);
-	return { ...mutation, write, resolveRowIdentifier };
 }
 
 export { FILE_NOT_LIVE_CODE };

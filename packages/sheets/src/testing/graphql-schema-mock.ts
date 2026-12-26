@@ -218,22 +218,6 @@ export const CONNECTION_TWO_FILES_SDL = `
 	}
 `;
 
-/**
- * The pruned legacy shape: ONLY the old bucketByKey{ requestUploadUrl } upload
- * path + appFile(id:), and NO root upload<Type>File mutation. Proves the removed
- * bucketField path is no longer discovered — resolveUploadCapability must throw.
- */
-export const BUCKET_ONLY_SDL = `
-	scalar UUID
-	type AppFile { id: UUID! downloadUrl: String }
-	type RequestUploadUrlPayload { uploadUrl: String fileId: String! key: String! deduplicated: Boolean! }
-	type AppBucket {
-		id: UUID!
-		requestUploadUrl(contentHash: String!, contentType: String!, size: Int!, filename: String): RequestUploadUrlPayload
-	}
-	type Query { bucketByKey(key: String!): AppBucket  appFile(id: UUID!): AppFile }
-`;
-
 /** No matching upload mutation at all — discovery throws before any op runs. */
 export const NO_UPLOADS_SDL = `
 	scalar UUID

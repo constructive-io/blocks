@@ -417,7 +417,7 @@ function accountDeletionScopeIsCurrent(
 export function createConstructiveAuthAdapter(
   options: ConstructiveAuthAdapterOptions
 ): ConsoleKitFeatureAdapter<AuthFeaturePackProps> {
-  let verificationNotice: AuthFeaturePackProps['verificationNotice'];
+  let emailVerificationNotice: AuthFeaturePackProps['notice'];
   let deletionNotice: AuthFeaturePackProps['notice'];
   let callbackNotice: AuthFeaturePackProps['notice'];
   let resetNotice: AuthFeaturePackProps['notice'];
@@ -890,14 +890,14 @@ export function createConstructiveAuthAdapter(
       );
 
       if (
-        !verificationNotice &&
+        !emailVerificationNotice &&
         emailVerificationCallback &&
         !verificationCredentialAvailable
       ) {
         const status = options.callbackCredentials?.status(
           emailVerificationCallback.credentialRef
         );
-        verificationNotice = {
+        emailVerificationNotice = {
           status: 'error',
           message: status === 'consumed'
             ? 'This email verification link has already been used.'
@@ -907,18 +907,18 @@ export function createConstructiveAuthAdapter(
           options,
           'email-verification',
           status === 'consumed' ? 'reused' : 'error',
-          verificationNotice.message
+          emailVerificationNotice.message
         );
       }
 
       if (
-        !verificationNotice &&
+        !emailVerificationNotice &&
         verificationEmailId &&
         verificationCredentialAvailable &&
         options.discovery.getSchemas().auth
       ) {
         if (!supports(options, 'mutation', 'verifyEmail')) {
-          verificationNotice = {
+          emailVerificationNotice = {
             status: 'error',
             message: 'This application does not support email verification.'
           };
@@ -927,7 +927,7 @@ export function createConstructiveAuthAdapter(
               options,
               'email-verification',
               'error',
-              verificationNotice.message
+              emailVerificationNotice.message
             );
           }
         } else {
@@ -936,7 +936,7 @@ export function createConstructiveAuthAdapter(
             emailVerificationCallback
           );
           if (!verificationToken) {
-            verificationNotice = {
+            emailVerificationNotice = {
               status: 'error',
               message: 'The email verification credential is no longer available.'
             };
@@ -945,7 +945,7 @@ export function createConstructiveAuthAdapter(
                 options,
                 'email-verification',
                 'error',
-                verificationNotice.message
+                emailVerificationNotice.message
               );
             }
           } else {
@@ -957,7 +957,7 @@ export function createConstructiveAuthAdapter(
                 { input: { emailId: verificationEmailId, token: verificationToken } },
                 { select: { result: true } }
               ).unwrap();
-              verificationNotice = asBoolean(result.verifyEmail?.result)
+              emailVerificationNotice = asBoolean(result.verifyEmail?.result)
                 ? {
                     status: 'success',
                     message: 'Your email address has been verified. You can sign in now.'
@@ -971,8 +971,8 @@ export function createConstructiveAuthAdapter(
                 setCallbackFlow(
                   options,
                   'email-verification',
-                  verificationNotice.status === 'success' ? 'success' : 'invalid',
-                  verificationNotice.message
+                  emailVerificationNotice.status === 'success' ? 'success' : 'invalid',
+                  emailVerificationNotice.message
                 );
               }
             } catch (cause) {
@@ -1086,8 +1086,8 @@ export function createConstructiveAuthAdapter(
         return {
           view: 'entry',
           notice: callbackNotice ?? invitationNotice ?? deletionNotice ??
-            verificationNotice ?? resetNotice,
-          verificationNotice,
+            emailVerificationNotice ?? resetNotice,
+
           passwordPolicy: options.passwordPolicy,
           mode: resetRoleId && resetCredentialAvailable
             ? 'reset-password'
@@ -1141,8 +1141,8 @@ export function createConstructiveAuthAdapter(
         view: 'account',
         account,
         notice: callbackNotice ?? invitationNotice ?? deletionNotice ??
-          verificationNotice ?? resetNotice,
-        verificationNotice,
+          emailVerificationNotice ?? resetNotice,
+
         passwordPolicy: options.passwordPolicy,
         policy: {
           signOut: supports(options, 'mutation', 'signOut'),

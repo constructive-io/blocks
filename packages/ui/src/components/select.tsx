@@ -155,8 +155,6 @@ function SelectValue({ className, placeholder, children, onMouseEnter, title, ..
 type SelectPopupProps = SelectPrimitive.Popup.Props & {
   sideOffset?: SelectPrimitive.Positioner.Props["sideOffset"];
   alignItemWithTrigger?: SelectPrimitive.Positioner.Props["alignItemWithTrigger"];
-  /** @deprecated Not used in Base UI. Kept for backward compatibility. */
-  position?: "item-aligned" | "popper";
   /** Shown when the list has no items. */
   emptyMessage?: React.ReactNode;
 };
@@ -166,7 +164,6 @@ function SelectPopup({
   children,
   sideOffset = 4,
   alignItemWithTrigger = false,
-  position: _position,
   emptyMessage = "No options",
   ...props
 }: SelectPopupProps) {

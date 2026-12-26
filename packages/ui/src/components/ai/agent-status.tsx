@@ -26,9 +26,8 @@ function threadAgentStatus({
 	}
 }
 
-/** Resolves the deprecated `running` flag into a status. */
 function agentStatus(agent: AgentSummary): AgentStatus {
-	return agent.status ?? (agent.running ? 'running' : 'idle');
+	return agent.status ?? 'idle';
 }
 
 /** A run is still open: running, or paused on a person. These names shimmer. */

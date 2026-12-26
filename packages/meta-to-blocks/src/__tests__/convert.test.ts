@@ -227,10 +227,6 @@ describe('tableToSchema', () => {
 					type: { gqlType: 'String', pgType: 'attachment' },
 				},
 				{
-					name: 'legacy_uploads',
-					type: { gqlType: 'ConstructiveInternalTypeUpload', pgType: 'uploadArray', isArray: true },
-				},
-				{
 					name: 'meta_multi_photos',
 					type: { gqlType: 'JSON', pgType: 'jsonb' },
 					file: { kind: 'image', isMultiple: true, filesType: 'AppFile' },
@@ -272,8 +268,6 @@ describe('tableToSchema', () => {
 		});
 
 		expect(byName.get('receipt')?.type).toBe('FileUpload');
-		expect(byName.get('legacy_uploads')?.type).toBe('FileUpload');
-		expect(byName.get('legacy_uploads')?.props.multiple).toBe(true);
 		expect(byName.get('meta_multi_photos')?.type).toBe('FileUpload');
 		expect(byName.get('meta_multi_photos')?.props.multiple).toBe(true);
 	});

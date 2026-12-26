@@ -66,7 +66,7 @@ export type TableWriteCapability =
 
 function primaryKeyColumnNames(table: MetaTable): string[] {
 	const constraints = table.constraints;
-	if (constraints && !Array.isArray(constraints)) {
+	if (constraints) {
 		const names = (constraints.primaryKey?.fields ?? [])
 			.flatMap((field) => field?.name ? [field.name] : []);
 		if (names.length > 0) return [...new Set(names)];

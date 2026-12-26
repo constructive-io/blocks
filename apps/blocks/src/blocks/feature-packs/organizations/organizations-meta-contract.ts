@@ -65,9 +65,7 @@ function referencesTable(
     if (keys.length === 1) return keys[0]?.name;
   }
 
-  const current = membership.constraints && !Array.isArray(membership.constraints)
-    ? membership.constraints.foreignKey
-    : undefined;
+  const current = membership.constraints?.foreignKey;
   const foreignKeys = current ?? membership.foreignKeyConstraints ?? [];
   for (const foreignKey of foreignKeys) {
     if (!foreignKey) continue;

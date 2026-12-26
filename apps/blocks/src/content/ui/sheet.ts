@@ -113,12 +113,6 @@ export const sheetDocs = definePrimitiveDocs({
       description: 'Moves sheet parts into the configured portal container and establishes the elevated floating layer.',
       props: [
         { name: 'container', type: 'HTMLElement | null', description: 'Explicit portal destination.' },
-        {
-          name: 'forceMount',
-          type: 'boolean',
-          deprecated: true,
-          description: 'Compatibility prop retained as a no-op; Base UI manages mounting.',
-        },
       ],
       upstream: baseUiDialog,
     },
@@ -126,18 +120,6 @@ export const sheetDocs = definePrimitiveDocs({
       name: 'SheetOverlay',
       description: 'Styled Base UI backdrop for custom sheet compositions; SheetContent renders its own animated backdrop.',
       props: [
-        {
-          name: 'asChild',
-          type: 'boolean',
-          deprecated: true,
-          description: 'Compatibility prop retained as a no-op; Base UI uses render for composition.',
-        },
-        {
-          name: 'forceMount',
-          type: 'boolean',
-          deprecated: true,
-          description: 'Compatibility prop retained as a no-op; Base UI manages mounting.',
-        },
       ],
       upstream: baseUiDialog,
     },
@@ -207,36 +189,6 @@ export const sheetDocs = definePrimitiveDocs({
           name: 'finalFocus',
           type: 'boolean | RefObject<HTMLElement> | function',
           description: 'Selects the element focused after the sheet closes.',
-        },
-        {
-          name: 'forceMount',
-          type: 'boolean',
-          deprecated: true,
-          description: 'Compatibility prop retained as a no-op; Base UI and AnimatePresence manage mounting.',
-        },
-        {
-          name: 'onInteractOutside',
-          type: '(event: Event) => void',
-          deprecated: true,
-          description: 'Compatibility prop retained as a no-op; observe dismissal with Sheet onOpenChange.',
-        },
-        {
-          name: 'onPointerDownOutside',
-          type: '(event: Event) => void',
-          deprecated: true,
-          description: 'Compatibility prop retained as a no-op; observe dismissal with Sheet onOpenChange.',
-        },
-        {
-          name: 'onEscapeKeyDown',
-          type: '(event: KeyboardEvent) => void',
-          deprecated: true,
-          description: 'Compatibility prop retained as a no-op; observe dismissal with Sheet onOpenChange.',
-        },
-        {
-          name: 'onFocusOutside',
-          type: '(event: Event) => void',
-          deprecated: true,
-          description: 'Compatibility prop retained as a no-op; observe dismissal with Sheet onOpenChange.',
         },
       ],
       upstream: baseUiDialog,

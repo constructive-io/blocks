@@ -64,7 +64,7 @@ function seedText(value: unknown): string {
 }
 
 /** Parse without a column: '' → null (a valid clear); else a finite number, or a refusal. */
-function parseLegacy(text: string, numeric: boolean): ColumnInputResult {
+function parseUnmodeledInput(text: string, numeric: boolean): ColumnInputResult {
 	if (!numeric) return { ok: true, value: text };
 	const trimmed = text.trim();
 	if (trimmed === '') return { ok: true, value: null };
@@ -128,7 +128,7 @@ export function InlineCellEditor({ ariaLabel, value, initialText, numeric, colum
 	}, [initialText, multiline, fieldMounted]);
 
 	const parse = (next: string): ColumnInputResult =>
-		column ? parseColumnInput(column, next, { fromText: true, creating }) : parseLegacy(next, Boolean(numeric));
+		column ? parseColumnInput(column, next, { fromText: true, creating }) : parseUnmodeledInput(next, Boolean(numeric));
 
 	function finish(commit: boolean, move?: InlineEditMove) {
 		if (doneRef.current) return;

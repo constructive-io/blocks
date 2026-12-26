@@ -176,7 +176,6 @@ export const FEATURE_PACK_DOCS = [
       'view',
       'account',
       'notice',
-      'verificationNotice',
       'mode',
       'passwordPolicy',
       'challengeContributions',
@@ -201,9 +200,9 @@ export const FEATURE_PACK_DOCS = [
         behavior: 'Supplies loading, empty, error, or ready identity and session content for the account view.',
       },
       {
-        name: 'notice / verificationNotice',
+        name: 'notice',
         type: 'AuthFeatureNotice',
-        behavior: 'Reports callback and account-operation outcomes; verificationNotice remains as a deprecated compatibility alias.',
+        behavior: 'Reports callback and account-operation outcomes.',
       },
       {
         name: 'mode',

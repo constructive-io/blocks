@@ -55,7 +55,7 @@ function sameSet(left: readonly string[], right: readonly string[]): boolean {
 }
 
 function foreignKeysOf(table: MetaschemaTable): MetaschemaForeignKeyConstraint[] {
-	const nested = Array.isArray(table.constraints) ? null : table.constraints?.foreignKey;
+	const nested = table.constraints?.foreignKey;
 	return (nested ?? table.foreignKeyConstraints ?? []).filter(
 		(constraint): constraint is MetaschemaForeignKeyConstraint => constraint != null,
 	);

@@ -216,15 +216,3 @@ export function PortalRoot() {
 		/>
 	);
 }
-
-/**
- * Hook to get the portal container element for rendering floating UI elements.
- * Returns the element with id="portal-root" if it exists in the DOM.
- *
- * @deprecated Use useRootPortalContainer or useFloatingOverlayPortalProps instead
- */
-export function usePortalContainer(): HTMLElement | undefined {
-	if (typeof document === 'undefined') return undefined;
-	const el = document.getElementById(PORTAL_ROOT_ID);
-	return el instanceof HTMLElement ? el : undefined;
-}

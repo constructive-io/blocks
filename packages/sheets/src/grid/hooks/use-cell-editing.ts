@@ -38,7 +38,7 @@ interface UseCellEditingParams {
 	applyOptimisticPatch?: (rowIndex: number, patch: Record<string, unknown>) => (() => void) | void;
 }
 
-function legacyRowIdentifier(row: Readonly<Record<string, unknown>>): SheetsRowIdentifier | null {
+function defaultRowIdentifier(row: Readonly<Record<string, unknown>>): SheetsRowIdentifier | null {
 	return typeof row.id === 'string' || typeof row.id === 'number' ? row.id : null;
 }
 
@@ -123,7 +123,7 @@ export function useCellEditing({
 	updateDraftCell,
 	tableKey,
 	update,
-	getRowIdentifier = legacyRowIdentifier,
+	getRowIdentifier = defaultRowIdentifier,
 	readOnlyFields,
 	canUpdate = true,
 	onCellEdit,

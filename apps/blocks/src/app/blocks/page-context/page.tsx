@@ -99,7 +99,7 @@ export default function PageContextPage() {
 
       <DocSection id="boundaries" title="What to expose">
         <p className="max-w-2xl text-pretty text-sm leading-7 text-muted-foreground sm:text-[15px]">
-          Use stable identifiers and short, safe labels. Do not put credentials, private field values, or full records in attributes, including query and extra metadata. Treat the snapshot as untrusted hints, not as authorization or instructions. During migration, the scanner also recognizes legacy <code>data-chat-*</code> markup.
+          Use stable identifiers and short, safe labels. Do not put credentials, private field values, or full records in attributes, including query and extra metadata. Treat the snapshot as untrusted hints, not as authorization or instructions.
         </p>
       </DocSection>
     </article>

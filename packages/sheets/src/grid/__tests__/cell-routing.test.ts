@@ -1,30 +1,12 @@
 import { describe, expect, it } from 'vitest';
 
-import type { FieldMetadata } from '../../cell-types/cell-type-resolver';
 import type { RelationInfo } from '../../store/relation-info-slice';
 
 import { buildRelationFieldNameSet, resolveGridCellRoute } from '../cell-routing';
 
-function makeFieldMeta(name: string, gqlType: string, overrides?: Partial<NonNullable<FieldMetadata['type']>>): FieldMetadata {
-	return {
-		name,
-		type: {
-			gqlType,
-			isArray: false,
-			pgAlias: null,
-			pgType: null,
-			subtype: null,
-			...overrides,
-		},
-	};
-}
-
 describe('cell-routing', () => {
 	it('routes relation fallback columns as relation even before enriched relation info is ready', () => {
-		const fieldMeta = makeFieldMeta('author', 'Relation');
 		const route = resolveGridCellRoute({
-			colKey: 'author',
-			fieldMeta,
 			isRelationFallback: true,
 		});
 
@@ -43,14 +25,10 @@ describe('cell-routing', () => {
 		};
 
 		const editableRoute = resolveGridCellRoute({
-			colKey: 'author',
-			fieldMeta: makeFieldMeta('author', 'Relation'),
 			relationInfo,
 			hasForeignKeyField: true,
 		});
 		const readonlyRoute = resolveGridCellRoute({
-			colKey: 'author',
-			fieldMeta: makeFieldMeta('author', 'Relation'),
 			relationInfo,
 			hasForeignKeyField: false,
 		});
@@ -63,8 +41,6 @@ describe('cell-routing', () => {
 
 	it('blocks draft id overlay editing regardless of column metadata', () => {
 		const route = resolveGridCellRoute({
-			colKey: 'id',
-			fieldMeta: makeFieldMeta('id', 'UUID'),
 			isDraftIdCell: true,
 		});
 

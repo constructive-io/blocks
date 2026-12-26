@@ -15,18 +15,18 @@ export const resizableDocs = definePrimitiveDocs({
   usage: {
     demo: 'BasicResizableDemo',
     description:
-      'Place ResizablePanel and ResizableHandle as alternating children of ResizablePanelGroup, set the group direction, and give each panel practical size constraints.',
+      'Place ResizablePanel and ResizableHandle as alternating children of ResizablePanelGroup, set the group orientation, and give each panel practical size constraints.',
   },
   state: {
     title: 'Layout callbacks and persistence',
     description:
-      'The panel group owns its live layout: defaultSize initializes panels and onLayout reports each committed percentage. Use autoSaveId for persistence, or an imperative group or panel ref when the application must set a layout directly.',
+      'The panel group owns its live layout: defaultSize initializes panels and onLayout reports each committed percentage. Use defaultLayout and onLayoutChanged for persistence, or an imperative group or panel ref when the application must set a layout directly.',
     demo: 'ObservedResizableDemo',
   },
   examples: [
     {
       title: 'Vertical panels',
-      description: 'Set direction="vertical" to stack panels and rotate the handle treatment automatically.',
+      description: 'Set orientation="vertical" to stack panels and rotate the handle treatment automatically.',
       demo: 'VerticalResizableDemo',
     },
   ],
@@ -41,7 +41,7 @@ export const resizableDocs = definePrimitiveDocs({
       description: 'Root layout that coordinates panel percentages and resize handles.',
       props: [
         {
-          name: 'direction',
+          name: 'orientation',
           type: "'horizontal' | 'vertical'",
           required: true,
           description: 'Sets the panel axis and matching keyboard resize direction.',
@@ -50,11 +50,6 @@ export const resizableDocs = definePrimitiveDocs({
           name: 'onLayout',
           type: '(layout: number[]) => void',
           description: 'Reports the current panel sizes as percentages after layout changes.',
-        },
-        {
-          name: 'autoSaveId',
-          type: 'string',
-          description: 'Persists and restores the layout under a stable identifier.',
         },
         {
           name: 'keyboardResizeBy',

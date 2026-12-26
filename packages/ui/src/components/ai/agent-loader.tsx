@@ -312,8 +312,5 @@ function AgentLoader({
 	);
 }
 
-/** @deprecated Prefer AgentLoader — alias kept for prompt-kit familiarity. */
-const Loader = AgentLoader;
-
-export { AgentLoader, Loader };
+export { AgentLoader };
 export type { AgentLoaderProps, AgentLoaderVariant, PixelVariant, SimpleVariant };

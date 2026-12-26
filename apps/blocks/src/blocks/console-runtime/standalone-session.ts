@@ -12,7 +12,6 @@ import type {
 
 const SESSION_RECORD_VERSION = 2;
 const SESSION_STORAGE_PREFIX = 'constructive.console.session.v2';
-const LEGACY_SESSION_STORAGE_PREFIX = 'constructive.console.session.v1';
 
 export type ConsoleSessionPersistence = 'session' | 'local';
 
@@ -176,10 +175,6 @@ function storageKey(databaseId: string): string {
   return `${SESSION_STORAGE_PREFIX}:${encodeURIComponent(databaseId)}`;
 }
 
-function legacyStorageKey(databaseId: string): string {
-  return `${LEGACY_SESSION_STORAGE_PREFIX}:${encodeURIComponent(databaseId)}`;
-}
-
 function createCachePartition(): string {
   if (typeof globalThis.crypto?.randomUUID === 'function') {
     return globalThis.crypto.randomUUID();
@@ -326,7 +321,6 @@ export function createDatabaseScopedStandaloneSession(
   const fetchImpl = options.fetch ?? globalThis.fetch;
   const now = options.now ?? Date.now;
   const key = storageKey(databaseId);
-  const legacyKey = legacyStorageKey(databaseId);
   const listeners = new Set<() => void>();
   const stores: Record<ConsoleSessionPersistence, ConsoleSessionStorage | undefined> = {
     session: options.storage?.session ?? browserStorage('session'),
@@ -351,7 +345,6 @@ export function createDatabaseScopedStandaloneSession(
     for (const store of Object.values(stores)) {
       try {
         store?.removeItem(key);
-        store?.removeItem(legacyKey);
       } catch {
         // Storage can be unavailable in privacy modes; memory remains canonical.
       }
@@ -395,11 +388,6 @@ export function createDatabaseScopedStandaloneSession(
 
     for (const persistence of ['session', 'local'] as const) {
       const store = stores[persistence];
-      try {
-        store?.removeItem(legacyKey);
-      } catch {
-        // Legacy database-only records are never trusted by this session.
-      }
       let raw: string | null = null;
       try {
         raw = store?.getItem(key) ?? null;

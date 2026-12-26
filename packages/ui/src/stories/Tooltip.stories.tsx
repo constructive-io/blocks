@@ -236,7 +236,7 @@ export const ActionButtons: Story = {
 export const CustomDelay: Story = {
 	render: () => (
 		<div className='space-y-4'>
-			<TooltipProvider delayDuration={0}>
+			<TooltipProvider delay={0}>
 				<Tooltip>
 					<TooltipTrigger asChild>
 						<Button variant='outline'>Instant tooltip</Button>
@@ -247,7 +247,7 @@ export const CustomDelay: Story = {
 				</Tooltip>
 			</TooltipProvider>
 
-			<TooltipProvider delayDuration={1000}>
+			<TooltipProvider delay={1000}>
 				<Tooltip>
 					<TooltipTrigger asChild>
 						<Button variant='outline'>Delayed tooltip</Button>

@@ -18,7 +18,7 @@ import { SheetsCellHost } from '../sheets-cell-host';
 import { createCellTypeRegistry } from '../../cell-types/cell-type-registry';
 import { createSheetsCell } from '../../cell-model/create-sheets-cell';
 import type { CellTypeRegistry } from '../../cell-types/cell-type-registry';
-import type { FieldMetadata } from '../../cell-types/cell-type-resolver';
+import type { MetaField } from '@constructive-io/data';
 import type { RelationInfo } from '../../store/relation-info-slice';
 import type { SheetsRow } from '../../grid/row-model';
 import type { RenderCellContext } from '../../table/grid-viewport';
@@ -33,7 +33,7 @@ const registry: CellTypeRegistry = createCellTypeRegistry([], {
 });
 
 const COLUMN_KEYS = ['name'];
-const FIELD_META = new Map<string, FieldMetadata>();
+const FIELD_META = new Map<string, MetaField>();
 const RELATION_INFO = new Map<string, RelationInfo>();
 
 // Index 0 is a loaded row; index 1 is an UNLOADED slot (null — the proxy's lazy backing).

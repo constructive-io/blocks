@@ -1,22 +1,16 @@
 /* @vitest-environment node */
-// The earlier upload API, kept for hosts that call it directly (the dashboard's
-// branding upload does). Each case pins what the earlier version did, not only its
-// signature: a host test that compares a stored file value, an execute call or a PUT
-// request must see the same thing as before.
 import { buildSchema, graphql } from 'graphql';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import type { SheetsExecuteFn } from './sheets-execute';
 import {
 	__resetUploadCapabilityCache,
-	callUploadOp,
 	discoverSoleUploadCapability,
 	discoverUploadCapability,
 	fetchDownloadUrl,
 	presignedPut,
 	sha256HexFromBuffer,
 	STORAGE_UPLOAD_BLOCKED_MESSAGE,
-	type UploadCapability,
 } from './sheets-upload-presigned';
 
 const PAYLOAD = 'type UploadPayload { uploadUrl: String fileId: UUID key: String deduplicated: Boolean file: JSON uploadHeaders: JSON expiresAt: String }';
@@ -60,8 +54,6 @@ function executor(schema: ReturnType<typeof introspection>, answer: (document: s
 
 const asExecute = (fn: ReturnType<typeof executor>) => fn as unknown as SheetsExecuteFn;
 
-const INPUT = { contentHash: 'a'.repeat(64), contentType: 'image/png', size: 3, filename: 'logo.png' };
-const PROJECTION = { id: 'file-1', key: 'k/file-1.png', bucket_id: 'bucket-public', mime: 'image/png', size: 3 };
 
 afterEach(() => {
 	__resetUploadCapabilityCache();
@@ -69,7 +61,7 @@ afterEach(() => {
 	vi.restoreAllMocks();
 });
 
-describe('discoverUploadCapability (earlier API)', () => {
+describe('discoverUploadCapability', () => {
 	it('picks uploadAppFile and caches the discovery per endpoint', async () => {
 		const execute = executor(BOTH_PLANES);
 		const first = await discoverUploadCapability('https://storage.test/graphql', asExecute(execute));
@@ -83,12 +75,12 @@ describe('discoverUploadCapability (earlier API)', () => {
 		expect(execute.mock.calls.filter(([document]) => String(document).includes('__schema'))).toHaveLength(1);
 	});
 
-	it('without a name, does not take an op that has no bucketKey, as before', async () => {
+	it('discovers an unnamed root upload by shape without requiring bucketKey', async () => {
 		const execute = executor(DATABASE_ONLY);
 
-		await expect(discoverUploadCapability('https://storage.test/graphql', asExecute(execute))).rejects.toThrow(
-			'Uploads are not enabled for this endpoint.',
-		);
+		await expect(discoverUploadCapability('https://storage.test/graphql', asExecute(execute))).resolves.toMatchObject({
+			uploadFieldName: 'uploadFile',
+		});
 	});
 
 	it('finds a named op of any shape, and the grid takes a sole op without bucketKey', async () => {
@@ -103,84 +95,7 @@ describe('discoverUploadCapability (earlier API)', () => {
 	});
 });
 
-describe('callUploadOp (earlier API)', () => {
-	async function appCap(execute: ReturnType<typeof executor>) {
-		return discoverUploadCapability('https://storage.test/graphql', asExecute(execute));
-	}
-
-	it('returns the payload exactly as the server sent it, with no filename added to the file', async () => {
-		const answer = { uploadUrl: 'https://s3.test/put?sig=1', fileId: 'file-1', key: 'k/file-1.png', deduplicated: false, file: PROJECTION };
-		const execute = executor(BOTH_PLANES, () => ({ uploadAppFile: answer }));
-
-		const payload = await callUploadOp(asExecute(execute), await appCap(execute), INPUT);
-
-		expect(payload).toStrictEqual(answer);
-		expect('filename' in payload.file).toBe(false);
-	});
-
-	it('sends the earlier request: two arguments, the five payload fields, isPublic by default or the bucket key', async () => {
-		const answer = { uploadUrl: 'https://s3.test/put', fileId: 'file-1', key: 'k', deduplicated: false, file: PROJECTION };
-		const execute = executor(BOTH_PLANES, () => ({ uploadAppFile: answer }));
-		const cap = await appCap(execute);
-
-		await callUploadOp(asExecute(execute), cap, INPUT);
-		await callUploadOp(asExecute(execute), cap, { ...INPUT, bucketKey: 'documents' });
-
-		const [publicCall, bucketCall] = execute.mock.calls.filter(([document]) => String(document).includes('uploadAppFile(input:'));
-		expect(publicCall).toHaveLength(2);
-		const document = String(publicCall![0]);
-		expect(document).toContain('uploadAppFile(input: $input)');
-		for (const field of ['uploadUrl', 'fileId', 'key', 'deduplicated', 'file']) expect(document).toContain(field);
-		expect(document).not.toContain('uploadHeaders');
-		expect(publicCall![1]).toStrictEqual({ input: { isPublic: true, ...INPUT } });
-		expect(bucketCall![1]).toStrictEqual({ input: { bucketKey: 'documents', ...INPUT } });
-	});
-
-	it("sends the database id to the database plane's named op", async () => {
-		const answer = { uploadUrl: 'https://s3.test/put', fileId: 'file-1', key: 'k', deduplicated: false, file: PROJECTION };
-		const execute = executor(BOTH_PLANES, () => ({ uploadFile: answer }));
-		const cap = await discoverUploadCapability('https://storage.test/graphql', asExecute(execute), 'uploadFile');
-
-		await callUploadOp(asExecute(execute), cap, { ...INPUT, databaseId: 'db-1' });
-
-		expect(execute.mock.calls.find(([document]) => String(document).includes('uploadFile(input:'))?.[1])
-			.toStrictEqual({ input: { isPublic: true, databaseId: 'db-1', ...INPUT } });
-	});
-
-	it('returns a new file without an uploadUrl, so the caller knows the fileId and can remove the row', async () => {
-		const answer = { uploadUrl: null, fileId: 'file-orphan', key: 'k', deduplicated: false, file: PROJECTION };
-		const execute = executor(BOTH_PLANES, () => ({ uploadAppFile: answer }));
-
-		await expect(callUploadOp(asExecute(execute), await appCap(execute), INPUT)).resolves.toStrictEqual(answer);
-	});
-
-	it('works with a capability built by hand in the earlier shape', async () => {
-		const cap: UploadCapability = { uploadFieldName: 'uploadAppFile', inputTypeName: 'UploadAppFileInput', hasFileProjection: true, download: null };
-		const answer = { uploadUrl: 'https://s3.test/put', fileId: 'file-1', key: 'k', deduplicated: false, file: PROJECTION };
-		const execute = vi.fn(async () => ({ uploadAppFile: answer }));
-
-		await expect(callUploadOp(execute as unknown as SheetsExecuteFn, cap, INPUT)).resolves.toStrictEqual(answer);
-		expect((execute.mock.calls[0] as unknown[])[1]).toStrictEqual({ input: { isPublic: true, ...INPUT } });
-	});
-
-	it('rejects a missing payload and an incomplete file projection with the earlier messages', async () => {
-		const missing = executor(BOTH_PLANES, () => ({ uploadAppFile: null }));
-		await expect(callUploadOp(asExecute(missing), await appCap(missing), INPUT)).rejects.toThrow(
-			'Upload failed: no payload returned from upload mutation.',
-		);
-
-		__resetUploadCapabilityCache();
-		const { size: _size, ...withoutSize } = PROJECTION;
-		const incomplete = executor(BOTH_PLANES, () => ({
-			uploadAppFile: { uploadUrl: 'https://s3.test/put', fileId: 'file-1', key: 'k', deduplicated: false, file: withoutSize },
-		}));
-		await expect(callUploadOp(asExecute(incomplete), await appCap(incomplete), INPUT)).rejects.toThrow(
-			'Upload failed: server returned an invalid file projection.',
-		);
-	});
-});
-
-describe('fetchDownloadUrl (earlier API)', () => {
+describe('fetchDownloadUrl', () => {
 	it('reads the URL through the by-id accessor, or the filtered connection', async () => {
 		const byId = vi.fn(async () => ({ appFile: { id: 'file-1', downloadUrl: 'https://cdn.test/a.png' } }));
 		await expect(
@@ -219,7 +134,7 @@ describe('fetchDownloadUrl (earlier API)', () => {
 	});
 });
 
-describe('presignedPut (earlier API)', () => {
+describe('presignedPut', () => {
 	it('PUTs the buffer with only the Content-Type header, and nothing else in the request', async () => {
 		const put = vi.fn(async () => new Response(null, { status: 200 }));
 		vi.stubGlobal('fetch', put);
@@ -246,7 +161,7 @@ describe('presignedPut (earlier API)', () => {
 	});
 });
 
-describe('sha256HexFromBuffer (earlier API)', () => {
+describe('sha256HexFromBuffer', () => {
 	it('returns the lowercase 64-character hex digest', async () => {
 		const buffer = new TextEncoder().encode('abc').buffer as ArrayBuffer;
 

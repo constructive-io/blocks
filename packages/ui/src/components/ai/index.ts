@@ -4,7 +4,6 @@
 export { TextShimmer, type TextShimmerProps } from './text-shimmer';
 export {
 	AgentLoader,
-	Loader,
 	type AgentLoaderProps,
 	type AgentLoaderVariant,
 	type PixelVariant,

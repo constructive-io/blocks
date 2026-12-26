@@ -1,7 +1,6 @@
 import type { ColumnModel, MetaQuery, RelationModel, TableModel } from '@constructive-io/data';
 
-import { NON_EDITABLE_TYPES } from '../cell-types/cell-type-groups';
-import { resolveCellType, type FieldMetadata } from '../cell-types/cell-type-resolver';
+import { NON_EDITABLE_TYPES, VIEWER_ONLY_TYPES } from '../cell-types/cell-type-groups';
 import { cellTypeForColumn } from '../cell-types/column-routing';
 import { VIEW_ONLY_REASON } from '../cell-types/column-value';
 import type { RelationInfo } from '../store/relation-info-slice';
@@ -82,18 +81,15 @@ export function resolveModelCellRoute(input: ModelCellRouteInput): ModelCellRout
 type MetaTable = NonNullable<NonNullable<MetaQuery['_meta']>['tables']>[number];
 
 export interface GridCellRouteInput {
-	colKey: string;
-	fieldMeta?: FieldMetadata;
+	column?: ColumnModel | null;
 	relationInfo?: RelationInfo;
 	isRelationFallback?: boolean;
-	isCustomGeometryCell?: boolean;
 	isDraftIdCell?: boolean;
 	hasForeignKeyField?: boolean;
 }
 
 export interface GridCellRoute {
 	cellType: string;
-	baseCellType: string;
 	isRelation: boolean;
 	canEdit: boolean;
 	canActivate: boolean;
@@ -124,36 +120,31 @@ export function buildRelationFieldNameSet(meta: MetaQuery | undefined, tableName
 }
 
 export function resolveGridCellRoute({
-	colKey,
-	fieldMeta,
+	column,
 	relationInfo,
 	isRelationFallback = false,
-	isCustomGeometryCell = false,
 	isDraftIdCell = false,
 	hasForeignKeyField = false,
 }: GridCellRouteInput): GridCellRoute {
-	const base = resolveCellType(colKey, fieldMeta);
+	const baseCellType = column ? cellTypeForColumn(column) : 'text';
+	const baseEditable = !NON_EDITABLE_TYPES.has(baseCellType);
 	const isRelation = Boolean(relationInfo) || isRelationFallback;
 	const canEditRelationInline = Boolean(
 		relationInfo && relationInfo.kind === 'belongsTo' && relationInfo.foreignKeyField && hasForeignKeyField,
 	);
 
-	const canEdit = isDraftIdCell ? false : isRelation ? canEditRelationInline : base.canEdit;
-	const canActivate = isDraftIdCell ? false : isRelation ? true : base.canActivate;
-	const isReadonly = isDraftIdCell ? true : isRelation ? !canEditRelationInline : base.isReadonly;
+	const canEdit = isDraftIdCell ? false : isRelation ? canEditRelationInline : baseEditable;
+	const canActivate = isDraftIdCell ? false : isRelation ? true : (baseEditable || VIEWER_ONLY_TYPES.has(baseCellType));
+	const isReadonly = isDraftIdCell ? true : isRelation ? !canEditRelationInline : false;
 
-	let cellType = isRelation ? 'relation' : base.cellType;
-	if (!isRelation && isCustomGeometryCell) {
-		cellType = 'geometry';
-	}
+	const cellType = isRelation ? 'relation' : baseCellType;
 
 	return {
 		cellType,
-		baseCellType: base.cellType,
 		isRelation,
 		canEdit,
 		canActivate,
 		isReadonly,
-		activationBehavior: base.activationBehavior,
+		activationBehavior: 'double-click',
 	};
 }

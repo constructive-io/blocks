@@ -886,7 +886,6 @@ export const MultiSelect = React.forwardRef<MultiSelectRef, MultiSelectProps>(
 							touchAction: 'manipulation',
 						}}
 						align='start'
-						onEscapeKeyDown={() => setIsPopoverOpen(false)}
 					>
 						<div className='flex h-full max-h-[inherit] flex-col' onKeyDown={handleKeyDown}>
 							{/* Search Input */}

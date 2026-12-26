@@ -21,8 +21,6 @@ import type { EditorProps } from '../grid-dom/editors/editor-props';
 export interface CellTypeMatchInput {
 	gqlType: string;
 	isArray: boolean;
-	/** @deprecated The server no longer sends it; match on `kind`, `semantic` or `column` instead. */
-	pgAlias?: string | null;
 	pgType?: string | null;
 	subtype?: string | null;
 	fieldName?: string;

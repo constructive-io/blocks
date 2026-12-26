@@ -122,12 +122,6 @@ export const selectDocs = definePrimitiveDocs({
           default: "'No options'",
           description: 'Shown inside the popup while the list contains no option.',
         },
-        {
-          name: 'position',
-          type: "'item-aligned' | 'popper'",
-          deprecated: true,
-          description: 'Compatibility prop retained from the former implementation; Base UI ignores it.',
-        },
       ],
       upstream: baseUiSelect,
     },

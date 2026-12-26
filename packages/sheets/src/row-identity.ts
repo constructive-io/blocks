@@ -34,7 +34,7 @@ export type SheetsRowIdentityResolution =
 			reason: 'no-primary-key' | 'invalid-row';
 	  }>;
 
-function isLegacyScalarId(
+function isScalarIdKey(
 	primaryKey: Readonly<Record<string, RowIdentityValue>>,
 ): primaryKey is Readonly<{ id: string | number }> {
 	const entries = Object.entries(primaryKey);
@@ -64,7 +64,7 @@ export function resolveSheetsRowIdentity(
 	const primaryKey = rowIdentityToPrimaryKey(resolution.identity);
 	return {
 		status: 'identified',
-		identifier: isLegacyScalarId(primaryKey) ? primaryKey.id : primaryKey,
+		identifier: isScalarIdKey(primaryKey) ? primaryKey.id : primaryKey,
 		primaryKey,
 		key: serializeRowIdentity(resolution.identity),
 	};

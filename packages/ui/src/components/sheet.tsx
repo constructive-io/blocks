@@ -287,12 +287,9 @@ function SheetClose({ asChild, children, render, nativeButton, ...props }: Sheet
 	);
 }
 
-type SheetPortalProps = React.ComponentProps<typeof SheetPrimitive.Portal> & {
-	/** @deprecated Base UI manages mounting automatically */
-	forceMount?: boolean;
-};
+type SheetPortalProps = React.ComponentProps<typeof SheetPrimitive.Portal>;
 
-function SheetPortal({ forceMount: _forceMount, container: containerProp, ...props }: SheetPortalProps) {
+function SheetPortal({ container: containerProp, ...props }: SheetPortalProps) {
 	const rootContainer = useRootPortalContainer();
 	const container = containerProp === undefined ? (rootContainer ?? undefined) : containerProp;
 
@@ -304,14 +301,9 @@ function SheetPortal({ forceMount: _forceMount, container: containerProp, ...pro
 	return <SheetPrimitive.Portal data-slot="sheet-portal" container={container} {...props} style={style} />;
 }
 
-type SheetOverlayProps = React.HTMLAttributes<HTMLDivElement> & {
-	/** @deprecated Base UI Backdrop handles child elements natively */
-	asChild?: boolean;
-	/** @deprecated Base UI manages mounting automatically */
-	forceMount?: boolean;
-};
+type SheetOverlayProps = React.HTMLAttributes<HTMLDivElement>;
 
-function SheetOverlay({ className, asChild: _asChild, forceMount: _forceMount, ...props }: SheetOverlayProps) {
+function SheetOverlay({ className, ...props }: SheetOverlayProps) {
 	return (
 		<SheetPrimitive.Backdrop
 			data-slot="sheet-overlay"
@@ -345,16 +337,6 @@ type SheetContentProps = Omit<React.ComponentProps<typeof SheetPrimitive.Popup>,
 		/** Whether to show the close button. Defaults to true. */
 		showClose?: boolean;
 		children?: React.ReactNode;
-		/** @deprecated Base UI manages mounting automatically */
-		forceMount?: boolean;
-		/** @deprecated Use onOpenChange on Root instead */
-		onInteractOutside?: (e: Event) => void;
-		/** @deprecated Use onOpenChange on Root instead */
-		onPointerDownOutside?: (e: Event) => void;
-		/** @deprecated Use onOpenChange on Root instead */
-		onEscapeKeyDown?: (e: KeyboardEvent) => void;
-		/** @deprecated Use onOpenChange on Root instead */
-		onFocusOutside?: (e: Event) => void;
 	};
 
 // Default width for nested sheets (used for collapse mode calculations)
@@ -454,11 +436,6 @@ function SheetContent({
 	overlay = true,
 	showClose = true,
 	children,
-	forceMount: _forceMount,
-	onInteractOutside: _onInteractOutside,
-	onPointerDownOutside: _onPointerDownOutside,
-	onEscapeKeyDown: _onEscapeKeyDown,
-	onFocusOutside: _onFocusOutside,
 	initialFocus,
 	...props
 }: SheetContentProps) {

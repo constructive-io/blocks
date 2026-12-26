@@ -16,7 +16,6 @@ import {
 	uploadPayload,
 	makeSchemaExecute,
 	makeSchemaExecuteWithStats,
-	BUCKET_ONLY_SDL,
 	CONDITION_ONLY_SDL,
 	CONNECTION_ONLY_SDL,
 	CONNECTION_TWO_FILES_SDL,
@@ -944,10 +943,6 @@ describe('resolveUploadCapability', () => {
 				connectionIdOperator: 'equalTo',
 			},
 		});
-	});
-
-	it('does NOT discover the pruned bucketByKey.requestUploadUrl shape (no root upload mutation ⇒ throws)', () => {
-		expect(() => resolveUploadCapability(buildIntrospection(BUCKET_ONLY_SDL).__schema)).toThrow();
 	});
 
 	it('throws when neither upload form is present', () => {

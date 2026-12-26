@@ -46,7 +46,6 @@ export const tooltipDocs = definePrimitiveDocs({
       description: 'Coordinates open delays and behavior across related tooltips.',
       props: [
         { name: 'delay', type: 'number', default: '0', description: 'Delay in milliseconds before opening.' },
-        { name: 'delayDuration', type: 'number', deprecated: true, description: 'Compatibility alias for delay.' },
       ],
       upstream: baseUiTooltip,
     },
@@ -57,7 +56,6 @@ export const tooltipDocs = definePrimitiveDocs({
         { name: 'open', type: 'boolean', description: 'Controlled open state.' },
         { name: 'defaultOpen', type: 'boolean', description: 'Initial open state in uncontrolled usage.' },
         { name: 'onOpenChange', type: 'Base UI callback', description: 'Runs when visibility changes.' },
-        { name: 'delayDuration', type: 'number', deprecated: true, description: 'Compatibility prop; set delay on TooltipTrigger instead.' },
       ],
       upstream: baseUiTooltip,
     },

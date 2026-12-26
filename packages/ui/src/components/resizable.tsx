@@ -6,21 +6,14 @@ import * as ResizablePrimitive from 'react-resizable-panels';
 
 import { cn } from '../lib/utils';
 
-type ResizablePanelGroupProps = React.ComponentProps<typeof ResizablePrimitive.Group> & {
-	/** @deprecated Use `orientation` instead. Retained for backward-compatible callers. */
-	direction?: 'horizontal' | 'vertical';
-	/** @deprecated Persistence is handled via `defaultLayout` / `onLayoutChanged` in v4. */
-	autoSaveId?: string;
-};
+type ResizablePanelGroupProps = React.ComponentProps<typeof ResizablePrimitive.Group>;
 
 function ResizablePanelGroup({
 	className,
 	orientation,
-	direction,
-	autoSaveId: _autoSaveId,
 	...props
 }: ResizablePanelGroupProps) {
-	const resolvedOrientation = orientation ?? direction ?? 'horizontal';
+	const resolvedOrientation = orientation ?? 'horizontal';
 	return (
 		<ResizablePrimitive.Group
 			data-slot="resizable-panel-group"
