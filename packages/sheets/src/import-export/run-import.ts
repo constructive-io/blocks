@@ -1,10 +1,12 @@
 import { getErrorCode, isAuthenticationError } from '@constructive-io/data';
 import {
 	defaultClassifyError,
+	executeImportRun,
 	writeRows,
 	type BulkWriteTransport,
 	type ClassifiedError,
 	type DuplicateMode,
+	type ImportRunManifest,
 	type ImportTable,
 	type MatchKeySpec,
 	type PlannedRow,
@@ -13,6 +15,7 @@ import {
 
 import type { AdapterBulkCreateOptions, AdapterBulkCreateResult, AdapterBulkUpsertOptions, AdapterBulkUpsertResult } from '../adapter/sheets-adapter';
 import type { ImportIssue, ImportRow } from './import-plan';
+import { isAmbiguousWrite, type RunTransport } from './run-transport';
 
 export type { DuplicateMode } from '@constructive-io/tabular-import';
 
@@ -37,6 +40,8 @@ export interface ImportRunResult {
 	notSent: number[];
 	/** Why the run stopped early, or null when it sent every row or was cancelled. */
 	stopReason: string | null;
+	/** What the run wrote, for `rollbackImportRun`. Set when the run was tracked. */
+	manifest?: ImportRunManifest;
 }
 
 export interface RunImportOptions {
@@ -54,6 +59,8 @@ export interface RunImportOptions {
 	onProgress?: (progress: ImportProgress) => void;
 	/** The reason a failed create shows. */
 	describeError: (error: unknown) => string;
+	/** Record the created ids and the rows as they were before each update. */
+	tracking?: RunTransport;
 }
 
 const importTable: ImportTable = { name: '', label: '', fields: [], ownerFields: [] };
@@ -63,7 +70,10 @@ export async function runImport(
 	create: (values: Record<string, unknown>) => Promise<unknown>,
 	options: RunImportOptions,
 ): Promise<ImportRunResult> {
-	const { bulkCreate, bulkUpsert, matchKey, duplicateMode = 'fail', onProgress } = options;
+	const { bulkCreate, bulkUpsert, matchKey, duplicateMode = 'fail', onProgress, tracking } = options;
+	const manifest: ImportRunManifest | undefined = tracking
+		? { runId: tracking.runId, tables: [{ table: tracking.table, created: [], updated: [], unconfirmed: 0 }] }
+		: undefined;
 	let created = 0;
 	let updated = 0;
 	let upserted = 0;
@@ -79,7 +89,8 @@ export async function runImport(
 		total: rows.length,
 	});
 
-	if (rows.length > 0 && !options.signal?.aborted && duplicateMode === 'upsert' && !bulkUpsert) {
+	// A tracked upsert reads and updates row by row.
+	if (rows.length > 0 && !options.signal?.aborted && duplicateMode === 'upsert' && !bulkUpsert && !tracking) {
 		progress();
 		return {
 			created: 0, updated: 0, skipped: 0, failures: [], notSent: rows.map((row) => row.row),
@@ -91,6 +102,8 @@ export async function runImport(
 	const classifyError = (error: unknown): ClassifiedError => {
 		const message = options.describeError(error);
 		const code = getErrorCode(error);
+		// A tracked run records a write it cannot confirm, so undo stays honest.
+		if (tracking && isAmbiguousWrite(error)) return { kind: 'unconfirmed', message };
 		if (isAuthenticationError(error) || code === 'ACCESS_SUSPENDED' || code === 'NETWORK_ERROR'
 			|| /\b(?:load failed|failed to fetch|networkerror)\b/i.test(String(error))) {
 			return { kind: 'fatal', message };
@@ -114,11 +127,17 @@ export async function runImport(
 		}
 	}
 
+	const returning = tracking && { returning: [...tracking.primaryKey] };
+	const sendBulk = async (values: Record<string, unknown>[], conflict: AdapterBulkCreateOptions) => {
+		const result = await bulkCreate!(values, { ...conflict, ...returning });
+		return tracking ? { ...result, ids: (result.rows ?? []).map(tracking.idOf).filter(Boolean) } : result;
+	};
 	const transport: BulkWriteTransport = {
-		createOne: create,
+		createOne: tracking?.createOne ?? create,
+		...(tracking && { findByMatchKey: tracking.findByMatchKey, updateOne: tracking.updateOne }),
 		bulkCreate: bulkCreate && (({ values, onConflict }) => onConflict && matchKey
-			? keyedWrite(values.length, () => bulkCreate(values, { duplicateMode: 'skip', matchKey }))
-			: bulkCreate(values, { duplicateMode: 'fail' })),
+			? keyedWrite(values.length, () => sendBulk(values, { duplicateMode: 'skip', matchKey }))
+			: sendBulk(values, { duplicateMode: 'fail' })),
 		bulkUpsert: bulkUpsert && matchKey && (({ values, onConflict }) => keyedWrite(values.length, async () => {
 			const result = await bulkUpsert(values, { duplicateMode: 'upsert', matchKey, updateColumns: onConflict.updateColumns });
 			if (result.addedCount === undefined && result.updatedCount === undefined && result.affectedCount === values.length) {
@@ -134,7 +153,7 @@ export async function runImport(
 		const chunk = retryRows > 0 ? pending.slice(0, retryRows) : pending;
 		rejected = undefined;
 		unsplit = 0;
-		const result = await writeRows(transport, importTable, chunk, {
+		const writeOptions = {
 			...options,
 			batchRows: retryRows > 0 ? 1 : options.batchRows,
 			duplicateMode,
@@ -142,10 +161,23 @@ export async function runImport(
 			matchKey: matchKey && { ...matchKey, constraint: matchKey.constraint || 'columns' },
 			maxRateLimitRetries: usesBulk ? undefined : 0,
 			onProgress: progress,
-			classifyError: (error) => rejected && error === rejected
+			classifyError: (error: unknown): ClassifiedError => rejected && error === rejected
 				? { kind: 'not_sent', message: '' }
 				: classifyError(error),
-		});
+		};
+		let result;
+		if (tracking) {
+			const run = await executeImportRun({ ...tracking, ...transport } as RunTransport, { ...importTable, name: tracking.table }, chunk,
+				{ ...writeOptions, runId: tracking.runId });
+			result = run.result;
+			const [written] = run.manifest.tables;
+			const [total] = manifest!.tables;
+			total!.created.push(...written!.created);
+			total!.updated.push(...written!.updated);
+			total!.unconfirmed += written!.unconfirmed;
+		} else {
+			result = await writeRows(transport, importTable, chunk, writeOptions);
+		}
 		stopReason = result.stopReason;
 		created += result.added;
 		updated += result.updated - unsplit;
@@ -170,7 +202,7 @@ export async function runImport(
 	} while (pending.length > 0);
 
 	failures.sort((left, right) => left.row - right.row);
-	return { created, updated, ...(upserted > 0 ? { upserted } : {}), skipped, failures, notSent: pending.map(({ row }) => row), stopReason };
+	return { created, updated, ...(upserted > 0 ? { upserted } : {}), skipped, failures, notSent: pending.map(({ row }) => row), stopReason, ...(manifest && { manifest }) };
 
 	function getRejectedBatch() {
 		return rejected;

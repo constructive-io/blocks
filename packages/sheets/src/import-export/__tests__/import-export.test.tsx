@@ -219,6 +219,145 @@ const listRequests = (backend: TortureBackend, table: string) =>
 const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
 // ---------------------------------------------------------------------------
+// Workbook execution and undo
+//
+// Ways this can fail: a child written before its parent; a parent referenced by
+// the wrong value; a missing parent created without being asked for; counts or
+// failed rows not reported per table; undo removing rows the run did not write,
+// leaving updated values behind, removing parents before children, or reporting
+// a partial undo as complete.
+// ---------------------------------------------------------------------------
+
+const PROJECTS = () => new File([[
+	'name,owner,country',
+	'Lighthouse,ada@example.com,XY',
+	'Bridge,grace@example.com,ZZ',
+	'Orphan,nobody@example.com,XY',
+].join('\n')], 'Projects.csv');
+const COUNTRIES = () => new File(['isoCode,name\nXY,New country'], 'Countries.csv');
+
+async function loadWorkbook(backend: TortureBackend) {
+	backend.rows.Person!.find((person) => person.id === ADA)!.email = 'ada@example.com';
+	backend.rows.Person!.find((person) => person.id === GRACE)!.email = 'grace@example.com';
+	await openImport();
+	await selectFiles(PROJECTS(), COUNTRIES());
+}
+
+const tableResult = (table: string) =>
+	waitUntil(() => document.querySelector<HTMLElement>(`[role="dialog"] [aria-label="Result for ${table}"]`), `the result of ${table}`);
+
+describe('workbook import', () => {
+	it('writes parents first, links children, reports each table, and undoes the run children first', async () => {
+		const backend = await mount('Country');
+		const before = structuredClone({ Country: backend.rows.Country, Project: backend.rows.Project });
+		await loadWorkbook(backend);
+		await click(await button('Import all sheets'));
+
+		expect((await tableResult('Country')).textContent).toContain('1 added');
+		const projects = await tableResult('Project');
+		expect(projects.textContent).toContain('1 added');
+		expect(projects.textContent).toContain('2 failed');
+		expect(projects.textContent).toMatch(/Projects, row 3.*ZZ/);
+		expect(projects.textContent).toMatch(/Projects, row 4.*nobody@example\.com/);
+		expect(backend.mutations.map(({ op, tableName }) => `${op} ${tableName}`)).toEqual(['create Country', 'create Project']);
+		expect(backend.rows.Project!.at(-1)).toMatchObject({ name: 'Lighthouse', ownerId: ADA, countryCode: 'XY' });
+
+		await click(await button('Undo import'));
+		await status(/Import undone\. 2 records deleted/);
+		expect(backend.mutations.slice(2).map(({ op, tableName }) => `${op} ${tableName}`)).toEqual(['delete Project', 'delete Country']);
+		expect({ Country: backend.rows.Country, Project: backend.rows.Project }).toEqual(before);
+		expect(byText('button', 'Undo import')).toBeUndefined();
+		await expect(`${JSON.stringify(backend.mutations.map(({ op, tableName }) => ({ op, tableName })), null, 2)}\n`)
+			.toMatchFileSnapshot('./__artifacts__/workbook-import-undo.json');
+	});
+
+	it('creates a missing parent only when asked', async () => {
+		const backend = await mount('Country');
+		await loadWorkbook(backend);
+		const toggle = await waitUntil(() => document.querySelector<HTMLInputElement>('[aria-label="Create missing parent records"]'));
+		expect(toggle.checked).toBe(false);
+		await click(toggle);
+		// Country needs a name, so a parent known only by its code is refused.
+		await click(await button('Import all sheets'));
+		expect((await tableResult('Project')).textContent).toMatch(/Cannot create .*ZZ.*required/);
+		expect(backend.rows.Country).not.toContainEqual(expect.objectContaining({ isoCode: 'ZZ' }));
+	});
+
+	it('keeps a table_schema artifact preview-only', async () => {
+		await mount('Country');
+		await openImport();
+		const artifact = { version: 1, datapackage: { name: 'd', resources: [{ name: 'Countries', title: 'Countries', type: 'table', schema: { fields: [{ name: 'isoCode', type: 'string' }] } }] }, profile: {} };
+		await selectFiles(COUNTRIES(), new File([JSON.stringify(artifact)], 'schema.json', { type: 'application/json' }));
+		await waitUntil(() => byText('[aria-label="Workbook preview"] p', /preview-only/));
+		expect(byText('button', 'Import all sheets')).toBeUndefined();
+	});
+});
+
+describe('undo import', () => {
+	it('restores updated values and deletes only the rows the import created', async () => {
+		const adapter = createPostGraphileAdapter();
+		Object.assign(adapter, { bulkUpsertRows: vi.fn(), canBulkUpsertRows: undefined });
+		const backend = await mount('Country', { adapter });
+		const before = structuredClone(backend.rows.Country!);
+		await paste('isoCode,name\nJP,Updated Japan\nXY,New country');
+		await click(await button('Check rows'));
+		const trigger = await waitUntil(() => document.querySelector<HTMLElement>('[aria-label="Duplicate records"]'));
+		await choose(trigger, 'Update matching records');
+		await click(await button('Import 2 rows'));
+		await status(/1 record was added\. 1 record was updated\./);
+		expect(adapter.bulkUpsertRows).not.toHaveBeenCalled();
+		expect(backend.rows.Country).toContainEqual(expect.objectContaining({ isoCode: 'JP', name: 'Updated Japan' }));
+
+		await click(await button('Undo import'));
+		await status(/Import undone\. 1 record deleted, 1 record restored/);
+		expect(backend.rows.Country).toEqual(before);
+	});
+
+	it('reports what could not be undone and retries only that', async () => {
+		let refuse = true;
+		const backend = await mount('Country', {
+			wrap: async (source, variables, run) => {
+				if (refuse && source.includes('mutation ModelDelete_') && JSON.stringify(variables).includes('XY')) throw new Error('Still referenced.');
+				return run();
+			},
+		});
+		const before = structuredClone(backend.rows.Country!);
+		await paste('isoCode,name\nXY,One\nXZ,Two');
+		await click(await button('Check rows'));
+		await click(await button('Import 2 rows'));
+		await status(/2 records were added/);
+		await click(await button('Undo import'));
+		await status(/The import was only partly undone\. 1 record deleted/);
+		await waitUntil(() => byText('[role="alert"] li', /Still referenced/));
+		refuse = false;
+		await click(await button('Retry undo'));
+		await status(/Import undone\. 2 records deleted/);
+		expect(backend.rows.Country).toEqual(before);
+	});
+
+	it('tracks the ids of a bulk create', async () => {
+		const adapter = createPostGraphileAdapter();
+		let backend: TortureBackend;
+		const bulkCreateRows = vi.fn(async (_ctx: unknown, rows: readonly Record<string, unknown>[]) => {
+			backend.rows.Country!.push(...rows.map((row) => ({ ...row })));
+			return { affectedCount: rows.length, rows: rows.map((row) => ({ isoCode: row.isoCode })) };
+		});
+		Object.assign(adapter, { bulkCreateRows, canBulkCreateRows: undefined, canReturnBulkRows: () => true });
+		backend = await mount('Country', { adapter });
+		const before = structuredClone(backend.rows.Country!);
+		await paste('isoCode,name\nXY,One\nXZ,Two');
+		await click(await button('Check rows'));
+		await click(await button('Import 2 rows'));
+		await status(/2 records were added/);
+		expect(bulkCreateRows).toHaveBeenCalledWith(expect.anything(), expect.any(Array), expect.any(Function),
+			{ duplicateMode: 'fail', returning: ['isoCode'] });
+		await click(await button('Undo import'));
+		await status(/Import undone\. 2 records deleted/);
+		expect(backend.rows.Country).toEqual(before);
+	});
+});
+
+// ---------------------------------------------------------------------------
 // Import
 // ---------------------------------------------------------------------------
 
@@ -403,6 +542,8 @@ describe('import', () => {
 		const operation = mode === 'upsert' ? 'bulkUpsertCountries' : 'bulkCreateCountries';
 		const backend = await mount('Country', {
 			introspection,
+			// A bulk upsert keeps no previous values; it is sent for imports that cannot be undone.
+			...(mode === 'upsert' && { adapter: { ...createPostGraphileAdapter(), canReturnBulkRows: () => false } }),
 			wrap: async (source, variables, run) => {
 				if (!source.includes(`${operation}(input:`)) return run();
 				bulkWrite(variables);

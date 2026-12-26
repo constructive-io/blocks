@@ -19,7 +19,7 @@ import {
 
 import { ToolButton } from '../grid/toolbar/toolbar-button';
 import { downloadTextFile, importErrorReportText, safeFileName } from './files';
-import { DoneStep, MappingStep, ReviewStep, RunningStep, SourceStep } from './import-steps';
+import { DoneStep, MappingStep, ReviewStep, RunningStep, SourceStep, WorkbookDoneStep } from './import-steps';
 import { useImportRecords } from './use-import-records';
 
 export interface ImportRecordsControlProps {
@@ -38,6 +38,7 @@ const DESCRIPTIONS = {
 	review: 'Rows with problems are not imported. The error report lists them.',
 	running: 'Importing records. Rows already sent still finish when you cancel.',
 	done: 'The import has finished.',
+	'workbook-done': 'The import has finished.',
 } as const;
 
 export function ImportRecordsControl({ model, tableLabel, workbookSources }: ImportRecordsControlProps) {
@@ -46,9 +47,11 @@ export function ImportRecordsControl({ model, tableLabel, workbookSources }: Imp
 	const reasonId = useId();
 	const { phase } = flow;
 	const label = tableLabel ?? model?.name ?? 'records';
-	const busy = phase.step === 'running' || phase.step === 'checking';
+	const busy = phase.step === 'running' || phase.step === 'checking' || flow.undo.running;
+	const finished = phase.step === 'done' || phase.step === 'workbook-done';
+	const workbook = phase.step === 'source' ? flow.workbookWrite.plan : null;
 	// The first step has no actions of its own (the file and paste buttons sit in the step), so it has no footer band.
-	const hasActions = phase.step !== 'source';
+	const hasActions = phase.step !== 'source' || Boolean(workbook && workbook.problems.length === 0);
 
 	const downloadReport = () => {
 		if (phase.step === 'review') downloadTextFile(importErrorReportText(phase.issues), safeFileName(label, '-import-problems.csv'));
@@ -59,18 +62,25 @@ export function ImportRecordsControl({ model, tableLabel, workbookSources }: Imp
 				safeFileName(label, '-import-errors.csv'),
 			);
 		}
+		if (phase.step === 'workbook-done') {
+			const failures = phase.result.tables.flatMap((table) => table.failures.map((failure) =>
+				({ row: failure.row, column: failure.column, columnIndex: null, reason: `${failure.sourceSheet}: ${failure.reason}` })));
+			downloadTextFile(importErrorReportText(failures), safeFileName(label, '-import-errors.csv'));
+		}
 	};
 	const reportCount =
 		phase.step === 'review'
 			? phase.issues.length
 			: phase.step === 'done'
 				? phase.issues.length + phase.result.failures.length + phase.result.notSent.length
-				: 0;
+				: phase.step === 'workbook-done'
+					? phase.result.tables.reduce((sum, table) => sum + table.failures.length, 0)
+					: 0;
 
 	const close = () => {
 		if (busy) return;
 		setOpen(false);
-		if (phase.step === 'done') flow.reset();
+		if (finished) flow.reset();
 	};
 
 	return (
@@ -106,7 +116,8 @@ export function ImportRecordsControl({ model, tableLabel, workbookSources }: Imp
 						)}
 						{phase.step === 'review' && <ReviewStep flow={flow} rows={phase.rows} issues={phase.issues} />}
 						{phase.step === 'running' && <RunningStep progress={phase.progress} />}
-						{phase.step === 'done' && <DoneStep result={phase.result} issues={phase.issues} cancelled={phase.cancelled} />}
+						{phase.step === 'done' && <DoneStep result={phase.result} issues={phase.issues} cancelled={phase.cancelled} undo={flow.undo} />}
+						{phase.step === 'workbook-done' && <WorkbookDoneStep result={phase.result} labels={phase.labels} undo={flow.undo} />}
 					</DialogPanel>
 					{hasActions && (
 						<DialogFooter>
@@ -120,7 +131,7 @@ export function ImportRecordsControl({ model, tableLabel, workbookSources }: Imp
 									Back
 								</Button>
 							)}
-							{busy && (
+							{(phase.step === 'running' || phase.step === 'checking') && (
 								<Button variant='outline' onClick={flow.cancel}>
 									Cancel
 								</Button>
@@ -143,12 +154,20 @@ export function ImportRecordsControl({ model, tableLabel, workbookSources }: Imp
 									{phase.rows.length === 0 ? 'Nothing to import' : `Import ${phase.rows.length.toLocaleString()} ${phase.rows.length === 1 ? 'row' : 'rows'}`}
 								</Button>
 							)}
-							{phase.step === 'done' && (
+							{phase.step === 'source' && (
+								<Button disabled={phase.reading} onClick={() => void flow.startWorkbook()}>Import all sheets</Button>
+							)}
+							{finished && (
 								<>
-									<Button variant='outline' onClick={flow.reset}>
+									{(flow.undo.available || flow.undo.running) && (
+										<Button variant='outline' disabled={flow.undo.running} onClick={() => void flow.undo.undo()}>
+											{flow.undo.running ? 'Undoing…' : flow.undo.result ? 'Retry undo' : 'Undo import'}
+										</Button>
+									)}
+									<Button variant='outline' disabled={flow.undo.running} onClick={flow.reset}>
 										Import another file
 									</Button>
-									<Button onClick={close}>Close</Button>
+									<Button disabled={flow.undo.running} onClick={close}>Close</Button>
 								</>
 							)}
 						</DialogFooter>

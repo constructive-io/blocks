@@ -1,0 +1,18 @@
+[
+  {
+    "op": "create",
+    "tableName": "Country"
+  },
+  {
+    "op": "create",
+    "tableName": "Project"
+  },
+  {
+    "op": "delete",
+    "tableName": "Project"
+  },
+  {
+    "op": "delete",
+    "tableName": "Country"
+  }
+]
