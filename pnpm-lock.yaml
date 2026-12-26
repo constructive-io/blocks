@@ -600,8 +600,8 @@ importers:
         specifier: 1.28.1
         version: 1.28.1(@dataplan/json@1.0.2(grafast@1.3.0(graphql@16.13.0)))(@dataplan/pg@1.3.0(@dataplan/json@1.0.2(grafast@1.3.0(graphql@16.13.0)))(grafast@1.3.0(graphql@16.13.0))(graphile-config@1.1.3)(graphql@16.13.0)(pg-sql2@5.0.2)(pg@8.22.0))(@types/node@24.19.4)(@types/react-dom@19.2.3(@types/react@19.3.0))(@types/react@19.3.0)(grafserv@1.0.4(@types/node@24.19.4)(@types/react-dom@19.2.3(@types/react@19.3.0))(@types/react@19.3.0)(grafast@1.3.0(graphql@16.13.0))(graphile-config@1.1.3)(graphql@16.13.0)(hono@4.12.30)(react-dom@19.3.0(react@19.3.0))(react@19.3.0)(use-sync-external-store@1.6.0(react@19.3.0))(ws@8.23.4))(graphile-build@5.2.2(grafast@1.3.0(graphql@16.13.0))(graphile-config@1.1.3)(graphql@16.13.0))(hono@4.12.30)(pg-sql2@5.0.2)(pg@8.22.0)(react-dom@19.3.0(react@19.3.0))(react@19.3.0)(tamedevil@0.1.2)(use-sync-external-store@1.6.0(react@19.3.0))(ws@8.23.4)
       '@constructive-io/tabular-import':
-        specifier: ^0.3.0
-        version: 0.3.0
+        specifier: ^0.4.0
+        version: 0.4.0
       '@constructive-io/ui':
         specifier: workspace:*
         version: link:../ui
@@ -1294,8 +1294,8 @@ packages:
   '@constructive-io/sdk@1.28.1':
     resolution: {integrity: sha512-S/LQGxOLFwPI8N5XOQ/r6lsaNtnFcUdabv9kOQD5iW/TVzsaUdwsn+FPR9sKyrh8fss/zz5z6rWVUFSrFjTYiQ==}
 
-  '@constructive-io/tabular-import@0.3.0':
-    resolution: {integrity: sha512-eST96zbqDicfEeV6dlaL22Z/diJ2pAdqtSzAIKSpoT1ewTiEMDKDQ6NTWkvKvMKhQTV7mhmqvKvZagc640GAgg==}
+  '@constructive-io/tabular-import@0.4.0':
+    resolution: {integrity: sha512-texE00JvfCTuOaExm6rIZ+tKbFP9jRe7RGb3R9L+UqJCGTd+p7Ky7AU53Wy9KqA6ynknbZfetQapSHA/fFPeOg==}
 
   '@constructive-io/upload-names@2.32.3':
     resolution: {integrity: sha512-ZQDWy94v45SrHX1d1TejNSuRln4SVfH5IblLjC8i/TYOOTRUDTWF5zJ6+oy7hMGVNaAXILl42zWHSmwrziP6Rg==}
@@ -10587,7 +10587,7 @@ snapshots:
       - utf-8-validate
       - ws
 
-  '@constructive-io/tabular-import@0.3.0': {}
+  '@constructive-io/tabular-import@0.4.0': {}
 
   '@constructive-io/upload-names@2.32.3': {}
 

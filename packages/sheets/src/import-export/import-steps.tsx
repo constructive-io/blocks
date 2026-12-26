@@ -9,6 +9,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Textarea } from '@constructive-io/ui/textarea';
 
 import type { ColumnValueKind } from '@constructive-io/data';
+import type { ForeignKeyEdge, InferredForeignKey } from '@constructive-io/tabular-import';
 
 import type { Delimiter } from './delimited-text';
 import { fileColumnName, type ImportIssue, type ImportRow } from './import-plan';
@@ -39,6 +40,53 @@ function Problems({ items, label }: { items: readonly string[]; label: string })
 	);
 }
 
+function joinLabel(edge: ForeignKeyEdge): string {
+	return (edge.compositeColumns ?? [edge]).map(({ fromColumn, toColumn }) =>
+		`${edge.fromTable}.${fromColumn} → ${edge.toTable}.${toColumn}`
+	).join(', ');
+}
+
+function WorkbookPreview({ flow }: { flow: UseImportRecordsResult }) {
+	const plan = flow.workbookPlan;
+	const joins: readonly InferredForeignKey[] = plan?.foreignKeys ?? [];
+	return (
+		<>
+			{plan && (
+				<section aria-label='Workbook preview' className='border-border space-y-1 rounded-md border p-3 text-sm'>
+					<p className='font-medium'>Workbook preview: {plural(plan.summary.sheetCount, 'sheet')}</p>
+					{plan.previewOnly && <p>This is a preview-only schema and sample plan. To import records, supply the original sheets.</p>}
+					{plan.stages.length > 0 && <p>Parent-first order: {plan.stages.map(({ targetTable }) => targetTable).join(' → ')}</p>}
+					{joins.length ? (
+						<ul className='list-disc ps-4'>
+							{joins.map((edge) => (
+								<li key={joinLabel(edge)}>
+									{joinLabel(edge)} ({Math.round(edge.confidence * 100)}% confidence, {Math.round(edge.matchRatio * 100)}% match)
+								</li>
+							))}
+						</ul>
+					) : <p>No joins inferred.</p>}
+					<Problems items={Array.from(new Set(plan.issues.filter(({ kind }) => kind === 'cycle').map(({ reason }) => reason)))} label='Workbook planning problem' />
+				</section>
+			)}
+			{!plan?.previewOnly && flow.workbookSheets.length > 0 && (
+				<label className='flex flex-wrap items-center gap-2 text-sm'>
+					Sheet to import
+					<select
+						aria-label='Sheet to import'
+						className='border-input bg-background rounded-md border p-1'
+						defaultValue=''
+						disabled={flow.phase.step === 'source' && flow.phase.reading}
+						onChange={(event) => { if (event.target.value !== '') flow.selectSheet(Number(event.target.value)); }}
+					>
+						<option value='' disabled>Choose a sheet</option>
+						{flow.workbookSheets.map(({ name, hasRows }, index) => <option key={index} value={index} disabled={!hasRows}>{name}</option>)}
+					</select>
+				</label>
+			)}
+		</>
+	);
+}
+
 export function SourceStep({ flow }: { flow: UseImportRecordsResult }) {
 	const fileRef = useRef<HTMLInputElement>(null);
 	const pasteId = useId();
@@ -51,23 +99,24 @@ export function SourceStep({ flow }: { flow: UseImportRecordsResult }) {
 			onDragOver={(event) => event.preventDefault()}
 			onDrop={(event) => {
 				event.preventDefault();
-				const file = event.dataTransfer.files[0];
-				if (file) void flow.readFile(file);
+				void flow.readFiles(Array.from(event.dataTransfer.files));
 			}}
 		>
+			<WorkbookPreview flow={flow} />
 			<div className='border-input flex flex-col items-center gap-2 rounded-md border border-dashed px-4 py-6 text-center'>
-				<p className='text-sm'>Choose a CSV or tab-separated file, or drop it here. The first row must name the columns.</p>
+				<p className='text-sm'>Choose or drop CSV or tab-separated files. The first row must name the columns. You can also preview a table_schema JSON artifact.</p>
 				<input
 					ref={fileRef}
 					type='file'
-					accept='.csv,.tsv,.txt,text/csv,text/tab-separated-values,text/plain'
+					accept='.csv,.tsv,.txt,.json,text/csv,text/tab-separated-values,text/plain,application/json'
+					multiple
 					aria-label='Choose a file to import'
 					className='sr-only'
 					tabIndex={-1}
 					onChange={(event) => {
-						const file = event.target.files?.[0];
+						const files = Array.from(event.target.files ?? []);
 						event.target.value = '';
-						if (file) void flow.readFile(file);
+						void flow.readFiles(files);
 					}}
 				/>
 				<Button variant='outline' size='sm' disabled={phase?.reading} onClick={() => fileRef.current?.click()}>
@@ -86,13 +135,37 @@ export function SourceStep({ flow }: { flow: UseImportRecordsResult }) {
 					onChange={(event) => setPasted(event.target.value)}
 				/>
 				<div className='flex justify-end'>
-					<Button variant='outline' size='sm' disabled={pasted.trim() === ''} onClick={() => flow.readText(pasted, '')}>
+					<Button variant='outline' size='sm' disabled={pasted.trim() === '' || phase?.reading} onClick={() => flow.readText(pasted, '')}>
 						Use pasted rows
 					</Button>
 				</div>
 			</div>
 			{phase?.error && <Problems items={[phase.error]} label='The rows cannot be read' />}
 		</div>
+	);
+}
+
+function NormalizationPreview({ flow }: { flow: UseImportRecordsResult }) {
+	const preview = flow.normalization;
+	if (!preview) return null;
+	return (
+		<section aria-label='Normalization preview' className='border-border space-y-2 rounded-md border p-3 text-sm'>
+			<p className='font-medium'>Normalization preview</p>
+			<p>These suggested tables are not created by this import.</p>
+			{preview.inference.parents.map(({ table, extraction, foreignKey, dirtyCells }) => (
+				<div key={table.name}>
+					<p>{table.name}: {plural(preview.plan.stages.find(({ targetTable }) => targetTable === table.name)?.rows.length ?? 0, 'extracted row')}. Natural key: {extraction.naturalKeyColumns.join(', ')}.</p>
+					<p>{joinLabel(foreignKey)}</p>
+					{dirtyCells.length > 0 && (
+						<p>
+							{plural(dirtyCells.length, 'cell', 'cells')} to review:{' '}
+							{dirtyCells.slice(0, PREVIEW_ROWS).map(({ row, column, kind }) => `row ${row}, ${column} (${kind.replaceAll('_', ' ')})`).join('; ')}
+							{dirtyCells.length > PREVIEW_ROWS && '; more not shown'}.
+						</p>
+					)}
+				</div>
+			))}
+		</section>
 	);
 }
 
@@ -109,11 +182,12 @@ export function MappingStep({ flow }: { flow: UseImportRecordsResult }) {
 
 	return (
 		<div className='space-y-4'>
+			<NormalizationPreview flow={flow} />
 			<div className='flex flex-wrap items-center justify-between gap-2 text-sm'>
 				<span role='status'>
 					{plural(table.records.length, 'row')} in {source.name}
 				</span>
-				<span className='flex items-center gap-2'>
+				{source.text !== null && <span className='flex items-center gap-2'>
 					<span className='text-muted-foreground'>Separator</span>
 					<Select value={table.delimiter} onValueChange={(value) => flow.setDelimiter(value as Delimiter)}>
 						<SelectTrigger size='sm' className='w-[9rem]' aria-label='Separator'>
@@ -127,7 +201,7 @@ export function MappingStep({ flow }: { flow: UseImportRecordsResult }) {
 							))}
 						</SelectContent>
 					</Select>
-				</span>
+				</span>}
 			</div>
 			{source.warnings.length > 0 && (
 				<p role='status' className='rounded-md border border-amber-500/40 bg-amber-500/10 px-3 py-2 text-sm'>
@@ -219,7 +293,7 @@ export function ReviewStep({ flow, rows, issues }: { flow: UseImportRecordsResul
 				{plural(rows.length, 'row is', 'rows are')} ready to import.
 				{failedRows > 0 && ` ${plural(failedRows, 'row has', 'rows have')} problems and will not be imported.`}
 			</p>
-			{(flow.canBulkCreate || flow.canBulkUpsert) && (
+		{(flow.canBulkCreate || flow.canBulkUpsert) && (
 				<div className='space-y-1'>
 					<p className='text-sm font-medium'>Duplicate records</p>
 					<Select
@@ -242,6 +316,16 @@ export function ReviewStep({ flow, rows, issues }: { flow: UseImportRecordsResul
 					)}
 				</div>
 			)}
+			{flow.loadingDuplicatePreview && <p role='status' className='text-sm'>Checking for duplicate records…</p>}
+			{flow.duplicatePreview?.counts && (
+				<p role='status' aria-label='Duplicate preview' className='text-sm'>
+					{flow.duplicatePreview.counts.toInsert.toLocaleString()} to add,{' '}
+					{flow.duplicatePreview.counts.toUpdate.toLocaleString()} to update,{' '}
+					{flow.duplicatePreview.counts.toSkip.toLocaleString()} to skip,{' '}
+					{flow.duplicatePreview.counts.toFail.toLocaleString()} to fail. Matched on {flow.duplicatePreview.matchKey.columns.join(', ')}.
+				</p>
+			)}
+			{flow.duplicatePreview?.error && <p role='alert' className='text-sm'>Duplicate preview is unavailable. The import can still be attempted.</p>}
 			<div className='overflow-x-auto'>
 				<table className='w-full text-sm'>
 					<caption className='sr-only'>

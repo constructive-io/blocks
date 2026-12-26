@@ -5,7 +5,11 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 
 import type { TableModel } from '@constructive-io/data';
-import type { DuplicateMode, MatchKeySpec } from '@constructive-io/tabular-import';
+import {
+	inferNormalization, planNormalizedImport, planWorkbookImport,
+	type DryRunPreview, type DuplicateMode, type MatchKeySpec, type NormalizationInference,
+	type NormalizedImportPlan, type WorkbookImportPlan, type WorkbookSource,
+} from '@constructive-io/tabular-import';
 
 import { useSheetsAdapter } from '../adapter/use-sheets-adapter';
 import { useSheetsContext } from '../context/sheets-context';
@@ -18,12 +22,14 @@ import { NOT_UTF8_WARNING, readTextFile } from './files';
 import { draftImportRows, finishImportRows, linkedTexts, type ImportIssue, type ImportRow } from './import-plan';
 import { importTargets, mappingProblems, matchHeaders, targetFields, type ImportMapping, type ImportTarget } from './import-targets';
 import { resolveLinkedRecords, type LinkResult } from './linked-records';
+import { previewImportDuplicates } from './preview-duplicates';
 import { runImport, type ImportProgress, type ImportRunResult } from './run-import';
+import { readTableSchema } from './table-schema';
 
 export interface ImportSource {
 	/** The file name, or "Pasted text". */
 	name: string;
-	text: string;
+	text: string | null;
 	table: DelimitedTable;
 	/** Problems that do not stop the import, such as characters that could not be read. */
 	warnings: readonly string[];
@@ -33,7 +39,7 @@ export type ImportPhase =
 	| { step: 'source'; reading: boolean; error: string | null }
 	| { step: 'mapping'; error?: string | null }
 	| { step: 'checking' }
-	| { step: 'review'; rows: readonly ImportRow[]; issues: readonly ImportIssue[] }
+	| { step: 'review'; rows: readonly ImportRow[]; issues: readonly ImportIssue[]; duplicatePreview: DuplicatePreview | null }
 	| { step: 'running'; rows: readonly ImportRow[]; issues: readonly ImportIssue[]; progress: ImportProgress }
 	| { step: 'done'; issues: readonly ImportIssue[]; result: ImportRunResult; cancelled: boolean };
 
@@ -49,12 +55,18 @@ export interface UseImportRecordsResult {
 	canBulkCreate: boolean;
 	canBulkUpsert: boolean;
 	matchKey: MatchKeySpec | undefined;
+	duplicatePreview: DuplicatePreview | null;
+	loadingDuplicatePreview: boolean;
+	workbookPlan: WorkbookImportPlan | null;
+	workbookSheets: readonly { name: string; hasRows: boolean }[];
+	normalization: { inference: NormalizationInference; plan: NormalizedImportPlan } | null;
 	/** Why the current mapping cannot be checked yet; empty when it can. */
 	problems: readonly string[];
 	/** True while the tables of the chosen linked records load. */
 	loadingLinkedTables: boolean;
 	readText: (text: string, name: string) => void;
-	readFile: (file: File) => Promise<void>;
+	readFiles: (files: readonly File[]) => Promise<void>;
+	selectSheet: (index: number) => void;
 	setDelimiter: (delimiter: Delimiter) => void;
 	setTarget: (columnIndex: number, targetKey: string | null) => void;
 	check: () => Promise<void>;
@@ -65,18 +77,42 @@ export interface UseImportRecordsResult {
 	reset: () => void;
 }
 
+interface DuplicatePreview {
+	mode: DuplicateMode;
+	matchKey: MatchKeySpec;
+	counts: DryRunPreview | null;
+	error: boolean;
+}
+
+interface WorkbookEntry {
+	input: WorkbookSource;
+	source?: ImportSource;
+}
+
 const PASTED_NAME = 'Pasted text';
 /** What a UTF-8 reader puts in place of bytes it cannot decode. */
 const REPLACEMENT_CHARACTER = '\uFFFD';
 
-function readSource(text: string, name: string, delimiter?: Delimiter): ImportSource | string {
+function readSource(text: string, name: string, delimiter?: Delimiter, allowHeaderOnly = false): ImportSource | string {
 	const table = readDelimitedTable(text, delimiter);
 	if (table.header.every((cell) => cell.trim() === '')) return 'There are no rows to import. The first row must name the columns.';
-	if (table.records.length === 0) return 'There is a header row, but no rows under it to import.';
+	if (!allowHeaderOnly && table.records.length === 0) return 'There is a header row, but no rows under it to import.';
 	if (table.unclosedQuoteRow !== null) {
 		return `A quoted value that starts on row ${table.unclosedQuoteRow} is never closed. Check the quotes in the file and try again.`;
 	}
 	return { name, text, table, warnings: text.includes(REPLACEMENT_CHARACTER) ? [NOT_UTF8_WARNING] : [] };
+}
+
+async function readWorkbookEntry(file: File, allowHeaderOnly: boolean): Promise<WorkbookEntry> {
+	const text = await readTextFile(file).catch(() => { throw new Error(`${file.name} could not be read.`); });
+	if (/\.json$/i.test(file.name) || file.type === 'application/json') {
+		const input = readTableSchema(text);
+		if (!input) throw new Error(`${file.name} is not a valid table_schema artifact.`);
+		return { input };
+	}
+	const source = readSource(text, file.name, undefined, allowHeaderOnly);
+	if (typeof source === 'string') throw new Error(source);
+	return { input: { name: source.name.replace(/\.(csv|tsv|txt)$/i, ''), csv: source.table }, source };
 }
 
 function unavailableReasonOf(model: TableModel | null, targets: readonly ImportTarget[]): string | null {
@@ -88,7 +124,7 @@ function unavailableReasonOf(model: TableModel | null, targets: readonly ImportT
 	return null;
 }
 
-export function useImportRecords(model: TableModel | null): UseImportRecordsResult {
+export function useImportRecords(model: TableModel | null, workbookSources?: readonly WorkbookSource[]): UseImportRecordsResult {
 	const { execute, scopeKey } = useSheetsContext();
 	const adapter = useSheetsAdapter();
 	const queryClient = useQueryClient();
@@ -96,15 +132,35 @@ export function useImportRecords(model: TableModel | null): UseImportRecordsResu
 	const targets = useMemo(() => (model ? importTargets(model) : []), [model]);
 	const [phase, setPhase] = useState<ImportPhase>({ step: 'source', reading: false, error: null });
 	const [source, setSource] = useState<ImportSource | null>(null);
+	const [localWorkbook, setLocalWorkbook] = useState<readonly WorkbookEntry[] | null>(null);
 	const [mapping, setMapping] = useState<ImportMapping>([]);
 	const [preferredDuplicateMode, setDuplicateMode] = useState<DuplicateMode>('fail');
 	const controllerRef = useRef<AbortController | null>(null);
 
 	useEffect(() => () => controllerRef.current?.abort(), []);
 
+	const workbook = useMemo(() => localWorkbook ?? workbookSources?.map((input): WorkbookEntry => {
+		if (!('csv' in input)) return { input };
+		return {
+			input,
+			source: { name: input.name, text: null, table: { ...input.csv, delimiter: ',', unclosedQuoteRow: null }, warnings: [] },
+		};
+	}) ?? [], [localWorkbook, workbookSources]);
+	const workbookPlan = useMemo(() => workbook.length > 1 || workbook.some(({ input }) => !('csv' in input))
+		? planWorkbookImport(workbook.map(({ input }) => input)) : null, [workbook]);
+	const previewOnly = workbookPlan?.previewOnly ?? false;
+	const workbookSheets = useMemo(() => workbook.flatMap(({ source }) =>
+		source ? [{ name: source.name, hasRows: source.table.records.length > 0 }] : [],
+	), [workbook]);
+	const normalization = useMemo(() => {
+		if (!source || workbookPlan) return null;
+		const inference = inferNormalization(source.table);
+		return inference.parents.length > 0 ? { inference, plan: planNormalizedImport(inference.input) } : null;
+	}, [source, workbookPlan]);
+
 	const hasBulkCreate = Boolean(adapter.bulkCreateRows);
 	const hasBulkUpsert = Boolean(adapter.bulkUpsertRows);
-	const { data: meta } = useSheetsMeta({ enabled: Boolean(model && (hasBulkCreate || hasBulkUpsert)) });
+	const { data: meta } = useSheetsMeta({ enabled: Boolean(model) });
 	const mappedFields = useMemo(() => new Set(targets.filter(({ key }) => mapping.includes(key)).flatMap(targetFields)), [mapping, targets]);
 	const matchKey = useMemo((): MatchKeySpec | undefined => {
 		if (!model) return;
@@ -138,6 +194,30 @@ export function useImportRecords(model: TableModel | null): UseImportRecordsResu
 	const duplicateMode = (
 		(preferredDuplicateMode === 'skip' && !canBulkCreate) || (preferredDuplicateMode === 'upsert' && !canBulkUpsert)
 	) ? 'fail' : preferredDuplicateMode;
+	const loadDuplicatePreview = useCallback(async (rows: readonly ImportRow[], signal: AbortSignal): Promise<DuplicatePreview | null> => {
+		if (!ctx || !matchKey || rows.length === 0) return null;
+		try {
+			const counts = await previewImportDuplicates(ctx, adapter, execute, rows, duplicateMode, matchKey, updateColumns, signal);
+			return { mode: duplicateMode, matchKey, counts, error: false };
+		} catch {
+			return { mode: duplicateMode, matchKey, counts: null, error: true };
+		}
+	}, [adapter, ctx, duplicateMode, execute, matchKey, updateColumns]);
+
+	const review = phase.step === 'review' ? phase : null;
+	const duplicatePreview = review?.duplicatePreview?.mode === duplicateMode && review.duplicatePreview.matchKey === matchKey
+		? review.duplicatePreview : null;
+	const loadingDuplicatePreview = Boolean(review && !duplicatePreview && matchKey && review.rows.length > 0 && !previewOnly);
+	useEffect(() => {
+		if (!review || !loadingDuplicatePreview) return;
+		const controller = new AbortController();
+		void loadDuplicatePreview(review.rows, controller.signal).then((result) => {
+			if (!controller.signal.aborted) {
+				setPhase((current) => current === review ? { ...review, duplicatePreview: result } : current);
+			}
+		});
+		return () => controller.abort();
+	}, [loadDuplicatePreview, loadingDuplicatePreview, review]);
 
 	const linkedTargetKeys = useMemo(() => {
 		const keys = new Set<string>();
@@ -167,23 +247,50 @@ export function useImportRecords(model: TableModel | null): UseImportRecordsResu
 		[targets],
 	);
 
-	const readText = useCallback((text: string, name: string) => applySource(readSource(text, name || PASTED_NAME)), [applySource]);
+	const readText = useCallback((text: string, name: string) => {
+		const next = readSource(text, name || PASTED_NAME);
+		if (typeof next !== 'string') setLocalWorkbook([]);
+		applySource(next);
+	}, [applySource]);
 
-	const readFile = useCallback(
-		async (file: File) => {
+	const readFiles = useCallback(
+		async (files: readonly File[]) => {
+			if (files.length === 0) return;
+			controllerRef.current?.abort();
+			const controller = new AbortController();
+			controllerRef.current = controller;
 			setPhase({ step: 'source', reading: true, error: null });
 			try {
-				applySource(readSource(await readTextFile(file), file.name));
-			} catch {
-				setPhase({ step: 'source', reading: false, error: `${file.name} could not be read.` });
+				const entries = await Promise.all(files.map((file) => readWorkbookEntry(file, files.length > 1)));
+				if (controller.signal.aborted) return;
+				if (entries.every(({ source }) => source?.table.records.length === 0)) {
+					setPhase({ step: 'source', reading: false, error: 'No sheets have rows to import.' });
+					return;
+				}
+				const single = entries.length === 1 ? entries[0].source : undefined;
+				setLocalWorkbook(single ? [] : entries);
+				if (single) applySource(single);
+				else {
+					setSource(null);
+					setMapping([]);
+					setPhase({ step: 'source', reading: false, error: null });
+				}
+			} catch (error) {
+				if (!controller.signal.aborted) {
+					setPhase({ step: 'source', reading: false, error: error instanceof Error ? error.message : 'The files could not be read.' });
+				}
 			}
 		},
 		[applySource],
 	);
+	const selectSheet = useCallback((index: number) => {
+		const selected = workbook[index]?.source;
+		if (!previewOnly && selected && selected.table.records.length > 0) applySource(selected);
+	}, [applySource, previewOnly, workbook]);
 
 	const setDelimiter = useCallback(
 		(delimiter: Delimiter) => {
-			if (source) applySource(readSource(source.text, source.name, delimiter));
+			if (source?.text != null) applySource(readSource(source.text, source.name, delimiter));
 		},
 		[source, applySource],
 	);
@@ -193,7 +300,7 @@ export function useImportRecords(model: TableModel | null): UseImportRecordsResu
 	}, []);
 
 	const check = useCallback(async () => {
-		if (!model || !source || problems.length > 0) return;
+		if (!model || !source || previewOnly || problems.length > 0) return;
 		const controller = new AbortController();
 		controllerRef.current = controller;
 		setPhase({ step: 'checking' });
@@ -207,14 +314,16 @@ export function useImportRecords(model: TableModel | null): UseImportRecordsResu
 				links.set(key, await resolveLinkedRecords(target.relation, { adapter, execute, target: linked }, texts, controller.signal));
 			}
 			const { rows, issues } = finishImportRows(drafts, source.table.header, links);
-			if (!controller.signal.aborted) setPhase({ step: 'review', rows, issues });
+			if (!controller.signal.aborted) setPhase({ step: 'review', rows, issues, duplicatePreview: null });
 		} catch {
 			setPhase({ step: 'mapping', error: controller.signal.aborted ? null : 'The rows could not be checked. Try again.' });
+		} finally {
+			if (controller.signal.aborted) setPhase((current) => current.step === 'checking' ? { step: 'mapping' } : current);
 		}
-	}, [adapter, execute, linkedModels, mapping, model, problems.length, source, targets]);
+	}, [adapter, execute, linkedModels, mapping, model, previewOnly, problems.length, source, targets]);
 
 	const start = useCallback(async () => {
-		if (!model || !ctx || phase.step !== 'review' || phase.rows.length === 0) return;
+		if (!model || !ctx || previewOnly || phase.step !== 'review' || phase.rows.length === 0) return;
 		const { rows, issues } = phase;
 		const controller = new AbortController();
 		controllerRef.current = controller;
@@ -240,7 +349,7 @@ export function useImportRecords(model: TableModel | null): UseImportRecordsResu
 			}
 		}
 		setPhase({ step: 'done', issues, result, cancelled: controller.signal.aborted });
-	}, [adapter, canBulkUpsert, canCreateBatch, ctx, duplicateMode, execute, matchKey, model, phase, queryClient, scopeKey, updateColumns]);
+	}, [adapter, canBulkUpsert, canCreateBatch, ctx, duplicateMode, execute, matchKey, model, phase, previewOnly, queryClient, scopeKey, updateColumns]);
 
 	const cancel = useCallback(() => controllerRef.current?.abort(), []);
 
@@ -256,6 +365,7 @@ export function useImportRecords(model: TableModel | null): UseImportRecordsResu
 	const reset = useCallback(() => {
 		controllerRef.current?.abort();
 		setSource(null);
+		setLocalWorkbook(null);
 		setMapping([]);
 		setDuplicateMode('fail');
 		setPhase({ step: 'source', reading: false, error: null });
@@ -272,10 +382,16 @@ export function useImportRecords(model: TableModel | null): UseImportRecordsResu
 		canBulkCreate,
 		canBulkUpsert,
 		matchKey,
+		duplicatePreview,
+		loadingDuplicatePreview,
+		workbookPlan,
+		workbookSheets,
+		normalization,
 		problems,
 		loadingLinkedTables,
 		readText,
-		readFile,
+		readFiles,
+		selectSheet,
 		setDelimiter,
 		setTarget,
 		check,
