@@ -6597,11 +6597,6 @@
           "type": "registry:lib"
         },
         {
-          "path": "registry/constructive/blocks/sheets/cell-types/cell-registry.ts",
-          "target": "@ui/sheets/cell-types/cell-registry.ts",
-          "type": "registry:lib"
-        },
-        {
           "path": "registry/constructive/blocks/sheets/cell-types/cell-type-groups.ts",
           "target": "@ui/sheets/cell-types/cell-type-groups.ts",
           "type": "registry:lib"
@@ -6609,11 +6604,6 @@
         {
           "path": "registry/constructive/blocks/sheets/cell-types/cell-type-registry.ts",
           "target": "@ui/sheets/cell-types/cell-type-registry.ts",
-          "type": "registry:lib"
-        },
-        {
-          "path": "registry/constructive/blocks/sheets/cell-types/cell-type-resolver.ts",
-          "target": "@ui/sheets/cell-types/cell-type-resolver.ts",
           "type": "registry:lib"
         },
         {
@@ -6734,11 +6724,6 @@
         {
           "path": "registry/constructive/blocks/sheets/context/sheets-upload-presigned.ts",
           "target": "@ui/sheets/context/sheets-upload-presigned.ts",
-          "type": "registry:lib"
-        },
-        {
-          "path": "registry/constructive/blocks/sheets/forms/form-spec-builder.ts",
-          "target": "@ui/sheets/forms/form-spec-builder.ts",
           "type": "registry:lib"
         },
         {
