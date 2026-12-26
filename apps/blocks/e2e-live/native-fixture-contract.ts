@@ -16,9 +16,6 @@ export type FixtureProfile = (typeof FIXTURE_PROFILES)[number];
 export type NativeEndpoint = Readonly<{
   apiId: string;
   apiName: string;
-  domainId: string;
-  domain: string;
-  subdomain: string;
   url: string;
   schemas: readonly string[];
 }>;
@@ -52,7 +49,6 @@ export type NativeFixtureManifest = Readonly<{
   constructiveDbPath: string;
   presetModulePath: string;
   platformDatabase: string;
-  graphqlOrigin: string;
   membershipFixtureMode: 'auto-approved-and-verified';
   databaseIds: readonly string[];
   cleanedDatabaseIds: readonly string[];
@@ -112,22 +108,13 @@ function assertSecretFree(value: unknown, label = 'native fixture manifest'): vo
   }
 }
 
-export function endpointUrl(
-  graphqlOrigin: string,
-  route: Readonly<{ domain: string; subdomain: string }>
-): string {
-  const base = new URL(graphqlOrigin);
-  if (base.protocol !== 'http:' && base.protocol !== 'https:') {
-    throw new Error('The GraphQL origin must use HTTP or HTTPS.');
-  }
-  if (base.pathname !== '/' || base.search || base.hash || base.username || base.password) {
-    throw new Error('The GraphQL origin must contain only a scheme, host, and optional port.');
-  }
-  if (!FIXTURE_HOST_PART.test(route.domain) || !FIXTURE_HOST_PART.test(route.subdomain)) {
-    throw new Error('Discovered endpoint metadata contains an invalid domain or subdomain.');
-  }
-  const hostname = `${route.subdomain}.${route.domain}`;
-  return `${base.protocol}//${hostname}${base.port ? `:${base.port}` : ''}/graphql`;
+/** Validates a complete endpoint URL as the backend supplied it; its host and path are never derived. */
+export function fixtureEndpointUrl(value: unknown, label: string): string {
+  const result = fixtureNonEmptyString(value, label);
+  const url = new URL(result);
+  if (url.protocol !== 'http:' && url.protocol !== 'https:') throw new Error(`${label} must use HTTP or HTTPS.`);
+  if (url.username || url.password) throw new Error(`${label} must not contain credentials.`);
+  return result;
 }
 
 export function assertNativeFixtureManifest(value: unknown): asserts value is NativeFixtureManifest {
@@ -142,7 +129,6 @@ export function assertNativeFixtureManifest(value: unknown): asserts value is Na
     'constructiveDbPath',
     'presetModulePath',
     'platformDatabase',
-    'graphqlOrigin',
     'membershipFixtureMode',
     'databaseIds',
     'cleanedDatabaseIds',
@@ -172,14 +158,6 @@ export function assertNativeFixtureManifest(value: unknown): asserts value is Na
   if (manifest.membershipFixtureMode !== 'auto-approved-and-verified') {
     throw new Error('native fixture manifest.membershipFixtureMode is unsupported.');
   }
-  endpointUrl(fixtureNonEmptyString(
-    manifest.graphqlOrigin,
-    'native fixture manifest.graphqlOrigin'
-  ), {
-    domain: 'localhost',
-    subdomain: 'fixture-validation'
-  });
-
   if (!Array.isArray(manifest.databaseIds) || !Array.isArray(manifest.cleanedDatabaseIds)) {
     throw new Error('The native fixture database ID lists must be arrays.');
   }
@@ -244,37 +222,15 @@ export function assertNativeFixtureManifest(value: unknown): asserts value is Na
       assertExactKeys(endpoint, [
         'apiId',
         'apiName',
-        'domainId',
-        'domain',
-        'subdomain',
         'url',
         'schemas'
       ], `tenants[${index}].endpoints[${endpointIndex}]`);
       fixtureUuid(endpoint.apiId, `tenants[${index}].endpoints[${endpointIndex}].apiId`);
-      fixtureUuid(endpoint.domainId, `tenants[${index}].endpoints[${endpointIndex}].domainId`);
       endpointApiNames.push(fixtureNonEmptyString(
         endpoint.apiName,
         `tenants[${index}].endpoints[${endpointIndex}].apiName`
       ));
-      const endpointDomain = fixtureNonEmptyString(
-        endpoint.domain,
-        `tenants[${index}].endpoints[${endpointIndex}].domain`
-      );
-      const endpointSubdomain = fixtureNonEmptyString(
-        endpoint.subdomain,
-        `tenants[${index}].endpoints[${endpointIndex}].subdomain`
-      );
-      const url = new URL(fixtureNonEmptyString(
-        endpoint.url,
-        `tenants[${index}].endpoints[${endpointIndex}].url`
-      ));
-      if (url.pathname !== '/graphql') throw new Error('Every discovered endpoint must use /graphql.');
-      if (url.toString() !== endpointUrl(String(manifest.graphqlOrigin), {
-        domain: endpointDomain,
-        subdomain: endpointSubdomain
-      })) {
-        throw new Error('A discovered endpoint URL does not match its domain metadata.');
-      }
+      fixtureEndpointUrl(endpoint.url, `tenants[${index}].endpoints[${endpointIndex}].url`);
       if (
         !Array.isArray(endpoint.schemas) ||
         endpoint.schemas.some((schema) => typeof schema !== 'string')
@@ -283,7 +239,7 @@ export function assertNativeFixtureManifest(value: unknown): asserts value is Na
       }
     }
     if (new Set(endpointApiNames).size !== endpointApiNames.length) {
-      throw new Error(`tenants[${index}] exposes an API through multiple public domains.`);
+      throw new Error(`tenants[${index}] exposes an API through multiple endpoints.`);
     }
     const bindings = fixtureRecord(
       tenant.capabilityBindings,
@@ -334,7 +290,7 @@ export function tenantEndpoint(
 ): NativeEndpoint | undefined {
   const matches = tenant.endpoints.filter((endpoint) => endpoint.apiName === apiName);
   if (matches.length > 1) {
-    throw new Error(`${tenant.profile} exposes ${apiName} through multiple public domains.`);
+    throw new Error(`${tenant.profile} exposes ${apiName} through multiple endpoints.`);
   }
   return matches[0];
 }

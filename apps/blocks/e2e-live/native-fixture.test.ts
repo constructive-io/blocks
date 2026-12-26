@@ -12,7 +12,6 @@ import {
   cleanupVerificationRequest,
   dropFixtureSchemaRequest,
   endpointDiscoveryRequest,
-  endpointUrl,
   loadOfficialPresetModules,
   projectProvisionRequest,
   provisionDatabaseRequest,
@@ -50,6 +49,11 @@ function uuidAt(index: number): string {
   return `10000000-0000-4000-8000-${String(index).padStart(12, '0')}`;
 }
 
+// Opaque on purpose: hosts, ports and paths follow no naming convention the fixture could rebuild.
+function suppliedUrl(apiName: string, suffix: string): string {
+  return `https://${suffix}.${apiName}.tenants.example.test:8443/query/${apiName}?region=eu`;
+}
+
 class FakeDatabase implements NativeFixtureDatabase {
   readonly requests: SqlRequest[] = [];
   readonly executed: SqlRequest[] = [];
@@ -82,35 +86,14 @@ class FakeDatabase implements NativeFixtureDatabase {
       if (this.failProjectAt === this.projectIndex) throw new Error('synthetic project failure');
       return { tableId: uuidAt(100 + this.projectIndex), tableName: 'projects' } as T;
     }
-    if (request.sql.includes('services_public.apis')) {
-      const databaseId = request.variables?.database_id;
-      const suffix = databaseId?.slice(-1) ?? '0';
-      return [
-        {
-          apiId: uuidAt(200 + Number(suffix)),
-          apiName: 'admin',
-          domainId: uuidAt(300 + Number(suffix)),
-          domain: 'localhost',
-          subdomain: `admin-console-kit-${suffix}`,
-          schemas: ['admin_public']
-        },
-        {
-          apiId: uuidAt(400 + Number(suffix)),
-          apiName: 'api',
-          domainId: uuidAt(500 + Number(suffix)),
-          domain: 'localhost',
-          subdomain: `api-console-kit-${suffix}`,
-          schemas: ['app_public']
-        },
-        {
-          apiId: uuidAt(600 + Number(suffix)),
-          apiName: 'auth',
-          domainId: uuidAt(700 + Number(suffix)),
-          domain: 'localhost',
-          subdomain: `auth-console-kit-${suffix}`,
-          schemas: ['auth_public']
-        }
-      ] as T;
+    if (request.sql.includes('routing_public.apis')) {
+      const suffix = request.variables?.database_id?.slice(-1) ?? '0';
+      return ['admin', 'api', 'auth'].map((apiName, index) => ({
+        apiId: uuidAt(200 + index * 200 + Number(suffix)),
+        apiName,
+        url: suppliedUrl(apiName, suffix),
+        schemas: [`${apiName}_public`]
+      })) as T;
     }
     if (request.sql.includes('console-kit fixture cleanup inventory')) {
       const requested = JSON.parse(request.variables?.database_ids ?? '[]') as string[];
@@ -229,21 +212,6 @@ test('keeps values in psql variables for provisioning, RLS table creation, and c
   assert.equal(verification.variables?.schema_names, JSON.stringify([hostileSchemaName]));
 });
 
-test('discovers endpoint routes from services metadata instead of constructing sibling API names', () => {
-  const request = endpointDiscoveryRequest(uuidAt(1));
-  assert.match(request.sql, /services_public\.apis/u);
-  assert.match(request.sql, /services_public\.domains/u);
-  assert.match(request.sql, /services_public\.api_schemas/u);
-  assert.match(request.sql, /domain_record\.api_id = api\.id/u);
-  assert.equal(
-    endpointUrl('http://localhost:6464', {
-      domain: 'localhost',
-      subdomain: 'auth-tenant-from-metadata'
-    }),
-    'http://auth-tenant-from-metadata.localhost:6464/graphql'
-  );
-});
-
 test('provisions official profiles plus routed Storage and journals every exact database ID', async () => {
   const root = await fakeConstructiveDb();
   const database = new FakeDatabase();
@@ -270,7 +238,7 @@ test('provisions official profiles plus routed Storage and journals every exact 
   assert.deepEqual(manifest.tenants[3]!.capabilityBindings, { storageApiName: 'admin' });
   assert.equal(
     manifest.tenants[0]!.endpoints.find((endpoint) => endpoint.apiName === 'auth')?.url,
-    'http://auth-console-kit-1.localhost:6464/graphql'
+    'https://1.auth.tenants.example.test:8443/query/auth?region=eu'
   );
   assert.equal(database.executed.length, 4);
   assert.ok(database.executed.every((request) => request.sql.includes('is_verified = TRUE')));
@@ -567,7 +535,6 @@ test('parses explicit fun-up database and Constructive DB inputs for provision a
   assert.equal(provision.platformDatabase, 'constructive-functions-console-kit-blocks');
   assert.equal(provision.manifestPath, '/workspace/blocks/.local/console-kit-native-fixture.json');
   assert.equal(provision.keep, true);
-  assert.equal(provision.graphqlOrigin, 'http://localhost:6464');
 
   const run = parseNativeFixtureCliArgs(
     [
