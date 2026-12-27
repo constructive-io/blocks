@@ -154,6 +154,25 @@ describe('InputOtp', () => {
 		expect(value()).toBe('92456');
 	});
 
+	it('replaces the digit when clicking again at the deletion position', async () => {
+		await render(<Harness />);
+		const input = field();
+		await type(input, '123456');
+		await act(async () => {
+			input.focus();
+			input.setSelectionRange(2, 3);
+			document.dispatchEvent(new Event('selectionchange'));
+		});
+
+		await edit(input, '', 'deleteContentBackward');
+		await act(async () => {
+			input.dispatchEvent(new MouseEvent('pointerdown', { bubbles: true }));
+			input.click();
+		});
+		await edit(input, '9', 'insertText');
+		expect(value()).toBe('12956');
+	});
+
 	it('can retype from empty after deleting the whole code', async () => {
 		await render(<Harness />);
 		const input = field();

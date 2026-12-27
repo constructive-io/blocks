@@ -326,6 +326,10 @@ function InputOtp({
 					onPaste={onPaste}
 					onFocus={onFocus}
 					onBlur={() => setIsFocused(false)}
+					onPointerDown={() => {
+						deletionCaret.current = null;
+					}}
+					onClick={() => document.dispatchEvent(new Event('selectionchange'))}
 					className={cn(
 						// Present and hit-testable over the whole row, but invisible: transparent ink rather than opacity,
 						// because iOS only offers paste on a press-and-hold over a visible field.
