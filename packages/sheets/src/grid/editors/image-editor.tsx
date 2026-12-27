@@ -9,15 +9,20 @@
 //
 // State and the save sequence live in `uploads/editor/use-file-editor.ts`.
 
-import React, { useCallback, useContext, useMemo, useRef } from 'react';
-import { Loader2, LockIcon } from 'lucide-react';
+import React, { useCallback, useContext, useMemo, useRef, useState } from 'react';
+import { FolderOpenIcon, Loader2, LockIcon } from 'lucide-react';
 import { Button } from '@constructive-io/ui/button';
+import { StorageFilePicker, type StorageObject } from '@constructive-io/ui/storage';
 import { toast } from '@constructive-io/ui/toast';
 
 import type { ColumnModel, TableModel } from '@constructive-io/data';
 
+import { createPostGraphileAdapter } from '../../adapter/postgraphile-adapter';
 import { fieldLabel } from '../../cell-types/field-label';
+import { SheetsContext } from '../../context/sheets-context';
+import type { FileProjection } from '../../context/sheets-upload-presigned';
 import { useTableModel } from '../../hooks/use-table-model';
+import { createSheetsStorageTransport } from '../../uploads/storage-transport';
 import {
 	fileWriteReason,
 	rowKeyOfRow,
@@ -67,6 +72,8 @@ interface ImageEditorProps {
 	readOnlyReason?: string | null;
 }
 
+const defaultSheetsAdapter = createPostGraphileAdapter();
+
 function phaseText(phase: FileEditorPhase, noun: string): string | null {
 	switch (phase.name) {
 		case 'creating-row': return 'Creating row…';
@@ -96,13 +103,32 @@ export const ImageEditor: React.FC<ImageEditorProps> = ({
 	readOnlyReason,
 }) => {
 	const { maxHeight: overlayMaxHeight } = useContext(OverlayMeasureContext);
+	const sheetsContext = useContext(SheetsContext);
+	const storage = sheetsContext?.storage;
+	const adapter = sheetsContext?.config.adapter ?? defaultSheetsAdapter;
+	const databaseId = sheetsContext?.config.databaseId;
 	const inputRef = useRef<HTMLInputElement>(null);
 	const editorRef = useRef<HTMLDivElement>(null);
+	const [storagePickerOpen, setStoragePickerOpen] = useState(false);
 
 	const resolved = useTableModel(tableName ?? null);
 	const table = tableProp ?? resolved.model;
 	const column = columnProp ?? table?.columns.find((candidate) => candidate.name === fieldName) ?? null;
 	const fileModel = column?.value.file ?? null;
+
+	const storageTransport = useMemo(
+		() =>
+			storage
+				? createSheetsStorageTransport({
+						storage,
+						adapter,
+						databaseId,
+						filesType: fileModel?.filesType ?? undefined,
+						defaultBucketKey: fileModel?.bucketKey ?? undefined,
+					})
+				: null,
+		[storage, adapter, databaseId, fileModel?.filesType, fileModel?.bucketKey],
+	);
 	const kind = fileModel?.kind ?? (acceptAnyFile ? 'upload' : 'image');
 	const multiple = Boolean(fileModel?.multiple);
 	const noun = multiple ? 'files' : kind === 'image' ? 'image' : 'file';
@@ -152,13 +178,34 @@ export const ImageEditor: React.FC<ImageEditorProps> = ({
 		onRowCreated: onDraftUploadComplete,
 		onSaved,
 	});
-	const { entries, phase, busy, dirty, addFiles } = editor;
+	const { entries, phase, busy, dirty, addFiles, addStoredFiles } = editor;
 
 	const writeBlocked = writeReason != null;
 	const uploadBlocked = upload.status !== 'ready';
 	const uploadReason = upload.status === 'unavailable' ? upload.reason : null;
 	const canAdd = !writeBlocked && !uploadBlocked && !busy;
-	useEditorFocus(editorRef, canAdd);
+	const canBrowseStorage = !writeBlocked && !busy && storageTransport !== null && kind !== 'attachment';
+	useEditorFocus(editorRef, canAdd || canBrowseStorage);
+
+	const handleSelectFromStorage = useCallback((objects: StorageObject[]) => {
+		if (!canBrowseStorage || objects.length === 0) return;
+		const filtered = kind === 'image'
+			? objects.filter((obj) => obj.mimeType.startsWith('image/'))
+			: objects;
+		if (kind === 'image' && filtered.length < objects.length) {
+			toast.error({ message: 'Please select an image file' });
+		}
+		if (filtered.length === 0) return;
+		const projections: FileProjection[] = filtered.map((obj) => ({
+			id: obj.id,
+			key: obj.key,
+			bucket_id: obj.bucketId,
+			mime: obj.mimeType,
+			size: obj.size,
+			...(obj.filename ? { filename: obj.filename } : {}),
+		}));
+		addStoredFiles(projections);
+	}, [addStoredFiles, canBrowseStorage, kind]);
 
 	const takeFiles = useCallback((files: readonly File[]) => {
 		if (!canAdd || files.length === 0) return;
@@ -270,17 +317,58 @@ export const ImageEditor: React.FC<ImageEditorProps> = ({
 						) : null}
 
 						{showDropzone ? (
-							<FileDropzone
-								noun={noun}
-								hint={hint}
-								disabled={!canAdd}
-								compact={entries.length > 0}
-								onPick={openPicker}
-								onFiles={takeFiles}
-							/>
-						) : canAdd && !multiple && entries.length > 0 ? (
-							<Button type="button" variant="outline" size="sm" className="self-start" onClick={openPicker} data-initial-focus={ADD_CONTROL}>
-								Replace {noun}
+							<div className="flex flex-col gap-2">
+								<FileDropzone
+									noun={noun}
+									hint={hint}
+									disabled={!canAdd}
+									compact={entries.length > 0}
+									onPick={openPicker}
+									onFiles={takeFiles}
+								/>
+								{canBrowseStorage ? (
+									<Button
+										type="button"
+										variant="outline"
+										size="sm"
+										className="self-start gap-1.5"
+										onClick={() => setStoragePickerOpen(true)}
+									>
+										<FolderOpenIcon className="size-3.5" aria-hidden="true" />
+										Choose from storage
+									</Button>
+								) : null}
+							</div>
+						) : !multiple && entries.length > 0 && (canAdd || canBrowseStorage) ? (
+							<div className="flex flex-wrap items-center gap-2">
+								{canAdd ? (
+									<Button type="button" variant="outline" size="sm" onClick={openPicker} data-initial-focus={ADD_CONTROL}>
+										Replace {noun}
+									</Button>
+								) : null}
+								{canBrowseStorage ? (
+									<Button
+										type="button"
+										variant="outline"
+										size="sm"
+										className="gap-1.5"
+										onClick={() => setStoragePickerOpen(true)}
+									>
+										<FolderOpenIcon className="size-3.5" aria-hidden="true" />
+										Choose from storage
+									</Button>
+								) : null}
+							</div>
+						) : canBrowseStorage ? (
+							<Button
+								type="button"
+								variant="outline"
+								size="sm"
+								className="self-start gap-1.5"
+								onClick={() => setStoragePickerOpen(true)}
+							>
+								<FolderOpenIcon className="size-3.5" aria-hidden="true" />
+								Choose from storage
 							</Button>
 						) : null}
 
@@ -313,6 +401,19 @@ export const ImageEditor: React.FC<ImageEditorProps> = ({
 						</Button>
 					) : null}
 				</div>
+				{storageTransport ? (
+					<StorageFilePicker
+						transport={storageTransport}
+						initialBucketKey={fileModel?.bucketKey ?? undefined}
+						lockedBucketKey={fileModel?.bucketKey ?? undefined}
+						open={storagePickerOpen}
+						onOpenChange={setStoragePickerOpen}
+						multiple={multiple}
+						accept={kind === 'image' ? 'image/*' : undefined}
+						onSelect={handleSelectFromStorage}
+						onError={(error) => toast.error({ message: error.message })}
+					/>
+				) : null}
 			</div>
 		</EditorFocusTrap>
 	);

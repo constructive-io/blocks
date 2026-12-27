@@ -1,8 +1,15 @@
 'use client';
 
+import {
+	isAbortError,
+	type StoragePutFn,
+	type StorageTransport,
+} from '@constructive-io/data';
 import { storage as storageSdk } from '@constructive-io/react';
 import { useQueryClient } from '@tanstack/react-query';
 import * as React from 'react';
+
+import { createSdkStorageTransport } from './storage-transport';
 
 import {
 	AlertDialog,
@@ -46,6 +53,10 @@ export interface ConstructiveStorageBrowserProps {
 	client?: storageSdk.OrmClientInstance;
 	/** Optional ORM client config; creates a scoped `<storage.ConstructiveClientProvider>`. */
 	config?: storageSdk.OrmClientConfig;
+	/** Optional shared headless storage transport; defaults to an SDK-backed transport on the `storage` API. */
+	transport?: StorageTransport;
+	/** Optional host PUT override forwarded to the default SDK storage transport. */
+	put?: StoragePutFn;
 	/** Controlled bucket selection. */
 	selectedBucketId?: string | null;
 	onSelectBucket?: (bucketId: string) => void;
@@ -89,14 +100,6 @@ function toFileOrderBy(sort: ObjectSort): storageSdk.FileOrderBy[] {
 	}
 }
 
-async function computeSha256Hex(file: File): Promise<string> {
-	const buffer = await file.arrayBuffer();
-	const digest = await crypto.subtle.digest('SHA-256', buffer);
-	return Array.from(new Uint8Array(digest))
-		.map((byte) => byte.toString(16).padStart(2, '0'))
-		.join('');
-}
-
 function toError(err: unknown): Error {
 	return err instanceof Error ? err : new Error(String(err));
 }
@@ -104,6 +107,8 @@ function toError(err: unknown): Error {
 function ConstructiveStorageBrowserInner({
 	databaseId,
 	actorId,
+	transport: injectedTransport,
+	put,
 	selectedBucketId: controlledBucketId,
 	onSelectBucket,
 	allowCreateBucket,
@@ -116,6 +121,19 @@ function ConstructiveStorageBrowserInner({
 }: Omit<ConstructiveStorageBrowserProps, 'client' | 'config'>) {
 	const queryClient = useQueryClient();
 	const client = storageSdk.useConstructiveClient();
+	const transport = React.useMemo(
+		() => injectedTransport ?? createSdkStorageTransport({ client, databaseId, put }),
+		[injectedTransport, client, databaseId, put],
+	);
+	const uploadControllersRef = React.useRef<Map<string, AbortController>>(new Map());
+
+	React.useEffect(() => {
+		const controllers = uploadControllersRef.current;
+		return () => {
+			for (const controller of controllers.values()) controller.abort();
+			controllers.clear();
+		};
+	}, []);
 
 	const [internalBucketId, setInternalBucketId] = React.useState<string | null>(null);
 	const [selectedIds, setSelectedIds] = React.useState<string[]>([]);
@@ -236,23 +254,6 @@ function ConstructiveStorageBrowserInner({
 		selection: { fields: { clientMutationId: true } },
 	});
 
-	const deleteFileMutation = storageSdk.useDeleteFileMutation({
-		selection: { fields: { id: true } },
-	});
-
-	const uploadFileMutation = storageSdk.useUploadFileMutation({
-		selection: {
-			fields: {
-				fileId: true,
-				key: true,
-				uploadUrl: true,
-				uploadHeaders: true,
-				deduplicated: true,
-				expiresAt: true,
-			},
-		},
-	});
-
 	React.useEffect(() => {
 		setSelectedIds([]);
 		setDetailObject(null);
@@ -270,20 +271,8 @@ function ConstructiveStorageBrowserInner({
 	);
 
 	const resolveDownloadUrl = React.useCallback(
-		async (fileId: string): Promise<string | null> => {
-			const result = await client.file
-				.findOne({
-					id: fileId,
-					select: {
-						id: true,
-						downloadUrl: { args: {} },
-					},
-				})
-				.unwrap();
-			const url = result?.file?.downloadUrl;
-			return typeof url === 'string' && url.length > 0 ? url : null;
-		},
-		[client],
+		(fileId: string): Promise<string | null> => transport.getDownloadUrl(fileId),
+		[transport],
 	);
 
 	const handleOpenObject = React.useCallback(
@@ -355,7 +344,7 @@ function ConstructiveStorageBrowserInner({
 	const handleDeleteSingle = React.useCallback(
 		async (id: string) => {
 			try {
-				await deleteFileMutation.mutateAsync({ id });
+				await transport.deleteObject(id);
 				await queryClient.invalidateQueries({ queryKey: storageSdk.fileKeys.all });
 				setSelectedIds((prev) => prev.filter((item) => item !== id));
 				setDetailObject((current) => (current?.id === id ? null : current));
@@ -365,7 +354,7 @@ function ConstructiveStorageBrowserInner({
 				onError?.(toError(err));
 			}
 		},
-		[deleteFileMutation, queryClient, onNotice, onError],
+		[transport, queryClient, onNotice, onError],
 	);
 
 	const handleBulkDelete = React.useCallback(
@@ -378,7 +367,7 @@ function ConstructiveStorageBrowserInner({
 			let done = 0;
 			for (const id of scopedIds) {
 				try {
-					await deleteFileMutation.mutateAsync({ id });
+					await transport.deleteObject(id);
 				} catch {
 					failed.push(id);
 				}
@@ -394,7 +383,7 @@ function ConstructiveStorageBrowserInner({
 				onNotice?.(`Deleted ${scopedIds.length} files`);
 			}
 		},
-		[filesQuery.data, deleteFileMutation, queryClient, onNotice, onError],
+		[filesQuery.data, transport, queryClient, onNotice, onError],
 	);
 
 	const handleCreateBucket = React.useCallback(
@@ -456,6 +445,15 @@ function ConstructiveStorageBrowserInner({
 		],
 	);
 
+	const handleCancelUpload = React.useCallback((id: string) => {
+		const controller = uploadControllersRef.current.get(id);
+		if (controller) {
+			controller.abort();
+			uploadControllersRef.current.delete(id);
+		}
+		setUploads((prev) => prev.filter((u) => u.id !== id));
+	}, []);
+
 	const handleUploadFiles = React.useCallback(
 		async (fileList: FileList) => {
 			if (!activeBucket) return;
@@ -469,68 +467,69 @@ function ConstructiveStorageBrowserInner({
 				progress: 0,
 				status: 'queued',
 			}));
+			const controllers = initialItems.map((item) => {
+				const controller = new AbortController();
+				uploadControllersRef.current.set(item.id, controller);
+				return controller;
+			});
 			setUploads((prev) => [...initialItems, ...prev]);
 
+			let uploadedAny = false;
 			for (let idx = 0; idx < files.length; idx += 1) {
 				const file = files[idx];
 				const item = initialItems[idx];
-				if (!file || !item) continue;
+				const controller = controllers[idx];
+				if (!file || !item || !controller) continue;
+				if (controller.signal.aborted) {
+					uploadControllersRef.current.delete(item.id);
+					continue;
+				}
 
 				setUploads((prev) =>
-					prev.map((u) => (u.id === item.id ? { ...u, status: 'uploading', progress: 15 } : u)),
+					prev.map((u) => (u.id === item.id ? { ...u, status: 'uploading', progress: 0 } : u)),
 				);
 
 				try {
-					const contentHash = await computeSha256Hex(file);
-					const contentType = file.type || 'application/octet-stream';
-					const response = await uploadFileMutation.mutateAsync({
-						input: {
-							databaseId,
-							bucketKey: activeBucket.key,
-							contentHash,
-							contentType,
-							filename: file.name,
-							size: file.size,
-							isPublic: activeBucket.visibility === 'public',
+					await transport.uploadObject({
+						databaseId,
+						bucketKey: activeBucket.key,
+						isPublic: activeBucket.visibility === 'public',
+						file,
+						signal: controller.signal,
+						onProgress: (progress) => {
+							setUploads((prev) =>
+								prev.map((u) =>
+									u.id === item.id ? { ...u, status: 'uploading', progress: progress.percentage } : u,
+								),
+							);
 						},
 					});
-					const payload = response?.uploadFile;
-					if (!payload?.deduplicated && payload?.uploadUrl) {
-						setUploads((prev) =>
-							prev.map((u) => (u.id === item.id ? { ...u, progress: 55 } : u)),
-						);
-						const headers: Record<string, string> = { 'Content-Type': contentType };
-						if (payload.uploadHeaders && typeof payload.uploadHeaders === 'object') {
-							for (const [k, v] of Object.entries(payload.uploadHeaders as Record<string, unknown>)) {
-								if (typeof v === 'string') headers[k] = v;
-							}
-						}
-						const putRes = await fetch(payload.uploadUrl, {
-							method: 'PUT',
-							headers,
-							body: file,
-						});
-						if (!putRes.ok) {
-							throw new Error(`Upload failed with HTTP ${putRes.status}`);
-						}
-					}
+					uploadedAny = true;
 					setUploads((prev) =>
 						prev.map((u) => (u.id === item.id ? { ...u, status: 'done', progress: 100 } : u)),
 					);
 				} catch (err) {
-					const error = toError(err);
-					setUploads((prev) =>
-						prev.map((u) =>
-							u.id === item.id ? { ...u, status: 'error', error: error.message } : u,
-						),
-					);
-					onError?.(error);
+					if (isAbortError(err) || controller.signal.aborted) {
+						setUploads((prev) => prev.filter((u) => u.id !== item.id));
+					} else {
+						const error = toError(err);
+						setUploads((prev) =>
+							prev.map((u) =>
+								u.id === item.id ? { ...u, status: 'error', error: error.message } : u,
+							),
+						);
+						onError?.(error);
+					}
+				} finally {
+					uploadControllersRef.current.delete(item.id);
 				}
 			}
 
-			await queryClient.invalidateQueries({ queryKey: storageSdk.fileKeys.all });
+			if (uploadedAny) {
+				await queryClient.invalidateQueries({ queryKey: storageSdk.fileKeys.all });
+			}
 		},
-		[activeBucket, databaseId, uploadFileMutation, queryClient, onError],
+		[activeBucket, databaseId, transport, queryClient, onError],
 	);
 
 	const isUploading = uploads.some((u) => u.status === 'queued' || u.status === 'uploading');
@@ -555,6 +554,7 @@ function ConstructiveStorageBrowserInner({
 				onUpload={activeBucket ? () => setUploadSheetOpen(true) : undefined}
 				isUploading={isUploading}
 				uploads={uploads}
+				onCancelUpload={handleCancelUpload}
 				onDismissUpload={(id) => setUploads((prev) => prev.filter((u) => u.id !== id))}
 				onDropFiles={activeBucket ? handleUploadFiles : undefined}
 				onBulkDelete={handleBulkDelete}
@@ -616,6 +616,7 @@ function ConstructiveStorageBrowserInner({
 						<UploadDropzone
 							onFiles={handleUploadFiles}
 							uploads={uploads}
+							onCancel={handleCancelUpload}
 							onDismiss={(id) => setUploads((prev) => prev.filter((u) => u.id !== id))}
 							maxSize={activeBucket?.maxFileSize}
 						/>

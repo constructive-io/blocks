@@ -90,6 +90,49 @@ export { isSystemTable, tableRolesFromCatalog } from './system-tables';
 
 export { resolveFilesTable, uploadBucket, uploadOwner } from './file-storage';
 export type { FileStorageBinding, FilesTableMeta, FilesTableResolution, ResolveFilesTableInput, ScopedTableMeta } from './file-storage';
+export {
+	UPLOAD_PAYLOAD_FIELDS,
+	MAX_HASHED_FILE_BYTES,
+	CHECKSUM_SHA256_HEADER,
+	UPLOAD_ID_HEADER,
+	STORAGE_UPLOAD_BLOCKED_MESSAGE,
+	unfinishedUploadOf,
+	withUnfinishedUpload,
+	readUploadPayload,
+	sha256HexFromBuffer,
+	sha256HexOfFile,
+	sha256HexToBase64,
+	fallbackPutHeaders,
+	putResponseOf,
+	abortError,
+	isAbortError,
+	createStorageUploadSender,
+	putStorageFile,
+	transferStorageFile,
+} from './storage-transport';
+export type {
+	StorageUploadProgress,
+	StoragePutOptions,
+	StoragePutResponse,
+	StoragePutFn,
+	StorageFileProjection,
+	StorageUploadPayload,
+	UnfinishedStorageUpload,
+	StorageUploadRequestInput,
+	StorageUploadRequester,
+	StorageUploadRoute,
+	StorageTransferOptions,
+	StorageBucketVisibility,
+	StorageBucketSummary,
+	StorageObjectStatus,
+	StorageObjectSummary,
+	StorageObjectSortColumn,
+	StorageObjectSort,
+	ListStorageBucketsInput,
+	ListStorageObjectsInput,
+	UploadStorageObjectInput,
+	StorageTransport,
+} from './storage-transport';
 export type { PlatformTableCategory, TableRole, TableRoles } from './system-tables';
 
 export {

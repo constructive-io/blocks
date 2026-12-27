@@ -45,13 +45,15 @@ export interface RecordViewProps {
 	onInvalidate: () => void;
 	/** Linked-record sections from the relations lane, or null to list key fields instead. */
 	RelationSection: RecordRelationSectionComponent | null;
+	/** Surface container: `'sheet'` uses Base UI Sheet primitives; `'embedded'` uses plain semantic HTML for host drawers/stacks. */
+	surface?: 'sheet' | 'embedded';
 }
 
 function operationIssue(model: TableModel, operation: 'delete'): string | null {
 	return model.issues.find((issue) => issue.scope === 'operation' && issue.target === operation)?.message ?? null;
 }
 
-export function RecordView({ entry, registry, typeOverrides, mediaReason, navigation, onBack, onOpenRecord, onDeleted, onInvalidate, RelationSection }: RecordViewProps) {
+export function RecordView({ entry, registry, typeOverrides, mediaReason, navigation, onBack, onOpenRecord, onDeleted, onInvalidate, RelationSection, surface = 'sheet' }: RecordViewProps) {
 	const data = useRecord(entry.tableName, entry.key);
 	const { model, record } = data;
 	const [confirmDelete, setConfirmDelete] = useState(false);
@@ -91,6 +93,10 @@ export function RecordView({ entry, registry, typeOverrides, mediaReason, naviga
 		}
 	}
 
+	const HeaderTag = surface === 'sheet' ? SheetHeader : 'header';
+	const TitleTag = surface === 'sheet' ? SheetTitle : 'h2';
+	const DescriptionTag = surface === 'sheet' ? SheetDescription : 'p';
+
 	return (
 		<div
 			data-slot='record-view'
@@ -99,7 +105,7 @@ export function RecordView({ entry, registry, typeOverrides, mediaReason, naviga
 			}))}
 			className='flex min-h-0 flex-1 flex-col gap-4'
 		>
-			<SheetHeader className='gap-2'>
+			<HeaderTag className={surface === 'sheet' ? 'gap-2' : 'flex flex-col gap-2'}>
 				{/* Pulled up so its icons share a center line with the panel's close button. */}
 				<div className='-mt-1.5 flex items-center gap-1'>
 					{onBack ? (
@@ -148,8 +154,8 @@ export function RecordView({ entry, registry, typeOverrides, mediaReason, naviga
 						</Button>
 					</div>
 				</div>
-				<SheetTitle className='break-words'>{title}</SheetTitle>
-				<SheetDescription className='sr-only'>The fields and linked records of this {entry.tableName} record.</SheetDescription>
+				<TitleTag className={surface === 'sheet' ? 'break-words' : 'text-foreground text-base font-medium break-words'}>{title}</TitleTag>
+				<DescriptionTag className='sr-only'>The fields and linked records of this {entry.tableName} record.</DescriptionTag>
 				{deleteReason ? <p className='text-muted-foreground text-xs'>{deleteReason}</p> : null}
 				{confirmDelete ? (
 					// Confirmed inline: a second modal on top of the side panel would take the grid's focus.
@@ -189,7 +195,7 @@ export function RecordView({ entry, registry, typeOverrides, mediaReason, naviga
 						The record was not deleted: {deleteError}
 					</p>
 				) : null}
-			</SheetHeader>
+			</HeaderTag>
 
 			{data.error ? (
 				<div role='alert' className='flex flex-col items-start gap-2 text-sm'>

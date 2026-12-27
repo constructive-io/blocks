@@ -1378,6 +1378,11 @@
           "type": "registry:lib"
         },
         {
+          "path": "registry/constructive/blocks/sheets/record/card-stack-record-drawer.tsx",
+          "target": "@ui/sheets/record/card-stack-record-drawer.tsx",
+          "type": "registry:component"
+        },
+        {
           "path": "registry/constructive/blocks/sheets/record/index.ts",
           "target": "@ui/sheets/record/index.ts",
           "type": "registry:lib"
@@ -1670,6 +1675,11 @@
         {
           "path": "registry/constructive/blocks/sheets/uploads/storage-errors.ts",
           "target": "@ui/sheets/uploads/storage-errors.ts",
+          "type": "registry:lib"
+        },
+        {
+          "path": "registry/constructive/blocks/sheets/uploads/storage-transport.ts",
+          "target": "@ui/sheets/uploads/storage-transport.ts",
           "type": "registry:lib"
         },
         {

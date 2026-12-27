@@ -93,6 +93,7 @@ const clientFiles = new Set([
 	'object-toolbar.tsx',
 	'storage-breadcrumb.tsx',
 	'storage-browser.tsx',
+	'file-picker.tsx',
 	'storage-empty-state.tsx',
 	'upload-dropzone.tsx',
 	'agent-canvas.tsx',

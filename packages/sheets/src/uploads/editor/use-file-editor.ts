@@ -184,6 +184,39 @@ export function useFileEditor(args: UseFileEditorArgs) {
 		setPhase((current) => (current.name === 'failed' ? { name: 'idle' } : current));
 	}, [discard, multiple, setEntries]);
 
+	const addStoredFiles = useCallback((projections: readonly FileProjection[]) => {
+		if (projections.length === 0) return;
+		const chosen = multiple ? projections : projections.slice(0, 1);
+		const picked: FileEntry[] = chosen.map((projection): FileEntry => {
+			const parsed = storedFilesOf(projection, column?.value.file)[0];
+			const stored: StoredFile = parsed ?? {
+				id: projection.id,
+				key: projection.key,
+				filename: projection.filename ?? null,
+				mime: projection.mime ?? null,
+				size: projection.size ?? null,
+				url: null,
+				raw: projection,
+			};
+			return {
+				key: entryKey(),
+				stored,
+				file: null,
+				previewUrl: null,
+				status: 'stored',
+				progress: null,
+				error: null,
+				element: projection,
+			};
+		});
+		setEntries((current) => {
+			if (multiple) return [...current, ...picked];
+			current.forEach(discard);
+			return picked;
+		});
+		setPhase((current) => (current.name === 'failed' ? { name: 'idle' } : current));
+	}, [column, discard, multiple, setEntries]);
+
 	const remove = useCallback((key: string) => {
 		setEntries((current) => {
 			const entry = current.find((candidate) => candidate.key === key);
@@ -318,6 +351,7 @@ export function useFileEditor(args: UseFileEditorArgs) {
 		/** True when the draft row still has to be created by the save. */
 		needsRowCreation: !target && committed.current === null,
 		addFiles,
+		addStoredFiles,
 		remove,
 		move,
 		save,
