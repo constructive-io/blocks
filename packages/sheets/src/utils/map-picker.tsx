@@ -170,7 +170,7 @@ const LeafletMapInner = lazy(() =>
 		const { MapContainer, TileLayer, Marker, Polygon, Polyline, useMapEvents, useMap } = moduleExports(reactLeafletModule);
 		const L = moduleExports(leafletModule);
 
-		function MapEvents({ onInsert, fitShape, focus, projected, active, disabled }: LeafletMapProps) {
+		function MapEvents({ onInsert, fitShape, focus, projected, active, disabled }: LeafletMapProps): null {
 			const map = useMap();
 			const lastFit = useRef<MapShape | undefined>(undefined);
 			useMapEvents({

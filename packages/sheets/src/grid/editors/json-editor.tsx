@@ -56,7 +56,7 @@ export function JsonEditor({ value, onChange, onFinished, title = 'JSON value', 
 	const preRef = useRef<HTMLPreElement>(null);
 	const keyContainerRef = useRef<HTMLDivElement>(null);
 
-	const { parsed, error } = useMemo(() => {
+	const { parsed, error } = useMemo<{ parsed: unknown; error: string | null }>(() => {
 		// An empty text is a valid "no value".
 		if (text.trim() === '') return { parsed: null, error: null };
 		try {
