@@ -3,6 +3,17 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+# [0.12.0](https://github.com/constructive-io/blocks/compare/@constructive-io/data@0.11.3...@constructive-io/data@0.12.0) (2026-12-27)
+
+
+### Features
+
+* unify storage transport, add bucket FilePicker, and add Sheets record-drawer host hook ([#131](https://github.com/constructive-io/blocks/issues/131)) ([076674f](https://github.com/constructive-io/blocks/commit/076674f9a155877efe1d4b0cc6ef58c01813b2f9))
+
+
+
+
+
 ## [0.11.3](https://github.com/constructive-io/blocks/compare/@constructive-io/data@0.11.2...@constructive-io/data@0.11.3) (2026-12-26)
 
 

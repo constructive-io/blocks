@@ -3,6 +3,18 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+# [0.19.0](https://github.com/constructive-io/blocks/compare/@constructive-io/sheets@0.18.1...@constructive-io/sheets@0.19.0) (2026-12-27)
+
+
+### Features
+
+* **sheets:** upgrade PostGIS map editor and complex PostgreSQL type editors ([#130](https://github.com/constructive-io/blocks/issues/130)) ([2db1e46](https://github.com/constructive-io/blocks/commit/2db1e46814948fe979ab2088156334d16dab74b0))
+* unify storage transport, add bucket FilePicker, and add Sheets record-drawer host hook ([#131](https://github.com/constructive-io/blocks/issues/131)) ([076674f](https://github.com/constructive-io/blocks/commit/076674f9a155877efe1d4b0cc6ef58c01813b2f9))
+
+
+
+
+
 ## [0.18.1](https://github.com/constructive-io/blocks/compare/@constructive-io/sheets@0.18.0...@constructive-io/sheets@0.18.1) (2026-12-27)
 
 **Note:** Version bump only for package @constructive-io/sheets

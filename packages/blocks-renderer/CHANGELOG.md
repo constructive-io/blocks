@@ -3,6 +3,14 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+## [0.5.3](https://github.com/constructive-io/blocks/compare/blocks-renderer@0.5.2...blocks-renderer@0.5.3) (2026-12-27)
+
+**Note:** Version bump only for package blocks-renderer
+
+
+
+
+
 ## [0.5.2](https://github.com/constructive-io/blocks/compare/blocks-renderer@0.5.1...blocks-renderer@0.5.2) (2026-12-26)
 
 **Note:** Version bump only for package blocks-renderer
