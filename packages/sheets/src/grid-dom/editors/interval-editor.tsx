@@ -15,7 +15,7 @@ const DURATION_ORDER = ['years', 'months', 'days', 'hours', 'minutes', 'seconds'
 
 export function IntervalEditorDom({ value, column, colKey, onCommit, onCancel }: EditorProps) {
 	if (column?.value.input?.fields?.length) {
-		return <RecordForm column={column} value={value} title={fieldLabel(column.name ?? colKey)} onCommit={onCommit} fieldOrder={DURATION_ORDER} />;
+		return <RecordForm column={column} value={value} title={fieldLabel(column.name ?? colKey)} onCommit={onCommit} onCancel={onCancel} fieldOrder={DURATION_ORDER} />;
 	}
 	return (
 		<IntervalEditor

@@ -49,6 +49,34 @@ describe('JsonEditorDom (native EditorProps adapter)', () => {
 		vi.clearAllMocks();
 	});
 
+	it('formats and minifies JSON, preserves indentation, and reports the parser error before save', async () => {
+		const onCommit = vi.fn();
+		await act(async () => root.render(<JsonEditorDom {...makeProps({ a: 1 }, { onCommit })} />));
+		const textarea = container.querySelector('textarea')!;
+		const button = (label: string) => [...container.querySelectorAll('button')].find((entry) => entry.textContent === label)!;
+		const key = async (value: string, modifiers: KeyboardEventInit = {}) =>
+			act(async () => textarea.dispatchEvent(new KeyboardEvent('keydown', { key: value, bubbles: true, ...modifiers })));
+
+		await act(async () => button('Minify').click());
+		expect(textarea.value).toBe('{"a":1}');
+		await key('F', { shiftKey: true, altKey: true });
+		expect(textarea.value).toBe('{\n  "a": 1\n}');
+		textarea.setSelectionRange(2, 2);
+		await key('Tab');
+		expect(textarea.value).toBe('{\n    "a": 1\n}');
+		await key('s', { ctrlKey: true });
+		expect(onCommit).toHaveBeenCalledWith({ a: 1 });
+
+		await act(async () => setTextarea(textarea, '{"a":'));
+		expect(container.querySelector('[role="alert"]')?.textContent).toContain('Unexpected end of JSON input');
+		expect(button('Format').disabled).toBe(true);
+		await key('Enter', { metaKey: true });
+		expect(onCommit).toHaveBeenCalledTimes(1);
+		await act(async () => setTextarea(textarea, ''));
+		expect(button('Minify').disabled).toBe(true);
+		expect(container.querySelector('[role="alert"]')).toBeNull();
+	});
+
 	it('Escape cancels via onFinished(undefined) and never commits', async () => {
 		const onCommit = vi.fn();
 		const onCancel = vi.fn();

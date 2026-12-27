@@ -114,12 +114,19 @@ describe('InetEditorDom (native EditorProps re-host)', () => {
 		await act(async () => {
 			typeInto(input, 'not-an-ip');
 		});
+		const saveButton = () => [...container.querySelectorAll('button')].find((button) => button.textContent === 'Save')!;
+		expect(saveButton().getAttribute('aria-disabled')).toBe('true');
 		await act(async () => {
 			input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
 		});
 
 		expect(onCommit).not.toHaveBeenCalled();
 		expect(container.textContent).toContain('Invalid');
+		await act(async () => typeInto(input, '2001:db8::/32'));
+		expect(container.querySelector('[data-slot="editor-header"]')?.textContent).toContain('IPv6 Network');
+		expect(saveButton().getAttribute('aria-disabled')).not.toBe('true');
+		await act(async () => saveButton().click());
+		expect(onCommit).toHaveBeenCalledWith('2001:db8::/32');
 	});
 
 	it('Escape cancels and never commits', async () => {

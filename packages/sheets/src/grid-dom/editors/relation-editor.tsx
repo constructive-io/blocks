@@ -14,7 +14,9 @@
 
 import type { RelationModel, TableModel } from '@constructive-io/data';
 
+import { fieldLabel } from '../../cell-types/field-label';
 import { EditorFocusTrap } from '../../grid/editors/editor-focus-trap';
+import { EditorHeader } from '../../grid/editors/editor-frame';
 import { OVERLAY } from '../../grid/editors/overlay-presets';
 import { RelationEditor } from '../../grid/editors/relation-editor';
 import { useTableModel } from '../../hooks/use-table-model';
@@ -55,7 +57,8 @@ export function RelationEditorDom({
 		const message = fallback.error ? fallback.error.message : fallback.isLoading ? 'Loading…' : 'This field is not a link.';
 		return (
 			<div data-slot='relation-editor'>
-				<EditorFocusTrap onEscape={onCancel} className={`bg-popover ${OVERLAY.md} rounded-lg border p-4 text-sm shadow-lg`}>
+				<EditorFocusTrap onEscape={onCancel} className={`bg-popover ${OVERLAY.md} flex flex-col gap-2 rounded-lg border p-3 text-sm shadow-lg`}>
+					<EditorHeader title={fieldLabel(colKey)} />
 					<p role='status' className='text-muted-foreground'>
 						{message}
 					</p>

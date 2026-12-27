@@ -72,6 +72,7 @@ export function ArrayEditor({ value, onChange, onFinished, validate, title = 'Li
 		(idx: number) => {
 			const next = list.filter((_, i) => i !== idx);
 			setList(next);
+			setError(null);
 			onChange(next);
 			// Refocus input after removing a tag
 			inputRef.current?.focus();
@@ -96,6 +97,7 @@ export function ArrayEditor({ value, onChange, onFinished, validate, title = 'Li
 		const handler = (e: KeyboardEvent) => {
 			const { add, handleSave, remove, handleCancel } = actionsRef.current;
 			const { input, listLength } = stateRef.current;
+			const fromInput = e.target === inputRef.current;
 
 			if (e.key === 'Escape') {
 				e.preventDefault();
@@ -103,26 +105,23 @@ export function ArrayEditor({ value, onChange, onFinished, validate, title = 'Li
 				handleCancel();
 				return;
 			}
-			if (e.key === 'Backspace' && !input && listLength > 0) {
+			if (fromInput && e.key === 'Backspace' && !input && listLength > 0) {
 				e.preventDefault();
 				e.stopPropagation();
 				remove(listLength - 1);
 				return;
 			}
-			if (e.key === 'Enter' && !e.metaKey && !e.ctrlKey) {
+			if (fromInput && e.key === 'Enter' && !e.metaKey && !e.ctrlKey) {
 				e.preventDefault();
 				e.stopPropagation();
 				add();
 				return;
 			}
-			if ((e.key === 'Enter' && (e.metaKey || e.ctrlKey)) || (e.key === 's' && (e.metaKey || e.ctrlKey))) {
+			if ((e.key === 'Enter' || e.key.toLowerCase() === 's') && (e.metaKey || e.ctrlKey)) {
 				e.preventDefault();
 				e.stopPropagation();
 				handleSave();
 				return;
-			}
-			if (e.key === 'Tab') {
-				e.stopPropagation();
 			}
 		};
 		el.addEventListener('keydown', handler);
@@ -136,7 +135,7 @@ export function ArrayEditor({ value, onChange, onFinished, validate, title = 'Li
 		>
 			{/* Key event boundary — native listener prevents Glide from intercepting */}
 			<div ref={keyContainerRef} className='flex flex-col gap-2'>
-				<EditorHeader title={title} className='px-1' />
+				<EditorHeader title={title} chip={list.length ? `${list.length} ${list.length === 1 ? 'item' : 'items'}` : null} className='px-1' />
 				{/* Unified tag surface — tags and input share one container */}
 				<div
 					className='flex min-h-[2.5rem] cursor-text flex-wrap items-center gap-2 rounded-md px-1 py-1'
@@ -168,8 +167,12 @@ export function ArrayEditor({ value, onChange, onFinished, validate, title = 'Li
 
 					<input
 						ref={inputRef}
+						autoFocus
 						value={input}
-						onChange={(e) => setInput(e.target.value)}
+						onChange={(e) => {
+							setInput(e.target.value);
+							setError(null);
+						}}
 						placeholder={list.length === 0 ? 'Type and press Enter...' : 'Add more...'}
 						className='placeholder:text-muted-foreground/50 min-w-[80px] flex-1 bg-transparent py-0.5 text-sm outline-none'
 					/>

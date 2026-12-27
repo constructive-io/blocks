@@ -94,7 +94,7 @@ describe('geometry editor while the map loads', () => {
 	it('with map tiles turned off, the shape is edited as GeoJSON text', async () => {
 		const editor = await openPin({ tiles: 'off' });
 		expect(editor).not.toBeNull();
-		expect(editor!.querySelector('[data-slot="tabs-list"]')).toBeNull();
+		expect(Array.from(editor!.querySelectorAll('[role="tab"]'), (tab) => tab.textContent)).toEqual(['GeoJSON', 'WKT']);
 		expect(JSON.parse(editor!.querySelector<HTMLTextAreaElement>('#geometry-json')!.value)).toEqual({ type: 'Point', coordinates: [-122.4194, 37.7749] });
 	});
 

@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
+import { Button } from '@constructive-io/ui/button';
 
 import { EditorFocusTrap } from './editor-focus-trap';
 import { EditorFooter, EditorHeader, editorClear, modifierKeyLabel } from './editor-frame';
@@ -50,24 +51,25 @@ type Props = {
 };
 
 export function JsonEditor({ value, onChange, onFinished, title = 'JSON value', nullable = false }: Props) {
-	const [text, setText] = useState(() => (typeof value === 'string' ? value : JSON.stringify(value, null, 2)));
+	const [text, setText] = useState(() => (typeof value === 'string' ? value : JSON.stringify(value, null, 2) ?? ''));
 	const textareaRef = useRef<HTMLTextAreaElement>(null);
 	const preRef = useRef<HTMLPreElement>(null);
 	const keyContainerRef = useRef<HTMLDivElement>(null);
 
-	const { parsed, valid } = useMemo(() => {
+	const { parsed, error } = useMemo<{ parsed: unknown; error: string | null }>(() => {
 		// An empty text is a valid "no value".
-		if (text.trim() === '') return { parsed: null, valid: true };
+		if (text.trim() === '') return { parsed: null, error: null };
 		try {
-			return { parsed: JSON.parse(text), valid: true };
-		} catch {
-			return { parsed: text, valid: false };
+			return { parsed: JSON.parse(text), error: null };
+		} catch (cause) {
+			const message = cause instanceof Error ? cause.message.replace(/\s+/g, ' ').trim() : 'Enter valid JSON.';
+			return { parsed: null, error: message.length > 140 ? `${message.slice(0, 137)}…` : message };
 		}
 	}, [text]);
+	const canFormat = Boolean(text.trim()) && !error;
 
-	const handleChange = useCallback(
-		(e: React.ChangeEvent<HTMLTextAreaElement>) => {
-			const next = e.target.value;
+	const updateText = useCallback(
+		(next: string) => {
 			setText(next);
 			try {
 				onChange(JSON.parse(next));
@@ -80,8 +82,11 @@ export function JsonEditor({ value, onChange, onFinished, title = 'JSON value', 
 
 	const handleCancel = useCallback(() => onFinished(undefined), [onFinished]);
 	const handleSave = useCallback(() => {
-		if (valid) onFinished(parsed);
-	}, [onFinished, parsed, valid]);
+		if (!error) onFinished(parsed);
+	}, [error, onFinished, parsed]);
+	const format = useCallback((spaces: number) => {
+		if (canFormat) setText(JSON.stringify(parsed, null, spaces));
+	}, [canFormat, parsed]);
 
 	// Sync scroll between textarea and highlighted pre
 	const handleScroll = useCallback(() => {
@@ -94,15 +99,16 @@ export function JsonEditor({ value, onChange, onFinished, title = 'JSON value', 
 	}, []);
 
 	// Refs for native key handler
-	const actionsRef = useRef({ handleSave, handleCancel });
-	actionsRef.current = { handleSave, handleCancel };
+	const actionsRef = useRef({ handleSave, handleCancel, format, updateText });
+	actionsRef.current = { handleSave, handleCancel, format, updateText };
 
 	// Native DOM keydown listener — prevents Glide from intercepting keys
 	useEffect(() => {
 		const el = keyContainerRef.current;
 		if (!el) return;
 		const handler = (e: KeyboardEvent) => {
-			const { handleSave, handleCancel } = actionsRef.current;
+			const { handleSave, handleCancel, format, updateText } = actionsRef.current;
+			const key = e.key.toLowerCase();
 
 			if (e.key === 'Escape') {
 				e.preventDefault();
@@ -110,27 +116,23 @@ export function JsonEditor({ value, onChange, onFinished, title = 'JSON value', 
 				handleCancel();
 				return;
 			}
-			if ((e.key === 'Enter' && (e.metaKey || e.ctrlKey)) || (e.key === 's' && (e.metaKey || e.ctrlKey))) {
+			if ((key === 'enter' || key === 's') && (e.metaKey || e.ctrlKey)) {
 				e.preventDefault();
 				e.stopPropagation();
 				handleSave();
 				return;
 			}
-			// Stop Tab from reaching Glide (allow default tab-indent behavior)
-			if (e.key === 'Tab') {
-				e.stopPropagation();
-				// Insert tab character at cursor
+			if ((key === 'f' || e.code === 'KeyF') && e.shiftKey && e.altKey && !e.metaKey && !e.ctrlKey) {
 				e.preventDefault();
-				const ta = textareaRef.current;
-				if (ta) {
-					const start = ta.selectionStart;
-					const end = ta.selectionEnd;
-					const val = ta.value;
-					const newVal = val.substring(0, start) + '  ' + val.substring(end);
-					ta.value = newVal;
-					ta.selectionStart = ta.selectionEnd = start + 2;
-					ta.dispatchEvent(new Event('input', { bubbles: true }));
-				}
+				e.stopPropagation();
+				format(2);
+			}
+			const ta = textareaRef.current;
+			if (key === 'tab' && !e.shiftKey && ta && e.target === ta) {
+				e.preventDefault();
+				e.stopPropagation();
+				ta.setRangeText('  ', ta.selectionStart, ta.selectionEnd, 'end');
+				updateText(ta.value);
 			}
 		};
 		el.addEventListener('keydown', handler);
@@ -144,7 +146,16 @@ export function JsonEditor({ value, onChange, onFinished, title = 'JSON value', 
 	return (
 		<EditorFocusTrap onEscape={handleCancel} className={`bg-popover ${OVERLAY.lg} rounded-lg border p-2.5 shadow-lg`}>
 			<div ref={keyContainerRef} className='flex flex-col gap-2'>
-				<EditorHeader title={title} className='px-1' />
+				<EditorHeader title={title} className='px-1'>
+					<div className='flex shrink-0 items-center gap-1'>
+						<Button type='button' variant='ghost' size='xs' disabled={!canFormat} onClick={() => format(2)} title='Format (Shift+Alt+F)'>
+							Format
+						</Button>
+						<Button type='button' variant='ghost' size='xs' disabled={!canFormat} onClick={() => format(0)}>
+							Minify
+						</Button>
+					</div>
+				</EditorHeader>
 				{/* Editor area — grid overlay technique for matched sizing */}
 				<div
 					className='bg-muted/40 grid cursor-text overflow-hidden rounded-md border border-border/40'
@@ -161,7 +172,7 @@ export function JsonEditor({ value, onChange, onFinished, title = 'JSON value', 
 					<textarea
 						ref={textareaRef}
 						value={text}
-						onChange={handleChange}
+						onChange={(event) => updateText(event.target.value)}
 						onScroll={handleScroll}
 						spellCheck={false}
 						className='col-start-1 row-start-1 m-0 resize-none overflow-auto whitespace-pre-wrap break-words bg-transparent p-3 font-mono text-sm leading-relaxed text-transparent outline-none [word-break:break-all]'
@@ -174,8 +185,8 @@ export function JsonEditor({ value, onChange, onFinished, title = 'JSON value', 
 					className='px-1'
 					onSave={handleSave}
 					saveShortcut={`${modifierKeyLabel()} Enter`}
-					saveBlockedReason={valid ? null : 'Enter valid JSON.'}
-					status={valid ? null : <span className='text-destructive'>Not valid JSON</span>}
+					saveBlockedReason={error}
+					status={error ? <span role='alert' title={error} className='text-destructive'>{error}</span> : null}
 					clear={editorClear(nullable, () => onFinished(null))}
 				/>
 

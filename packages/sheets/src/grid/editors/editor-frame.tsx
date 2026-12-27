@@ -48,7 +48,7 @@ export function EditorHeader({ title, titleHint, chip, children, className }: Ed
 					{title}
 				</h3>
 				{chip ? (
-					<span className='bg-muted text-muted-foreground shrink-0 rounded-md px-2 py-0.5 text-xs font-medium'>{chip}</span>
+					<span className='bg-muted text-muted-foreground min-w-0 truncate rounded-md px-2 py-0.5 text-xs font-medium' title={chip}>{chip}</span>
 				) : null}
 			</div>
 			{children}

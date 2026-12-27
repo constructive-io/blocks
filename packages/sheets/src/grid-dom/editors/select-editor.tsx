@@ -4,9 +4,10 @@
 // Shows each option's label and writes its wire value. A single choice commits on
 // pick; a list of choices toggles options and commits with Save. A long list gets a
 // search box. A stored value that is not in the option list still shows, so the user
-// can see it and remove it. Keyboard: arrows move, Enter picks, Escape cancels.
+// can see it and remove it. Keyboard: arrows and Home/End move, Enter picks,
+// Space toggles a focused multi-select option, Escape cancels.
 
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { Check } from 'lucide-react';
 
 import type { ColumnOption } from '@constructive-io/data';
@@ -37,6 +38,8 @@ export function SelectEditorDom({ value, column, colKey, cell, onCommit }: Edito
 	const [query, setQuery] = useState('');
 	const [active, setActive] = useState(0);
 	const listRef = useRef<HTMLUListElement | null>(null);
+	const searchRef = useRef<HTMLInputElement | null>(null);
+	const optionId = useId();
 
 	const searchable = options.length > SEARCH_THRESHOLD;
 	// Stored values that are not options stay visible so they can be seen and removed.
@@ -56,6 +59,10 @@ export function SelectEditorDom({ value, column, colKey, cell, onCommit }: Edito
 	const label = fieldLabel(column?.name ?? colKey);
 	const clampedActive = Math.min(active, Math.max(visible.length - 1, 0));
 
+	useEffect(() => {
+		listRef.current?.children[clampedActive]?.scrollIntoView?.({ block: 'nearest' });
+	}, [clampedActive, visible.length]);
+
 	function pick(option: ColumnOption) {
 		if (!multiple) {
 			onCommit(option.value);
@@ -71,18 +78,26 @@ export function SelectEditorDom({ value, column, colKey, cell, onCommit }: Edito
 	}
 
 	function handleKeyDown(e: React.KeyboardEvent) {
+		if (multiple && e.key === 'Enter' && (e.metaKey || e.ctrlKey)) {
+			e.preventDefault();
+			save();
+			return;
+		}
+		const typing = e.target === searchRef.current;
+		if (!typing && e.target !== listRef.current) return;
 		if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
 			e.preventDefault();
 			const step = e.key === 'ArrowDown' ? 1 : -1;
 			setActive((current) => (visible.length ? (Math.min(current, visible.length - 1) + step + visible.length) % visible.length : 0));
 			return;
 		}
-		if (e.key === 'Enter') {
+		if (e.key === 'Home' || e.key === 'End') {
 			e.preventDefault();
-			if (multiple && (e.metaKey || e.ctrlKey)) {
-				save();
-				return;
-			}
+			setActive(e.key === 'Home' ? 0 : Math.max(0, visible.length - 1));
+			return;
+		}
+		if (e.key === 'Enter' || (multiple && !typing && e.key === ' ')) {
+			e.preventDefault();
 			const option = visible[clampedActive];
 			if (option) pick(option);
 		}
@@ -98,9 +113,10 @@ export function SelectEditorDom({ value, column, colKey, cell, onCommit }: Edito
 			onKeyDown={handleKeyDown}
 		>
 			{/* The field's name, like every value editor's title; inset to line up with the options' text. */}
-			<EditorHeader title={label} className='px-2 pt-1' />
+			<EditorHeader title={label} chip={multiple && selected.length ? `${selected.length} selected` : null} className='px-2 pt-1' />
 			{searchable ? (
 				<input
+					ref={searchRef}
 					aria-label={`Search ${label} options`}
 					value={query}
 					onChange={(e) => {
@@ -118,8 +134,8 @@ export function SelectEditorDom({ value, column, colKey, cell, onCommit }: Edito
 				role='listbox'
 				aria-label={`${label} options`}
 				aria-multiselectable={multiple || undefined}
-				aria-activedescendant={visible[clampedActive] ? `select-option-${clampedActive}` : undefined}
-				tabIndex={searchable ? -1 : 0}
+				aria-activedescendant={visible[clampedActive] ? `${optionId}-${clampedActive}` : undefined}
+				tabIndex={0}
 				className='max-h-64 overflow-y-auto outline-none'
 			>
 				{visible.length === 0 ? (
@@ -131,7 +147,7 @@ export function SelectEditorDom({ value, column, colKey, cell, onCommit }: Edito
 						return (
 							<li
 								key={option.value}
-								id={`select-option-${index}`}
+								id={`${optionId}-${index}`}
 								role='option'
 								aria-selected={isSelected}
 								onMouseEnter={() => setActive(index)}

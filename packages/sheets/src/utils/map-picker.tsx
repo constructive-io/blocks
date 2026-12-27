@@ -1,10 +1,11 @@
 'use client';
 
-import React, { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react';
+import React, { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { LeafletMouseEvent } from 'leaflet';
 import { MapPinIcon, SearchIcon, XIcon, Loader2 } from 'lucide-react';
 
 import { cn } from './cn';
+import { DEFAULT_SRID, formatGeometryReadout, isEmptyCoordinates, parseGeometryValue, type GeoJSONGeometry, type GeometryKind, type GeometryValue, type Position } from './geometry-format';
 import { moduleExports } from './module-interop';
 import { DEFAULT_MAP_TILES, DEFAULT_PLACE_SEARCH, type MapSettings, type SheetsMapPlaceSearch } from './map-settings';
 import { sheetsLogger } from './sheets-logger';
@@ -12,32 +13,23 @@ import { Button } from '@constructive-io/ui/button';
 import { Card, CardContent } from '@constructive-io/ui/card';
 import { InputGroup, InputGroupAddon, InputGroupInput } from '@constructive-io/ui/input-group';
 
-// TypeScript interfaces
-interface GeoJSONPoint {
-	type: 'Point';
-	coordinates: [number, number]; // [longitude, latitude]
-}
-
-interface MapPickerValue {
-	geojson: GeoJSONPoint;
-	srid: number;
-	x: number;
-	y: number;
-}
-
 type MapTiles = NonNullable<MapSettings['tiles']>;
+type DrawKind = Exclude<GeometryKind, 'GeometryCollection'>;
+type MapPickerValue = GeometryValue & { srid: number; x: number; y: number };
 
 interface MapPickerProps {
-	value?: MapPickerValue | GeoJSONPoint | any;
+	value?: unknown;
 	onChange?: (value: MapPickerValue | undefined) => void;
+	onDraftError?: (error: string | null) => void;
+	expectedType?: string;
+	srid?: number;
+	active?: boolean;
 	className?: string;
 	placeholder?: string;
 	disabled?: boolean;
 	height?: number;
 	markerColor?: string;
-	/** Where the map tiles come from (`SheetsConfig.map.tiles`). Default: OpenStreetMap. */
 	tiles?: MapTiles;
-	/** The place search endpoint, or null for no search box (`SheetsConfig.map.placeSearch`). */
 	placeSearch?: SheetsMapPlaceSearch | null;
 }
 
@@ -48,37 +40,112 @@ interface SearchResult {
 	place_id: string;
 }
 
-// Utility functions
-const createMapValue = (lat: number, lng: number): MapPickerValue => ({
-	geojson: {
-		type: 'Point',
-		coordinates: [lng, lat],
-	},
-	srid: 4326,
-	x: lng,
-	y: lat,
-});
+const DRAW_KINDS = {
+	Point: 'Point', LineString: 'Line', Polygon: 'Polygon',
+	MultiPoint: 'MultiPoint', MultiLineString: 'MultiLine', MultiPolygon: 'MultiPolygon',
+} satisfies Record<DrawKind, string>;
 
-const extractPosition = (value: any): [number, number] | null => {
-	if (!value) return null;
+type Part = Position[][];
+type MapShape = { kind: DrawKind; parts: Part[]; emptyGeometry?: GeoJSONGeometry } | { kind: 'GeometryCollection'; geometry?: GeoJSONGeometry };
 
-	let coordinates: [number, number] | undefined;
+function isMulti(kind: DrawKind) {
+	return kind.startsWith('Multi');
+}
 
-	if (value.type === 'Point' && Array.isArray(value.coordinates)) {
-		coordinates = value.coordinates;
-	} else if (value.geojson?.type === 'Point' && Array.isArray(value.geojson.coordinates)) {
-		coordinates = value.geojson.coordinates;
+function samePosition(a: readonly number[], b: readonly number[]) {
+	return a.length === b.length && a.every((coordinate, index) => coordinate === b[index]);
+}
+
+function openRing(points: Position[]) {
+	return points.length > 1 && samePosition(points[0], points[points.length - 1]) ? points.slice(0, -1) : points;
+}
+
+function toShape(geojson: GeoJSONGeometry | undefined, expectedType: string | undefined): MapShape {
+	if (!geojson) {
+		if (expectedType === 'GeometryCollection') return { kind: expectedType };
+		const kind = expectedType && Object.hasOwn(DRAW_KINDS, expectedType) ? expectedType as DrawKind : 'Point';
+		return { kind, parts: [[]] };
 	}
+	if (geojson.type === 'Point') {
+		return isEmptyCoordinates(geojson.coordinates)
+			? { kind: geojson.type, parts: [[]], emptyGeometry: geojson }
+			: { kind: geojson.type, parts: [[[geojson.coordinates]]] };
+	}
+	if (geojson.type !== 'GeometryCollection' && geojson.coordinates.length === 0) {
+		return { kind: geojson.type, parts: [[]], emptyGeometry: geojson };
+	}
+	switch (geojson.type) {
+		case 'MultiPoint': return { kind: geojson.type, parts: geojson.coordinates.map((p) => [[p]]) };
+		case 'LineString': return { kind: geojson.type, parts: [[geojson.coordinates]] };
+		case 'MultiLineString': return { kind: geojson.type, parts: geojson.coordinates.map((line) => [line]) };
+		case 'Polygon': return { kind: geojson.type, parts: [geojson.coordinates.map(openRing)] };
+		case 'MultiPolygon': return { kind: geojson.type, parts: geojson.coordinates.map((polygon) => polygon.map(openRing)) };
+		case 'GeometryCollection': return { kind: geojson.type, geometry: geojson };
+	}
+}
 
-	if (!coordinates || coordinates.length < 2) return null;
+function toGeometry(shape: MapShape): { geometry?: GeoJSONGeometry; error?: string } {
+	if (shape.kind === 'GeometryCollection') return { geometry: shape.geometry };
+	const { kind, parts } = shape;
+	const nonempty = parts.filter((part) => part.some((vertices) => vertices.length));
+	if (!nonempty.length) return { geometry: shape.emptyGeometry };
+	if (kind === 'Point' || kind === 'MultiPoint') {
+		const coordinates = nonempty.map((part) => part[0][0]);
+		return { geometry: kind === 'Point' ? { type: kind, coordinates: coordinates[0] } : { type: kind, coordinates } };
+	}
+	if (kind === 'LineString' || kind === 'MultiLineString') {
+		if (nonempty.some(([line]) => line.length < 2)) return { error: 'Add at least two vertices to each line.' };
+		const coordinates = nonempty.map(([line]) => line);
+		return { geometry: kind === 'LineString' ? { type: kind, coordinates: coordinates[0] } : { type: kind, coordinates } };
+	}
+	if (nonempty.some((polygon) => !polygon[0]?.length || polygon.some((ring) => ring.length > 0 && ring.length < 3))) {
+		return { error: 'Add at least three vertices to each ring.' };
+	}
+	const coordinates = nonempty.map((polygon) => polygon.filter((ring) => ring.length).map((ring) => [...ring, ring[0]]));
+	return { geometry: kind === 'Polygon' ? { type: kind, coordinates: coordinates[0] } : { type: kind, coordinates } };
+}
 
-	const [lng, lat] = coordinates;
+type LatLng = [number, number];
+const toLatLng = ([x, y]: Position): LatLng => [y, x];
 
-	if (typeof lng !== 'number' || typeof lat !== 'number') return null;
-	if (!isFinite(lng) || !isFinite(lat)) return null;
+type MapFeature =
+	| { kind: 'point'; position: Position; part: number }
+	| { kind: 'line' | 'polygon'; sequences: Part; part: number };
 
-	return [lat, lng];
-};
+function mapFeatures(shape: MapShape): MapFeature[] {
+	if (shape.kind === 'GeometryCollection') {
+		if (shape.geometry?.type !== 'GeometryCollection') return [];
+		return shape.geometry.geometries.flatMap((geometry) => mapFeatures(toShape(geometry, undefined)));
+	}
+	const features: MapFeature[] = [];
+	shape.parts.forEach((sequences, part) => {
+		if (shape.kind === 'Point' || shape.kind === 'MultiPoint') {
+			const position = sequences[0]?.[0];
+			if (position) features.push({ kind: 'point', position, part });
+		} else {
+			const kind = shape.kind === 'Polygon' || shape.kind === 'MultiPolygon' ? 'polygon' : 'line';
+			if (sequences.some((sequence) => sequence.length)) features.push({ kind, sequences, part });
+		}
+	});
+	return features;
+}
+
+interface LeafletMapProps {
+	shape: MapShape;
+	fitShape: MapShape;
+	focus: LatLng | null;
+	active: boolean;
+	part: number;
+	ring: number;
+	onInsert: (position: Position) => void;
+	onMove: (index: number, position: Position) => void;
+	onRemove: (index: number) => void;
+	disabled: boolean;
+	height: number;
+	markerColor: string;
+	tiles: MapTiles;
+	projected: boolean;
+}
 
 /** Ask the place search endpoint (Nominatim's `/search` form) for up to five places. */
 const searchLocation = async (endpoint: string, query: string): Promise<SearchResult[]> => {
@@ -98,112 +165,93 @@ const searchLocation = async (endpoint: string, query: string): Promise<SearchRe
 		return [];
 	}
 };
-
-/**
- * Inner map component that uses react-leaflet.
- * Lazy-loaded to avoid bundling ~270KB Leaflet in main chunk.
- */
 const LeafletMapInner = lazy(() =>
 	Promise.all([import('react-leaflet'), import('leaflet')]).then(([reactLeafletModule, leafletModule]) => {
-		// Leaflet is UMD-only, so a bundler may hand back `{ default: L }`; read both through the same boundary.
-		const reactLeaflet = moduleExports(reactLeafletModule);
+		const { MapContainer, TileLayer, Marker, Polygon, Polyline, useMapEvents, useMap } = moduleExports(reactLeafletModule);
 		const L = moduleExports(leafletModule);
-		const { MapContainer, TileLayer, Marker, useMapEvents, useMap } = reactLeaflet;
 
-		const createCustomIcon = (color: string = '#3b82f6') => {
-			return L.divIcon({
-				html: `
-					<div style="
-						width: 32px;
-						height: 32px;
-						display: flex;
-						align-items: center;
-						justify-content: center;
-						background: ${color};
-						border: 3px solid white;
-						border-radius: 50% 50% 50% 0;
-						transform: rotate(-45deg);
-						box-shadow: 0 2px 8px rgba(0,0,0,0.3);
-					">
-						<svg width="16" height="16" viewBox="0 0 24 24" fill="white" style="transform: rotate(45deg);">
-							<path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7zm0 9.5c-1.38 0-2.5-1.12-2.5-2.5s1.12-2.5 2.5-2.5 2.5 1.12 2.5 2.5-1.12 2.5-2.5 2.5z"/>
-						</svg>
-					</div>
-				`,
-				className: 'custom-marker',
-				iconSize: [32, 32],
-				iconAnchor: [16, 32],
-				popupAnchor: [0, -32],
-			});
-		};
-
-		function MapEventHandler({
-			onMapClick,
-			position,
-		}: {
-			onMapClick: (lat: number, lng: number) => void;
-			position: [number, number] | null;
-		}): React.ReactElement | null {
+		function MapEvents({ onInsert, fitShape, focus, projected, active, disabled }: LeafletMapProps): null {
 			const map = useMap();
-
+			const lastFit = useRef<MapShape | undefined>(undefined);
 			useMapEvents({
 				click(e: LeafletMouseEvent) {
-					onMapClick(e.latlng.lat, e.latlng.lng);
+					if (!disabled) onInsert([e.latlng.lng, e.latlng.lat]);
 				},
 			});
-
-			React.useEffect(() => {
-				if (position && map) {
-					map.setView(position, 15);
-				}
-			}, [position, map]);
-
+			useEffect(() => {
+				if (!active) return;
+				map.invalidateSize({ pan: false });
+				if (lastFit.current === fitShape) return;
+				lastFit.current = fitShape;
+				const points = mapFeatures(fitShape).flatMap((feature) =>
+					feature.kind === 'point' ? [toLatLng(feature.position)] : feature.sequences.flat().map(toLatLng),
+				);
+				if (points.length === 1) map.setView(points[0], projected ? 0 : 15);
+				if (points.length > 1) map.fitBounds(points, { padding: [24, 24], maxZoom: projected ? 6 : 15 });
+			}, [active, fitShape, map, projected]);
+			useEffect(() => {
+				if (focus) map.setView(focus, 15);
+			}, [focus, map]);
 			return null;
 		}
 
-		function LeafletMap({
-			position,
-			onMapClick,
-			disabled,
-			height,
-			markerColor,
-			tiles,
-		}: {
-			tiles: MapTiles;
-			position: [number, number] | null;
-			onMapClick: (lat: number, lng: number) => void;
-			disabled: boolean;
-			height: number;
-			markerColor: string;
-		}) {
-			const defaultCenter: [number, number] = [40.7128, -74.006];
+		function LeafletMap(props: LeafletMapProps) {
+			const { shape, part, ring, disabled, height, markerColor, tiles, projected, onMove, onRemove } = props;
+			const editable = !disabled && shape.kind !== 'GeometryCollection';
+			const markers = (position: Position, index: number, canEdit: boolean, pin: boolean, key: string) => {
+				const color = canEdit ? markerColor : '#64748b';
+				const size = pin ? 18 : 12;
+				const icon = L.divIcon({ iconSize: [size, size], className: 'custom-marker',
+					html: `<span style="display:block;width:100%;height:100%;border-radius:50%;border:2px solid white;background:${color};box-shadow:0 1px 4px #0008"></span>`,
+				});
+				const remove = () => { if (canEdit && !pin) onRemove(index); };
+				return <Marker key={key} position={toLatLng(position)} icon={icon} draggable={canEdit} keyboard={canEdit}
+					title={pin ? 'Point on map' : `Vertex ${index + 1}`}
+					eventHandlers={canEdit ? {
+						click: remove,
+						contextmenu: remove,
+						dragend: (event) => {
+							const { lng, lat } = (event.target as import('leaflet').Marker).getLatLng();
+							onMove(index, [lng, lat]);
+						},
+					} : undefined}
+				/>;
+			};
+			const features = mapFeatures(shape);
 
 			return (
-				<div style={{ height: `${height}px` }} className='relative'>
-					<MapContainer
-						center={position || defaultCenter}
-						zoom={position ? 15 : 10}
-						style={{ height: '100%', width: '100%' }}
-						className={cn('z-0', disabled && 'pointer-events-none opacity-64')}
-					>
-						<TileLayer
-							attribution={tiles.attribution}
-							url={tiles.url}
-							{...(tiles.subdomains ? { subdomains: tiles.subdomains } : {})}
-						/>
-
-						{position && <Marker position={position} icon={createCustomIcon(markerColor)} />}
-
-						<MapEventHandler onMapClick={onMapClick} position={position} />
-					</MapContainer>
-
-					{disabled && <div className='bg-background/50 absolute inset-0 z-10' />}
-				</div>
+				<MapContainer
+					center={projected ? [0, 0] : [40.7128, -74.006]}
+					zoom={projected ? 0 : 10}
+					{...(projected ? { crs: L.CRS.Simple, minZoom: -24, maxZoom: 12 } : {})}
+					style={{ height, width: '100%' }}
+					className='z-0'
+				>
+					{!projected && <TileLayer attribution={tiles.attribution} url={tiles.url} {...(tiles.subdomains ? { subdomains: tiles.subdomains } : {})} />}
+					{features.map((feature, index) => {
+						const selected = editable && feature.part === part;
+						if (feature.kind === 'point') return markers(feature.position, 0, selected, true, `point-${index}`);
+						const pathOptions = { color: selected ? markerColor : '#64748b', opacity: selected ? 1 : 0.7, interactive: false };
+						const closed = feature.kind === 'polygon' && feature.sequences[0]?.length >= 3;
+						return (
+							<React.Fragment key={index}>
+								{closed ? <Polygon positions={feature.sequences.filter((sequence) => sequence.length >= 3).map((sequence) => sequence.map(toLatLng))} pathOptions={pathOptions} /> : null}
+								{feature.sequences.map((sequence, sequenceIndex) => (
+									<React.Fragment key={sequenceIndex}>
+										{(!closed || sequence.length < 3) && <Polyline positions={sequence.map(toLatLng)} pathOptions={pathOptions} />}
+										{selected && sequenceIndex === ring && sequence.map((position, vertex) => markers(position, vertex, true, false, String(vertex)))}
+									</React.Fragment>
+								))}
+							</React.Fragment>
+						);
+					})}
+					<MapEvents {...props} />
+				</MapContainer>
 			);
 		}
 
 		return { default: LeafletMap };
-	})
+	}),
 );
 
 function MapLoading({ height }: { height: number }) {
@@ -217,6 +265,10 @@ function MapLoading({ height }: { height: number }) {
 export function MapPicker({
 	value,
 	onChange,
+	onDraftError,
+	expectedType,
+	srid,
+	active = true,
 	className,
 	placeholder = 'Search for a location...',
 	disabled = false,
@@ -225,24 +277,87 @@ export function MapPicker({
 	tiles = DEFAULT_MAP_TILES,
 	placeSearch = DEFAULT_PLACE_SEARCH,
 }: MapPickerProps) {
+	const parsed = useMemo(() => parseGeometryValue(value), [value]);
+	const inputGeometry = parsed?.geojson;
+	const currentSrid = parsed?.srid ?? srid ?? DEFAULT_SRID;
+	const projected = currentSrid !== DEFAULT_SRID;
+	const [shape, setShape] = useState(() => toShape(inputGeometry, expectedType));
+	const [fitShape, setFitShape] = useState(shape);
+	const [focus, setFocus] = useState<LatLng | null>(null);
+	const [part, setPart] = useState(0);
+	const [ring, setRing] = useState(0);
+	const [history, setHistory] = useState<{ shape: MapShape; part: number; ring: number }[]>([]);
+	const publishedGeometry = useRef(inputGeometry);
+	const vertices = shape.kind === 'GeometryCollection' ? [] : shape.parts[part]?.[ring] ?? [];
+	const parts = shape.kind === 'GeometryCollection' ? [] : shape.parts;
+	const isPolygon = shape.kind === 'Polygon' || shape.kind === 'MultiPolygon';
+	const rings = parts[part] ?? [];
+	const showSearch = placeSearch && !projected;
+	const { geometry, error } = toGeometry(shape);
+	const point = geometry?.type === 'Point' && !isEmptyCoordinates(geometry.coordinates) ? geometry.coordinates : null;
+
+	useEffect(() => {
+		const published = publishedGeometry.current;
+		if (published === inputGeometry ||
+			(published?.type === 'Point' && inputGeometry?.type === 'Point' &&
+				samePosition(published.coordinates, inputGeometry.coordinates))) return;
+		publishedGeometry.current = inputGeometry;
+		const next = toShape(inputGeometry, expectedType);
+		setShape(next);
+		setFitShape(next);
+		setFocus(null);
+		setPart(0);
+		setRing(0);
+		setHistory([]);
+	}, [expectedType, inputGeometry]);
+
+	function update(next: MapShape) {
+		setShape(next);
+		const result = toGeometry(next);
+		onDraftError?.(result.error ?? null);
+		if (result.error) return;
+		publishedGeometry.current = result.geometry;
+		const position = result.geometry?.type === 'Point' ? result.geometry.coordinates : undefined;
+		onChange?.(result.geometry && { geojson: result.geometry, srid: currentSrid, x: position?.[0] ?? 0, y: position?.[1] ?? 0 });
+	}
+
+	function change(next: MapShape) {
+		setHistory((previous) => [...previous, { shape, part, ring }]);
+		update(next);
+	}
+
+	function undo() {
+		const previous = history[history.length - 1];
+		if (!previous) return;
+		setHistory(history.slice(0, -1));
+		setPart(previous.part);
+		setRing(previous.ring);
+		update(previous.shape);
+	}
+
+	function writeVertices(next: Position[]) {
+		if (shape.kind === 'GeometryCollection') return;
+		const nextParts = shape.parts.slice();
+		const nextRings = (nextParts[part] ?? []).slice();
+		nextRings[ring] = next;
+		nextParts[part] = nextRings;
+		change({ ...shape, parts: nextParts });
+	}
+
+	function insert(position: Position) {
+		if (shape.kind === 'Point' || shape.kind === 'MultiPoint') {
+			writeVertices([[position[0], position[1], ...(vertices[0]?.slice(2) ?? [])]]);
+		} else {
+			const z = vertices.at(-1)?.[2];
+			writeVertices([...vertices, z !== undefined && Number.isFinite(z) ? [position[0], position[1], z] : position]);
+		}
+	}
+
 	const [searchQuery, setSearchQuery] = useState('');
 	const [searchResults, setSearchResults] = useState<SearchResult[]>([]);
 	const [isSearching, setIsSearching] = useState(false);
 	const [showResults, setShowResults] = useState(false);
 	const searchTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-
-	const position = extractPosition(value);
-
-	const handleMapClick = useCallback(
-		(lat: number, lng: number) => {
-			if (disabled) return;
-			const newValue = createMapValue(lat, lng);
-			onChange?.(newValue);
-			setSearchQuery('');
-			setShowResults(false);
-		},
-		[disabled, onChange],
-	);
 
 	const handleSearchChange = useCallback((e: React.ChangeEvent<HTMLInputElement>) => {
 		const query = e.target.value;
@@ -267,30 +382,21 @@ export function MapPicker({
 		}, 300);
 	}, [placeSearch]);
 
-	const handleResultSelect = useCallback(
-		(result: SearchResult) => {
-			if (disabled) return;
-			const lat = parseFloat(result.lat);
-			const lng = parseFloat(result.lon);
-			const newValue = createMapValue(lat, lng);
-			onChange?.(newValue);
-			setSearchQuery(result.display_name);
-			setShowResults(false);
-		},
-		[disabled, onChange],
-	);
+	function handleResultSelect(result: SearchResult) {
+		const lat = Number(result.lat);
+		const lng = Number(result.lon);
+		if (disabled || !Number.isFinite(lat) || !Number.isFinite(lng)) return;
+		if (shape.kind === 'Point' || shape.kind === 'MultiPoint') insert([lng, lat]);
+		setFocus([lat, lng]);
+		setSearchQuery(result.display_name);
+		setShowResults(false);
+	}
 
 	const clearSearch = useCallback(() => {
 		setSearchQuery('');
 		setShowResults(false);
 		setSearchResults([]);
 	}, []);
-
-	const clearLocation = useCallback(() => {
-		if (disabled) return;
-		onChange?.(undefined);
-		setSearchQuery('');
-	}, [disabled, onChange]);
 
 	useEffect(() => {
 		return () => {
@@ -302,8 +408,7 @@ export function MapPicker({
 
 	return (
 		<div className={cn('relative w-full', className)}>
-			{/* Search Input (only with a place search; SheetsConfig.map.placeSearch can turn it off) */}
-			{placeSearch ? (
+			{showSearch ? (
 				<div className='relative mb-2'>
 					<InputGroup>
 						<InputGroupAddon>
@@ -320,6 +425,7 @@ export function MapPicker({
 							{searchQuery && (
 								<Button
 									type='button'
+									aria-label='Clear search'
 									variant='ghost'
 									size='sm'
 									onClick={clearSearch}
@@ -327,18 +433,6 @@ export function MapPicker({
 									className='h-7 w-7 p-0'
 								>
 									<XIcon className='h-3 w-3' />
-								</Button>
-							)}
-							{position && (
-								<Button
-									type='button'
-									variant='ghost'
-									size='sm'
-									onClick={clearLocation}
-									disabled={disabled}
-									className='h-7 w-7 p-0'
-								>
-									<MapPinIcon className='h-3 w-3' />
 								</Button>
 							)}
 						</InputGroupAddon>
@@ -355,6 +449,7 @@ export function MapPicker({
 								{!isSearching &&
 									searchResults.map((result) => (
 										<button
+											type='button'
 											key={result.place_id}
 											onClick={() => handleResultSelect(result)}
 											disabled={disabled}
@@ -369,15 +464,75 @@ export function MapPicker({
 					)}
 				</div>
 			) : null}
-
-			{/* Map Container: the map fills the frame (no card padding bands above and below it). */}
+			{!disabled && (
+				<div className='mb-2 flex flex-wrap items-center gap-1.5'>
+					{!expectedType && (
+						<select aria-label='Geometry type' className='bg-background rounded-md border px-2 py-1 text-xs' value={shape.kind}
+							onChange={(event) => {
+								change(toShape(undefined, event.target.value));
+								setPart(0);
+								setRing(0);
+							}}
+						>
+							{shape.kind === 'GeometryCollection' && <option value='GeometryCollection'>Geometry collection</option>}
+							{Object.entries(DRAW_KINDS).map(([kind, label]) => <option key={kind} value={kind}>{label}</option>)}
+						</select>
+					)}
+					{shape.kind !== 'GeometryCollection' && isMulti(shape.kind) && (
+						<>
+							<select aria-label='Active part' className='bg-background rounded-md border px-2 py-1 text-xs' value={part}
+								onChange={(event) => { setPart(Number(event.target.value)); setRing(0); }}>
+								{Array.from({ length: Math.max(parts.length, 1) }, (_, index) => (
+									<option key={index} value={index}>Part {index + 1}/{Math.max(parts.length, 1)}</option>
+								))}
+							</select>
+							<Button type='button' variant='outline' size='xs' disabled={!rings[0]?.length || Boolean(error)} onClick={() => {
+								change({ ...shape, parts: [...parts, []] });
+								setPart(parts.length);
+								setRing(0);
+							}}>+ Part</Button>
+							<Button type='button' variant='ghost' size='xs' disabled={!parts.length} onClick={() => {
+								change({ ...shape, parts: parts.filter((_, index) => index !== part) });
+								setPart(Math.max(0, part - 1));
+								setRing(0);
+							}}>Remove part</Button>
+						</>
+					)}
+					{isPolygon && rings.length > 1 && (
+						<select aria-label='Active ring' className='bg-background rounded-md border px-2 py-1 text-xs' value={ring}
+							onChange={(event) => setRing(Number(event.target.value))}>
+							{rings.map((_, index) => <option key={index} value={index}>{index === 0 ? 'Exterior ring' : `Hole ${index}`}</option>)}
+						</select>
+					)}
+					<Button type='button' variant='ghost' size='xs' disabled={!history.length} onClick={undo}>Undo</Button>
+					{shape.kind !== 'GeometryCollection' && (
+						<Button type='button' variant='ghost' size='xs' disabled={!parts.some((part) => part.some((sequence) => sequence.length))} onClick={() => {
+							change(toShape(undefined, expectedType ?? shape.kind));
+							setPart(0);
+							setRing(0);
+						}}>Clear drawing</Button>
+					)}
+				</div>
+			)}
 			<Card className='overflow-hidden py-0'>
 				<CardContent className='p-0'>
 					<Suspense fallback={<MapLoading height={height} />}>
 						<LeafletMapInner
+							key={projected ? 'projected' : 'geographic'}
 							tiles={tiles}
-							position={position}
-							onMapClick={handleMapClick}
+							shape={shape}
+							fitShape={fitShape}
+							focus={focus}
+							active={active}
+							part={part}
+							ring={ring}
+							onInsert={insert}
+							onMove={(index, [x, y]) => writeVertices(vertices.map((position, i) => i === index ? [x, y, ...position.slice(2)] : position))}
+							onRemove={(index) => {
+								const minimum = isPolygon ? 3 : 2;
+								if (vertices.length > minimum || error) writeVertices(vertices.filter((_, i) => i !== index));
+							}}
+							projected={projected}
 							disabled={disabled}
 							height={height}
 							markerColor={markerColor}
@@ -386,16 +541,19 @@ export function MapPicker({
 				</CardContent>
 			</Card>
 
-			{/* Current Location Info */}
-			{position && (
-				<div className='text-muted-foreground mt-2 text-xs'>
-					<div className='flex items-center gap-1'>
-						<MapPinIcon className='h-3 w-3' />
-						<span>
-							Latitude: {position[0].toFixed(6)}, Longitude: {position[1].toFixed(6)}
-						</span>
-					</div>
-				</div>
+			<div className='text-muted-foreground mt-2 flex items-center gap-1 text-xs' aria-live='polite'>
+				<MapPinIcon className='h-3 w-3 shrink-0' aria-hidden />
+				<span>{point && !projected
+					? `SRID ${currentSrid} · Latitude: ${point[1].toFixed(6)}, Longitude: ${point[0].toFixed(6)}`
+					: formatGeometryReadout(geometry, currentSrid)}</span>
+			</div>
+			{!disabled && (
+				<p className={cn('mt-1 text-xs', error ? 'text-destructive' : 'text-muted-foreground')}>
+					{error ?? (shape.kind === 'GeometryCollection' ? 'Edit collections in GeoJSON or WKT.'
+						: shape.kind === 'Point' || shape.kind === 'MultiPoint' ? 'Click the map or drag the marker.'
+						: 'Click the map to add a vertex. Drag to move it or click to remove it.')}
+					{projected ? ' Coordinates are shown without geographic tiles for this SRID.' : ''}
+				</p>
 			)}
 		</div>
 	);
