@@ -203,14 +203,16 @@ export function createSheetsStorageTransport({
 					fieldName(model, ['filename', 'name']),
 					fieldName(model, ['key']),
 				].filter((name): name is string => Boolean(name));
-				const orClauses = searchFields
-					.filter((name) => {
-						const col = model.columns.find((c) => c.name === name);
-						return Boolean(col?.filter?.operators.some((op) => op.name === 'includesInsensitive'));
-					})
-					.map((name) => ({ [name]: { includesInsensitive: trimmedQuery } }));
-				if (orClauses.length > 0) {
-					where.or = orClauses;
+				const searchable = searchFields.filter((name) => {
+					const col = model.columns.find((c) => c.name === name);
+					return Boolean(col?.filter?.operators.some((op) => op.name === 'includesInsensitive'));
+				});
+				const supportsOr = Boolean(model.operations.list?.logicalOperators.includes('or'));
+				if (searchable.length > 1 && supportsOr) {
+					where.or = searchable.map((name) => ({ [name]: { includesInsensitive: trimmedQuery } }));
+					filteredServerSide = true;
+				} else if (searchable.length > 0) {
+					where[searchable[0]!] = { includesInsensitive: trimmedQuery };
 					filteredServerSide = true;
 				}
 			}
