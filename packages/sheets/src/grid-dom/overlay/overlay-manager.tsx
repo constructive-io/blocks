@@ -30,7 +30,7 @@ const MIN_BELOW_PX = 320;
 // these must NOT dismiss the overlay. The current editors render their pickers inline
 // inside the overlay, so this is a forward-looking safety net.
 const FLOATING_LAYER_SELECTOR =
-	'[role="listbox"],[role="menu"],[role="dialog"],[role="tooltip"],[data-floating-ui-portal],[data-base-ui-positioner],[data-radix-popper-content-wrapper]';
+	'[role="listbox"],[role="menu"],[role="dialog"],[role="tooltip"],[data-slot="dialog-overlay"],[data-base-ui-backdrop],[data-floating-ui-portal],[data-base-ui-positioner],[data-radix-popper-content-wrapper]';
 
 interface OverlayManagerProps {
 	anchorRect: DOMRect | null;
