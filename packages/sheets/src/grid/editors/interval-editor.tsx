@@ -1,5 +1,6 @@
 import React, { useCallback, useState } from 'react';
 
+import { Button } from '@constructive-io/ui/button';
 import { Input } from '@constructive-io/ui/input';
 import { Label } from '@constructive-io/ui/label';
 
@@ -12,6 +13,29 @@ interface IntervalValue {
 	hours?: number;
 	minutes?: number;
 	seconds?: number;
+}
+
+const UNITS = { years: 'y', months: 'mo', days: 'd', hours: 'h', minutes: 'm', seconds: 's' };
+const PRESETS = [
+	{ label: '15m', field: 'minutes', value: 15 },
+	{ label: '1h', field: 'hours', value: 1 },
+	{ label: '1d', field: 'days', value: 1 },
+	{ label: '7d', field: 'days', value: 7 },
+] as const;
+
+export function IntervalPresets({ fields, onPick }: {
+	fields?: readonly string[];
+	onPick: (field: 'days' | 'hours' | 'minutes', value: number) => void;
+}) {
+	const presets = fields ? PRESETS.filter(({ field }) => fields.includes(field)) : PRESETS;
+	if (!presets.length) return null;
+	return (
+		<div role='group' aria-label='Duration presets' className='flex flex-wrap items-center gap-1.5'>
+			{presets.map(({ label, field, value }) => (
+				<Button key={label} type='button' variant='outline' size='xs' onClick={() => onPick(field, value)}>{label}</Button>
+			))}
+		</div>
+	);
 }
 
 interface IntervalEditorProps {
@@ -62,12 +86,12 @@ function parseIntervalValue(data: string): IntervalValue {
 	return { days: 0, hours: 0, minutes: 0, seconds: 0 };
 }
 
-function formatIntervalValue(interval: IntervalValue): string {
+export function formatIntervalPreview(interval: Partial<Record<keyof typeof UNITS, string | number>>): string {
 	const parts = [];
-	if (interval.days && interval.days > 0) parts.push(`${interval.days}d`);
-	if (interval.hours && interval.hours > 0) parts.push(`${interval.hours}h`);
-	if (interval.minutes && interval.minutes > 0) parts.push(`${interval.minutes}m`);
-	if (interval.seconds && interval.seconds > 0) parts.push(`${interval.seconds}s`);
+	for (const field of Object.keys(UNITS) as (keyof typeof UNITS)[]) {
+		const value = Number(interval[field]);
+		if (Number.isFinite(value) && value !== 0) parts.push(`${value}${UNITS[field]}`);
+	}
 	return parts.join(' ') || '0s';
 }
 
@@ -93,10 +117,9 @@ export const IntervalEditor: React.FC<IntervalEditorProps> = ({ value, onFinishe
 		}));
 	}, []);
 
-	// Handle Ctrl+Enter to save
 	const handleEditorKeyDown = useCallback(
 		(e: React.KeyboardEvent) => {
-			if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) {
+			if (e.key === 'Enter' && (e.ctrlKey || e.metaKey || e.target instanceof HTMLInputElement)) {
 				e.preventDefault();
 				handleSave();
 			}
@@ -104,12 +127,10 @@ export const IntervalEditor: React.FC<IntervalEditorProps> = ({ value, onFinishe
 		[handleSave],
 	);
 
-	const previewText = formatIntervalValue(editingValue);
-
 	return (
 		<EditorFocusTrap onEscape={handleCancel} className={`bg-popover flex ${OVERLAY.sm} flex-col gap-3 rounded-lg border p-3 shadow-lg`}>
 			<div onKeyDown={handleEditorKeyDown} className='flex flex-col gap-3'>
-			<EditorHeader title={title} />
+			<EditorHeader title={title} chip={formatIntervalPreview(editingValue)} />
 
 			{/* Input Fields */}
 			<div className='grid grid-cols-2 gap-3'>
@@ -119,6 +140,7 @@ export const IntervalEditor: React.FC<IntervalEditorProps> = ({ value, onFinishe
 					</Label>
 					<Input
 						id='days'
+						autoFocus
 						type='number'
 						min='0'
 						value={editingValue.days || ''}
@@ -174,11 +196,7 @@ export const IntervalEditor: React.FC<IntervalEditorProps> = ({ value, onFinishe
 				</div>
 			</div>
 
-			{/* Preview */}
-			<div className='space-y-1'>
-				<Label className='text-muted-foreground text-xs'>Preview</Label>
-				<div className='bg-muted rounded px-3 py-2 font-mono text-sm'>{previewText}</div>
-			</div>
+			<IntervalPresets onPick={(field, amount) => setEditingValue({ days: 0, hours: 0, minutes: 0, seconds: 0, [field]: amount })} />
 
 			<EditorFooter
 				onSave={handleSave}

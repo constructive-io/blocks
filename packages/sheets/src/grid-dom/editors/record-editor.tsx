@@ -7,15 +7,21 @@
 // the form and nothing is written.
 
 import { useMemo, useState } from 'react';
+import { Map } from 'lucide-react';
 
 import type { ColumnModel, InputFieldModel } from '@constructive-io/data';
 import { Button } from '@constructive-io/ui/button';
 
-import { EditorFooter, EditorHeader, editorClear } from '../../grid/editors/editor-frame';
+import { EditorFooter, EditorHeader, editorClear, modifierKeyLabel } from '../../grid/editors/editor-frame';
+import { IntervalPresets, formatIntervalPreview } from '../../grid/editors/interval-editor';
+import { MapLoadBoundary } from '../../grid/editors/map-load-boundary';
 import { OVERLAY_SM } from '../../grid/editors/overlay-presets';
 import { parseColumnInput } from '../../cell-types/column-value';
 import { fieldLabel } from '../../cell-types/field-label';
 import { cn } from '../../utils/cn';
+import { parseGeometryValue } from '../../utils/geometry-format';
+import { MapPicker } from '../../utils/map-picker';
+import { useMapSettings } from '../../utils/map-settings';
 import type { EditorProps } from './editor-props';
 
 function fieldText(value: unknown): string {
@@ -51,6 +57,7 @@ interface RecordFormProps {
 	value: unknown;
 	title: string;
 	onCommit: (next: unknown) => void;
+	onCancel?: () => void;
 	/** Field names in the order to show them; fields not listed follow in the API's order. */
 	fieldOrder?: readonly string[];
 }
@@ -64,11 +71,30 @@ function orderFields(fields: readonly InputFieldModel[], order: readonly string[
 	return [...fields].sort((a, b) => rank(a.name) - rank(b.name));
 }
 
+const NUMERIC_TYPES = new Set(['Float', 'BigFloat', 'Int', 'BigInt']);
+
 /** The form itself, for a column whose write input lists its fields. */
-export function RecordForm({ column, value, title, onCommit, fieldOrder }: RecordFormProps) {
+export function RecordForm({ column, value, title, onCommit, onCancel, fieldOrder }: RecordFormProps) {
 	const fields = useMemo(() => orderFields(column.value.input?.fields ?? [], fieldOrder), [column, fieldOrder]);
-	const [texts, setTexts] = useState<Record<string, string>>(() => seedFields(fields, value));
+	const isPoint = column.value.kind === 'point' || (
+		fields.length === 2 && ['x', 'y'].every((name) => fields.some((field) => field.name === name && NUMERIC_TYPES.has(field.value.typeName)))
+	);
+	const isInterval = column.value.kind === 'interval';
+	const focusField = isInterval && fields.some((field) => field.name === 'days') ? 'days' : fields[0]?.name;
+	const [texts, setTexts] = useState<Record<string, string>>(() => {
+		const shape = isPoint ? parseGeometryValue(value)?.geojson : undefined;
+		if (shape?.type === 'Point') return seedFields(fields, { x: shape.coordinates[0], y: shape.coordinates[1] });
+		return seedFields(fields, value);
+	});
 	const [error, setError] = useState<string | null>(null);
+	const [showMap, setShowMap] = useState(false);
+	const [mapUnavailable, setMapUnavailable] = useState(false);
+	const { tiles, placeSearch } = useMapSettings();
+	const mapValue = useMemo(() => {
+		const x = texts.x?.trim();
+		const y = texts.y?.trim();
+		return x && y ? { x: Number(x), y: Number(y) } : undefined;
+	}, [texts.x, texts.y]);
 
 	function save() {
 		const draft: Record<string, unknown> = {};
@@ -85,7 +111,11 @@ export function RecordForm({ column, value, title, onCommit, fieldOrder }: Recor
 	}
 
 	function handleKeyDown(e: React.KeyboardEvent) {
-		if (e.key === 'Enter' && !e.shiftKey) {
+		if (e.key === 'Escape' && onCancel) {
+			e.preventDefault();
+			e.stopPropagation();
+			onCancel();
+		} else if (e.key === 'Enter' && !e.shiftKey && (e.ctrlKey || e.metaKey || (e.target instanceof HTMLInputElement && e.target.hasAttribute('data-record-field')))) {
 			e.preventDefault();
 			save();
 		}
@@ -97,9 +127,15 @@ export function RecordForm({ column, value, title, onCommit, fieldOrder }: Recor
 			className={cn('bg-popover flex flex-col gap-3 rounded-lg border p-3 shadow-lg', OVERLAY_SM)}
 			onKeyDown={handleKeyDown}
 		>
-			<EditorHeader title={title} />
+			<EditorHeader title={title} chip={isPoint ? 'Point' : isInterval ? formatIntervalPreview(texts) : `${fields.length} ${fields.length === 1 ? 'field' : 'fields'}`}>
+				{isPoint && tiles && !mapUnavailable && (
+					<Button type='button' variant='outline' size='xs' aria-expanded={showMap} onClick={() => setShowMap(!showMap)}>
+						<Map aria-hidden /> Map
+					</Button>
+				)}
+			</EditorHeader>
 			<div className='grid grid-cols-[auto_1fr] items-center gap-x-3 gap-y-2'>
-				{fields.map((field, index) => {
+				{fields.map((field) => {
 					const id = `record-field-${column.name}-${field.name}`;
 					const hint = fieldHint(field);
 					return (
@@ -111,7 +147,9 @@ export function RecordForm({ column, value, title, onCommit, fieldOrder }: Recor
 							{field.value.typeName === 'Boolean' ? (
 								<input
 									id={id}
+									data-record-field=''
 									type='checkbox'
+									autoFocus={field.name === focusField}
 									checked={texts[field.name] === 'true'}
 									onChange={(e) => setTexts((current) => ({ ...current, [field.name]: String(e.target.checked) }))}
 									className='justify-self-start'
@@ -119,6 +157,7 @@ export function RecordForm({ column, value, title, onCommit, fieldOrder }: Recor
 							) : (
 								<input
 									id={id}
+									data-record-field=''
 									value={texts[field.name] ?? ''}
 									placeholder={hint}
 									onChange={(e) => {
@@ -126,7 +165,7 @@ export function RecordForm({ column, value, title, onCommit, fieldOrder }: Recor
 										setTexts((current) => ({ ...current, [field.name]: e.target.value }));
 									}}
 									spellCheck={false}
-									autoFocus={index === 0}
+									autoFocus={field.name === focusField}
 									className='bg-muted/40 border-border/40 min-w-0 rounded-md border px-2.5 py-1.5 text-sm outline-none focus-visible:border-ring/60 focus-visible:ring-[3px] focus-visible:ring-ring/35'
 								/>
 							)}
@@ -134,12 +173,34 @@ export function RecordForm({ column, value, title, onCommit, fieldOrder }: Recor
 					);
 				})}
 			</div>
+			{isInterval && (
+				<IntervalPresets fields={fields.map((field) => field.name)} onPick={(unit, amount) => {
+					setError(null);
+					setTexts(Object.fromEntries(fields.map((field) => [field.name, field.name === unit ? String(amount) : ''])));
+				}} />
+			)}
+			{isPoint && showMap && tiles && !mapUnavailable && (
+				<MapLoadBoundary onUnavailable={() => setMapUnavailable(true)}>
+					<MapPicker
+						value={mapValue}
+						onChange={(next) => {
+							setError(null);
+							setTexts((current) => ({ ...current, x: next ? String(next.x) : '', y: next ? String(next.y) : '' }));
+						}}
+						expectedType='Point'
+						height={220}
+						tiles={tiles}
+						placeSearch={placeSearch}
+					/>
+				</MapLoadBoundary>
+			)}
+			{mapUnavailable && <p role='status' className='text-muted-foreground text-xs'>The map is not available here.</p>}
 			{error ? (
 				<p role='alert' className='text-destructive text-xs'>
 					{error}
 				</p>
 			) : null}
-			<EditorFooter onSave={save} saveShortcut='Enter' clear={editorClear(column.nullable, () => onCommit(null))} />
+			<EditorFooter onSave={save} saveShortcut={`${modifierKeyLabel()} Enter`} clear={editorClear(column.nullable, () => onCommit(null))} />
 		</div>
 	);
 }
@@ -159,5 +220,5 @@ export function RecordEditorDom({ value, column, colKey, onCancel, onCommit }: E
 			</div>
 		);
 	}
-	return <RecordForm column={column} value={value} title={fieldLabel(column.name ?? colKey)} onCommit={onCommit} />;
+	return <RecordForm column={column} value={value} title={fieldLabel(column.name ?? colKey)} onCommit={onCommit} onCancel={onCancel} />;
 }

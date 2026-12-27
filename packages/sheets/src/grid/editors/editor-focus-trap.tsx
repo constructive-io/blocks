@@ -20,7 +20,7 @@ const FOCUSABLE_SELECTOR = [
 /** Filter to only truly visible focusable elements */
 function getVisibleFocusable(container: HTMLElement): HTMLElement[] {
 	return Array.from(container.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR)).filter(
-		(el) => el.offsetParent !== null,
+		(el) => el.tabIndex >= 0 && el.offsetParent !== null,
 	);
 }
 
@@ -35,7 +35,7 @@ export function EditorFocusTrap({ children, onEscape, onKeyDown, className, styl
 	// editor input is focused instantly on open (no setTimeout settle, no focus-jump
 	// off an input the user already started typing in). Runs once on mount.
 	useLayoutEffect(() => {
-		if (!containerRef.current) return;
+		if (!containerRef.current || containerRef.current.contains(document.activeElement)) return;
 
 		const visibleElements = getVisibleFocusable(containerRef.current);
 		if (visibleElements.length > 0) {
@@ -69,7 +69,7 @@ export function EditorFocusTrap({ children, onEscape, onKeyDown, className, styl
 				return;
 			}
 
-			if (e.key !== 'Tab') return;
+			if (e.key !== 'Tab' || e.defaultPrevented) return;
 
 			const container = containerRef.current;
 			if (!container) return;

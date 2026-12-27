@@ -10,9 +10,10 @@ import { GeometryEditorDom } from '../geometry-editor';
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
-// A non-Point geometry (with no Point subtype) lands the editor on its JSON-only
-// layout: no map tab, so the lazy Leaflet MapPicker never loads and the textarea is
-// the single editable surface (no Tabs portal / inactive-tab realm quirks).
+vi.mock('../../../utils/map-settings', () => ({
+	useMapSettings: () => ({ tiles: null, placeSearch: null }),
+}));
+
 const LINE = { type: 'LineString', coordinates: [[0, 0], [1, 1], [2, 0]] } as const;
 
 function makeProps(value: unknown, over: Partial<EditorProps> = {}): EditorProps {
@@ -23,8 +24,6 @@ function makeProps(value: unknown, over: Partial<EditorProps> = {}): EditorProps
 		colKey: 'location',
 		rowId: 'row-1',
 		rowIndex: 0,
-		// No subtype -> a non-Point value lands on the JSON-only layout (no map tab,
-		// no lazy Leaflet load), so the textarea is the editable surface.
 		fieldMeta: undefined,
 		onCommit: vi.fn(),
 		onCommitPatch: vi.fn(),
@@ -115,6 +114,30 @@ describe('GeometryEditorDom (native EditorProps adapter)', () => {
 		});
 
 		expect(onCommit).not.toHaveBeenCalled();
+	});
+
+	it('synchronizes WKT and GeoJSON without losing explicit SRID and saves by shortcut', async () => {
+		const onCommit = vi.fn();
+		await act(async () => {
+			root.render(<GeometryEditorDom {...makeProps(LINE, {
+				onCommit,
+				fieldMeta: {
+					name: 'location',
+					type: { gqlType: 'Geometry', pgType: 'geometry', isArray: false, encoding: { kind: 'geojson', srid: 3857 } },
+				},
+			})} />);
+		});
+		const tab = (name: string) => Array.from(container.querySelectorAll('[role="tab"]')).find((button) => button.textContent === name) as HTMLElement;
+		await act(async () => tab('WKT').click());
+		const wkt = container.querySelector<HTMLTextAreaElement>('#geometry-wkt')!;
+		expect(wkt.value).toBe('SRID=3857;LINESTRING (0 0, 1 1, 2 0)');
+		await act(async () => setTextarea(wkt, 'SRID=4326;LINESTRING (-3 4, -5 6)'));
+		await act(async () => tab('GeoJSON').click());
+		const json = container.querySelector<HTMLTextAreaElement>('#geometry-json')!;
+		const next = { type: 'LineString', coordinates: [[-3, 4], [-5, 6]] };
+		expect(JSON.parse(json.value)).toEqual(next);
+		await act(async () => json.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', ctrlKey: true, bubbles: true })));
+		expect(JSON.parse(onCommit.mock.calls[0][0] as string)).toEqual(next);
 	});
 
 	it('Escape cancels via onFinishedEditing(undefined) and never commits', async () => {

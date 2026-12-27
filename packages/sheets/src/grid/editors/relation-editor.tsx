@@ -69,16 +69,6 @@ export function RelationEditor({
 		}
 	}, [noteWrite, onClose, onCommitPatch, save]);
 
-	const handleKeyDown = useCallback(
-		(event: KeyboardEvent) => {
-			if (event.key === 'Enter' && (event.ctrlKey || event.metaKey)) {
-				event.preventDefault();
-				if (editable) void handleSave();
-			}
-		},
-		[editable, handleSave],
-	);
-
 	const isList = relation.kind === 'hasMany' || relation.kind === 'manyToMany';
 	const hasLink = editor.current.length > 0;
 	const saveBlockedReason = saving
@@ -88,6 +78,15 @@ export function RelationEditor({
 			: !editable
 				? editor.blockedReason ?? editor.capability.linkReason
 				: null;
+	const handleKeyDown = useCallback(
+		(event: KeyboardEvent) => {
+			if (!event.defaultPrevented && event.key === 'Enter' && (event.ctrlKey || event.metaKey)) {
+				event.preventDefault();
+				if (editable && !saveBlockedReason) void handleSave();
+			}
+		},
+		[editable, handleSave, saveBlockedReason],
+	);
 	// To-one relations clear their link here; a to-many relation removes links one by one in the list.
 	// Reasons the model gives at open come first, so the button does not change its reason after loading.
 	const clear: EditorClear | null = isList

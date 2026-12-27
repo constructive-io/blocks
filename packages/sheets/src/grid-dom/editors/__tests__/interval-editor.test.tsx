@@ -3,6 +3,7 @@
 import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import type { ColumnModel } from '@constructive-io/data';
 
 import type { SheetsCell } from '../../../cell-model/sheets-cell';
 import type { EditorProps } from '../editor-props';
@@ -110,5 +111,26 @@ describe('IntervalEditorDom (native EditorProps adapter)', () => {
 
 		expect(onCancel).toHaveBeenCalledTimes(1);
 		expect(onCommit).not.toHaveBeenCalled();
+	});
+
+	it('applies presets, updates the preview, and saves through the modeled duration editor', async () => {
+		const column = {
+			name: 'duration',
+			value: {
+				kind: 'interval',
+				input: { fields: ['years', 'months', 'days', 'hours', 'minutes', 'seconds'].map((name) => ({ name, value: { typeName: 'Float' } })) },
+			},
+		} as unknown as ColumnModel;
+		const onCommit = vi.fn();
+		await act(async () => root.render(<IntervalEditorDom {...makeProps({ days: 1, hours: 2, minutes: 30 }, { column, onCommit })} />));
+
+		const header = container.querySelector('[data-slot="editor-header"]')!;
+		expect(header.textContent).toContain('1d 2h 30m');
+		expect(document.activeElement?.id).toBe('record-field-duration-days');
+		const preset = [...container.querySelectorAll('button')].find((button) => button.textContent === '7d')!;
+		await act(async () => preset.click());
+		expect(header.textContent).toContain('7d');
+		await act(async () => preset.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', ctrlKey: true, bubbles: true })));
+		expect(onCommit).toHaveBeenCalledWith({ years: 0, months: 0, days: 7, hours: 0, minutes: 0, seconds: 0 });
 	});
 });

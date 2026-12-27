@@ -1,0 +1,97 @@
+/* @vitest-environment jsdom */
+
+import { act, useState, type ReactNode } from 'react';
+import { createRoot } from 'react-dom/client';
+import { expect, it, vi } from 'vitest';
+
+import type { ColumnModel } from '@constructive-io/data';
+import { RecordForm } from '../../grid-dom/editors/record-editor';
+import { MapPicker } from '../map-picker';
+
+(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+
+const leaflet = vi.hoisted(() => ({
+	click: undefined as ((event: { latlng: { lat: number; lng: number } }) => void) | undefined,
+	map: { setView: vi.fn(), fitBounds: vi.fn(), invalidateSize: vi.fn() },
+}));
+
+vi.mock('leaflet', () => ({ divIcon: vi.fn(), CRS: { Simple: {} } }));
+vi.mock('react-leaflet', () => ({
+	MapContainer: ({ children }: { children: ReactNode }) => <div>{children}</div>,
+	TileLayer: () => null,
+	Polyline: () => null,
+	Polygon: ({ positions }: { positions: unknown }) => <output aria-label='Polygon on map'>{JSON.stringify(positions)}</output>,
+	Marker: ({ position, title, eventHandlers }: { position: number[]; title: string; eventHandlers?: { click?: () => void } }) =>
+		<button type='button' aria-label={title} onClick={eventHandlers?.click}>{position.join(', ')}</button>,
+	useMap: () => leaflet.map,
+	useMapEvents: ({ click }: { click: typeof leaflet.click }) => { leaflet.click = click; },
+}));
+
+async function mount(element: ReactNode, test: (container: HTMLDivElement) => Promise<void>) {
+	const container = document.body.appendChild(document.createElement('div'));
+	const root = createRoot(container);
+	try {
+		await act(async () => root.render(element));
+		await test(container);
+	} finally {
+		await act(async () => root.unmount());
+		container.remove();
+	}
+}
+
+async function clickMap(lng: number, lat: number) {
+	await act(async () => leaflet.click!({ latlng: { lat, lng } }));
+}
+
+function button(container: HTMLElement, name: string) {
+	return Array.from(container.querySelectorAll('button')).find((entry) => entry.textContent?.trim() === name)!;
+}
+
+it('draws and edits separate polygons without publishing incomplete exterior rings', async () => {
+	const onChange = vi.fn();
+	function Editor() {
+		const [value, setValue] = useState<Parameters<NonNullable<React.ComponentProps<typeof MapPicker>['onChange']>>[0]>();
+		return <MapPicker value={value} onChange={(next) => { setValue(next); onChange(next); }} expectedType='MultiPolygon' placeSearch={null} />;
+	}
+	await mount(<Editor />, async (container) => {
+		await vi.waitFor(() => expect(leaflet.click).toBeTypeOf('function'));
+		await clickMap(0, 0);
+		await clickMap(1, 0);
+		expect(onChange).not.toHaveBeenCalled();
+		await clickMap(1, 1);
+		expect(onChange.mock.lastCall?.[0].geojson).toEqual({
+			type: 'MultiPolygon', coordinates: [[[[0, 0], [1, 0], [1, 1], [0, 0]]]],
+		});
+		await act(async () => button(container, '+ Part').click());
+		await clickMap(10, 10);
+		await clickMap(11, 10);
+		await clickMap(11, 11);
+		expect(container.querySelectorAll('[aria-label="Polygon on map"]')).toHaveLength(2);
+		await act(async () => button(container, 'Remove part').click());
+		expect(onChange.mock.lastCall?.[0].geojson.coordinates).toHaveLength(1);
+	});
+});
+
+it('opens a PostgreSQL point on the map, syncs inputs both ways and commits the x/y pair', async () => {
+	const column = {
+		name: 'location', nullable: true,
+		value: { kind: 'point', input: { fields: ['x', 'y'].map((name) => ({ name, required: true, value: { typeName: 'Float' } })) } },
+	} as unknown as ColumnModel;
+	const onCommit = vi.fn();
+	await mount(<RecordForm column={column} value='(1,2)' title='Location' onCommit={onCommit} />, async (container) => {
+		const x = container.querySelector<HTMLInputElement>('input[id$="-x"]')!;
+		const y = container.querySelector<HTMLInputElement>('input[id$="-y"]')!;
+		expect([x.value, y.value]).toEqual(['1', '2']);
+		await act(async () => button(container, 'Map').click());
+		await vi.waitFor(() => expect(container.textContent).toContain('Latitude: 2.000000, Longitude: 1.000000'));
+		await clickMap(3, 4);
+		expect([x.value, y.value]).toEqual(['3', '4']);
+		await act(async () => {
+			Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!.call(x, '5');
+			x.dispatchEvent(new Event('input', { bubbles: true }));
+		});
+		expect(container.textContent).toContain('Latitude: 4.000000, Longitude: 5.000000');
+		await act(async () => button(container, 'Save').click());
+		expect(onCommit).toHaveBeenCalledWith({ x: 5, y: 4 });
+	});
+});

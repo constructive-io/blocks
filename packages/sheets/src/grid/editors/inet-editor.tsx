@@ -1,14 +1,11 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 
-
 import { EditorFocusTrap } from './editor-focus-trap';
 import { EditorFooter, EditorHeader, editorClear } from './editor-frame';
 import { OVERLAY } from './overlay-presets';
 
 const IPV4_RE = /^(?:(?:25[0-5]|2[0-4][0-9]|[01]?[0-9][0-9]?)\.){3}(?:25[0-5]|2[0-4][0-9]|[01]?[0-9][0-9]?)$/;
-const IPV6_FULL_RE = /^(?:[0-9a-fA-F]{1,4}:){7}[0-9a-fA-F]{1,4}$|^::1$|^::$/;
-const IPV6_COMPRESSED_RE =
-	/^([0-9a-fA-F]{1,4}:)*::([0-9a-fA-F]{1,4}:)*[0-9a-fA-F]{1,4}$|^([0-9a-fA-F]{1,4}:)*::[0-9a-fA-F]{1,4}$|^([0-9a-fA-F]{1,4}:)*::$/;
+const IPV6_GROUP_RE = /^[0-9a-f]{1,4}$/i;
 
 interface InetEditorProps {
 	value: unknown;
@@ -24,7 +21,10 @@ function isValidIPv4(ip: string): boolean {
 }
 
 function isValidIPv6(ip: string): boolean {
-	return IPV6_FULL_RE.test(ip) || IPV6_COMPRESSED_RE.test(ip);
+	const halves = ip.split('::');
+	if (halves.length > 2) return false;
+	const groups = halves.flatMap((half) => (half ? half.split(':') : []));
+	return groups.every((group) => IPV6_GROUP_RE.test(group)) && (halves.length === 2 ? groups.length < 8 : groups.length === 8);
 }
 
 function isValidCIDR(cidr: string): boolean {
@@ -32,7 +32,8 @@ function isValidCIDR(cidr: string): boolean {
 	if (parts.length !== 2) return false;
 
 	const [ip, prefix] = parts;
-	const prefixNum = parseInt(prefix, 10);
+	if (!/^\d+$/.test(prefix)) return false;
+	const prefixNum = Number(prefix);
 
 	if (isValidIPv4(ip)) {
 		return prefixNum >= 0 && prefixNum <= 32;
@@ -75,26 +76,19 @@ function getInetType(value: string): string {
 export const InetEditor: React.FC<InetEditorProps> = ({ value, onFinishedEditing, title = 'Network address', nullable = false }) => {
 	const currentInetData = typeof value === 'string' ? value : '';
 	const [editingValue, setEditingValue] = useState<string>(currentInetData);
-	const [validationError, setValidationError] = useState<string>('');
 	const keyContainerRef = useRef<HTMLDivElement>(null);
+	const trimmed = editingValue.trim();
+	const isValid = !trimmed || isValidInet(trimmed);
+	const inetType = trimmed && isValid ? getInetType(trimmed) : null;
+	const validationError = trimmed && !isValid ? 'Invalid IP address or CIDR' : null;
 
 	const handleSave = useCallback(() => {
-		if (editingValue.trim() && !isValidInet(editingValue.trim())) {
-			setValidationError('Invalid IP address or CIDR');
-			return;
-		}
-
-		onFinishedEditing(editingValue.trim());
-	}, [editingValue, onFinishedEditing]);
+		if (isValid) onFinishedEditing(trimmed);
+	}, [isValid, onFinishedEditing, trimmed]);
 
 	const handleCancel = useCallback(() => {
 		onFinishedEditing();
 	}, [onFinishedEditing]);
-
-	const handleInputChange = useCallback((e: React.ChangeEvent<HTMLInputElement>) => {
-		setEditingValue(e.target.value);
-		setValidationError('');
-	}, []);
 
 	// Refs for native key handler
 	const actionsRef = useRef({ handleSave, handleCancel });
@@ -113,30 +107,17 @@ export const InetEditor: React.FC<InetEditorProps> = ({ value, onFinishedEditing
 				handleCancel();
 				return;
 			}
-			if (e.key === 'Enter' && !e.metaKey && !e.ctrlKey) {
+			const modifier = e.metaKey || e.ctrlKey;
+			if ((e.key === 'Enter' && (modifier || e.target instanceof HTMLInputElement)) || (e.key.toLowerCase() === 's' && modifier)) {
 				e.preventDefault();
 				e.stopPropagation();
 				handleSave();
 				return;
-			}
-			if ((e.key === 'Enter' && (e.metaKey || e.ctrlKey)) || (e.key === 's' && (e.metaKey || e.ctrlKey))) {
-				e.preventDefault();
-				e.stopPropagation();
-				handleSave();
-				return;
-			}
-			// Stop Tab from reaching Glide
-			if (e.key === 'Tab') {
-				e.stopPropagation();
 			}
 		};
 		el.addEventListener('keydown', handler);
 		return () => el.removeEventListener('keydown', handler);
 	}, []);
-
-	const trimmed = editingValue.trim();
-	const isValid = !trimmed || isValidInet(trimmed);
-	const inetType = trimmed ? getInetType(trimmed) : '';
 
 	return (
 		<EditorFocusTrap
@@ -144,37 +125,23 @@ export const InetEditor: React.FC<InetEditorProps> = ({ value, onFinishedEditing
 			className={`bg-popover ${OVERLAY.sm} rounded-lg border p-2.5 shadow-lg`}
 		>
 			<div ref={keyContainerRef} className='flex flex-col gap-2'>
-				<EditorHeader title={title} className='px-1' />
-				{/* Input + inline type badge */}
-				<div className='space-y-1.5'>
-					<div className='relative'>
-						<input
-							type='text'
-							value={editingValue}
-							onChange={handleInputChange}
-							placeholder='192.168.1.1 or 10.0.0.0/24'
-							className='bg-muted/40 border-border/40 text-foreground w-full rounded-md border px-3 py-2 font-mono text-sm outline-none focus-visible:border-ring/60 focus-visible:ring-[3px] focus-visible:ring-ring/35'
-							autoFocus
-						/>
-					</div>
-
-					{/* Inline type indicator + validation */}
-					<div className='flex items-center gap-2 px-0.5'>
-						{validationError ? (
-							<span className='text-destructive text-xs'>{validationError}</span>
-						) : trimmed && isValid && inetType ? (
-							<span className='text-muted-foreground text-xs tabular-nums'>{inetType}</span>
-						) : trimmed && !isValid ? (
-							<span className='text-destructive text-xs'>Invalid format</span>
-						) : null}
-					</div>
-				</div>
+				<EditorHeader title={title} chip={inetType} className='px-1' />
+				<input
+					type='text'
+					value={editingValue}
+					onChange={(e) => setEditingValue(e.target.value)}
+					aria-invalid={!isValid || undefined}
+					placeholder='192.168.1.1 or 10.0.0.0/24'
+					className='bg-muted/40 border-border/40 text-foreground w-full rounded-md border px-3 py-2 font-mono text-sm outline-none focus-visible:border-ring/60 focus-visible:ring-[3px] focus-visible:ring-ring/35'
+					autoFocus
+				/>
 
 				<EditorFooter
 					className='px-1'
 					onSave={handleSave}
 					saveShortcut='Enter'
-					saveBlockedReason={validationError || null}
+					saveBlockedReason={validationError}
+					status={validationError ? <span role='alert' title={validationError} className='text-destructive'>{validationError}</span> : null}
 					clear={editorClear(nullable, () => onFinishedEditing(null))}
 				/>
 			</div>

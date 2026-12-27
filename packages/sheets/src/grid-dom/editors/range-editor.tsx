@@ -108,11 +108,13 @@ function BoundFields({ id, label, field, bound, onChange, autoFocus }: BoundFiel
 	);
 }
 
-export function RangeEditorDom({ value, column, colKey, onCommit }: EditorProps) {
+export function RangeEditorDom({ value, column, colKey, onCommit, onCancel }: EditorProps) {
 	const [range, setRange] = useState(() => seedRange(value));
 	const [error, setError] = useState<string | null>(null);
 	const id = `range-${column?.name ?? colKey}`;
 	const field = boundField(column);
+	const { start, end } = range;
+	const notation = `${!start.open && start.inclusive ? '[' : '('}${start.open ? '-∞' : start.text}, ${end.open ? '∞' : end.text}${!end.open && end.inclusive ? ']' : ')'}`;
 
 	function save() {
 		if (!column) return;
@@ -135,13 +137,17 @@ export function RangeEditorDom({ value, column, colKey, onCommit }: EditorProps)
 			data-slot='range-editor'
 			className={cn('bg-popover flex flex-col gap-3 rounded-lg border p-3 shadow-lg', OVERLAY_SM)}
 			onKeyDown={(e) => {
-				if (e.key === 'Enter') {
+				if (e.key === 'Escape') {
+					e.preventDefault();
+					e.stopPropagation();
+					onCancel();
+				} else if (e.key === 'Enter' && (e.ctrlKey || e.metaKey || e.target instanceof HTMLInputElement)) {
 					e.preventDefault();
 					save();
 				}
 			}}
 		>
-			<EditorHeader title={fieldLabel(column?.name ?? colKey)} />
+			<EditorHeader title={fieldLabel(column?.name ?? colKey)} chip={notation} />
 			{/* Numbers fit side by side; date and date-time fields need the full width to show their value. */}
 			<div className={cn('grid gap-3', field === 'text' ? 'grid-cols-2' : 'grid-cols-1')}>
 				<BoundFields id={`${id}-start`} label='Start' field={field} bound={range.start} onChange={(next) => update('start', next)} autoFocus />
