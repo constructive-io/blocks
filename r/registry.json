@@ -7994,6 +7994,11 @@
           "type": "registry:lib"
         },
         {
+          "path": "registry/constructive/blocks/sheets/utils/geometry-format.ts",
+          "target": "@ui/sheets/utils/geometry-format.ts",
+          "type": "registry:lib"
+        },
+        {
           "path": "registry/constructive/blocks/sheets/utils/map-picker.tsx",
           "target": "@ui/sheets/utils/map-picker.tsx",
           "type": "registry:component"
