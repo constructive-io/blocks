@@ -21,7 +21,7 @@ export function useWorkbookWrite(
 	meta: MetaQuery | undefined,
 ): WorkbookWrite {
 	const matches = useMemo(() => matchSheets(sheets, meta), [meta, sheets]);
-	const keys = useMemo(() => [...new Set(matches.flatMap(({ tableKey }) => tableKey ?? []))], [matches]);
+	const keys = useMemo(() => [...new Set(matches.flatMap<string>(({ tableKey }) => tableKey ?? []))], [matches]);
 	const matched = useTableModels(keys);
 	const parentKeys = useMemo(
 		() => [...new Set([...matched.models.values()].flatMap(parentKeysOf))].filter((key) => !keys.includes(key)),

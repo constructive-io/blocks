@@ -397,7 +397,7 @@ export function useImportRecords(model: TableModel | null, workbookSources?: rea
 				setPhase((current) => (current.step === 'running' ? { ...current, progress: { ...current.progress, ...sum } } : current));
 			},
 		});
-		void invalidateTables(result.manifest.tables.flatMap(({ table }) => write.models.get(table) ?? []));
+		void invalidateTables(result.manifest.tables.flatMap<TableModel>(({ table }) => write.models.get(table) ?? []));
 		track(result.manifest, write.models);
 		setPhase({
 			step: 'workbook-done',

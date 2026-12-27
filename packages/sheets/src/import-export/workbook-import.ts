@@ -208,7 +208,7 @@ export function planWorkbookWrite(
 			const parent = models.get(relation.targetKey);
 			if (!parent) continue;
 			const reference = referenceOf(model, header, mapped, relation, parent, sheetOfTable.get(parent.key)?.table ?? null,
-				(index) => sheet.table.records.flatMap((record) => record.fields[index]?.trim() || []),
+				(index) => sheet.table.records.flatMap<string>((record) => record.fields[index]?.trim() || []),
 				uniqueColumnsOf(parent.key), (index) => inferredColumn(key, index, parent.key));
 			if (!reference) continue;
 			for (const [index, column] of reference.columns) {

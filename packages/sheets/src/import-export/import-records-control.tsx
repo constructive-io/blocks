@@ -19,6 +19,7 @@ import {
 
 import { ToolButton } from '../grid/toolbar/toolbar-button';
 import { downloadTextFile, importErrorReportText, safeFileName } from './files';
+import type { ImportIssue } from './import-plan';
 import { DoneStep, MappingStep, ReviewStep, RunningStep, SourceStep, WorkbookDoneStep } from './import-steps';
 import { useImportRecords } from './use-import-records';
 
@@ -69,7 +70,7 @@ export function ImportRecordsControl({ model, tableLabel, workbookSources, onOpe
 			);
 		}
 		if (phase.step === 'workbook-done') {
-			const failures = phase.result.tables.flatMap((table) => table.failures.map((failure) =>
+			const failures = phase.result.tables.flatMap((table) => table.failures.map((failure): ImportIssue =>
 				({ row: failure.row, column: failure.column, columnIndex: null, reason: `${failure.sourceSheet}: ${failure.reason}` })));
 			downloadTextFile(importErrorReportText(failures), safeFileName(label, '-import-errors.csv'));
 		}

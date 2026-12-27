@@ -54,7 +54,7 @@ export function useImportUndo(onUndone: (models: readonly TableModel[]) => Promi
 				deleted: next.deleted + (previous?.deleted ?? 0),
 				restored: next.restored + (previous?.restored ?? 0),
 			}));
-			await onUndone(manifest.tables.flatMap(({ table }) => run.models.get(table) ?? []));
+			await onUndone(manifest.tables.flatMap<TableModel>(({ table }) => run.models.get(table) ?? []));
 		} finally {
 			busyRef.current = false;
 			setRunning(false);

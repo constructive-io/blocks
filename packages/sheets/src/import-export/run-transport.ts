@@ -107,7 +107,7 @@ export function createRunTransport(
 		for (const { column, remote, parent } of referenced) {
 			if (next[column] === undefined || next[column] === null) continue;
 			// Nothing is written yet, so a failed read refuses the row rather than leaving it unconfirmed.
-			const value = (await parent.readRow!(String(next[column])).catch(() => null))?.[remote];
+			const value = (await parent.readRow!(String(next[column])).catch((): null => null))?.[remote];
 			if (value === undefined || value === null) throw new Error(`The referenced ${remote} of the parent record could not be read.`);
 			next[column] = value;
 		}
