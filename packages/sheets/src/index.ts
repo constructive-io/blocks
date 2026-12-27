@@ -36,6 +36,7 @@ export {
 	responseErrorsOf,
 } from './context/sheets-execute';
 export { resolveDownloadUrl } from './context/sheets-upload-presigned';
+export { createSheetsStorageTransport, type CreateSheetsStorageTransportOptions } from './uploads/storage-transport';
 
 // -- Store --------------------------------------------------------------------
 export { useSheetsStore, useSheetsStoreApi } from './store/sheets-store';
@@ -59,6 +60,25 @@ export { computeDraftMetaSignature } from './store/draft-rows-slice';
 export { Sheets } from './grid/sheets';
 export type { SheetsProps } from './grid/sheets';
 export type { SheetsEvent, SheetsSlots, SheetsHandle } from './grid/sheets.types';
+export {
+	RecordPanel,
+	recordPanelEntryId,
+	CardStackRecordDrawer,
+	renderCardStackRecordDrawer,
+	useGridRecordPanel,
+	useRecordPanelState,
+	type RecordPanelProps,
+	type RecordDrawerRenderProps,
+	type CardStackRecordDrawerOptions,
+	type CardStackRecordDrawerProps,
+	type GridRecordPanel,
+	type UseGridRecordPanelArgs,
+	type RecordPanelController,
+	type UseRecordPanelStateArgs,
+	type RecordPanelEntry,
+	type RecordPanelNewEntry,
+	type RecordPanelRecordEntry,
+} from './record';
 
 // -- Headless Hook ------------------------------------------------------------
 // Drive your own grid shell from the same data/state bindings the built-in

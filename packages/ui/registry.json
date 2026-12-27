@@ -3717,6 +3717,8 @@
         "storage-empty-state",
         "cn",
         "button",
+        "dialog",
+        "input",
         "workspace-kit"
       ],
       "files": [
@@ -3726,6 +3728,10 @@
         },
         {
           "path": "registry/constructive/blocks/storage/storage-browser.tsx",
+          "type": "registry:component"
+        },
+        {
+          "path": "registry/constructive/blocks/storage/file-picker.tsx",
           "type": "registry:component"
         }
       ]

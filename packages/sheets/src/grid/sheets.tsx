@@ -558,6 +558,7 @@ function SheetsDomInner<TRow extends SheetsRow = SheetsRow>({
 			onOpenTable={props.onOpenTable ?? null}
 			returnFocus={() => sheetsContainerRef.current?.querySelector<HTMLElement>('[role="grid"]') ?? null}
 			RelationSection={RelationSection}
+			renderRecordDrawer={props.renderRecordDrawer}
 		/>
 	);
 

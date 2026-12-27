@@ -30,6 +30,8 @@ export interface UseRecordPanelStateArgs {
 export interface RecordPanelController {
 	/** The entry the panel shows, or null when it is closed. */
 	current: RecordPanelEntry | null;
+	/** Full stack of open entries, bottom (root) to top (linked records). Empty when closed. */
+	entries: readonly RecordPanelEntry[];
 	/** True when a linked record is shown above the root. */
 	canGoBack: boolean;
 	/** The root entry (a record of the grid's table, or the new-record form). */
@@ -40,6 +42,8 @@ export interface RecordPanelController {
 	pushRecord: (entry: RecordPanelRecordEntry) => void;
 	/** Show the record below the current one. */
 	back: () => void;
+	/** Keep entries up to and including `index` (0 = root); closes when `index < 0`. */
+	popTo: (index: number) => void;
 	/** Open the form for a new record of the grid's table. */
 	openNew: () => void;
 	/** Replace the current entry (a created record replaces its form; a deleted linked record leaves). */
@@ -96,6 +100,17 @@ export function useRecordPanelState({ table, recordId, onRecordOpenChange }: Use
 	}, [setRoot]);
 	const pushRecord = useCallback((entry: RecordPanelRecordEntry) => setLinked((stack) => [...stack, entry]), []);
 	const back = useCallback(() => setLinked((stack) => stack.slice(0, -1)), []);
+	const popTo = useCallback(
+		(index: number) => {
+			if (index < 0) {
+				close();
+				return;
+			}
+			const linkedCount = root ? index : index + 1;
+			setLinked((stack) => stack.slice(0, Math.max(0, linkedCount)));
+		},
+		[close, root],
+	);
 	const replaceCurrent = useCallback(
 		(entry: RecordPanelRecordEntry | null) => {
 			if (linked.length > 0) {
@@ -107,12 +122,16 @@ export function useRecordPanelState({ table, recordId, onRecordOpenChange }: Use
 		[linked.length, setRoot],
 	);
 
+	const entries = useMemo<readonly RecordPanelEntry[]>(
+		() => (root ? [root, ...linked] : [...linked]),
+		[root, linked],
+	);
 	const current = linked.length > 0 ? linked[linked.length - 1]! : root;
 
 	// Back leaves a linked record: to the one below it, or to the grid's record (closing when there is none).
 	const canGoBack = linked.length > 1 || (linked.length === 1 && root !== null);
 	return useMemo(
-		() => ({ current, canGoBack, root, openRecord, pushRecord, back, openNew, replaceCurrent, close }),
-		[current, canGoBack, root, openRecord, pushRecord, back, openNew, replaceCurrent, close],
+		() => ({ current, entries, canGoBack, root, openRecord, pushRecord, back, popTo, openNew, replaceCurrent, close }),
+		[current, entries, canGoBack, root, openRecord, pushRecord, back, popTo, openNew, replaceCurrent, close],
 	);
 }

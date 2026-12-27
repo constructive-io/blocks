@@ -42,6 +42,8 @@ export interface RecordCreateViewProps {
 	/** Open a linked record (from a belongsTo section). */
 	onOpenRecord: (request: SheetsOpenRecordRequest) => void;
 	RelationSection: RecordRelationSectionComponent | null;
+	/** Surface container: `'sheet'` uses Base UI Sheet primitives; `'embedded'` uses plain semantic HTML for host drawers/stacks. */
+	surface?: 'sheet' | 'embedded';
 }
 
 function withoutKey(record: Readonly<Record<string, string>>, key: string): Record<string, string> {
@@ -50,7 +52,7 @@ function withoutKey(record: Readonly<Record<string, string>>, key: string): Reco
 	return rest;
 }
 
-export function RecordCreateView({ entry, registry, typeOverrides, mediaReason, onCreated, onCancel, onInvalidate, onOpenRecord, RelationSection }: RecordCreateViewProps) {
+export function RecordCreateView({ entry, registry, typeOverrides, mediaReason, onCreated, onCancel, onInvalidate, onOpenRecord, RelationSection, surface = 'sheet' }: RecordCreateViewProps) {
 	const { model, isLoading, error: modelError } = useTableModel(entry.tableName);
 	const table = useSheetsTable<RowRecord>(entry.tableName, { enabled: false });
 	const [values, setValues] = useState<RowRecord>({});
@@ -112,6 +114,10 @@ export function RecordCreateView({ entry, registry, typeOverrides, mediaReason, 
 		}
 	}
 
+	const HeaderTag = surface === 'sheet' ? SheetHeader : 'header';
+	const TitleTag = surface === 'sheet' ? SheetTitle : 'h2';
+	const DescriptionTag = surface === 'sheet' ? SheetDescription : 'p';
+
 	return (
 		<div
 			data-slot='record-create'
@@ -123,12 +129,14 @@ export function RecordCreateView({ entry, registry, typeOverrides, mediaReason, 
 				}
 			}}
 		>
-			<SheetHeader className='gap-1'>
+			<HeaderTag className={surface === 'sheet' ? 'gap-1' : 'flex flex-col gap-1'}>
 				<span className='text-muted-foreground text-xs font-medium'>{entry.tableName}</span>
-				<SheetTitle>New record</SheetTitle>
-				<SheetDescription>Fill in the fields, then create the record. Fields marked * are required.</SheetDescription>
+				<TitleTag className={surface === 'sheet' ? undefined : 'text-foreground text-base font-medium'}>New record</TitleTag>
+				<DescriptionTag className={surface === 'sheet' ? undefined : 'text-muted-foreground text-sm'}>
+					Fill in the fields, then create the record. Fields marked * are required.
+				</DescriptionTag>
 				{createReason ? <p className='text-muted-foreground text-xs'>{createReason}</p> : null}
-			</SheetHeader>
+			</HeaderTag>
 
 			{modelError ? (
 				<p role='alert' className='text-destructive text-sm'>This table could not be loaded: {modelError.message}</p>
@@ -184,19 +192,35 @@ export function RecordCreateView({ entry, registry, typeOverrides, mediaReason, 
 				</div>
 			)}
 
-			<SheetFooter variant='band' className='mt-auto'>
-				{submitError ? (
-					<p role='alert' className='text-destructive me-auto text-xs whitespace-pre-wrap'>
-						{submitError}
-					</p>
-				) : null}
-				<Button size='sm' variant='outline' onClick={onCancel} disabled={creating}>
-					Cancel
-				</Button>
-				<Button size='sm' onClick={() => void submit()} disabled={creating || Boolean(createReason) || !model} title={createReason ?? undefined}>
-					{creating ? 'Creating…' : 'Create record'}
-				</Button>
-			</SheetFooter>
+			{surface === 'sheet' ? (
+				<SheetFooter variant='band' className='mt-auto'>
+					{submitError ? (
+						<p role='alert' className='text-destructive me-auto text-xs whitespace-pre-wrap'>
+							{submitError}
+						</p>
+					) : null}
+					<Button size='sm' variant='outline' onClick={onCancel} disabled={creating}>
+						Cancel
+					</Button>
+					<Button size='sm' onClick={() => void submit()} disabled={creating || Boolean(createReason) || !model} title={createReason ?? undefined}>
+						{creating ? 'Creating…' : 'Create record'}
+					</Button>
+				</SheetFooter>
+			) : (
+				<footer className='mt-auto flex items-center justify-end gap-2 border-t pt-3'>
+					{submitError ? (
+						<p role='alert' className='text-destructive me-auto text-xs whitespace-pre-wrap'>
+							{submitError}
+						</p>
+					) : null}
+					<Button size='sm' variant='outline' onClick={onCancel} disabled={creating}>
+						Cancel
+					</Button>
+					<Button size='sm' onClick={() => void submit()} disabled={creating || Boolean(createReason) || !model} title={createReason ?? undefined}>
+						{creating ? 'Creating…' : 'Create record'}
+					</Button>
+				</footer>
+			)}
 		</div>
 	);
 }

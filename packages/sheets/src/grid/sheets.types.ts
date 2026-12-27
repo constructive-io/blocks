@@ -6,6 +6,7 @@ import type { CellSlots } from '../cell-model/cell-slots';
 // cross-unit transient error — both units typecheck once they land together.
 import type { SheetsThemeInput } from './sheets.theme';
 import type { GridCommand, Binding, Interceptor, DispatchEvent, CommandResult } from '../commands';
+import type { RecordDrawerRenderProps } from '../record/record-panel';
 import type { SheetsRowIdentifier } from '../row-identity';
 import type { SheetsOpenTableHandler } from '../relations/relation-navigation';
 import type { SheetsViewProps } from './view-state/use-sheets-view';
@@ -174,6 +175,13 @@ export interface DataGridProps<TRow extends SheetsRow = SheetsRow> extends Sheet
 	recordId?: SheetsRowIdentifier | null;
 	/** Called whenever the user opens, moves to or closes a record of this table in the record panel. */
 	onRecordOpenChange?: (recordId: SheetsRowIdentifier | null) => void;
+	/**
+	 * Optional host container / drawer renderer for the record & linked-record panel.
+	 * Replaces the built-in right-side `<Sheet>` so host workspace apps can render
+	 * records inside their own drawer or peek stack (e.g. `renderCardStackRecordDrawer()`
+	 * with `CardStackProvider`).
+	 */
+	renderRecordDrawer?: (props: RecordDrawerRenderProps) => React.ReactNode;
 	/**
 	 * Optional render-slot overrides for the toolbar / empty / error / loading
 	 * regions. Any omitted slot falls back to the built-in default.

@@ -13,3 +13,7 @@ export {
 	ConstructiveStorageBrowser,
 	type ConstructiveStorageBrowserProps,
 } from './constructive-storage-browser';
+export {
+	createSdkStorageTransport,
+	type CreateSdkStorageTransportOptions,
+} from './storage-transport';

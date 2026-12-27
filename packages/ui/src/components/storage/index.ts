@@ -46,3 +46,9 @@ export {
 } from './bucket-config-sheet';
 export { StorageEmptyState, type StorageEmptyStateVariant } from './storage-empty-state';
 export { StorageBrowser } from './storage-browser';
+export {
+	FilePicker,
+	StorageFilePicker,
+	type FilePickerProps,
+	type StorageFilePickerProps,
+} from './file-picker';
