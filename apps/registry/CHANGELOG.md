@@ -3,6 +3,17 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+# [0.8.0](https://github.com/constructive-io/blocks/compare/@constructive-io/registry@0.7.2...@constructive-io/registry@0.8.0) (2026-12-27)
+
+
+### Features
+
+* **coding-agent:** add diff viewer, inline tool confirm and CSV import cards ([#127](https://github.com/constructive-io/blocks/issues/127)) ([6533352](https://github.com/constructive-io/blocks/commit/6533352c0b627fc83b36bccea648c52e0339b2f1))
+
+
+
+
+
 ## [0.7.2](https://github.com/constructive-io/blocks/compare/@constructive-io/registry@0.7.1...@constructive-io/registry@0.7.2) (2026-12-26)
 
 **Note:** Version bump only for package @constructive-io/registry

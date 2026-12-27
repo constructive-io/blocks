@@ -3,6 +3,17 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+# [0.20.0](https://github.com/constructive-io/blocks/compare/@constructive-io/ui@0.19.2...@constructive-io/ui@0.20.0) (2026-12-27)
+
+
+### Features
+
+* **coding-agent:** add diff viewer, inline tool confirm and CSV import cards ([#127](https://github.com/constructive-io/blocks/issues/127)) ([6533352](https://github.com/constructive-io/blocks/commit/6533352c0b627fc83b36bccea648c52e0339b2f1))
+
+
+
+
+
 ## [0.19.2](https://github.com/constructive-io/blocks/compare/@constructive-io/ui@0.19.1...@constructive-io/ui@0.19.2) (2026-12-26)
 
 **Note:** Version bump only for package @constructive-io/ui

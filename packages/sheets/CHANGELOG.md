@@ -3,6 +3,18 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+# [0.18.0](https://github.com/constructive-io/blocks/compare/@constructive-io/sheets@0.17.2...@constructive-io/sheets@0.18.0) (2026-12-27)
+
+
+### Features
+
+* **sheets:** wire multi-sheet planning, normalization preview, and upsert dry-run ([#125](https://github.com/constructive-io/blocks/issues/125)) ([8548c22](https://github.com/constructive-io/blocks/commit/8548c22fb5985a797eb75f7ca7b65b0e650c7e0a))
+* **sheets:** wire workbook execution and import rollback ([#126](https://github.com/constructive-io/blocks/issues/126)) ([a637076](https://github.com/constructive-io/blocks/commit/a6370762426bf0a16043bfcb28311fc60a0cb215))
+
+
+
+
+
 ## [0.17.2](https://github.com/constructive-io/blocks/compare/@constructive-io/sheets@0.17.1...@constructive-io/sheets@0.17.2) (2026-12-26)
 
 **Note:** Version bump only for package @constructive-io/sheets

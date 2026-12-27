@@ -3,6 +3,17 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+# [0.11.0](https://github.com/constructive-io/blocks/compare/blocks@0.10.4...blocks@0.11.0) (2026-12-27)
+
+
+### Features
+
+* **coding-agent:** add diff viewer, inline tool confirm and CSV import cards ([#127](https://github.com/constructive-io/blocks/issues/127)) ([6533352](https://github.com/constructive-io/blocks/commit/6533352c0b627fc83b36bccea648c52e0339b2f1))
+
+
+
+
+
 ## [0.10.4](https://github.com/constructive-io/blocks/compare/blocks@0.10.3...blocks@0.10.4) (2026-12-26)
 
 **Note:** Version bump only for package blocks
