@@ -12,7 +12,7 @@ import { QueryClient } from '@tanstack/react-query';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { buildClientSchema, extendSchema, introspectionFromSchema, parse } from 'graphql';
 
-import type { MetaQuery, SortSpec } from '@constructive-io/data';
+import { CELL_ERRORS_KEY, type MetaQuery, type SortSpec } from '@constructive-io/data';
 import type { WorkbookSource } from '@constructive-io/tabular-import';
 
 import { createPostGraphileAdapter } from '../../adapter/postgraphile-adapter';
@@ -357,6 +357,32 @@ describe('undo import', () => {
 		await click(await button('Undo import'));
 		await status(/Import undone\. 1 record deleted, 1 record restored/);
 		expect(backend.rows.Country).toEqual(before);
+	});
+
+	it('does not update a value it cannot read back, so undo cannot blank it', async () => {
+		const adapter = createPostGraphileAdapter();
+		const { listRows } = adapter;
+		Object.assign(adapter, {
+			bulkUpsertRows: vi.fn(),
+			canBulkUpsertRows: undefined,
+			// The API serves no "name": the cell reads as null and carries its error.
+			listRows: async (...args: Parameters<typeof listRows>) => {
+				const result = await listRows(...args);
+				if (!args[1].columns?.includes('name')) return result;
+				return { ...result, rows: result.rows.map((row) => ({ ...(row as object), name: null, [CELL_ERRORS_KEY]: { name: 'Not served.' } })) };
+			},
+		});
+		const backend = await mount('Country', { adapter });
+		const before = structuredClone(backend.rows.Country!);
+		await paste('isoCode,name\nJP,Updated Japan');
+		await click(await button('Check rows'));
+		const trigger = await waitUntil(() => document.querySelector<HTMLElement>('[aria-label="Duplicate records"]'));
+		await choose(trigger, 'Update matching records');
+		await click(await button('Import 1 row'));
+		await waitUntil(() => byText('[role="dialog"] li', /current values of this record could not be read/));
+		expect(backend.mutations).toEqual([]);
+		expect(backend.rows.Country).toEqual(before);
+		expect(byText('button', 'Undo import')).toBeUndefined();
 	});
 
 	it('reports what could not be undone and retries only that', async () => {

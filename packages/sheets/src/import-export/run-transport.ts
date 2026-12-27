@@ -2,7 +2,7 @@
 // through the sheets adapter, so every document comes from the table model. Row
 // ids are the primary key as text, so a manifest stays plain JSON.
 
-import { getErrorCode, isAuthenticationError, TableModelError, type ColumnModel, type TableModel } from '@constructive-io/data';
+import { CELL_ERRORS_KEY, getErrorCode, isAuthenticationError, TableModelError, type ColumnModel, type TableModel } from '@constructive-io/data';
 import { defaultClassifyError, type ClassifiedError, type ImportRunTransport } from '@constructive-io/tabular-import';
 
 import type { AdapterTableContext, SheetsBackendAdapter } from '../adapter/sheets-adapter';
@@ -94,8 +94,13 @@ export function createRunTransport(
 		: JSON.parse(id) as Record<string, string | number>;
 	const find = async (where: Values, columns: readonly string[]) =>
 		(await adapter.listRows(ctx, { where, columns, limit: 2, includeTotalCount: false }, execute)).rows;
-	const readRow = async (id: string) =>
-		(await find(equalWhere(model, keyOf(id)), readable.map((column) => column.name)))[0] ?? null;
+	// A cell the API could not serve reads as null; left out, it is never overwritten or restored.
+	const readRow = async (id: string) => {
+		const row = (await find(equalWhere(model, keyOf(id)), readable.map((column) => column.name)))[0];
+		if (!row) return null;
+		const unserved = row[CELL_ERRORS_KEY] as Values | undefined;
+		return Object.fromEntries(Object.entries(row).filter(([name]) => !unserved?.[name]));
+	};
 
 	const withReferenced = async (values: Values): Promise<Values> => {
 		const next = { ...values };
