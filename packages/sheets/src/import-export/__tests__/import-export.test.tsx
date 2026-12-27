@@ -283,6 +283,39 @@ describe('workbook import', () => {
 		expect(backend.rows.Country).not.toContainEqual(expect.objectContaining({ isoCode: 'ZZ' }));
 	});
 
+	it('creates the missing parent, links the child to it, and undoes both', async () => {
+		// A Country whose name the server fills in, so a code alone creates it.
+		const meta = tortureMeta('v2');
+		const country = meta._meta!.tables!.find((table) => table?.name === 'Country')!;
+		Object.assign(country.fields!.find((field) => field?.name === 'name')!, { hasDefault: true, isRequiredOnCreate: false });
+		const introspection = structuredClone(tortureIntrospection('v2'));
+		const input = introspection.__schema.types.find((type) => type.name === 'CountryInput') as unknown as
+			{ inputFields: { name: string; type: { kind: string; ofType: unknown } }[] };
+		const name = input.inputFields.find((field) => field.name === 'name')!;
+		name.type = name.type.ofType as typeof name.type;
+		const backend = await mount('Country', {
+			meta,
+			introspection,
+			wrap: async (source, variables, run) => {
+				const created = (variables as { input?: { country?: { name?: string } } } | undefined)?.input?.country;
+				if (source.includes('mutation ModelCreate_Country') && created) created.name ??= 'Unnamed';
+				return run();
+			},
+		});
+		const before = structuredClone({ Country: backend.rows.Country, Project: backend.rows.Project });
+		await loadWorkbook(backend);
+		await click(await waitUntil(() => document.querySelector<HTMLInputElement>('[aria-label="Create missing parent records"]')));
+		await click(await button('Import all sheets'));
+
+		expect((await tableResult('Project')).textContent).toContain('2 added, 1 failed');
+		expect(backend.rows.Country).toContainEqual(expect.objectContaining({ isoCode: 'ZZ' }));
+		expect(backend.rows.Project).toContainEqual(expect.objectContaining({ name: 'Bridge', ownerId: GRACE, countryCode: 'ZZ' }));
+
+		await click(await button('Undo import'));
+		await status(/Import undone/);
+		expect({ Country: backend.rows.Country, Project: backend.rows.Project }).toEqual(before);
+	});
+
 	it('keeps a table_schema artifact preview-only', async () => {
 		await mount('Country');
 		await openImport();
