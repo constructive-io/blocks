@@ -85,6 +85,8 @@ export interface AdapterBulkUpsertOptions extends MutationOptions {
 export interface AdapterBulkCreateResult {
 	/** Number of rows inserted, excluding skipped conflicts. */
 	affectedCount: number;
+	/** The inserted rows in request order, when `returning` columns were asked for. */
+	rows?: readonly Record<string, unknown>[];
 }
 
 export interface AdapterBulkUpsertResult {
@@ -134,6 +136,12 @@ export interface SheetsBackendAdapter {
 
 	/** Whether a table supports bulk creation, optionally with conflict skipping. */
 	canBulkCreateRows?(ctx: AdapterTableContext, matchKey?: MatchKeySpec): boolean;
+
+	/**
+	 * Whether `bulkCreateRows` returns the inserted rows. An import that bulk
+	 * creates can be undone only with this.
+	 */
+	canReturnBulkRows?(ctx: AdapterTableContext): boolean;
 
 	/** Insert or update a batch atomically using the supplied match key. */
 	bulkUpsertRows?(

@@ -6,9 +6,9 @@ import { useQueryClient } from '@tanstack/react-query';
 
 import type { TableModel } from '@constructive-io/data';
 import {
-	inferNormalization, planNormalizedImport, planWorkbookImport,
+	executeWorkbookPlan, inferNormalization, planNormalizedImport, planWorkbookImport,
 	type DryRunPreview, type DuplicateMode, type MatchKeySpec, type NormalizationInference,
-	type NormalizedImportPlan, type WorkbookImportPlan, type WorkbookSource,
+	type NormalizedImportPlan, type WorkbookExecutionResult, type WorkbookImportPlan, type WorkbookSource,
 } from '@constructive-io/tabular-import';
 
 import { useSheetsAdapter } from '../adapter/use-sheets-adapter';
@@ -24,7 +24,10 @@ import { importTargets, mappingProblems, matchHeaders, targetFields, type Import
 import { resolveLinkedRecords, type LinkResult } from './linked-records';
 import { previewImportDuplicates } from './preview-duplicates';
 import { runImport, type ImportProgress, type ImportRunResult } from './run-import';
+import { canTrackImport, classifyWriteError, createRunTransport, newImportRunId, type RunTransport } from './run-transport';
 import { readTableSchema } from './table-schema';
+import { useImportUndo, type ImportUndo } from './use-import-undo';
+import { useWorkbookWrite, type WorkbookWrite } from './use-workbook-write';
 
 export interface ImportSource {
 	/** The file name, or "Pasted text". */
@@ -41,7 +44,8 @@ export type ImportPhase =
 	| { step: 'checking' }
 	| { step: 'review'; rows: readonly ImportRow[]; issues: readonly ImportIssue[]; duplicatePreview: DuplicatePreview | null }
 	| { step: 'running'; rows: readonly ImportRow[]; issues: readonly ImportIssue[]; progress: ImportProgress }
-	| { step: 'done'; issues: readonly ImportIssue[]; result: ImportRunResult; cancelled: boolean };
+	| { step: 'done'; issues: readonly ImportIssue[]; result: ImportRunResult; cancelled: boolean }
+	| { step: 'workbook-done'; result: WorkbookExecutionResult; labels: ReadonlyMap<string, string> };
 
 export interface UseImportRecordsResult {
 	phase: ImportPhase;
@@ -71,6 +75,13 @@ export interface UseImportRecordsResult {
 	setTarget: (columnIndex: number, targetKey: string | null) => void;
 	check: () => Promise<void>;
 	start: () => Promise<void>;
+	/** The write of every sheet of the workbook into the table it is named after. */
+	workbookWrite: WorkbookWrite;
+	createMissingParents: boolean;
+	setCreateMissingParents: (create: boolean) => void;
+	startWorkbook: () => Promise<void>;
+	/** Undo of the finished import. */
+	undo: ImportUndo;
 	/** Stop checking or creating. Rows already sent still finish. */
 	cancel: () => void;
 	back: () => void;
@@ -152,6 +163,10 @@ export function useImportRecords(model: TableModel | null, workbookSources?: rea
 	const workbookSheets = useMemo(() => workbook.flatMap(({ source }) =>
 		source ? [{ name: source.name, hasRows: source.table.records.length > 0 }] : [],
 	), [workbook]);
+	const writableSheets = useMemo(() => previewOnly || !workbookPlan ? [] : workbook.flatMap(({ input, source }) =>
+		source && 'csv' in input ? [{ name: input.name, table: source.table }] : []
+	), [previewOnly, workbook, workbookPlan]);
+	const [createMissingParents, setCreateMissingParents] = useState(false);
 	const normalization = useMemo(() => {
 		if (!source || workbookPlan) return null;
 		const inference = inferNormalization(source.table);
@@ -184,6 +199,14 @@ export function useImportRecords(model: TableModel | null, workbookSources?: rea
 		).map((column) => column.name) ?? [],
 		[mappedFields, matchKey, model],
 	);
+	const workbookWrite = useWorkbookWrite(writableSheets, workbookPlan, meta);
+	/** Every cached page of the tables, in each paging mode. A bare table name is a prefix of each schema's entries. */
+	const invalidateTables = useCallback((models: readonly TableModel[]) => Promise.all(models.flatMap(({ name }) => [
+		sheetsQueryKeys.table(scopeKey, name),
+		sheetsQueryKeys.infiniteTable(scopeKey, name),
+		sheetsQueryKeys.cursorTable(scopeKey, name).slice(0, -1),
+	].map((queryKey) => queryClient.invalidateQueries({ queryKey })))), [queryClient, scopeKey]);
+	const { track, undo } = useImportUndo(invalidateTables);
 	const ctx = useMemo(() => model && { model, tableName: model.key }, [model]);
 	const canCreateBatch = Boolean(ctx && hasBulkCreate && (adapter.canBulkCreateRows?.(ctx) ?? true));
 	const canBulkCreate = canCreateBatch && (!ctx || (adapter.canBulkCreateRows
@@ -328,28 +351,61 @@ export function useImportRecords(model: TableModel | null, workbookSources?: rea
 		const controller = new AbortController();
 		controllerRef.current = controller;
 		setPhase({ step: 'running', rows, issues, progress: { done: 0, created: 0, failed: 0, total: rows.length } });
+		// An adapter that bulk creates without returning rows cannot say what to undo.
+		const tracking = canTrackImport(model, duplicateMode === 'upsert') && (!canCreateBatch || adapter.canReturnBulkRows?.(ctx))
+			? createRunTransport(ctx, adapter, execute, newImportRunId())
+			: undefined;
 		const result = await runImport(rows, (values) => adapter.createRow(ctx, values, execute), {
 			duplicateMode,
 			matchKey,
 			updateColumns,
+			tracking,
 			bulkCreate: canCreateBatch ? (values, options) => adapter.bulkCreateRows!(ctx, values, execute, options) : undefined,
 			bulkUpsert: canBulkUpsert ? (values, options) => adapter.bulkUpsertRows!(ctx, values, execute, options) : undefined,
 			signal: controller.signal,
 			describeError: (error) => writeErrorMessages(error, 'create').join(' '),
 			onProgress: (progress) => setPhase((current) => (current.step === 'running' ? { ...current, progress } : current)),
 		});
-		if (result.created > 0 || (result.updated ?? 0) > 0 || (result.upserted ?? 0) > 0) {
-			// Every cached page of the table, in each paging mode. A bare table name is a prefix of each schema's entries.
-			for (const queryKey of [
-				sheetsQueryKeys.table(scopeKey, model.name),
-				sheetsQueryKeys.infiniteTable(scopeKey, model.name),
-				sheetsQueryKeys.cursorTable(scopeKey, model.name).slice(0, -1),
-			]) {
-				void queryClient.invalidateQueries({ queryKey });
-			}
-		}
+		if (result.created > 0 || (result.updated ?? 0) > 0 || (result.upserted ?? 0) > 0) void invalidateTables([model]);
+		track(result.manifest, new Map([[model.key, model]]));
 		setPhase({ step: 'done', issues, result, cancelled: controller.signal.aborted });
-	}, [adapter, canBulkUpsert, canCreateBatch, ctx, duplicateMode, execute, matchKey, model, phase, previewOnly, queryClient, scopeKey, updateColumns]);
+	}, [adapter, canBulkUpsert, canCreateBatch, ctx, duplicateMode, execute, invalidateTables, matchKey, model, phase, previewOnly, track, updateColumns]);
+
+	const startWorkbook = useCallback(async () => {
+		const write = workbookWrite.plan;
+		if (!write || write.problems.length > 0 || phase.step !== 'source') return;
+		const controller = new AbortController();
+		controllerRef.current = controller;
+		const total = write.plan.summary.rowCount;
+		const sent = new Map<string, { done: number; failed: number }>();
+		setPhase({ step: 'running', rows: [], issues: [], progress: { done: 0, created: 0, failed: 0, total } });
+		const runId = newImportRunId();
+		const transportOf = (key: string): RunTransport => createRunTransport(
+			{ model: write.models.get(key)!, tableName: key }, adapter, execute, runId,
+			write.referenced.get(key)?.map(({ column, parent, remote }) => ({ column, remote, parent: transportOf(parent) })),
+			controller.signal,
+		);
+		const result = await executeWorkbookPlan(write.plan, transportOf, {
+			runId,
+			createMissingParents,
+			parentTables: write.parentTables,
+			signal: controller.signal,
+			maxRateLimitRetries: 0,
+			classifyError: (error) => classifyWriteError(error),
+			onProgress: ({ done, failed }, table) => {
+				sent.set(table, { done, failed });
+				const sum = [...sent.values()].reduce((left, right) => ({ done: left.done + right.done, failed: left.failed + right.failed }));
+				setPhase((current) => (current.step === 'running' ? { ...current, progress: { ...current.progress, ...sum } } : current));
+			},
+		});
+		void invalidateTables(result.manifest.tables.flatMap<TableModel>(({ table }) => write.models.get(table) ?? []));
+		track(result.manifest, write.models);
+		setPhase({
+			step: 'workbook-done',
+			result,
+			labels: new Map([...write.models].map(([key, { name }]) => [key, name])),
+		});
+	}, [adapter, createMissingParents, execute, invalidateTables, phase.step, track, workbookWrite.plan]);
 
 	const cancel = useCallback(() => controllerRef.current?.abort(), []);
 
@@ -368,8 +424,10 @@ export function useImportRecords(model: TableModel | null, workbookSources?: rea
 		setLocalWorkbook(null);
 		setMapping([]);
 		setDuplicateMode('fail');
+		setCreateMissingParents(false);
+		track(undefined, new Map());
 		setPhase({ step: 'source', reading: false, error: null });
-	}, []);
+	}, [track]);
 
 	return {
 		phase,
@@ -396,6 +454,11 @@ export function useImportRecords(model: TableModel | null, workbookSources?: rea
 		setTarget,
 		check,
 		start,
+		workbookWrite,
+		createMissingParents,
+		setCreateMissingParents,
+		startWorkbook,
+		undo,
 		cancel,
 		back,
 		reset,

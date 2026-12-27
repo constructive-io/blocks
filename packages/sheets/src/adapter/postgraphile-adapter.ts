@@ -104,19 +104,23 @@ function upsertConflict(model: TableModel, key: MatchKeySpec, updateColumns: rea
 	if (columns.every((column) => column !== undefined)) return { constraint, updateColumns: columns };
 }
 
-async function bulkAffectedCount(document: BulkMutationDocument, execute: SheetsExecuteFn): Promise<number> {
+async function runBulk(document: BulkMutationDocument, execute: SheetsExecuteFn): Promise<{ affectedCount: number; rows: Record<string, unknown>[] }> {
+	const resultOf = (data: unknown) => {
+		const { affectedCount, rows } = document.read(data);
+		return { affectedCount: affectedCount ?? Number.NaN, rows };
+	};
 	let data: unknown;
 	try {
 		data = await execute(document.document, document.variables);
 	} catch (error) {
 		data = partialResultOf(error)?.data;
-		const count = document.read(data).affectedCount;
-		if (count !== null) return count;
+		const result = resultOf(data);
+		if (!Number.isNaN(result.affectedCount)) return result;
 		// A payload field failed after the mutation ran, possibly nulling the payload.
-		if (responseErrorsOf(error)?.some(({ path }) => path && path.length > 1)) return Number.NaN;
+		if (responseErrorsOf(error)?.some(({ path }) => path && path.length > 1)) return result;
 		throw error;
 	}
-	return document.read(data).affectedCount ?? Number.NaN;
+	return resultOf(data);
 }
 
 export function createPostGraphileAdapter(): SheetsBackendAdapter {
@@ -193,6 +197,10 @@ export function createPostGraphileAdapter(): SheetsBackendAdapter {
 			return Boolean(op?.affectedCount && (!matchKey || (op.conflictFields?.includes('action') && conflictConstraint(op, matchKey))));
 		},
 
+		canReturnBulkRows({ model }) {
+			return Boolean(model.operations.bulkCreate?.payloadField);
+		},
+
 		async bulkCreateRows({ model }, rows, execute, options) {
 			const constraint = options.duplicateMode === 'skip'
 				? conflictConstraint(model.operations.bulkCreate, options.matchKey)
@@ -204,7 +212,8 @@ export function createPostGraphileAdapter(): SheetsBackendAdapter {
 				returning: options.returning,
 				onConflict: constraint ? { constraint, action: 'IGNORE' } : undefined,
 			});
-			return { affectedCount: await bulkAffectedCount(document, execute) };
+			const result = await runBulk(document, execute);
+			return options.returning ? result : { affectedCount: result.affectedCount };
 		},
 
 		canBulkUpsertRows({ model }, matchKey, updateColumns) {
@@ -217,7 +226,7 @@ export function createPostGraphileAdapter(): SheetsBackendAdapter {
 				throw new TableModelError('OPERATION_UNAVAILABLE', 'This table cannot update conflicts for the selected key and columns.', { tableKey: model.key });
 			}
 			const document = buildBulkUpsertDocument(model, rows, { returning: options.returning, onConflict });
-			return { affectedCount: await bulkAffectedCount(document, execute) };
+			return { affectedCount: (await runBulk(document, execute)).affectedCount };
 		},
 
 		async updateRow<T = Record<string, unknown>>(

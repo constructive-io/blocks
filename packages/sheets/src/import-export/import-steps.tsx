@@ -9,11 +9,12 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Textarea } from '@constructive-io/ui/textarea';
 
 import type { ColumnValueKind } from '@constructive-io/data';
-import type { ForeignKeyEdge, InferredForeignKey } from '@constructive-io/tabular-import';
+import type { ForeignKeyEdge, InferredForeignKey, WorkbookExecutionResult } from '@constructive-io/tabular-import';
 
 import type { Delimiter } from './delimited-text';
 import { fileColumnName, type ImportIssue, type ImportRow } from './import-plan';
 import type { ImportProgress, ImportRunResult } from './run-import';
+import type { ImportUndo } from './use-import-undo';
 import type { UseImportRecordsResult } from './use-import-records';
 
 /** Rows the review step shows. */
@@ -87,6 +88,42 @@ function WorkbookPreview({ flow }: { flow: UseImportRecordsResult }) {
 	);
 }
 
+/** What "Import all sheets" writes, or why it cannot. */
+function WorkbookWriteOptions({ flow }: { flow: UseImportRecordsResult }) {
+	const { plan, loading } = flow.workbookWrite;
+	if (loading) return <p role='status' className='text-sm'>Loading the tables of the workbook…</p>;
+	if (!plan) return null;
+	const label = (key: string) => plan.models.get(key)?.name ?? key;
+	return (
+		<section aria-label='Import all sheets' className='border-border space-y-1 rounded-md border p-3 text-sm'>
+			{plan.problems.length > 0 ? (
+				<>
+					<p>To import every sheet at once, name each sheet after its table.</p>
+					<ul className='list-disc ps-4'>
+						{plan.problems.map((problem) => <li key={problem}>{problem}</li>)}
+					</ul>
+				</>
+			) : (
+				<>
+					<p>Writes in this order: {plan.plan.stages.map(({ targetTable }) => label(targetTable)).join(' → ')}</p>
+					{plan.sheets.filter(({ ignored }) => ignored.length > 0).map(({ sheet, ignored }) => (
+						<p key={sheet}>Columns of {sheet} that are not imported: {ignored.join(', ')}.</p>
+					))}
+					<label className='flex items-center gap-2'>
+						<input
+							type='checkbox'
+							aria-label='Create missing parent records'
+							checked={flow.createMissingParents}
+							onChange={(event) => flow.setCreateMissingParents(event.target.checked)}
+						/>
+						Create missing parent records
+					</label>
+				</>
+			)}
+		</section>
+	);
+}
+
 export function SourceStep({ flow }: { flow: UseImportRecordsResult }) {
 	const fileRef = useRef<HTMLInputElement>(null);
 	const pasteId = useId();
@@ -103,6 +140,7 @@ export function SourceStep({ flow }: { flow: UseImportRecordsResult }) {
 			}}
 		>
 			<WorkbookPreview flow={flow} />
+			<WorkbookWriteOptions flow={flow} />
 			<div className='border-input flex flex-col items-center gap-2 rounded-md border border-dashed px-4 py-6 text-center'>
 				<p className='text-sm'>Choose or drop CSV or tab-separated files. The first row must name the columns. You can also preview a table_schema JSON artifact.</p>
 				<input
@@ -407,7 +445,62 @@ export function refusalReasons(failures: readonly ImportIssue[], limit = TOP_REA
 	return lines;
 }
 
-export function DoneStep({ result, issues, cancelled }: { result: ImportRunResult; issues: readonly ImportIssue[]; cancelled: boolean }) {
+function UndoSummary({ undo }: { undo: ImportUndo }) {
+	const { result, running } = undo;
+	if (running) return <p role='status' className='text-sm'>Undoing the import…</p>;
+	if (!result) return null;
+	const counts = [
+		result.deleted > 0 ? `${plural(result.deleted, 'record')} deleted` : null,
+		result.restored > 0 ? `${plural(result.restored, 'record')} restored` : null,
+	].filter(Boolean).join(', ');
+	const unconfirmed = result.remaining.tables.reduce((sum, table) => sum + table.unconfirmed, 0);
+	return (
+		<>
+			<p role='status' className='text-sm'>
+				{result.complete ? 'Import undone.' : 'The import was only partly undone.'} {counts ? `${counts}.` : ''}
+				{unconfirmed > 0 ? ` ${plural(unconfirmed, 'write was', 'writes were')} never confirmed; check the table.` : ''}
+			</p>
+			<Problems
+				items={Array.from(new Set([...result.failures.map(({ table, reason }) => `${table}: ${reason}`), ...(result.stopReason ? [result.stopReason] : [])]))}
+				label='Why the import was not undone'
+			/>
+		</>
+	);
+}
+
+export function WorkbookDoneStep({ result, labels, undo }: { result: WorkbookExecutionResult; labels: ReadonlyMap<string, string>; undo: ImportUndo }) {
+	return (
+		<div className='space-y-3'>
+			{result.tables.map((table) => {
+				const name = labels.get(table.table) ?? table.table;
+				const counts = [
+					`${table.added.toLocaleString()} added`,
+					table.parentsCreated > 0 ? `${plural(table.parentsCreated, 'missing parent')} created` : null,
+					table.failures.length > 0 ? `${table.failures.length.toLocaleString()} failed` : null,
+					table.notSent > 0 ? `${table.notSent.toLocaleString()} not sent` : null,
+				].filter(Boolean).join(', ');
+				return (
+					<section key={table.table} aria-label={`Result for ${name}`} className='border-border space-y-1 rounded-md border p-3 text-sm'>
+						<p className='font-medium'>{name}: {counts}</p>
+						{table.failures.length > 0 && (
+							<ul className='text-destructive list-disc ps-4'>
+								{table.failures.slice(0, TOP_REASONS).map((failure) => (
+									<li key={`${failure.sourceSheet}:${failure.row}`}>{failure.sourceSheet}, row {failure.row}: {failure.reason}</li>
+								))}
+								{table.failures.length > TOP_REASONS && <li>The error report lists every failed row.</li>}
+							</ul>
+						)}
+					</section>
+				);
+			})}
+			{result.outcome === 'cancelled' && <p className='text-sm'>The import was cancelled.</p>}
+			{result.stopReason && <Problems items={[result.stopReason]} label='The import stopped' />}
+			<UndoSummary undo={undo} />
+		</div>
+	);
+}
+
+export function DoneStep({ result, issues, cancelled, undo }: { result: ImportRunResult; issues: readonly ImportIssue[]; cancelled: boolean; undo: ImportUndo }) {
 	const skipped = new Set(issues.map((issue) => issue.row)).size;
 	const { updated = 0, upserted = 0, skipped: duplicates = 0 } = result;
 	const lines = [
@@ -429,6 +522,7 @@ export function DoneStep({ result, issues, cancelled }: { result: ImportRunResul
 			</p>
 			<Problems items={refusalReasons(result.failures)} label='Why rows were refused' />
 			{result.stopReason && <Problems items={[result.stopReason]} label='The import stopped' />}
+			<UndoSummary undo={undo} />
 		</div>
 	);
 }
