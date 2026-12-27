@@ -3,6 +3,17 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+# [0.9.0](https://github.com/constructive-io/blocks/compare/@constructive-io/registry@0.8.0...@constructive-io/registry@0.9.0) (2026-12-27)
+
+
+### Features
+
+* **ui:** export coding-agent and CSV import cards from @constructive-io/ui ([#128](https://github.com/constructive-io/blocks/issues/128)) ([d09f485](https://github.com/constructive-io/blocks/commit/d09f485f85bcea69381bd3d1b4cb3f3cdb656104))
+
+
+
+
+
 # [0.8.0](https://github.com/constructive-io/blocks/compare/@constructive-io/registry@0.7.2...@constructive-io/registry@0.8.0) (2026-12-27)
 
 

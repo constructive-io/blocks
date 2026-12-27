@@ -3,6 +3,22 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+# [0.21.0](https://github.com/constructive-io/blocks/compare/@constructive-io/ui@0.20.0...@constructive-io/ui@0.21.0) (2026-12-27)
+
+
+### Bug Fixes
+
+* **ui:** preserve insertion caret after Backspace in InputOtp ([#129](https://github.com/constructive-io/blocks/issues/129)) ([2379cf9](https://github.com/constructive-io/blocks/commit/2379cf9151e9587a11657eb16f4147f337d48877))
+
+
+### Features
+
+* **ui:** export coding-agent and CSV import cards from @constructive-io/ui ([#128](https://github.com/constructive-io/blocks/issues/128)) ([d09f485](https://github.com/constructive-io/blocks/commit/d09f485f85bcea69381bd3d1b4cb3f3cdb656104))
+
+
+
+
+
 # [0.20.0](https://github.com/constructive-io/blocks/compare/@constructive-io/ui@0.19.2...@constructive-io/ui@0.20.0) (2026-12-27)
 
 
