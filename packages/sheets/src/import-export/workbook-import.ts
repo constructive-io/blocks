@@ -31,8 +31,18 @@ export interface WorkbookWritePlan {
 	/** Metadata of parents that only exist in the database. */
 	parentTables: ImportTable[];
 	sheets: readonly { sheet: string; table: string; ignored: readonly string[] }[];
+	/** Child table -> the columns whose resolved parent id stands in for another parent column. */
+	referenced: ReadonlyMap<string, readonly ReferencedColumn[]>;
 	/** Why the workbook cannot be imported; empty when it can. */
 	problems: readonly string[];
+}
+
+export interface ReferencedColumn {
+	column: string;
+	/** `TableModel.key` of the parent. */
+	parent: string;
+	/** The parent column the foreign key references, which is not its primary key. */
+	remote: string;
 }
 
 /** The table each sheet is named after, by its type name or its list name. */
@@ -79,6 +89,8 @@ interface Reference {
 	/** Header index -> the child column it fills. */
 	columns: ReadonlyMap<number, string>;
 	edge: ForeignKeyEdge;
+	/** Set when the sheet names the parent by a column other than the referenced one. */
+	referenced?: ReferencedColumn;
 }
 
 const UUID = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
@@ -108,8 +120,12 @@ function referenceOf(
 		};
 	}
 	const { local, remote } = relation.keys[0]!;
+	// Execution resolves a parent to its primary key; a key referencing another column takes that column's value.
+	const byPrimaryKey = parent.primaryKey.length === 1 && parent.primaryKey[0] === remote;
 	const found = (index: number, toColumn: string): Reference => ({
-		relation, parent, columns: new Map([[index, local]]), edge: { ...edge, fromColumn: local, toColumn },
+		relation, parent, columns: new Map([[index, local]]),
+		edge: { ...edge, fromColumn: local, toColumn, ...(!byPrimaryKey && toColumn === remote && { idColumn: null }) },
+		...(!byPrimaryKey && toColumn !== remote && { referenced: { column: local, parent: parent.key, remote } }),
 	});
 
 	// "Owner email": the relation or table name followed by the parent column it holds.
@@ -177,6 +193,7 @@ export function planWorkbookWrite(
 	const foreignKeys: ForeignKeyEdge[] = [];
 	const parents = new Map<string, TableModel>();
 	const sheets: { sheet: string; table: string; ignored: string[] }[] = [];
+	const referenced = new Map<string, ReferencedColumn[]>();
 	const columnTargets = new Map<string, Map<number, ColumnModel>>();
 
 	for (const [key, sheet] of sheetOfTable) {
@@ -198,7 +215,9 @@ export function planWorkbookWrite(
 				mapped.forEach((name, position) => { if (name === column) mapped[position] = null; });
 				mapped[index] = column;
 			}
-			if (reference.columns.size === 1) links.add(reference.edge.fromColumn);
+			// A sheet that holds the referenced values keeps them, parsed like any other column.
+			if (reference.columns.size === 1 && reference.edge.idColumn !== null) links.add(reference.edge.fromColumn);
+			if (reference.referenced) referenced.set(key, [...referenced.get(key) ?? [], reference.referenced]);
 			foreignKeys.push(reference.edge);
 			if (!sheetOfTable.has(parent.key)) parents.set(parent.key, parent);
 		}
@@ -235,5 +254,5 @@ export function planWorkbookWrite(
 			problems.push(issue.sheetName ? `${issue.sheetName}: ${issue.reason}` : issue.reason);
 		}
 	}
-	return { plan, parentTables, sheets, problems };
+	return { plan, parentTables, sheets, referenced, problems };
 }

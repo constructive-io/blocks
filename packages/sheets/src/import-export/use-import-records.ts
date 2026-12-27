@@ -24,7 +24,7 @@ import { importTargets, mappingProblems, matchHeaders, targetFields, type Import
 import { resolveLinkedRecords, type LinkResult } from './linked-records';
 import { previewImportDuplicates } from './preview-duplicates';
 import { runImport, type ImportProgress, type ImportRunResult } from './run-import';
-import { canTrackImport, classifyWriteError, createRunTransport, newImportRunId } from './run-transport';
+import { canTrackImport, classifyWriteError, createRunTransport, newImportRunId, type RunTransport } from './run-transport';
 import { readTableSchema } from './table-schema';
 import { useImportUndo, type ImportUndo } from './use-import-undo';
 import { useWorkbookWrite, type WorkbookWrite } from './use-workbook-write';
@@ -380,9 +380,11 @@ export function useImportRecords(model: TableModel | null, workbookSources?: rea
 		const sent = new Map<string, { done: number; failed: number }>();
 		setPhase({ step: 'running', rows: [], issues: [], progress: { done: 0, created: 0, failed: 0, total } });
 		const runId = newImportRunId();
-		const result = await executeWorkbookPlan(write.plan, (key) => createRunTransport(
+		const transportOf = (key: string): RunTransport => createRunTransport(
 			{ model: write.models.get(key)!, tableName: key }, adapter, execute, runId,
-		), {
+			write.referenced.get(key)?.map(({ column, parent, remote }) => ({ column, remote, parent: transportOf(parent) })),
+		);
+		const result = await executeWorkbookPlan(write.plan, transportOf, {
 			runId,
 			createMissingParents,
 			parentTables: write.parentTables,

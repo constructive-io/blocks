@@ -316,6 +316,19 @@ describe('workbook import', () => {
 		expect({ Country: backend.rows.Country, Project: backend.rows.Project }).toEqual(before);
 	});
 
+	// Task.assigneeEmail references Person.email, which is not Person's primary key.
+	it.each([
+		['the referenced column', 'assigneeEmail', 'grace@example.com'],
+		['another column of the parent', 'Person fullName', 'Grace Hopper'],
+	])('fills a reference to a non-primary column from %s', async (_, header, value) => {
+		const backend = await mount('Country');
+		await openImport();
+		await selectFiles(new File([`title,status,project,${header}\nOil the gears,DONE,Kernel,${value}`], 'Tasks.csv'), COUNTRIES());
+		await click(await button('Import all sheets'));
+		expect((await tableResult('Task')).textContent).toContain('1 added');
+		expect(backend.rows.Task!.at(-1)).toMatchObject({ title: 'Oil the gears', projectId: 3, assigneeEmail: 'grace@example.com' });
+	});
+
 	it('keeps a table_schema artifact preview-only', async () => {
 		await mount('Country');
 		await openImport();

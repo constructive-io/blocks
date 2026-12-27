@@ -21,6 +21,13 @@ export interface RunTransport extends ImportRunTransport {
 	idOf: (row: Values) => string;
 }
 
+/** A column that takes `remote` of the parent record whose id it is given. */
+export interface ReferencedValue {
+	column: string;
+	remote: string;
+	parent: RunTransport;
+}
+
 export const newImportRunId = () => `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
 
 const isNetworkError = (error: unknown) =>
@@ -70,6 +77,7 @@ export function createRunTransport(
 	adapter: SheetsBackendAdapter,
 	execute: SheetsExecuteFn,
 	runId: string,
+	referenced: readonly ReferencedValue[] = [],
 ): RunTransport {
 	const { model } = ctx;
 	const primaryKey = model.primaryKey;
@@ -89,13 +97,25 @@ export function createRunTransport(
 	const readRow = async (id: string) =>
 		(await find(equalWhere(model, keyOf(id)), readable.map((column) => column.name)))[0] ?? null;
 
+	const withReferenced = async (values: Values): Promise<Values> => {
+		const next = { ...values };
+		for (const { column, remote, parent } of referenced) {
+			if (next[column] === undefined || next[column] === null) continue;
+			// Nothing is written yet, so a failed read refuses the row rather than leaving it unconfirmed.
+			const value = (await parent.readRow!(String(next[column])).catch(() => null))?.[remote];
+			if (value === undefined || value === null) throw new Error(`The referenced ${remote} of the parent record could not be read.`);
+			next[column] = value;
+		}
+		return next;
+	};
+
 	return {
 		runId,
 		table: model.key,
 		primaryKey,
 		idOf,
 		async createOne(values) {
-			const row = await adapter.createRow<Values>(ctx, coerce(model.columns, values), execute);
+			const row = await adapter.createRow<Values>(ctx, coerce(model.columns, await withReferenced(values)), execute);
 			return row ? idOf(row) : '';
 		},
 		async findByMatchKey(values) {
