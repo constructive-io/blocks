@@ -28,6 +28,8 @@ export interface ReferencedValue {
 	parent: RunTransport;
 }
 
+const CANCELLED = Symbol('cancelled before the write was sent');
+
 export const newImportRunId = () => `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
 
 const isNetworkError = (error: unknown) =>
@@ -38,6 +40,7 @@ export const isAmbiguousWrite = (error: unknown) => isNetworkError(error) || def
 
 /** Refused sign-ins stop a run; a lost response is never sent again. */
 export function classifyWriteError(error: unknown, operation: 'create' | 'delete' = 'create'): ClassifiedError {
+	if (error === CANCELLED) return { kind: 'not_sent', message: '' };
 	const message = writeErrorMessages(error, operation).join(' ');
 	if (isAuthenticationError(error) || getErrorCode(error) === 'ACCESS_SUSPENDED') return { kind: 'fatal', message };
 	if (isAmbiguousWrite(error)) return { kind: 'unconfirmed', message };
@@ -78,6 +81,7 @@ export function createRunTransport(
 	execute: SheetsExecuteFn,
 	runId: string,
 	referenced: readonly ReferencedValue[] = [],
+	signal?: AbortSignal,
 ): RunTransport {
 	const { model } = ctx;
 	const primaryKey = model.primaryKey;
@@ -120,7 +124,9 @@ export function createRunTransport(
 		primaryKey,
 		idOf,
 		async createOne(values) {
-			const row = await adapter.createRow<Values>(ctx, coerce(model.columns, await withReferenced(values)), execute);
+			const resolved = await withReferenced(values);
+			if (signal?.aborted) throw CANCELLED;
+			const row = await adapter.createRow<Values>(ctx, coerce(model.columns, resolved), execute);
 			return row ? idOf(row) : '';
 		},
 		async findByMatchKey(values) {

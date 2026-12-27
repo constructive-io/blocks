@@ -383,6 +383,7 @@ export function useImportRecords(model: TableModel | null, workbookSources?: rea
 		const transportOf = (key: string): RunTransport => createRunTransport(
 			{ model: write.models.get(key)!, tableName: key }, adapter, execute, runId,
 			write.referenced.get(key)?.map(({ column, parent, remote }) => ({ column, remote, parent: transportOf(parent) })),
+			controller.signal,
 		);
 		const result = await executeWorkbookPlan(write.plan, transportOf, {
 			runId,

@@ -342,6 +342,28 @@ describe('workbook import', () => {
 		expect(backend.rows.Project).toHaveLength(projects);
 	});
 
+	it('does not insert a row when the import is cancelled during its parent lookup', async () => {
+		let release: (() => void) | null = null;
+		const backend = await mount('Country', {
+			wrap: async (source, variables, run) => {
+				if (source.includes('Person') && JSON.stringify(variables)?.includes('"id":{"equalTo"')) {
+					await new Promise<void>((resolve) => { release = resolve; });
+				}
+				return run();
+			},
+		});
+		const tasks = backend.rows.Task!.length;
+		await openImport();
+		await selectFiles(new File(['title,status,project,Person fullName\nOil the gears,DONE,Kernel,Grace Hopper'], 'Tasks.csv'), COUNTRIES());
+		await click(await button('Import all sheets'));
+		await waitUntil(() => release);
+		await click(await button('Cancel'));
+		await act(async () => release!());
+		await waitUntil(() => byText('p', 'The import was cancelled.'));
+		expect(backend.rows.Task).toHaveLength(tasks);
+		expect((await tableResult('Task')).textContent).toContain('1 not sent');
+	});
+
 	it('keeps a table_schema artifact preview-only', async () => {
 		await mount('Country');
 		await openImport();
