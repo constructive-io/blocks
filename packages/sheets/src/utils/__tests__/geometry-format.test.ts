@@ -39,6 +39,10 @@ describe('geometry formats', () => {
 		expect(wktToGeojson('POINT M (1 2 3)')).toBeNull();
 	});
 
+	it('rejects a Z empty shape because empty GeoJSON cannot preserve its dimension', () => {
+		expect(wktToGeojson('POINT Z EMPTY')).toBeNull();
+	});
+
 	it.each([
 		['POINT', { type: 'Point', coordinates: [] }],
 		['LINESTRING', { type: 'LineString', coordinates: [] }],

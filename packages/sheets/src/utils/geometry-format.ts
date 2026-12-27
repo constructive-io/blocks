@@ -144,8 +144,11 @@ export function wktToGeojson(wkt: string): GeometryValue | null {
 		const word = read(/[a-z]+/iy)?.[0].toUpperCase();
 		const type = GEOMETRY_KINDS.find((kind) => kind.toUpperCase() === word);
 		if (!type) throw new Error('Unknown geometry type');
-		read(/Z\b/iy);
-		if (read(/EMPTY\b/iy)) return type === 'GeometryCollection' ? { type, geometries: [] } : { type, coordinates: [] };
+		const hasZ = !!read(/Z\b/iy);
+		if (read(/EMPTY\b/iy)) {
+			if (hasZ) throw new Error('Empty GeoJSON cannot preserve elevation');
+			return type === 'GeometryCollection' ? { type, geometries: [] } : { type, coordinates: [] };
+		}
 		switch (type) {
 			case 'Point': return { type, coordinates: point() };
 			case 'LineString': return { type, coordinates: line() };
