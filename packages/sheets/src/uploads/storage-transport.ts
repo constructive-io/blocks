@@ -196,6 +196,24 @@ export function createSheetsStorageTransport({
 			if (dbField && databaseId) {
 				where[dbField] = { equalTo: databaseId };
 			}
+			const trimmedQuery = input.query?.trim();
+			let filteredServerSide = false;
+			if (trimmedQuery) {
+				const searchFields = [
+					fieldName(model, ['filename', 'name']),
+					fieldName(model, ['key']),
+				].filter((name): name is string => Boolean(name));
+				const orClauses = searchFields
+					.filter((name) => {
+						const col = model.columns.find((c) => c.name === name);
+						return Boolean(col?.filter?.operators.some((op) => op.name === 'includesInsensitive'));
+					})
+					.map((name) => ({ [name]: { includesInsensitive: trimmedQuery } }));
+				if (orClauses.length > 0) {
+					where.or = orClauses;
+					filteredServerSide = true;
+				}
+			}
 
 			const { rows } = await adapter.listRows(
 				{ model, tableName: model.key },
@@ -231,7 +249,7 @@ export function createSheetsStorageTransport({
 				})
 				.filter((obj): obj is StorageObjectSummary => obj !== null);
 
-			return filterObjectsByQuery(mapped, input.query);
+			return filteredServerSide ? mapped : filterObjectsByQuery(mapped, input.query);
 		},
 
 		async uploadObject(input: UploadStorageObjectInput) {
