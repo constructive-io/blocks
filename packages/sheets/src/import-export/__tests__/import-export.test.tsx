@@ -974,11 +974,12 @@ function columnTexts(colKey: string): string[] {
 }
 
 /** Render <Sheets> for one table over the torture backend. */
-async function mountSheets(tableName: string) {
+async function mountSheets(tableName: string, setup?: (backend: TortureBackend) => void) {
 	vi.spyOn(HTMLElement.prototype, 'offsetWidth', 'get').mockReturnValue(4000);
 	vi.spyOn(HTMLElement.prototype, 'offsetHeight', 'get').mockReturnValue(900);
 	vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockReturnValue(new DOMRect(0, 0, 4000, 33));
 	const backend = createTortureBackend({ server: 'v2' });
+	setup?.(backend);
 	const handle: { current: SheetsHandle | null } = { current: null };
 	await act(async () =>
 		root.render(
@@ -1039,6 +1040,29 @@ describe('grid toolbar', () => {
 		await click(await button('Close'));
 		await waitUntil(() => columnTexts('name').includes('Observatory'), 'the imported row in the grid');
 		expect(backend.rows.Project!.at(-1)).toMatchObject({ name: 'Observatory', ownerId: ADA });
+	});
+
+	it('keeps the finished import and its Undo open when it fills an empty table', async () => {
+		const { backend } = await mountSheets('Country', (backend) => {
+			backend.rows.Country = [];
+		});
+		const empty = await waitUntil(() => container.querySelector<HTMLElement>('[data-part-id="sheets-empty"]'), 'the empty panel');
+		await click(await waitUntil(() => byText<HTMLButtonElement>('button', 'Import', empty), 'the panel Import button'));
+		const area = await waitUntil(() => document.querySelector<HTMLTextAreaElement>('[role="dialog"] textarea'), 'the paste box');
+		await act(async () => {
+			Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value')!.set!.call(area, 'isoCode,name\nXY,New country');
+			area.dispatchEvent(new Event('input', { bubbles: true }));
+		});
+		await click(await button('Use pasted rows'));
+		await click(await button('Check rows'));
+		await click(await button('Import 1 row'));
+		await waitUntil(() => columnTexts('name').includes('New country'), 'the imported row in the grid');
+		await status(/^1 record was added\.$/);
+		await click(await button('Undo import'));
+		await status(/Import undone\. 1 record deleted/);
+		await click(await button('Close'));
+		await waitUntil(() => !document.querySelector('[role="dialog"]'), 'the dialog to close');
+		expect(backend.rows.Country).toEqual([]);
 	});
 
 	it('exports only the selected rows, with structured values as JSON', async () => {

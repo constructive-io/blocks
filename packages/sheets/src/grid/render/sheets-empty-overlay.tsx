@@ -15,13 +15,16 @@ export interface SheetsEmptyOverlayProps {
 	onAddRow?: () => void;
 	/** The table to import into; omit where rows cannot be added. */
 	importModel?: TableModel | null;
+	/** False once rows arrive while the import dialog is still open: only the dialog stays. */
+	empty: boolean;
+	onImportOpenChange: (open: boolean) => void;
 }
 
-export function SheetsEmptyOverlay({ tableName, readOnlyReason, onAddRow, importModel }: SheetsEmptyOverlayProps) {
+export function SheetsEmptyOverlay({ tableName, readOnlyReason, onAddRow, importModel, empty, onImportOpenChange }: SheetsEmptyOverlayProps) {
 	return (
 		<div
-			data-part-id='sheets-empty'
-			className='bg-background/80 absolute inset-0 flex flex-col items-center justify-center gap-3 p-6 text-center'
+			data-part-id={empty ? 'sheets-empty' : undefined}
+			className={empty ? 'bg-background/80 absolute inset-0 flex flex-col items-center justify-center gap-3 p-6 text-center' : 'hidden'}
 		>
 			<RiInboxLine className='text-muted-foreground h-8 w-8' aria-hidden='true' />
 			<div className='space-y-1'>
@@ -36,7 +39,7 @@ export function SheetsEmptyOverlay({ tableName, readOnlyReason, onAddRow, import
 							<span>Add row</span>
 						</Button>
 					)}
-					{importModel && <ImportRecordsControl model={importModel} tableLabel={tableName} />}
+					{importModel && <ImportRecordsControl model={importModel} tableLabel={tableName} onOpenChange={onImportOpenChange} />}
 				</div>
 			)}
 		</div>

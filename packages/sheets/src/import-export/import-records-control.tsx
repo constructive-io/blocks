@@ -29,6 +29,8 @@ export interface ImportRecordsControlProps {
 	tableLabel?: string;
 	/** Parsed sheets or preview-only table_schema artifacts supplied by the host. */
 	workbookSources?: readonly WorkbookSource[];
+	/** Called when the import dialog opens or closes; keep the control mounted while it is open. */
+	onOpenChange?: (open: boolean) => void;
 }
 
 const DESCRIPTIONS = {
@@ -41,9 +43,13 @@ const DESCRIPTIONS = {
 	'workbook-done': 'The import has finished.',
 } as const;
 
-export function ImportRecordsControl({ model, tableLabel, workbookSources }: ImportRecordsControlProps) {
+export function ImportRecordsControl({ model, tableLabel, workbookSources, onOpenChange }: ImportRecordsControlProps) {
 	const flow = useImportRecords(model, workbookSources);
-	const [open, setOpen] = useState(false);
+	const [open, setOpenState] = useState(false);
+	const setOpen = (next: boolean) => {
+		setOpenState(next);
+		onOpenChange?.(next);
+	};
 	const reasonId = useId();
 	const { phase } = flow;
 	const label = tableLabel ?? model?.name ?? 'records';

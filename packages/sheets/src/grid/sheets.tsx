@@ -245,6 +245,7 @@ function SheetsDomInner<TRow extends SheetsRow = SheetsRow>({
 	// Threaded into <SheetsControls onAddRow=…> so the toolbar renders an Add-row button.
 	const appendRow = s.draft.appendRow;
 	const [pendingDraftRow, setPendingDraftRow] = useState<number | null>(null);
+	const [importingIntoEmpty, setImportingIntoEmpty] = useState(false);
 	const handleAddRow = useCallback(() => {
 		void appendRow().then((index) => {
 			if (index === undefined) return;
@@ -711,8 +712,10 @@ function SheetsDomInner<TRow extends SheetsRow = SheetsRow>({
 					</SheetsOpenRecordContext.Provider>
 
 					{/* An empty table: the toolbar stays above, with Add row and Import here too. */}
-					{isEmptyTable && (
+					{(isEmptyTable || importingIntoEmpty) && (
 						<SheetsEmptyOverlay
+							empty={isEmptyTable}
+							onImportOpenChange={setImportingIntoEmpty}
 							tableName={tableName}
 							readOnlyReason={shell.readOnlyReason}
 							onAddRow={shell.canCreate ? () => void s.draft.appendRow() : undefined}
