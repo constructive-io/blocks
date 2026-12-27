@@ -4227,12 +4227,13 @@
         "application",
         "ai"
       ],
-      "docs": "Import: `import { CodingAgent, CODING_AGENT_DEMO, createHarnessStore } from '@/components/ui/coding-agent'`. Pass your own `data`, handle side effects through `onAction`, and draw your app in the browser tab with `renderBrowserPage`. Each session plays a `script`, or shows a real harness: pass an `events` log, or a store from `createHarnessStore()` and push events as they happen. Sub-agents, messages between agents, handoffs, phases, shared tasks, worktrees, pull requests and CI checks are all events.",
+      "docs": "Import: `import { CodingAgent, CODING_AGENT_DEMO, createHarnessStore } from '@/components/ui/coding-agent'`. Pass your own `data`, handle side effects through `onAction`, and draw your app in the browser tab with `renderBrowserPage`. Each session plays a `script`, or shows a real harness: pass an `events` log, or a store from `createHarnessStore()` and push events as they happen. Sub-agents, messages between agents, handoffs, phases, shared tasks, worktrees, pull requests and CI checks are all events.\n\nTranscript cards work on their own too: `DiffViewer` (`source`: `{ name, before, after }` or `{ name, patch }`), `ToolConfirmInline` (`onAnswer({ approved, optionId? })`), and `CsvImportProposalCard`, `CsvWorkbookReviewCard`, `CsvWorkbookResultCard`, which show `@constructive-io/tabular-import` results. The host reads files, writes rows, edits mappings, and rolls back; a CSV control whose callback you leave out is hidden.",
       "dependencies": [
         "lucide-react",
         "motion",
         "@pierre/diffs@~1.5.2",
-        "@pierre/trees@1.0.0-beta.6"
+        "@pierre/trees@1.0.0-beta.6",
+        "@constructive-io/tabular-import@^0.4.0"
       ],
       "registryDependencies": [
         "@constructive/cn",
@@ -4254,6 +4255,7 @@
         "@constructive/intl",
         "@constructive/popover",
         "@constructive/compose-refs",
+        "@constructive/select",
         "@constructive/tooltip",
         "@constructive/constructive-theme"
       ],
@@ -4462,6 +4464,36 @@
           "path": "registry/constructive/blocks/coding-agent/use-harness.ts",
           "type": "registry:lib",
           "target": "@ui/coding-agent/use-harness.ts"
+        },
+        {
+          "path": "registry/constructive/blocks/coding-agent/diff-viewer.tsx",
+          "type": "registry:lib",
+          "target": "@ui/coding-agent/diff-viewer.tsx"
+        },
+        {
+          "path": "registry/constructive/blocks/coding-agent/tool-confirm-inline.tsx",
+          "type": "registry:lib",
+          "target": "@ui/coding-agent/tool-confirm-inline.tsx"
+        },
+        {
+          "path": "registry/constructive/blocks/coding-agent/csv-import-types.ts",
+          "type": "registry:lib",
+          "target": "@ui/coding-agent/csv-import-types.ts"
+        },
+        {
+          "path": "registry/constructive/blocks/coding-agent/csv-import-parts.tsx",
+          "type": "registry:lib",
+          "target": "@ui/coding-agent/csv-import-parts.tsx"
+        },
+        {
+          "path": "registry/constructive/blocks/coding-agent/csv-import-proposal.tsx",
+          "type": "registry:lib",
+          "target": "@ui/coding-agent/csv-import-proposal.tsx"
+        },
+        {
+          "path": "registry/constructive/blocks/coding-agent/csv-import-workbook.tsx",
+          "type": "registry:lib",
+          "target": "@ui/coding-agent/csv-import-workbook.tsx"
         }
       ]
     },
