@@ -364,6 +364,21 @@ describe('workbook import', () => {
 		expect((await tableResult('Task')).textContent).toContain('1 not sent');
 	});
 
+	// The foreign key references a unique key, so only one parent can hold the child's value.
+	it.each([
+		['a composite key', 'WarehouseItem.csv', 'warehouseCode,sku,quantity\nW9,S9,1\nW9,S9,2', 'warehouseCode,sku\nOil the gears,DONE,Kernel,W9,S9',
+			{ warehouseCode: 'W9', sku: 'S9' }],
+		['a unique column', 'Person.csv', 'email,fullName\nsam@example.com,Sam Vale\nsam@example.com,Sam Vale', 'assigneeEmail\nOil the gears,DONE,Kernel,sam@example.com',
+			{ assigneeEmail: 'sam@example.com' }],
+	])('accepts a reference by %s that the parent sheet repeats', async (_, file, parents, child, linked) => {
+		const backend = await mount('Country');
+		await openImport();
+		await selectFiles(new File([parents], file), new File([`title,status,project,${child}`], 'Tasks.csv'));
+		await click(await button('Import all sheets'));
+		expect((await tableResult('Task')).textContent).toContain('1 added');
+		expect(backend.rows.Task!.at(-1)).toMatchObject({ title: 'Oil the gears', ...linked });
+	});
+
 	it('keeps a table_schema artifact preview-only', async () => {
 		await mount('Country');
 		await openImport();

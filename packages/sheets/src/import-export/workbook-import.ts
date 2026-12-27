@@ -195,6 +195,8 @@ export function planWorkbookWrite(
 	const sheets: { sheet: string; table: string; ignored: string[] }[] = [];
 	const referenced = new Map<string, ReferencedColumn[]>();
 	const columnTargets = new Map<string, Map<number, ColumnModel>>();
+	/** The references that look a parent up by a column which several parents may share. */
+	const lookups: ForeignKeyEdge[] = [];
 
 	for (const [key, sheet] of sheetOfTable) {
 		const model = models.get(key)!;
@@ -219,6 +221,11 @@ export function planWorkbookWrite(
 			if (reference.columns.size === 1 && reference.edge.idColumn !== null) links.add(reference.edge.fromColumn);
 			if (reference.referenced) referenced.set(key, [...referenced.get(key) ?? [], reference.referenced]);
 			foreignKeys.push(reference.edge);
+			// The database permits one parent per referenced or unique key, so those cannot be ambiguous.
+			const { toColumn } = reference.edge;
+			if (relation.keys.length === 1 && toColumn !== relation.keys[0]!.remote
+				&& !(parent.primaryKey.length === 1 && parent.primaryKey[0] === toColumn)
+				&& !uniqueColumnsOf(parent.key).includes(toColumn)) lookups.push(reference.edge);
 			if (!sheetOfTable.has(parent.key)) parents.set(parent.key, parent);
 		}
 
@@ -250,33 +257,27 @@ export function planWorkbookWrite(
 	}
 
 	// Execution would link a value that several parent rows hold to whichever was written last.
-	for (const { fromTable, toTable, fromColumn, toColumn, compositeColumns } of plan.foreignKeys) {
+	for (const { fromTable, toTable, fromColumn, toColumn } of lookups) {
 		const parent = plan.stages.find((stage) => stage.targetTable === toTable);
 		const child = plan.stages.find((stage) => stage.targetTable === fromTable);
 		if (!parent || !child) continue;
-		const pairs = compositeColumns ?? [{ fromColumn, toColumn }];
-		const keyOf = (values: Readonly<Record<string, unknown>>, columns: readonly string[]) => {
-			const cells = columns.map((column) => {
-				const value = String(values[column] ?? '').trim();
-				return parent.table.fields.find((field) => field.name === column)?.kind === 'uuid' ? value.toLowerCase() : value;
-			});
-			return cells.every(Boolean) ? JSON.stringify(cells) : null;
+		const kind = parent.table.fields.find((field) => field.name === toColumn)?.kind;
+		const keyOf = (cell: unknown) => {
+			const value = String(cell ?? '').trim();
+			return kind === 'uuid' ? value.toLowerCase() : value;
 		};
 		const seen = new Set<string>();
 		const shared = new Set<string>();
 		for (const row of parent.rows) {
-			const key = keyOf(row.values, pairs.map((pair) => pair.toColumn));
-			if (key !== null) (seen.has(key) ? shared : seen).add(key);
+			const key = keyOf(row.values[toColumn]);
+			if (key) (seen.has(key) ? shared : seen).add(key);
 		}
 		for (const row of child.rows) {
-			// The child's values under the parent's column names.
-			const referenced = Object.fromEntries(pairs.map((pair) => [pair.toColumn, row.values[pair.fromColumn]]));
-			const key = keyOf(referenced, pairs.map((pair) => pair.toColumn));
-			if (key === null || !shared.has(key)) continue;
-			const value = Object.values(referenced).join(', ');
+			if (!shared.has(keyOf(row.values[fromColumn]))) continue;
+			const value = String(row.values[fromColumn]);
 			row.problems.push({
-				row: row.row, column: pairs[0]!.fromColumn, columnIndex: -1, value,
-				reason: `More than one ${models.get(toTable)!.name} in ${sheetOfTable.get(toTable)!.name} has ${pairs.map((pair) => pair.toColumn).join(', ')} “${value}”.`,
+				row: row.row, column: fromColumn, columnIndex: -1, value,
+				reason: `More than one ${models.get(toTable)!.name} in ${sheetOfTable.get(toTable)!.name} has ${toColumn} “${value}”.`,
 			});
 		}
 	}
