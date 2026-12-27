@@ -28,6 +28,33 @@ describe('geometry formats', () => {
 			.toBe('SRID 4326 · 40.712800, -74.006000');
 	});
 
+	it.each(['EPSG:3857', 'EPSG::3857', 'urn:ogc:def:crs:EPSG:6.3:3857'])('reads the SRID from a %s CRS name', (name) => {
+		expect(parseGeometryValue({ type: 'Point', coordinates: [1, 2], crs: { properties: { name } } })?.srid).toBe(3857);
+	});
+
+	it('accepts elevation but rejects WKT measures that cannot be saved as GeoJSON', () => {
+		expect(wktToGeojson('POINT Z (1 2 3)')?.geojson).toEqual({ type: 'Point', coordinates: [1, 2, 3] });
+		expect(wktToGeojson('SRID=4326;POINT (1 2 3 4)')).toBeNull();
+		expect(wktToGeojson('POINT ZM (1 2 3 4)')).toBeNull();
+		expect(wktToGeojson('POINT M (1 2 3)')).toBeNull();
+	});
+
+	it.each([
+		['POINT', { type: 'Point', coordinates: [] }],
+		['LINESTRING', { type: 'LineString', coordinates: [] }],
+		['POLYGON', { type: 'Polygon', coordinates: [] }],
+		['MULTIPOINT', { type: 'MultiPoint', coordinates: [] }],
+		['MULTILINESTRING', { type: 'MultiLineString', coordinates: [] }],
+		['MULTIPOLYGON', { type: 'MultiPolygon', coordinates: [] }],
+		['GEOMETRYCOLLECTION', { type: 'GeometryCollection', geometries: [] }],
+	])('round trips %s EMPTY through GeoJSON', (type, geojson) => {
+		const wkt = `SRID=3857;${type} EMPTY`;
+		const parsed = wktToGeojson(wkt);
+		expect(parsed).toEqual({ geojson, srid: 3857 });
+		expect(parseGeometryValue(JSON.stringify(parsed))).toEqual(parsed);
+		expect(geojsonToWkt(parsed!.geojson, parsed!.srid)).toBe(wkt);
+	});
+
 	it('does not mistake incomplete or malformed text for a valid shape', () => {
 		expect(wktToGeojson('')).toBeNull();
 		expect(wktToGeojson('LINESTRING (0 1)')).toBeNull();

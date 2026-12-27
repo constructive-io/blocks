@@ -13,12 +13,13 @@ import { MapPicker } from '../map-picker';
 const leaflet = vi.hoisted(() => ({
 	click: undefined as ((event: { latlng: { lat: number; lng: number } }) => void) | undefined,
 	map: { setView: vi.fn(), fitBounds: vi.fn(), invalidateSize: vi.fn() },
+	tileLayer: vi.fn<(props: object) => null>(() => null),
 }));
 
 vi.mock('leaflet', () => ({ divIcon: vi.fn(), CRS: { Simple: {} } }));
 vi.mock('react-leaflet', () => ({
 	MapContainer: ({ children }: { children: ReactNode }) => <div>{children}</div>,
-	TileLayer: () => null,
+	TileLayer: leaflet.tileLayer,
 	Polyline: () => null,
 	Polygon: ({ positions }: { positions: unknown }) => <output aria-label='Polygon on map'>{JSON.stringify(positions)}</output>,
 	Marker: ({ position, title, eventHandlers }: { position: number[]; title: string; eventHandlers?: { click?: () => void } }) =>
@@ -28,6 +29,7 @@ vi.mock('react-leaflet', () => ({
 }));
 
 async function mount(element: ReactNode, test: (container: HTMLDivElement) => Promise<void>) {
+	leaflet.click = undefined;
 	const container = document.body.appendChild(document.createElement('div'));
 	const root = createRoot(container);
 	try {
@@ -40,12 +42,47 @@ async function mount(element: ReactNode, test: (container: HTMLDivElement) => Pr
 }
 
 async function clickMap(lng: number, lat: number) {
+	await vi.waitFor(() => expect(leaflet.click).toBeTypeOf('function'));
 	await act(async () => leaflet.click!({ latlng: { lat, lng } }));
 }
 
 function button(container: HTMLElement, name: string) {
 	return Array.from(container.querySelectorAll('button')).find((entry) => entry.textContent?.trim() === name)!;
 }
+
+it('leaves tile subdomains to Leaflet unless the provider specifies them', async () => {
+	leaflet.tileLayer.mockClear();
+	await mount(<MapPicker placeSearch={null} />, async () => {
+		await vi.waitFor(() => expect(leaflet.tileLayer).toHaveBeenCalled());
+		expect(leaflet.tileLayer.mock.lastCall?.[0]).not.toHaveProperty('subdomains');
+	});
+	leaflet.tileLayer.mockClear();
+	await mount(<MapPicker tiles={{ url: 'https://{s}.example.com/{z}/{x}/{y}', attribution: '', subdomains: 'xy' }} placeSearch={null} />, async () => {
+		await vi.waitFor(() => expect(leaflet.tileLayer).toHaveBeenCalled());
+		expect(leaflet.tileLayer.mock.lastCall?.[0]).toHaveProperty('subdomains', 'xy');
+	});
+});
+
+it.each([
+	['LINESTRING Z (0 0 12, 1 0 34)', { type: 'LineString', coordinates: [[0, 0, 12], [1, 0, 34], [2, 2, 34]] }],
+	['POLYGON Z ((0 0 12, 1 0 34, 1 1 56, 0 0 12))', { type: 'Polygon', coordinates: [[[0, 0, 12], [1, 0, 34], [1, 1, 56], [2, 2, 56], [0, 0, 12]]] }],
+])('inherits the last vertex elevation when extending %s', async (value, geojson) => {
+	const onChange = vi.fn();
+	await mount(<MapPicker value={value} onChange={onChange} placeSearch={null} />, async () => {
+		await clickMap(2, 2);
+		expect(onChange.mock.lastCall?.[0].geojson).toEqual(geojson);
+	});
+});
+
+it('shows an empty point without a marker and lets the user draw it', async () => {
+	const onChange = vi.fn();
+	await mount(<MapPicker value='POINT EMPTY' onChange={onChange} placeSearch={null} />, async (container) => {
+		await vi.waitFor(() => expect(leaflet.click).toBeTypeOf('function'));
+		expect(container.querySelector('[aria-label="Point on map"]')).toBeNull();
+		await clickMap(2, 3);
+		expect(onChange.mock.lastCall?.[0].geojson).toEqual({ type: 'Point', coordinates: [2, 3] });
+	});
+});
 
 it('draws and edits separate polygons without publishing incomplete exterior rings', async () => {
 	const onChange = vi.fn();

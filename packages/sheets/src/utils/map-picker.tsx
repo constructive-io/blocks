@@ -5,7 +5,7 @@ import type { LeafletMouseEvent } from 'leaflet';
 import { MapPinIcon, SearchIcon, XIcon, Loader2 } from 'lucide-react';
 
 import { cn } from './cn';
-import { DEFAULT_SRID, formatGeometryReadout, parseGeometryValue, type GeoJSONGeometry, type GeometryKind, type GeometryValue, type Position } from './geometry-format';
+import { DEFAULT_SRID, formatGeometryReadout, isEmptyCoordinates, parseGeometryValue, type GeoJSONGeometry, type GeometryKind, type GeometryValue, type Position } from './geometry-format';
 import { moduleExports } from './module-interop';
 import { DEFAULT_MAP_TILES, DEFAULT_PLACE_SEARCH, type MapSettings, type SheetsMapPlaceSearch } from './map-settings';
 import { sheetsLogger } from './sheets-logger';
@@ -46,13 +46,13 @@ const DRAW_KINDS = {
 } satisfies Record<DrawKind, string>;
 
 type Part = Position[][];
-type MapShape = { kind: DrawKind; parts: Part[] } | { kind: 'GeometryCollection'; geometry?: GeoJSONGeometry };
+type MapShape = { kind: DrawKind; parts: Part[]; emptyGeometry?: GeoJSONGeometry } | { kind: 'GeometryCollection'; geometry?: GeoJSONGeometry };
 
 function isMulti(kind: DrawKind) {
 	return kind.startsWith('Multi');
 }
 
-function samePosition(a: Position, b: Position) {
+function samePosition(a: readonly number[], b: readonly number[]) {
 	return a.length === b.length && a.every((coordinate, index) => coordinate === b[index]);
 }
 
@@ -66,8 +66,15 @@ function toShape(geojson: GeoJSONGeometry | undefined, expectedType: string | un
 		const kind = expectedType && Object.hasOwn(DRAW_KINDS, expectedType) ? expectedType as DrawKind : 'Point';
 		return { kind, parts: [[]] };
 	}
+	if (geojson.type === 'Point') {
+		return isEmptyCoordinates(geojson.coordinates)
+			? { kind: geojson.type, parts: [[]], emptyGeometry: geojson }
+			: { kind: geojson.type, parts: [[[geojson.coordinates]]] };
+	}
+	if (geojson.type !== 'GeometryCollection' && geojson.coordinates.length === 0) {
+		return { kind: geojson.type, parts: [[]], emptyGeometry: geojson };
+	}
 	switch (geojson.type) {
-		case 'Point': return { kind: geojson.type, parts: [[[geojson.coordinates]]] };
 		case 'MultiPoint': return { kind: geojson.type, parts: geojson.coordinates.map((p) => [[p]]) };
 		case 'LineString': return { kind: geojson.type, parts: [[geojson.coordinates]] };
 		case 'MultiLineString': return { kind: geojson.type, parts: geojson.coordinates.map((line) => [line]) };
@@ -81,7 +88,7 @@ function toGeometry(shape: MapShape): { geometry?: GeoJSONGeometry; error?: stri
 	if (shape.kind === 'GeometryCollection') return { geometry: shape.geometry };
 	const { kind, parts } = shape;
 	const nonempty = parts.filter((part) => part.some((vertices) => vertices.length));
-	if (!nonempty.length) return {};
+	if (!nonempty.length) return { geometry: shape.emptyGeometry };
 	if (kind === 'Point' || kind === 'MultiPoint') {
 		const coordinates = nonempty.map((part) => part[0][0]);
 		return { geometry: kind === 'Point' ? { type: kind, coordinates: coordinates[0] } : { type: kind, coordinates } };
@@ -220,7 +227,7 @@ const LeafletMapInner = lazy(() =>
 					style={{ height, width: '100%' }}
 					className='z-0'
 				>
-					{!projected && <TileLayer attribution={tiles.attribution} url={tiles.url} subdomains={tiles.subdomains} />}
+					{!projected && <TileLayer attribution={tiles.attribution} url={tiles.url} {...(tiles.subdomains ? { subdomains: tiles.subdomains } : {})} />}
 					{features.map((feature, index) => {
 						const selected = editable && feature.part === part;
 						if (feature.kind === 'point') return markers(feature.position, 0, selected, true, `point-${index}`);
@@ -287,7 +294,7 @@ export function MapPicker({
 	const rings = parts[part] ?? [];
 	const showSearch = placeSearch && !projected;
 	const { geometry, error } = toGeometry(shape);
-	const point = geometry?.type === 'Point' ? geometry.coordinates : null;
+	const point = geometry?.type === 'Point' && !isEmptyCoordinates(geometry.coordinates) ? geometry.coordinates : null;
 
 	useEffect(() => {
 		const published = publishedGeometry.current;
@@ -341,7 +348,8 @@ export function MapPicker({
 		if (shape.kind === 'Point' || shape.kind === 'MultiPoint') {
 			writeVertices([[position[0], position[1], ...(vertices[0]?.slice(2) ?? [])]]);
 		} else {
-			writeVertices([...vertices, position]);
+			const z = vertices.at(-1)?.[2];
+			writeVertices([...vertices, z !== undefined && Number.isFinite(z) ? [position[0], position[1], z] : position]);
 		}
 	}
 

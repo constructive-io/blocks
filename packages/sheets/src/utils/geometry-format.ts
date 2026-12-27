@@ -1,7 +1,7 @@
 export type Position = [number, number, ...number[]];
 
 export type GeoJSONGeometry =
-	| { type: 'Point'; coordinates: Position }
+	| { type: 'Point'; coordinates: Position | [] }
 	| { type: 'LineString' | 'MultiPoint'; coordinates: Position[] }
 	| { type: 'Polygon' | 'MultiLineString'; coordinates: Position[][] }
 	| { type: 'MultiPolygon'; coordinates: Position[][][] }
@@ -35,12 +35,16 @@ const isLine = (value: unknown): value is Position[] => listOf(value, isPosition
 const isRing = (value: unknown): value is Position[] => listOf(value, isPosition, 4);
 const isPolygon = (value: unknown): value is Position[][] => listOf(value, isRing, 1);
 
+export function isEmptyCoordinates(value: unknown): value is [] {
+	return Array.isArray(value) && value.length === 0;
+}
+
 export function isGeoJSONGeometry(value: unknown): value is GeoJSONGeometry {
 	if (!isRecord(value)) return false;
 	switch (value.type) {
-		case 'Point': return isPosition(value.coordinates);
-		case 'LineString': return isLine(value.coordinates);
-		case 'Polygon': return isPolygon(value.coordinates);
+		case 'Point': return isEmptyCoordinates(value.coordinates) || isPosition(value.coordinates);
+		case 'LineString': return isEmptyCoordinates(value.coordinates) || isLine(value.coordinates);
+		case 'Polygon': return isEmptyCoordinates(value.coordinates) || isPolygon(value.coordinates);
 		case 'MultiPoint': return listOf(value.coordinates, isPosition);
 		case 'MultiLineString': return listOf(value.coordinates, isLine);
 		case 'MultiPolygon': return listOf(value.coordinates, isPolygon);
@@ -57,7 +61,7 @@ function parseSrid(value: unknown): number | undefined {
 function geojsonSrid(value: unknown): number | undefined {
 	if (!isRecord(value) || !isRecord(value.crs) || !isRecord(value.crs.properties)) return undefined;
 	const name = value.crs.properties.name;
-	return typeof name === 'string' ? parseSrid(/^(?:EPSG:|urn:ogc:def:crs:EPSG::)(\d+)$/i.exec(name)?.[1]) : undefined;
+	return typeof name === 'string' ? parseSrid(/^(?:urn:ogc:def:crs:)?EPSG:(?:[^:]*:)?(\d+)$/i.exec(name)?.[1]) : undefined;
 }
 
 export function parseGeoJSONValue(value: unknown): GeometryValue | null {
@@ -118,6 +122,7 @@ export function wktToGeojson(wkt: string): GeometryValue | null {
 			if (!next) break;
 			coordinates.push(Number(next[0]));
 		}
+		if (coordinates.length < 2 || coordinates.length > 3) throw new Error('Invalid position');
 		return coordinates;
 	}
 	function group<T>(item: () => T): T[] {
@@ -171,14 +176,14 @@ export function wktToGeojson(wkt: string): GeometryValue | null {
 
 export function geojsonToWkt(geojson: GeoJSONGeometry, srid?: number): string {
 	const group = (items: string[]) => `(${items.join(', ')})`;
-	const position = (point: Position) => point.join(' ');
+	const position = (point: number[]) => point.join(' ');
 	const line = (points: Position[]) => group(points.map(position));
 	const polygon = (rings: Position[][]) => group(rings.map(line));
 	const prefix = `${srid === undefined ? '' : `SRID=${srid};`}${geojson.type.toUpperCase()}`;
 	if (geojson.type === 'GeometryCollection') {
 		return `${prefix} ${geojson.geometries.length ? group(geojson.geometries.map((shape) => geojsonToWkt(shape))) : 'EMPTY'}`;
 	}
-	if (!geojson.coordinates.length) return `${prefix} EMPTY`;
+	if (geojson.coordinates.length === 0) return `${prefix} EMPTY`;
 	switch (geojson.type) {
 		case 'Point': return `${prefix} ${group([position(geojson.coordinates)])}`;
 		case 'LineString': return `${prefix} ${line(geojson.coordinates)}`;
@@ -195,6 +200,7 @@ export function formatGeometryReadout(geojson: GeoJSONGeometry | undefined, srid
 	if (!geojson) return `${prefix}No coordinates`;
 	switch (geojson.type) {
 		case 'Point': {
+			if (!geojson.coordinates.length) return `${prefix}No coordinates`;
 			const [x, y] = geojson.coordinates.map((part) => part.toFixed(6));
 			return prefix + (srid === DEFAULT_SRID ? `${y}, ${x}` : `X: ${x}, Y: ${y}`);
 		}
