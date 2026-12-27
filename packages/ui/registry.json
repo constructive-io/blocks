@@ -4043,6 +4043,10 @@
           "type": "registry:component"
         },
         {
+          "path": "registry/constructive/blocks/coding-agent/cards.ts",
+          "type": "registry:component"
+        },
+        {
           "path": "registry/constructive/blocks/coding-agent/index.ts",
           "type": "registry:component"
         },

@@ -35,6 +35,11 @@ pnpm add @base-ui/react @internationalized/date @remixicon/react \
   react-resizable-panels sonner tailwindcss vaul
 ```
 
+The coding-agent transcript cards (`DiffViewer`, `ToolConfirmInline`,
+`CsvImportProposalCard`, `CsvWorkbookReviewCard`, `CsvWorkbookResultCard`) are
+root exports too; `@pierre/diffs` and `@constructive-io/tabular-import` install
+with the package, and `DiffViewer` loads its renderer on first use.
+
 `JsonInput` lazily loads the optional `react-ace` and `ace-builds` peers; install
 those two only when using the JSON editor.
 
