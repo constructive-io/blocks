@@ -423,6 +423,7 @@ export * from './components/toast';
 
 // AI / agentic surfaces
 export * from './components/ai';
+export * from './components/coding-agent/cards';
 export * from './components/column-top-bar';
 export * from './components/confirm-dialog';
 export * from './components/constructive-icon';

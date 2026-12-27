@@ -180,6 +180,7 @@ await writeFile(
   path.join(consumer, 'consumer.tsx'),
   `import * as UI from '@constructive-io/ui';
 import { Button } from '@constructive-io/ui/button';
+import { DiffViewer, ToolConfirmInline, CsvImportProposalCard, CsvWorkbookReviewCard, CsvWorkbookResultCard, type CsvProposalView, type CsvWorkbookView } from '@constructive-io/ui';
 import { FlowZoomPanel } from '@constructive-io/ui/flow-zoom-panel';
 import { createCommandRegistry, kbd } from '@constructive-io/command-palette';
 import { META_CONTRACT_VERSION, selectConsoleDataTables } from '@constructive-io/data';
@@ -196,7 +197,9 @@ import * as Tables from '@constructive-io/schema-builder/tables';
 
 const element = <Button>Package consumer</Button>;
 const commandRegistry = createCommandRegistry({ groups: [], commands: [] });
-const publicSurface = [UI, FlowZoomPanel, commandRegistry, kbd('k', 'mod'), META_CONTRACT_VERSION, selectConsoleDataTables, Sheets, SheetsProvider, SchemaBuilder, DEFAULT_SCHEMA_BUILDER_PREFERENCES, ConstructiveSchemaBuilder, createConstructiveSchemaBuilderAdapter, ConstructiveBillingConsole, ConstructiveOrgMembers, ConstructiveStorageBrowser, Core, Fields, Relationships, Indexes, Policies, Tables];
+const publicSurface = [UI, FlowZoomPanel, commandRegistry, kbd('k', 'mod'), META_CONTRACT_VERSION, selectConsoleDataTables, Sheets, SheetsProvider, SchemaBuilder, DEFAULT_SCHEMA_BUILDER_PREFERENCES, ConstructiveSchemaBuilder, createConstructiveSchemaBuilderAdapter, ConstructiveBillingConsole, ConstructiveOrgMembers, ConstructiveStorageBrowser, Core, Fields, Relationships, Indexes, Policies, Tables, DiffViewer, ToolConfirmInline, CsvImportProposalCard, CsvWorkbookReviewCard, CsvWorkbookResultCard];
+declare const cardViews: [CsvProposalView, CsvWorkbookView];
+void cardViews;
 void element;
 void publicSurface;
 `
@@ -231,6 +234,9 @@ await writeFile(
 const specifiers = ${JSON.stringify(runtimeSpecifiers)};
 for (const specifier of specifiers) assert.ok(require(specifier), \`Empty CJS export: \${specifier}\`);
 assert.ok(require('@constructive-io/ui').Button);
+for (const name of ['DiffViewer', 'ToolConfirmInline', 'CsvImportProposalCard', 'CsvWorkbookReviewCard', 'CsvWorkbookResultCard']) {
+  assert.equal(typeof require('@constructive-io/ui')[name], 'function', name);
+}
 assert.ok(require('@constructive-io/ui/flow-zoom-panel').FlowZoomPanel);
 assert.ok(require('@constructive-io/command-palette').createCommandRegistry);
 assert.equal(require('@constructive-io/data').META_CONTRACT_VERSION, '2026-07');

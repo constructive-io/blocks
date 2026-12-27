@@ -72,6 +72,8 @@ describe('tool confirm', () => {
 describe('diff viewer', () => {
 	it('draws a patch or two versions, and says when there is nothing or it cannot be read', async () => {
 		await render(<DiffViewer source={{ name: 'a.ts', before: 'one\n', after: 'two\n' }} />);
+		// The renderer is imported on first use.
+		await act(async () => void (await vi.dynamicImportSettled()));
 		expect(container.querySelector('[data-testid="diff"]')?.textContent).toBe('a.ts');
 		await render(<DiffViewer source={{ name: 'b.ts', patch: '--- a/b.ts\n+++ b/b.ts\n@@ -1 +1 @@\n-one\n+two\n' }} />);
 		expect(container.querySelector('[data-testid="diff"]')?.textContent).toBe('b.ts');

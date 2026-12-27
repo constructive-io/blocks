@@ -504,6 +504,7 @@ export function AiRegistrySmokeConsumer() {
 		name: 'coding-agent',
 		expected: [
 			'src/components/ui/coding-agent/browser-panel.tsx',
+			'src/components/ui/coding-agent/cards.ts',
 			'src/components/ui/coding-agent/code-surface-theme.ts',
 			'src/components/ui/coding-agent/coding-agent-context.tsx',
 			'src/components/ui/coding-agent/coding-agent.tsx',
