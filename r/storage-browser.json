@@ -4,7 +4,7 @@
   "title": "Storage Browser",
   "description": "A storage workspace on the shared workspace shell: buckets in the sidebar, a file list with type-tinted glyphs, search, sort, drag-and-drop upload, a floating selection bar, detail and bucket sheets, and distinct empty states.",
   "dependencies": [
-    "@constructive-io/data@^0.11.3"
+    "@constructive-io/data@^0.12.0"
   ],
   "registryDependencies": [
     "@constructive/storage",
