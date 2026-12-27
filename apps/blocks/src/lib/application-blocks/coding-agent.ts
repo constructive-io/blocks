@@ -1,7 +1,7 @@
 import type { ApplicationBlockDoc } from './types';
 
 /** The coding agent preview's examples, shared with the preview route so a renamed one can't silently fall back. */
-export type CodingAgentExample = 'tabs' | 'sidebar' | 'sub-agents';
+export type CodingAgentExample = 'tabs' | 'sidebar' | 'sub-agents' | 'cards';
 
 export const codingAgentBlock: ApplicationBlockDoc = {
   name: 'coding-agent',
@@ -29,6 +29,12 @@ export const codingAgentBlock: ApplicationBlockDoc = {
       label: 'Sub-agents',
       description:
         'A lead agent splits a security pass across three workers in their own worktrees: their cards in the transcript, a worker asking for approval, messages between them, and the Agents and Tasks tabs.',
+    },
+    {
+      value: 'cards',
+      label: 'Transcript cards',
+      description:
+        'The cards a host sets into its own transcript, by category: a diff viewer, inline tool confirms, and the CSV import proposal, workbook review, and result.',
     },
   ] satisfies readonly { value: CodingAgentExample; label: string; description: string }[]),
   whenToUse: [
@@ -239,13 +245,16 @@ export const exampleEvents: HarnessEvent[] = [
   ],
   buildingBlocks: {
     description:
-      'Each of these comes from the AI kit and installs with the template. They work outside it too: pass them data and callbacks in your own chat or agent surface.',
+      'Each of these installs with the template, from the AI kit or the coding agent itself. They work outside it too: pass them data and callbacks in your own chat or agent surface.',
     components: [
       { name: 'PromptInput / PromptInputTray / PromptInputAttachments', type: 'composer', behavior: 'The message box with file and comment chips and the queue of follow-ups typed while the agent works.' },
       { name: 'ModelSelector / ContextRing / UsageNotice', type: 'composer', behavior: 'The model and effort picker, the share of the context window used, and the plan usage warning above the composer.' },
       { name: 'Message / Reasoning / ToolGroup / InlineDiff', type: 'transcript', behavior: 'Replies, collapsible reasoning, batches of read-only tool calls, and edits shown as inline diffs.' },
       { name: 'PlanTracker / AskCard / ApprovalCard', type: 'gates', behavior: 'The agent’s plan, questions that hold the run until answered, and command approvals with allow once, always allow, and deny.' },
       { name: 'Tool / TaskList / TaskRow', type: 'agents', behavior: 'Each sub-agent as a card with its task, live state, last step, and usage, and the shared task board with owners and what each task waits on.' },
+      { name: 'DiffViewer', type: 'code review', behavior: 'One file’s highlighted diff, from two versions or a unified patch.' },
+      { name: 'ToolConfirmInline', type: 'gates', behavior: 'A tool call waiting under its row, with a delayed confirm, other ways to allow, and a destructive style.' },
+      { name: 'CsvImportProposalCard / CsvWorkbookReviewCard / CsvWorkbookResultCard', type: 'data import', behavior: 'The column mapping and row problems to check before an import, then what was written, error reports, and rollback. The host reads the files and writes the rows.' },
       { name: 'ThinkingStatus / SystemMessage / FeedbackBar', type: 'status', behavior: 'The live line naming the next step, a failed run with its retry, and copy controls under the last reply.' },
     ],
   },

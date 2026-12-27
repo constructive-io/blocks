@@ -11,8 +11,10 @@ import {
 } from '@/components/ui/coding-agent';
 import type { CodingAgentExample } from '@/lib/application-blocks/coding-agent';
 
+import { CodingAgentCards } from './coding-agent-cards';
+
 /** The docs preview's examples, picked with `?example=`; each opens the same demo data a different way. */
-const EXAMPLES: Record<CodingAgentExample, { layout: CodingAgentLayout; sessionId: string; hint: string }> = {
+const EXAMPLES: Record<Exclude<CodingAgentExample, 'cards'>, { layout: CodingAgentLayout; sessionId: string; hint: string }> = {
   tabs: {
     layout: 'tabs',
     sessionId: 'session-invites',
@@ -76,21 +78,27 @@ function describeCodingAgentAction(action: CodingAgentAction) {
 
 export function CodingAgentPreview() {
   const requested = useSearchParams().get('example');
-  const example = requested && requested in EXAMPLES ? EXAMPLES[requested as CodingAgentExample] : EXAMPLES.tabs;
-  const [message, setMessage] = useState(example.hint);
+  const example =
+    requested && requested in EXAMPLES ? EXAMPLES[requested as keyof typeof EXAMPLES] : EXAMPLES.tabs;
+  const cards = requested === ('cards' satisfies CodingAgentExample);
+  const [message, setMessage] = useState(cards ? 'Each card reports the answer to its host.' : example.hint);
 
   return (
     <div
       className="flex h-dvh min-h-[640px] w-full flex-col"
       data-slot="application-block-showcase-canvas"
     >
-      <CodingAgent
-        className="min-h-0 flex-1"
-        data={CODING_AGENT_DEMO}
-        defaultLayout={example.layout}
-        defaultActiveSessionId={example.sessionId}
-        onAction={(action) => setMessage(describeCodingAgentAction(action))}
-      />
+      {cards ? (
+        <CodingAgentCards onEvent={setMessage} />
+      ) : (
+        <CodingAgent
+          className="min-h-0 flex-1"
+          data={CODING_AGENT_DEMO}
+          defaultLayout={example.layout}
+          defaultActiveSessionId={example.sessionId}
+          onAction={(action) => setMessage(describeCodingAgentAction(action))}
+        />
+      )}
       <p
         aria-live="polite"
         className="shrink-0 truncate border-t border-border bg-background px-3 py-1.5 text-xs text-muted-foreground"
