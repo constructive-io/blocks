@@ -111,15 +111,24 @@ export const ImageEditor: React.FC<ImageEditorProps> = ({
 	const editorRef = useRef<HTMLDivElement>(null);
 	const [storagePickerOpen, setStoragePickerOpen] = useState(false);
 
-	const storageTransport = useMemo(
-		() => (storage ? createSheetsStorageTransport({ storage, adapter, databaseId }) : null),
-		[storage, adapter, databaseId],
-	);
-
 	const resolved = useTableModel(tableName ?? null);
 	const table = tableProp ?? resolved.model;
 	const column = columnProp ?? table?.columns.find((candidate) => candidate.name === fieldName) ?? null;
 	const fileModel = column?.value.file ?? null;
+
+	const storageTransport = useMemo(
+		() =>
+			storage
+				? createSheetsStorageTransport({
+						storage,
+						adapter,
+						databaseId,
+						filesType: fileModel?.filesType ?? undefined,
+						defaultBucketKey: fileModel?.bucketKey ?? undefined,
+					})
+				: null,
+		[storage, adapter, databaseId, fileModel?.filesType, fileModel?.bucketKey],
+	);
 	const kind = fileModel?.kind ?? (acceptAnyFile ? 'upload' : 'image');
 	const multiple = Boolean(fileModel?.multiple);
 	const noun = multiple ? 'files' : kind === 'image' ? 'image' : 'file';
@@ -350,6 +359,17 @@ export const ImageEditor: React.FC<ImageEditorProps> = ({
 									</Button>
 								) : null}
 							</div>
+						) : canBrowseStorage ? (
+							<Button
+								type="button"
+								variant="outline"
+								size="sm"
+								className="self-start gap-1.5"
+								onClick={() => setStoragePickerOpen(true)}
+							>
+								<FolderOpenIcon className="size-3.5" aria-hidden="true" />
+								Choose from storage
+							</Button>
 						) : null}
 
 						{status ? (
@@ -384,6 +404,8 @@ export const ImageEditor: React.FC<ImageEditorProps> = ({
 				{storageTransport ? (
 					<StorageFilePicker
 						transport={storageTransport}
+						initialBucketKey={fileModel?.bucketKey ?? undefined}
+						lockedBucketKey={fileModel?.bucketKey ?? undefined}
 						open={storagePickerOpen}
 						onOpenChange={setStoragePickerOpen}
 						multiple={multiple}

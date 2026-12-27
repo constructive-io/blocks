@@ -318,6 +318,8 @@ export interface StorageFilePickerProps {
 	databaseId?: string | null;
 	/** Initial bucket key to pre-select when buckets load. */
 	initialBucketKey?: string | null;
+	/** Restrict browsing and uploads to a single bound bucket key (e.g. a bucket-bound file column). */
+	lockedBucketKey?: string | null;
 	/** Allow choosing more than one file. Default: false. */
 	multiple?: boolean;
 	/** Accepted MIME types or extensions (e.g. `image/*`). */
@@ -353,6 +355,23 @@ function toStorageObject(item: StorageObjectSummary): StorageObject {
 	};
 }
 
+function matchesAccept(file: File, accept?: string): boolean {
+	if (!accept?.trim()) return true;
+	const tokens = accept
+		.split(',')
+		.map((token) => token.trim().toLowerCase())
+		.filter(Boolean);
+	if (tokens.length === 0) return true;
+	const mime = file.type.toLowerCase();
+	const name = file.name.toLowerCase();
+	return tokens.some((token) => {
+		if (token === '*/*') return true;
+		if (token.startsWith('.')) return name.endsWith(token);
+		if (token.endsWith('/*')) return mime.startsWith(token.slice(0, -1));
+		return mime === token;
+	});
+}
+
 function toError(err: unknown): Error {
 	return err instanceof Error ? err : new Error(String(err));
 }
@@ -366,6 +385,7 @@ export function StorageFilePicker({
 	transport,
 	databaseId,
 	initialBucketKey,
+	lockedBucketKey,
 	multiple = false,
 	accept,
 	open,
@@ -410,14 +430,18 @@ export function StorageFilePicker({
 			.listBuckets({ databaseId, signal: controller.signal })
 			.then((loaded) => {
 				if (controller.signal.aborted) return;
-				setBuckets(loaded);
+				const visibleBuckets = lockedBucketKey
+					? loaded.filter((b) => b.key === lockedBucketKey || b.id === lockedBucketKey)
+					: loaded;
+				setBuckets(visibleBuckets);
 				setSelectedBucketId((current) => {
-					if (current && loaded.some((b) => b.id === current)) return current;
-					if (initialBucketKey) {
-						const preferred = loaded.find((b) => b.key === initialBucketKey || b.id === initialBucketKey);
+					if (current && visibleBuckets.some((b) => b.id === current)) return current;
+					const preferredKey = lockedBucketKey ?? initialBucketKey;
+					if (preferredKey) {
+						const preferred = visibleBuckets.find((b) => b.key === preferredKey || b.id === preferredKey);
 						if (preferred) return preferred.id;
 					}
-					return loaded[0]?.id ?? null;
+					return visibleBuckets[0]?.id ?? null;
 				});
 			})
 			.catch((err) => {
@@ -430,7 +454,7 @@ export function StorageFilePicker({
 				if (!controller.signal.aborted) setLoadingBuckets(false);
 			});
 		return () => controller.abort();
-	}, [active, transport, databaseId, initialBucketKey, onError]);
+	}, [active, transport, databaseId, initialBucketKey, lockedBucketKey, onError]);
 
 	React.useEffect(() => {
 		if (!active || !selectedBucketId) {
@@ -481,7 +505,20 @@ export function StorageFilePicker({
 	const handleUploadFiles = React.useCallback(
 		async (fileList: FileList) => {
 			if (!activeBucket) return;
-			const files = Array.from(fileList);
+			const allFiles = Array.from(fileList);
+			if (allFiles.length === 0) return;
+
+			const rejected = allFiles.filter((file) => !matchesAccept(file, accept));
+			const files = allFiles.filter((file) => matchesAccept(file, accept));
+			if (rejected.length > 0) {
+				const err = new Error(
+					rejected.length === 1
+						? `"${rejected[0]!.name}" is not an accepted file type (${accept}).`
+						: `${rejected.length} files were skipped because they do not match ${accept}.`,
+				);
+				setError(err.message);
+				onError?.(err);
+			}
 			if (files.length === 0) return;
 
 			const items: UploadItem[] = files.map((file, idx) => ({
@@ -552,7 +589,7 @@ export function StorageFilePicker({
 				setSelectedIds((prev) => (multiple ? Array.from(new Set([...prev, ...uploadedIds])) : [uploadedIds[uploadedIds.length - 1]!]));
 			}
 		},
-		[activeBucket, databaseId, multiple, onError, transport],
+		[accept, activeBucket, databaseId, multiple, onError, transport],
 	);
 
 	const handleSelectBucket = React.useCallback((bucketId: string) => {
