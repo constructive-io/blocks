@@ -187,7 +187,7 @@ export function useFileEditor(args: UseFileEditorArgs) {
 	const addStoredFiles = useCallback((projections: readonly FileProjection[]) => {
 		if (projections.length === 0) return;
 		const chosen = multiple ? projections : projections.slice(0, 1);
-		const picked: FileEntry[] = chosen.map((projection) => {
+		const picked: FileEntry[] = chosen.map((projection): FileEntry => {
 			const parsed = storedFilesOf(projection, column?.value.file)[0];
 			const stored: StoredFile = parsed ?? {
 				id: projection.id,

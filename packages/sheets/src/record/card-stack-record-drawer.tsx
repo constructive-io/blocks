@@ -76,7 +76,7 @@ export function CardStackRecordDrawer({
 	returnFocus,
 	width = 560,
 	cardIdPrefix = 'sheets-record',
-}: CardStackRecordDrawerProps) {
+}: CardStackRecordDrawerProps): null {
 	const stack = useCardStack();
 	const sheetsContext = useContext(SheetsContext);
 	const readOnlyReason = useSheetsReadOnlyReason();
