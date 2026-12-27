@@ -4296,6 +4296,11 @@
           "target": "@ui/coding-agent/home-view.tsx"
         },
         {
+          "path": "registry/constructive/blocks/coding-agent/cards.ts",
+          "type": "registry:component",
+          "target": "@ui/coding-agent/cards.ts"
+        },
+        {
           "path": "registry/constructive/blocks/coding-agent/index.ts",
           "type": "registry:component",
           "target": "@ui/coding-agent/index.ts"
