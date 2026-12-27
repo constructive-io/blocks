@@ -9,6 +9,7 @@ import { QueryClientProvider, useQueryClient, type QueryClient } from '@tanstack
 import { useCardStack, type CardInjectedProps } from '@constructive-io/ui/stack';
 
 import { SheetsContext, type SheetsContextValue } from '../context/sheets-context';
+import { SheetsReadOnlyProvider, useSheetsReadOnlyReason } from '../context/sheets-read-only';
 import { recordPanelEntryId, type RecordDrawerRenderProps } from './record-panel';
 import type { RecordPanelEntry } from './record-target';
 
@@ -22,21 +23,35 @@ export interface CardStackRecordDrawerOptions {
 export interface CardStackRecordDrawerProps extends RecordDrawerRenderProps, CardStackRecordDrawerOptions {}
 
 interface RecordStackCardProps extends CardInjectedProps {
+	entryIndex: number;
 	entryId: string;
-	renderById: (entryId: string) => ReactNode;
+	renderAt: (index: number, entryId: string) => ReactNode;
 	sheetsContext: SheetsContextValue | null;
+	readOnlyReason: string | null;
 	queryClient: QueryClient;
 }
 
-function SheetsRecordStackCard({ entryId, renderById, sheetsContext, queryClient }: RecordStackCardProps) {
+function SheetsRecordStackCard({
+	entryIndex,
+	entryId,
+	renderAt,
+	sheetsContext,
+	readOnlyReason,
+	queryClient,
+}: RecordStackCardProps) {
 	const content = (
 		<div data-slot='sheets-record-stack-card' className='flex min-h-0 flex-1 flex-col overflow-y-auto p-4'>
-			{renderById(entryId)}
+			{renderAt(entryIndex, entryId)}
 		</div>
+	);
+	const wrapped = sheetsContext ? (
+		<SheetsContext.Provider value={sheetsContext}>{content}</SheetsContext.Provider>
+	) : (
+		content
 	);
 	return (
 		<QueryClientProvider client={queryClient}>
-			{sheetsContext ? <SheetsContext.Provider value={sheetsContext}>{content}</SheetsContext.Provider> : content}
+			<SheetsReadOnlyProvider readOnly={readOnlyReason ?? false}>{wrapped}</SheetsReadOnlyProvider>
 		</QueryClientProvider>
 	);
 }
@@ -64,6 +79,7 @@ export function CardStackRecordDrawer({
 }: CardStackRecordDrawerProps) {
 	const stack = useCardStack();
 	const sheetsContext = useContext(SheetsContext);
+	const readOnlyReason = useSheetsReadOnlyReason();
 	const queryClient = useQueryClient();
 	const entriesRef = useRef(entries);
 	const renderEntryRef = useRef(renderEntry);
@@ -90,36 +106,44 @@ export function CardStackRecordDrawer({
 
 		syncingRef.current = true;
 		try {
-			// Dismiss cards above the common prefix (top-down).
+			// Dismiss cards above the common prefix (top-down) without cascading unrelated host cards.
 			for (let i = current.length - 1; i >= common; i -= 1) {
-				stack.dismiss(current[i]!.cardId);
+				stack.dismiss(current[i]!.cardId, { cascade: false });
 			}
 			const nextPushed = current.slice(0, common);
 
-			// Push newly added entries.
+			const renderAt = (index: number, id: string) => {
+				const direct = entriesRef.current[index];
+				if (direct && recordPanelEntryId(direct) === id) {
+					return renderEntryRef.current(direct);
+				}
+				const fallback = entriesRef.current.find((candidate) => recordPanelEntryId(candidate) === id) ?? null;
+				return renderEntryRef.current(fallback);
+			};
+
+			// Push newly added entries with depth-scoped card IDs so revisited records don't collide.
 			for (let i = common; i < entries.length; i += 1) {
 				const item = entries[i]!;
 				const entryId = desiredIds[i]!;
-				const cardId = `${cardIdPrefix}:${entryId}`;
+				const cardId = `${cardIdPrefix}:${i}:${entryId}`;
 				stack.push({
 					id: cardId,
 					title: titleOfEntry(item),
 					width,
 					Component: SheetsRecordStackCard,
 					props: {
+						entryIndex: i,
 						entryId,
 						sheetsContext,
+						readOnlyReason,
 						queryClient,
-						renderById: (id: string) => {
-							const match = entriesRef.current.find((candidate) => recordPanelEntryId(candidate) === id) ?? null;
-							return renderEntryRef.current(match);
-						},
+						renderAt,
 					},
 					onClose: () => {
 						if (syncingRef.current) return;
-						const index = entriesRef.current.findIndex((candidate) => recordPanelEntryId(candidate) === entryId);
+						const index = pushedRef.current.findIndex((entry) => entry.cardId === cardId);
 						if (index < 0) return;
-						pushedRef.current = pushedRef.current.filter((entry) => entry.entryId !== entryId);
+						pushedRef.current = pushedRef.current.slice(0, index);
 						controllerRef.current.popTo(index - 1);
 						if (index === 0) {
 							returnFocusRef.current()?.focus();
@@ -135,13 +159,12 @@ export function CardStackRecordDrawer({
 				const item = entries[i]!;
 				stack.setTitle(cardId, titleOfEntry(item));
 				stack.updateProps(cardId, {
+					entryIndex: i,
 					entryId,
 					sheetsContext,
+					readOnlyReason,
 					queryClient,
-					renderById: (id: string) => {
-						const match = entriesRef.current.find((candidate) => recordPanelEntryId(candidate) === id) ?? null;
-						return renderEntryRef.current(match);
-					},
+					renderAt,
 				});
 			}
 
@@ -149,14 +172,14 @@ export function CardStackRecordDrawer({
 		} finally {
 			syncingRef.current = false;
 		}
-	}, [cardIdPrefix, entries, queryClient, sheetsContext, stack, width]);
+	}, [cardIdPrefix, entries, queryClient, readOnlyReason, sheetsContext, stack, width]);
 
 	useEffect(() => {
 		return () => {
 			syncingRef.current = true;
 			try {
 				for (let i = pushedRef.current.length - 1; i >= 0; i -= 1) {
-					stack.dismiss(pushedRef.current[i]!.cardId);
+					stack.dismiss(pushedRef.current[i]!.cardId, { cascade: false });
 				}
 				pushedRef.current = [];
 			} finally {
