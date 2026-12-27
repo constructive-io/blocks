@@ -88,6 +88,7 @@ function InputOtp({
 }: InputOtpProps) {
 	const inputRef = useRef<HTMLInputElement>(null);
 	const previousSelection = useRef<[number | null, number | null, SelectionDirection]>([null, null, 'none']);
+	const deletionCaret = useRef<number | null>(null);
 	const wasInvalid = useRef(isInvalid);
 	const [rowRef, animate] = useAnimate<HTMLDivElement>();
 	const reduceMotion = useReducedMotion();
@@ -118,10 +119,14 @@ function InputOtp({
 		// a collapsed caret inside a full run is widened to select the digit after it (or before it, when moving left).
 		const syncSelection = () => {
 			if (document.activeElement !== input) {
+				deletionCaret.current = null;
 				setSelection(null);
 				return;
 			}
 			const { selectionStart, selectionEnd, selectionDirection, maxLength, value: current } = input;
+			const isDeletionCaret = deletionCaret.current !== null &&
+				selectionStart === deletionCaret.current && selectionEnd === selectionStart;
+			if (!isDeletionCaret) deletionCaret.current = null;
 			const [, previousEnd] = previousSelection.current;
 			let start = -1;
 			let end = -1;
@@ -130,7 +135,7 @@ function InputOtp({
 			if (current.length !== 0 && selectionStart !== null && selectionEnd !== null) {
 				const isCaret = selectionStart === selectionEnd;
 				const isAppending = selectionStart === current.length && current.length < maxLength;
-				if (isCaret && !isAppending) {
+				if (isCaret && !isAppending && !isDeletionCaret) {
 					const caret = selectionStart;
 					if (caret === 0) {
 						[start, end, direction] = [0, 1, 'forward'];
@@ -186,7 +191,9 @@ function InputOtp({
 	}, [isInvalid, reduceMotion, animate, rowRef]);
 
 	const onInputChange = (event: ChangeEvent<HTMLInputElement>) => {
-		const next = toCode(event.target.value, length);
+		const { value, selectionStart, selectionEnd } = event.currentTarget;
+		const next = toCode(value, length);
+		deletionCaret.current = next.length < code.length && selectionStart === selectionEnd ? selectionStart : null;
 		// Deleting doesn't fire `selectionchange`, so the mirror is nudged by hand.
 		if (next.length < code.length) document.dispatchEvent(new Event('selectionchange'));
 		commit(next);
@@ -214,6 +221,7 @@ function InputOtp({
 	const onFocus = (event: FocusEvent<HTMLInputElement>) => {
 		// Focus lands on the first empty slot, or selects the last digit of a full code so typing replaces it.
 		const input = event.currentTarget;
+		deletionCaret.current = null;
 		const start = Math.min(input.value.length, length - 1);
 		input.setSelectionRange(start, input.value.length);
 		mirror(start, input.value.length);

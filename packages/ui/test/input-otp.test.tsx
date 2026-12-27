@@ -51,6 +51,14 @@ async function paste(input: HTMLInputElement, text: string) {
 	await act(async () => input.dispatchEvent(event));
 }
 
+async function edit(input: HTMLInputElement, text: string, inputType: string) {
+	await act(async () => {
+		input.setRangeText(text, input.selectionStart!, input.selectionEnd!, 'end');
+		input.dispatchEvent(new InputEvent('input', { bubbles: true, inputType, data: text || null }));
+		document.dispatchEvent(new Event('selectionchange'));
+	});
+}
+
 describe('InputOtp', () => {
 	it('mirrors the single field into one slot per digit', async () => {
 		await render(<Harness />);
@@ -103,6 +111,62 @@ describe('InputOtp', () => {
 		await type(field(), '123457');
 		expect(onComplete).toHaveBeenLastCalledWith('123457');
 		expect(onComplete).toHaveBeenCalledTimes(2);
+	});
+
+	it('inserts a retyped digit after an interior Backspace without replacing the next digit', async () => {
+		const onComplete = vi.fn();
+		await render(<Harness onComplete={onComplete} />);
+		const input = field();
+		await type(input, '123456');
+		await act(async () => {
+			input.focus();
+			input.setSelectionRange(2, 3);
+			document.dispatchEvent(new Event('selectionchange'));
+		});
+
+		await edit(input, '', 'deleteContentBackward');
+		expect(value()).toBe('12456');
+		expect(onComplete).toHaveBeenCalledTimes(1);
+
+		await edit(input, '9', 'insertText');
+		expect(value()).toBe('129456');
+		expect(slots().map((slot) => slot.textContent)).toEqual(['1', '2', '9', '4', '5', '6']);
+		expect(onComplete).toHaveBeenCalledTimes(2);
+		expect(onComplete).toHaveBeenLastCalledWith('129456');
+	});
+
+	it('still selects a digit when the caret moves away from the deletion', async () => {
+		await render(<Harness />);
+		const input = field();
+		await type(input, '123456');
+		await act(async () => {
+			input.focus();
+			input.setSelectionRange(2, 3);
+			document.dispatchEvent(new Event('selectionchange'));
+		});
+
+		await edit(input, '', 'deleteContentBackward');
+		await act(async () => {
+			input.setSelectionRange(0, 0);
+			document.dispatchEvent(new Event('selectionchange'));
+		});
+		await edit(input, '9', 'insertText');
+		expect(value()).toBe('92456');
+	});
+
+	it('can retype from empty after deleting the whole code', async () => {
+		await render(<Harness />);
+		const input = field();
+		await type(input, '123456');
+		await act(async () => {
+			input.focus();
+			input.select();
+		});
+
+		await edit(input, '', 'deleteContentBackward');
+		expect(value()).toBe('');
+		await edit(input, '9', 'insertText');
+		expect(value()).toBe('9');
 	});
 
 
