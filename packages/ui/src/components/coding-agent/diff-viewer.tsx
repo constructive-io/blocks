@@ -20,12 +20,30 @@ type Parsed = { fileDiff: FileDiffMetadata } | { error: string } | null;
 
 type DiffBodyProps = { source: DiffViewerSource; maxHeight: number | string; scheme: ColorScheme };
 
-// Loaded on first render: `@pierre/diffs` is ESM-only, so a static import would break `require()` of the npm root.
+function DiffUnavailable(_props: DiffBodyProps) {
+	return (
+		<p className="text-xs text-destructive">
+			Could not load the diff renderer. Make sure <code>@pierre/diffs</code> is installed.
+		</p>
+	);
+}
+
+async function loadPierre() {
+	// Bundlers only tolerate a missing optional peer when the `import()` sits inside `try`.
+	try {
+		const core = await import('@pierre/diffs');
+		const react = await import('@pierre/diffs/react');
+		return [core, react] as const;
+	} catch {
+		return null;
+	}
+}
+
+// Loaded on first render: `@pierre/diffs` is an optional, ESM-only peer of the npm package.
 const DiffBody = React.lazy(async () => {
-	const [{ parseDiffFromFile, processFile }, { FileDiff }] = await Promise.all([
-		import('@pierre/diffs'),
-		import('@pierre/diffs/react'),
-	]);
+	const pierre = await loadPierre();
+	if (!pierre) return { default: DiffUnavailable };
+	const [{ parseDiffFromFile, processFile }, { FileDiff }] = pierre;
 
 	function parse(name: string, before: string, after: string, patch: string | undefined): Parsed {
 		try {

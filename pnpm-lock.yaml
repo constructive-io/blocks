@@ -717,9 +717,6 @@ importers:
       '@constructive-io/tabular-import':
         specifier: ^0.4.0
         version: 0.4.0
-      '@pierre/diffs':
-        specifier: ~1.5.2
-        version: 1.5.2(@shikijs/themes@4.5.0)(react-dom@19.3.0(react@19.3.0))(react@19.3.0)
       class-variance-authority:
         specifier: ^0.7.1
         version: 0.7.1
@@ -745,6 +742,9 @@ importers:
       '@internationalized/date':
         specifier: ^3.10.1
         version: 3.12.2
+      '@pierre/diffs':
+        specifier: ~1.5.2
+        version: 1.5.2(@shikijs/themes@4.5.0)(react-dom@19.3.0(react@19.3.0))(react@19.3.0)
       '@pierre/trees':
         specifier: 1.0.0-beta.6
         version: 1.0.0-beta.6(@pierre/theme@2.0.0)(@shikijs/themes@4.5.0)(react-dom@19.3.0(react@19.3.0))(react@19.3.0)(shiki@4.5.0)

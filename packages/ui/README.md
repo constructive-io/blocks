@@ -37,8 +37,9 @@ pnpm add @base-ui/react @internationalized/date @remixicon/react \
 
 The coding-agent transcript cards (`DiffViewer`, `ToolConfirmInline`,
 `CsvImportProposalCard`, `CsvWorkbookReviewCard`, `CsvWorkbookResultCard`) are
-root exports too; `@pierre/diffs` and `@constructive-io/tabular-import` install
-with the package, and `DiffViewer` loads its renderer on first use.
+root exports too. `DiffViewer` needs the optional `@pierre/diffs@~1.5.2` peer
+(React 18.3.1 or newer), which it loads on first use; install it only if you
+render diffs.
 
 `JsonInput` lazily loads the optional `react-ace` and `ace-builds` peers; install
 those two only when using the JSON editor.
