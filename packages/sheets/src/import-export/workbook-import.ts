@@ -249,6 +249,38 @@ export function planWorkbookWrite(
 		}
 	}
 
+	// Execution would link a value that several parent rows hold to whichever was written last.
+	for (const { fromTable, toTable, fromColumn, toColumn, compositeColumns } of plan.foreignKeys) {
+		const parent = plan.stages.find((stage) => stage.targetTable === toTable);
+		const child = plan.stages.find((stage) => stage.targetTable === fromTable);
+		if (!parent || !child) continue;
+		const pairs = compositeColumns ?? [{ fromColumn, toColumn }];
+		const keyOf = (values: Readonly<Record<string, unknown>>, columns: readonly string[]) => {
+			const cells = columns.map((column) => {
+				const value = String(values[column] ?? '').trim();
+				return parent.table.fields.find((field) => field.name === column)?.kind === 'uuid' ? value.toLowerCase() : value;
+			});
+			return cells.every(Boolean) ? JSON.stringify(cells) : null;
+		};
+		const seen = new Set<string>();
+		const shared = new Set<string>();
+		for (const row of parent.rows) {
+			const key = keyOf(row.values, pairs.map((pair) => pair.toColumn));
+			if (key !== null) (seen.has(key) ? shared : seen).add(key);
+		}
+		for (const row of child.rows) {
+			// The child's values under the parent's column names.
+			const referenced = Object.fromEntries(pairs.map((pair) => [pair.toColumn, row.values[pair.fromColumn]]));
+			const key = keyOf(referenced, pairs.map((pair) => pair.toColumn));
+			if (key === null || !shared.has(key)) continue;
+			const value = Object.values(referenced).join(', ');
+			row.problems.push({
+				row: row.row, column: pairs[0]!.fromColumn, columnIndex: -1, value,
+				reason: `More than one ${models.get(toTable)!.name} in ${sheetOfTable.get(toTable)!.name} has ${pairs.map((pair) => pair.toColumn).join(', ')} “${value}”.`,
+			});
+		}
+	}
+
 	for (const issue of plan.issues) {
 		if (issue.kind === 'cycle' || issue.kind === 'mapping') {
 			problems.push(issue.sheetName ? `${issue.sheetName}: ${issue.reason}` : issue.reason);

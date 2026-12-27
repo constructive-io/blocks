@@ -329,6 +329,19 @@ describe('workbook import', () => {
 		expect(backend.rows.Task!.at(-1)).toMatchObject({ title: 'Oil the gears', projectId: 3, assigneeEmail: 'grace@example.com' });
 	});
 
+	it('refuses a reference that two imported parents answer to', async () => {
+		const backend = await mount('Country');
+		const projects = backend.rows.Project!.length;
+		await openImport();
+		await selectFiles(
+			new File(['email,fullName\nsam.one@example.com,Sam Vale\nsam.two@example.com,Sam Vale'], 'Person.csv'),
+			new File(['name,owner fullName\nTelescope,Sam Vale'], 'Projects.csv'),
+		);
+		await click(await button('Import all sheets'));
+		expect((await tableResult('Project')).textContent).toMatch(/Projects, row 2: More than one Person .*Sam Vale/);
+		expect(backend.rows.Project).toHaveLength(projects);
+	});
+
 	it('keeps a table_schema artifact preview-only', async () => {
 		await mount('Country');
 		await openImport();
