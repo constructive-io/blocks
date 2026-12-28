@@ -200,4 +200,29 @@ describe('GeometryEditorDom (native EditorProps adapter)', () => {
 		expect(onCommit).toHaveBeenCalledExactlyOnceWith(JSON.stringify(next));
 		await vi.waitFor(() => expect(card()).toBeNull());
 	});
+
+	it('keeps keyboard focus in the map card when the grid editor unmounts', async () => {
+		const onGridKeyDown = vi.fn();
+		function Host() {
+			const [open, setOpen] = useState(false);
+			return (
+				<CardStackProvider>
+					<button onClick={() => setOpen(true)} onKeyDown={onGridKeyDown}>Edit location</button>
+					{open && <GeometryEditorDom {...makeProps(LINE, { onCancel: () => setOpen(false) })} />}
+					<CardStackViewport />
+				</CardStackProvider>
+			);
+		}
+		await act(async () => root.render(<Host />));
+		const grid = container.querySelector('button')!;
+		await act(async () => {
+			grid.focus();
+			grid.click();
+		});
+		await act(async () => container.querySelector<HTMLButtonElement>('button[aria-label="Open in card"]')!.click());
+		const card = document.querySelector('[data-slot="sheets-map-stack-card"]')!;
+		expect(card.contains(document.activeElement)).toBe(true);
+		await act(async () => document.activeElement!.dispatchEvent(new KeyboardEvent('keydown', { key: 'Backspace', bubbles: true })));
+		expect(onGridKeyDown).not.toHaveBeenCalled();
+	});
 });

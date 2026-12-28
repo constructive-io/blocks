@@ -46,11 +46,15 @@ export function EditorFocusTrap({ children, onEscape, onKeyDown, className, styl
 		}
 	}, []);
 
-	// Restore focus to the previously active element when unmounting (only if still
-	// in DOM).
+	// Restore focus on close, without stealing it from an editor opened in the same commit.
 	useEffect(() => {
+		const container = containerRef.current;
 		return () => {
-			if (previousActiveElement instanceof HTMLElement && previousActiveElement.isConnected) {
+			const active = document.activeElement;
+			if (
+				(!active || active === document.body || container?.contains(active)) &&
+				previousActiveElement instanceof HTMLElement && previousActiveElement.isConnected
+			) {
 				previousActiveElement.focus();
 			}
 		};
