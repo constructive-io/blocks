@@ -43,8 +43,8 @@ export interface EditorProps {
 	 * input to it in OVERWRITE mode (replacing the cell value); other editors ignore it.
 	 */
 	initialText?: string;
-	/** Commit a value down the glide value-commit path (onCellEdited -> editCell). */
-	onCommit: (next: unknown) => void;
+	/** Commit a value. Return false if the edit could not be accepted. */
+	onCommit: (next: unknown) => boolean | void;
 	/**
 	 * Self-committing editors (relation/image): commit a MULTI-field patch after an
 	 * out-of-band server mutation, routed through the existing optimistic-update path

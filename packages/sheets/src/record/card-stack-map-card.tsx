@@ -20,7 +20,8 @@ export interface SheetsMapStackCardProps {
 	readOnlyReason?: string | null;
 	sheetsContext?: SheetsContextValue | null;
 	queryClient?: QueryClient;
-	onCommit: (value: unknown) => void;
+	/** Return or resolve false to keep the card open with the unsaved draft. */
+	onCommit: (value: unknown) => boolean | Promise<boolean> | void;
 	onCancel: () => void;
 }
 
@@ -76,9 +77,10 @@ export function openGeometryMapCard(stack: CardStackApi, { width, onCommit, ...o
 		Component: SheetsMapStackCard,
 		props: {
 			...options,
-			onCommit: (value: unknown) => {
-				onCommit(value);
-				close();
+			onCommit: async (value: unknown) => {
+				const result = await onCommit(value);
+				if (result !== false) close();
+				return result !== false;
 			},
 			onCancel: close,
 		},

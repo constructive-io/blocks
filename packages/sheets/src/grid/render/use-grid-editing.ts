@@ -204,6 +204,7 @@ export function useGridEditing({ tableName, shell, config, canUpload, scopeKey, 
 				}
 			}
 			reportRejectedWrites([{ rowIndex: originalIndex, colKey, reason: 'This row is no longer available in the grid.' }], 1);
+			return false;
 		},
 		[commitBulkOrSingle, scopeKey, tableName],
 	);

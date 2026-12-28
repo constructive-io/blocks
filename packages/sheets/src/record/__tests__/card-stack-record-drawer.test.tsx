@@ -59,7 +59,10 @@ describe('Sheets renderRecordDrawer with CardStackProvider', () => {
 		vi.restoreAllMocks();
 	});
 
-	it('saves a map draft to its original grid row after the host reverses the sort', async () => {
+	it.each([
+		[3, 'saves to the original row after it moves'],
+		[1, 'keeps the draft until the original row is available again'],
+	])('with page size %i, the Map card %s', async (pageSize) => {
 		vi.spyOn(HTMLElement.prototype, 'offsetWidth', 'get').mockReturnValue(4000);
 		vi.spyOn(HTMLElement.prototype, 'offsetHeight', 'get').mockReturnValue(900);
 		vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockReturnValue(new DOMRect(0, 0, 4000, 33));
@@ -73,7 +76,7 @@ describe('Sheets renderRecordDrawer with CardStackProvider', () => {
 			<CardStackProvider>
 				<SheetsProvider config={config}>
 					<div style={{ height: 800, width: 20000 }}>
-						<Sheets tableName='StructuredKind' sort={[{ column: 'id', direction }]} />
+						<Sheets tableName='StructuredKind' pageSize={pageSize} sort={[{ column: 'id', direction }]} />
 					</div>
 				</SheetsProvider>
 				<CardStackViewport />
@@ -104,8 +107,21 @@ describe('Sheets renderRecordDrawer with CardStackProvider', () => {
 			);
 			input.dispatchEvent(new Event('input', { bubbles: true }));
 		});
-		await act(async () => Array.from(map.querySelectorAll('button')).find((button) => button.textContent === 'Save')!.click());
+		const save = Array.from(map.querySelectorAll('button')).find((button) => button.textContent === 'Save')!;
+		await act(async () => save.click());
+		if (pageSize === 1) {
+			await waitUntil(() => toast.error.mock.calls.some(([message]) =>
+				message.description === 'This row is no longer available in the grid.'), 'the refused save');
+			await settle(350);
+			expect(map.isConnected).toBe(true);
+			expect(backend.mutationRequests()).toHaveLength(0);
+			expect(JSON.parse(input.value)).toEqual({ type: 'Point', coordinates: [3, 4] });
+			await act(async () => root.render(render('asc')));
+			await waitUntil(() => cell('id')?.textContent?.trim() === first.id, 'the original row back on the page');
+			await act(async () => save.click());
+		}
 		await waitUntil(() => backend.mutationRequests().length > 0, 'the saved point mutation');
+		await waitUntil(() => !map.isConnected, 'the saved Map card to close');
 		expect(backend.rows.StructuredKind.find((row) => row.id === first.id)?.nativePoint).toEqual({ x: 3, y: 4 });
 		expect(backend.rows.StructuredKind.find((row) => row.id === last.id)?.nativePoint).toEqual(lastPoint);
 	});

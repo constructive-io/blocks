@@ -28,7 +28,7 @@ export interface ActiveEditorInput {
 	getRowId: (row: SheetsRow | null | undefined, index: number) => string;
 	tableName: string;
 	tableModel: TableModel | null;
-	commitOverlayValue: (rowId: string, rowIndex: number, colKey: string, value: unknown) => void;
+	commitOverlayValue: (rowId: string, rowIndex: number, colKey: string, value: unknown) => false | void;
 	overlayClose: () => void;
 	commitCellPatch: (rowIndex: number, patch: Record<string, unknown>) => void;
 	submitDraftRow: (draftRowId: string) => Promise<DraftSubmitResult>;
@@ -96,8 +96,9 @@ export function activeEditorElement({
 				readOnlyReason={resolution.readOnlyReason ?? null}
 				initialText={active.initialText}
 				onCommit={(next) => {
-					commitOverlayValue(rowId, active.rowIndex, active.colKey, next);
+					const result = commitOverlayValue(rowId, active.rowIndex, active.colKey, next);
 					overlayClose();
+					return result;
 				}}
 				onCommitPatch={(patch) => {
 					if (!activeMediaDraft || getDraftMeta(row)?.draftRowId === activeMediaDraft.rowId) {

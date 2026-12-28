@@ -323,7 +323,7 @@ export function RecordField(props: RecordFieldProps) {
 				nullable: column.nullable,
 				nativePoint,
 				readOnlyReason,
-				onCommit: (next) => { void props.onSave(next, false); },
+				onCommit: (next) => props.onSave(next, false),
 			})}
 		>
 			<Maximize2 aria-hidden />
