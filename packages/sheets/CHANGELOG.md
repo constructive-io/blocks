@@ -3,6 +3,17 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+# [0.20.0](https://github.com/constructive-io/blocks/compare/@constructive-io/sheets@0.19.0...@constructive-io/sheets@0.20.0) (2026-12-28)
+
+
+### Features
+
+* **sheets:** add stacked Map peek card for PostGIS and point fields ([#132](https://github.com/constructive-io/blocks/issues/132)) ([4867ec8](https://github.com/constructive-io/blocks/commit/4867ec8d6002e96db4fe50bcb6ff05ca1ba3eded))
+
+
+
+
+
 # [0.19.0](https://github.com/constructive-io/blocks/compare/@constructive-io/sheets@0.18.1...@constructive-io/sheets@0.19.0) (2026-12-27)
 
 
