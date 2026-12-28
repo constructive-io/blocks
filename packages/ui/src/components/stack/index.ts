@@ -6,6 +6,7 @@
 export {
 	CardStackProvider,
 	useCardStack,
+	useOptionalCardStack,
 	useStackContext,
 	useStackLayoutMode,
 	useStackCards,

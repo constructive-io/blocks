@@ -8,7 +8,7 @@
 // field. A field that cannot be changed shows why.
 
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
-import { Lock } from 'lucide-react';
+import { Lock, Maximize2 } from 'lucide-react';
 
 import type { ColumnModel, TableModel } from '@constructive-io/data';
 import { pageContext } from '@constructive-io/data/page-context';
@@ -27,6 +27,7 @@ import { OverlayMeasureContext } from '../grid/editors/overlay-viewport-guard';
 import { resolveEditIntent } from '../grid-dom/editors/edit-intent';
 import type { SheetsRowIdentifier } from '../row-identity';
 import { cn } from '../utils/cn';
+import { useOpenGeometryMapCard } from './card-stack-map-card';
 
 /** Editors render inline in the panel; this bounds their own scroll areas. */
 const EDITOR_MAX_HEIGHT = 420;
@@ -274,6 +275,7 @@ function BooleanValue({ name, column, value, describedBy, onSave }: {
 
 export function RecordField(props: RecordFieldProps) {
 	const { name, label, description, column, cellType, readOnlyReason, required, value, cell, saving, error, registry } = props;
+	const openMapCard = useOpenGeometryMapCard();
 	const emptyText = props.emptyText ?? 'Empty';
 	const inputId = useId();
 	const noteId = useId();
@@ -305,6 +307,28 @@ export function RecordField(props: RecordFieldProps) {
 		[cellType, readOnlyReason, registry],
 	);
 	const notes = readOnlyReason || error || description ? noteId : undefined;
+	const nativePoint = column.value.kind === 'point' && !column.value.isArray;
+	const mapCardButton = (cell.kind === 'geometry' || nativePoint) && openMapCard ? (
+		<Button
+			size='icon-xs'
+			variant='outline'
+			aria-label={`Open ${label} in map card`}
+			title='Open in card'
+			data-slot='record-field-open-map-card'
+			onClick={() => openMapCard({
+				value,
+				title: label,
+				expectedType: column.value.geometrySubtype ?? undefined,
+				defaultSrid: column.value.srid ?? undefined,
+				nullable: column.nullable,
+				nativePoint,
+				readOnlyReason,
+				onCommit: (next) => { void props.onSave(next, false); },
+			})}
+		>
+			<Maximize2 aria-hidden />
+		</Button>
+	) : null;
 
 	let control: React.ReactNode;
 	if (intent.mode === 'inline-edit') {
@@ -370,10 +394,17 @@ export function RecordField(props: RecordFieldProps) {
 				>
 					{viewing ? 'View' : 'Edit'}
 				</Button>
+				{mapCardButton}
 			</div>
 		);
 	} else {
-		control = <FieldValue cell={cell} value={value} name={name} recordId={props.recordId} readOnlyReason={readOnlyReason} emptyText={emptyText} />;
+		const field = <FieldValue cell={cell} value={value} name={name} recordId={props.recordId} readOnlyReason={readOnlyReason} emptyText={emptyText} />;
+		control = mapCardButton ? (
+			<div className='flex items-start justify-between gap-2'>
+				<div className='flex min-h-7 min-w-0 flex-1 flex-col justify-center'>{field}</div>
+				{mapCardButton}
+			</div>
+		) : field;
 	}
 
 	return (

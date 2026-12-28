@@ -392,6 +392,10 @@ export function useCardStack(): CardStackApi {
   return context.api;
 }
 
+export function useOptionalCardStack(): CardStackApi | null {
+  return useContext(StackContext)?.api ?? null;
+}
+
 export function useStackContext(): StackContextValue {
   const context = useContext(StackContext);
   if (!context) {

@@ -12,11 +12,15 @@
 import { useMemo } from 'react';
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { QueryClient } from '@tanstack/react-query';
+import { CardStackProvider, CardStackViewport } from '@constructive-io/ui/stack';
 
 import { createTortureBackend, type TortureBackend, type TortureServer } from '../adapter/__tests__/torture-backend';
 import type { SheetsConfig } from '../context/sheets-context';
 import { SheetsProvider } from '../context/sheets-provider';
 import { Sheets } from '../grid/sheets';
+import { renderCardStackRecordDrawer } from '../record/card-stack-record-drawer';
+
+const renderStackedRecord = renderCardStackRecordDrawer();
 
 const TABLES = [
 	'ScalarKind',
@@ -38,11 +42,12 @@ type TortureTable = (typeof TABLES)[number];
 interface TortureGridProps {
 	table: TortureTable;
 	server: TortureServer;
+	stackedCards?: boolean;
 	/** Change the in-memory rows before the grid loads (for example, a value the server cannot send). */
 	prepare?: (backend: TortureBackend) => void;
 }
 
-function TortureGrid({ table, server, prepare }: TortureGridProps) {
+function TortureGrid({ table, server, prepare, stackedCards }: TortureGridProps) {
 	const config = useMemo<SheetsConfig>(() => {
 		const backend = createTortureBackend({ server });
 		prepare?.(backend);
@@ -56,14 +61,27 @@ function TortureGrid({ table, server, prepare }: TortureGridProps) {
 		};
 	}, [server, table, prepare]);
 
-	return (
+	const grid = (
 		<div style={{ height: 640, width: '100%', display: 'flex', flexDirection: 'column', minHeight: 0 }}>
 			{/* Remount per table and server so each starts from the captured rows. */}
 			<SheetsProvider key={`${server}:${table}`} config={config}>
-				<Sheets tableName={table} __impl='dom' showSelection showPagination pageSize={25} />
+				<Sheets
+					tableName={table}
+					__impl='dom'
+					showSelection
+					showPagination
+					pageSize={25}
+					renderRecordDrawer={stackedCards ? renderStackedRecord : undefined}
+				/>
 			</SheetsProvider>
 		</div>
 	);
+	return stackedCards ? (
+		<CardStackProvider>
+			{grid}
+			<CardStackViewport />
+		</CardStackProvider>
+	) : grid;
 }
 
 const meta: Meta<typeof TortureGrid> = {
@@ -90,6 +108,8 @@ export const Lists: Story = { args: { table: 'ArrayKind' } };
 
 /** Records, ranges (closed, open-ended, any value), points, geometry and vectors. */
 export const StructuredValues: Story = { args: { table: 'StructuredKind' } };
+
+export const StackedMapCards: Story = { args: { table: 'StructuredKind', stackedCards: true } };
 
 /** Email, URL, host and origin text, and image, upload and attachment file columns. */
 export const DomainValues: Story = { args: { table: 'DomainKind' } };

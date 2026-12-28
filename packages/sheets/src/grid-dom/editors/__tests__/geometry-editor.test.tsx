@@ -1,7 +1,8 @@
 /* @vitest-environment jsdom */
 
-import { act } from 'react';
+import { act, useState } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
+import { CardStackProvider, CardStackViewport } from '@constructive-io/ui/stack';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type { SheetsCell } from '../../../cell-model/sheets-cell';
@@ -156,5 +157,47 @@ describe('GeometryEditorDom (native EditorProps adapter)', () => {
 
 		expect(onCancel).toHaveBeenCalledTimes(1);
 		expect(onCommit).not.toHaveBeenCalled();
+	});
+
+	it('hands off the inline draft to a map card and only commits when saved there', async () => {
+		const onCommit = vi.fn();
+		function Host() {
+			const [open, setOpen] = useState(true);
+			return (
+				<CardStackProvider>
+					<button onClick={() => setOpen(true)}>Edit location</button>
+					{open && <GeometryEditorDom {...makeProps(LINE, { onCommit, onCancel: () => setOpen(false) })} />}
+					<CardStackViewport />
+				</CardStackProvider>
+			);
+		}
+		await act(async () => root.render(<Host />));
+
+		const button = (label: string) => Array.from(document.querySelectorAll('button')).find(
+			(item) => (item.getAttribute('aria-label') ?? item.textContent?.trim()) === label,
+		)!;
+		const card = () => document.querySelector<HTMLElement>('[data-slot="sheets-map-stack-card"]');
+
+		await act(async () => button('WKT').click());
+		await act(async () => setTextarea(container.querySelector<HTMLTextAreaElement>('#geometry-wkt')!, 'LINESTRING ('));
+		await act(async () => button('Open in card').click());
+		expect(container.querySelector('[data-slot="geometry-editor"]')).toBeNull();
+		expect(card()?.querySelector('textarea[aria-label="WKT"]')).toHaveProperty('value', 'LINESTRING (');
+		expect(card()?.querySelector('[role="alert"]')?.textContent).toContain('Invalid WKT');
+		await act(async () => button('Save').click());
+		expect(onCommit).not.toHaveBeenCalled();
+		await act(async () => button('Cancel').click());
+		await vi.waitFor(() => expect(card()).toBeNull());
+		expect(onCommit).not.toHaveBeenCalled();
+
+		await act(async () => button('Edit location').click());
+		await act(async () => setTextarea(container.querySelector('textarea')!, ''));
+		await act(async () => button('Open in card').click());
+		expect(card()?.querySelector('textarea')).toHaveProperty('value', '');
+		const next = { type: 'LineString', coordinates: [[-3, 4], [-5, 6]] };
+		await act(async () => setTextarea(card()!.querySelector('textarea')!, JSON.stringify(next)));
+		await act(async () => button('Save').click());
+		expect(onCommit).toHaveBeenCalledExactlyOnceWith(JSON.stringify(next));
+		await vi.waitFor(() => expect(card()).toBeNull());
 	});
 });

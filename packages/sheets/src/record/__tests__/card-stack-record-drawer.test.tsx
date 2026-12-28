@@ -118,4 +118,50 @@ describe('Sheets renderRecordDrawer with CardStackProvider', () => {
 		);
 		expect(onRecordOpenChange).toHaveBeenLastCalledWith(null);
 	});
+
+	it('opens a native point in a second card and saves it back to the same record', async () => {
+		const config: SheetsConfig = {
+			endpoint: 'http://test.local/graphql',
+			execute: backend.execute,
+			auth: { mode: 'embedded', getToken: () => 'test-token' },
+			map: { tiles: 'off' },
+		};
+		const handleRef = createRef<SheetsHandle>();
+		await act(async () => {
+			root.render(
+				<CardStackProvider>
+					<SheetsProvider config={config}>
+						<Sheets ref={handleRef} tableName='StructuredKind' renderRecordDrawer={renderCardStackRecordDrawer()} />
+					</SheetsProvider>
+					<CardStackViewport />
+				</CardStackProvider>,
+			);
+		});
+		await waitUntil(() => container.querySelector('[role="grid"]'), 'grid render');
+		await act(async () => handleRef.current?.openRecord(backend.rows.StructuredKind[0]!.id as SheetsRowIdentifier));
+		const expand = await waitUntil(
+			() => document.querySelector<HTMLButtonElement>('button[aria-label="Open Native point in map card"]'),
+			'native point card button',
+		);
+		const record = expand.closest('[data-slot="sheets-record-stack-card"]');
+		expect(record).not.toBeNull();
+		await act(async () => expand.click());
+		const map = await waitUntil(() => document.querySelector('[data-slot="sheets-map-stack-card"]'), 'map card');
+		expect(record?.isConnected).toBe(true);
+		expect(Array.from(map.querySelectorAll('[role="tab"]'), (tab) => tab.textContent)).toEqual(['GeoJSON', 'WKT']);
+		const input = map.querySelector('textarea')!;
+		expect(JSON.parse(input.value)).toEqual({ type: 'Point', coordinates: [1.5, -2.25] });
+		await act(async () => {
+			Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value')!.set!.call(
+				input, '{"type":"Point","coordinates":[3,4]}',
+			);
+			input.dispatchEvent(new Event('input', { bubbles: true }));
+		});
+		await act(async () => Array.from(map.querySelectorAll('button')).find((button) => button.textContent === 'Save')!.click());
+		await waitUntil(() => !map.isConnected, 'map card dismissed');
+		await waitUntil(() => backend.rows.StructuredKind[0]!.nativePoint &&
+			(backend.rows.StructuredKind[0]!.nativePoint as { x: number }).x === 3, 'native point saved');
+		expect(backend.rows.StructuredKind[0]!.nativePoint).toEqual({ x: 3, y: 4 });
+		expect(record?.isConnected).toBe(true);
+	});
 });
