@@ -7681,6 +7681,11 @@
           "type": "registry:lib"
         },
         {
+          "path": "registry/constructive/blocks/sheets/record/card-stack-map-card.tsx",
+          "target": "@ui/sheets/record/card-stack-map-card.tsx",
+          "type": "registry:component"
+        },
+        {
           "path": "registry/constructive/blocks/sheets/record/card-stack-record-drawer.tsx",
           "target": "@ui/sheets/record/card-stack-record-drawer.tsx",
           "type": "registry:component"
