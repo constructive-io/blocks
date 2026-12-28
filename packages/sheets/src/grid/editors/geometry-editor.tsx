@@ -1,6 +1,7 @@
 import React, { useCallback, useContext, useLayoutEffect, useRef, useState } from 'react';
-import { AlertCircle, FileText, Map } from 'lucide-react';
+import { AlertCircle, FileText, Map, Maximize2 } from 'lucide-react';
 
+import { Button } from '@constructive-io/ui/button';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@constructive-io/ui/tabs';
 import { Textarea } from '@constructive-io/ui/textarea';
 
@@ -38,22 +39,28 @@ const GEOMETRY_PLACEHOLDERS: Record<string, unknown> = {
 interface GeometryEditorProps {
 	value: unknown;
 	onFinishedEditing: (next?: unknown) => void;
+	onDraftChange?: () => void;
 	expectedType?: string;
 	defaultSrid?: number;
 	title?: string;
 	nullable?: boolean;
+	variant?: 'popover' | 'card';
+	readOnly?: boolean;
+	initialTextDraft?: GeometryTextDraft;
+	onExpandToCard?: (draftValue: unknown, textDraft?: GeometryTextDraft) => void;
 }
 
 type TextFormat = 'json' | 'wkt';
 type GeometryTab = 'map' | TextFormat;
+export type GeometryTextDraft = { format: TextFormat; text: string };
 
 const SWITCH_TRACK = 'h-7 p-0.5';
 const SWITCH_TAB =
 	'h-6 min-h-0 min-w-0 gap-1.5 ps-2 pe-2.5 text-xs pointer-coarse:min-h-0 focus-visible:ring-2 focus-visible:ring-inset [&_svg]:size-3';
 
-function geojsonInput({ geojson, srid }: GeometryValue) {
+function geojsonInput({ geojson, srid }: GeometryValue, includeDefaultSrid = false) {
 	const { crs: _crs, ...shape } = geojson as typeof geojson & { crs?: unknown };
-	return srid === undefined || srid === DEFAULT_SRID
+	return srid === undefined || (srid === DEFAULT_SRID && !includeDefaultSrid)
 		? shape
 		: { ...shape, crs: { type: 'name', properties: { name: `EPSG:${srid}` } } };
 }
@@ -77,11 +84,25 @@ function parseText(text: string, format: TextFormat): { value?: GeometryValue; e
 	}
 }
 
-export function GeometryEditor({ value, onFinishedEditing, expectedType, defaultSrid = DEFAULT_SRID, title = 'Shape', nullable = false }: GeometryEditorProps) {
+export function GeometryEditor({
+	value,
+	onFinishedEditing,
+	onDraftChange,
+	expectedType,
+	defaultSrid = DEFAULT_SRID,
+	title = 'Shape',
+	nullable = false,
+	variant = 'popover',
+	readOnly = false,
+	initialTextDraft,
+	onExpandToCard,
+}: GeometryEditorProps) {
+	const inCard = variant === 'card';
 	const mapSettings = useMapSettings();
 	const [geometry, setGeometry] = useState(() => parseGeometryValue(value) ?? undefined);
 	const [srid, setSrid] = useState(() => geometry?.srid ?? defaultSrid);
-	const [textDraft, setTextDraft] = useState<{ format: TextFormat; text: string; error?: string } | null>(() => {
+	const [textDraft, setTextDraft] = useState<(GeometryTextDraft & { error?: string }) | null>(() => {
+		if (initialTextDraft) return { ...initialTextDraft, error: parseText(initialTextDraft.text, initialTextDraft.format).error };
 		if (geometry || value == null || value === '') return null;
 		const text = typeof value === 'string' ? value : prettyGeoJson(value);
 		return { format: 'json', text, error: parseText(text, 'json').error };
@@ -89,7 +110,7 @@ export function GeometryEditor({ value, onFinishedEditing, expectedType, default
 	const [mapError, setMapError] = useState<string | null>(null);
 	const [mapUnavailable, setMapUnavailable] = useState(false);
 	const showMap = mapSettings.tiles !== null && !mapUnavailable;
-	const [tab, setTab] = useState<GeometryTab>(() => showMap && !textDraft ? 'map' : 'json');
+	const [tab, setTab] = useState<GeometryTab>(() => textDraft?.format ?? (showMap ? 'map' : 'json'));
 	const activeTab = tab === 'map' && !showMap ? 'json' : tab;
 	const [mapVisited, setMapVisited] = useState(activeTab === 'map');
 	const [mapVersion, setMapVersion] = useState(0);
@@ -106,6 +127,7 @@ export function GeometryEditor({ value, onFinishedEditing, expectedType, default
 	}
 
 	function changeText(text: string, format: TextFormat) {
+		onDraftChange?.();
 		const result = parseText(text, format);
 		setTextDraft({ format, text, error: result.error });
 		if (!result.error) {
@@ -124,8 +146,12 @@ export function GeometryEditor({ value, onFinishedEditing, expectedType, default
 		: undefined;
 	const validationError = textDraft?.error ?? mapError ?? typeError;
 
+	function serializeDraft(includeDefaultSrid = false) {
+		return geometry ? JSON.stringify(geojsonInput({ ...geometry, srid }, includeDefaultSrid)) : '';
+	}
+
 	function save() {
-		if (!validationError) onFinishedEditing(geometry ? JSON.stringify(geojsonInput({ ...geometry, srid })) : '');
+		if (!readOnly && !validationError) onFinishedEditing(serializeDraft());
 	}
 
 	function handleEditorKeyDown(event: React.KeyboardEvent) {
@@ -143,10 +169,10 @@ export function GeometryEditor({ value, onFinishedEditing, expectedType, default
 	useLayoutEffect(() => {
 		const editor = editorRef.current;
 		const content = contentRef.current;
-		if (!editor || !content || overlayMaxHeight <= 0) return;
+		if (inCard || !editor || !content || overlayMaxHeight <= 0) return;
 		const fixedUI = editor.scrollHeight - content.scrollHeight;
 		setScrollBudget(Math.max(0, overlayMaxHeight - fixedUI));
-	}, [overlayMaxHeight]);
+	}, [inCard, overlayMaxHeight]);
 
 	function textPanel(format: TextFormat) {
 		const isJson = format === 'json';
@@ -155,10 +181,10 @@ export function GeometryEditor({ value, onFinishedEditing, expectedType, default
 			? isJson ? prettyGeoJson(geojsonInput({ ...geometry, srid })) : geojsonToWkt(geometry.geojson, srid)
 			: '';
 		return (
-			<TabsContent value={format} className='mt-0 space-y-3 p-3'>
+			<TabsContent value={format} className={cn('mt-0 p-3', inCard && activeTab === format ? 'flex min-h-0 flex-col gap-3' : 'space-y-3')}>
 				{isJson && mapUnavailable && (
 					<p role='status' className='text-muted-foreground text-xs'>
-						The map is not available here. Edit the shape as GeoJSON.
+						The map is not available here. {readOnly ? 'View' : 'Edit'} the shape as GeoJSON.
 					</p>
 				)}
 				<Textarea
@@ -166,7 +192,8 @@ export function GeometryEditor({ value, onFinishedEditing, expectedType, default
 					aria-label={isJson ? 'GeoJSON' : 'WKT'}
 					value={textDraft?.format === format ? textDraft.text : preview}
 					onChange={(event) => changeText(event.target.value, format)}
-					className={cn('min-h-[200px] resize-none font-mono text-sm', validationError && 'border-destructive')}
+					readOnly={readOnly}
+					className={cn('min-h-[200px] resize-none font-mono text-sm', inCard && 'flex-1', validationError && 'border-destructive')}
 					placeholder={isJson ? prettyGeoJson(example.geojson) : geojsonToWkt(example.geojson)}
 					autoFocus={activeTab === format}
 				/>
@@ -178,20 +205,39 @@ export function GeometryEditor({ value, onFinishedEditing, expectedType, default
 	return (
 		<EditorFocusTrap
 			onEscape={() => onFinishedEditing()}
-			className={`bg-popover flex w-full ${OVERLAY.xl} flex-col overflow-hidden rounded-lg border shadow-lg`}
+			className={inCard ? 'flex h-full min-h-0 flex-1 flex-col' : `bg-popover flex w-full ${OVERLAY.xl} flex-col overflow-hidden rounded-lg border shadow-lg`}
 		>
 			<div ref={editorRef} onKeyDown={handleEditorKeyDown} className='flex min-h-0 flex-1 flex-col'>
 				<Tabs value={activeTab} onValueChange={(next) => changeTab(next as GeometryTab)} className='flex min-h-0 flex-1 flex-col'>
-					<EditorHeader title={title} chip={expectedType ? shapeKindName(expectedType) : null} className='px-3 pt-3 pb-2'>
-						<TabsList aria-label='Geometry format' className={SWITCH_TRACK}>
-							{showMap && <TabsTrigger value='map' className={SWITCH_TAB}><Map aria-hidden />Map</TabsTrigger>}
-							<TabsTrigger value='json' className={SWITCH_TAB}><FileText aria-hidden />GeoJSON</TabsTrigger>
-							<TabsTrigger value='wkt' className={SWITCH_TAB}>WKT</TabsTrigger>
-						</TabsList>
+					<EditorHeader title={inCard ? undefined : title} chip={expectedType ? shapeKindName(expectedType) : null} className='px-3 pt-3 pb-2'>
+						<div className='flex shrink-0 items-center gap-1'>
+							<TabsList aria-label='Geometry format' className={SWITCH_TRACK}>
+								{showMap && <TabsTrigger value='map' className={SWITCH_TAB}><Map aria-hidden />Map</TabsTrigger>}
+								<TabsTrigger value='json' className={SWITCH_TAB}><FileText aria-hidden />GeoJSON</TabsTrigger>
+								<TabsTrigger value='wkt' className={SWITCH_TAB}>WKT</TabsTrigger>
+							</TabsList>
+							{!inCard && onExpandToCard && (
+								<Button
+									size='icon-xs'
+									variant='ghost'
+									aria-label='Open in card'
+									disabled={Boolean(mapError)}
+									focusableWhenDisabled
+									title={mapError ?? 'Open in card'}
+									data-slot='geometry-expand-card'
+									onClick={() => onExpandToCard(
+										serializeDraft(defaultSrid !== DEFAULT_SRID),
+										textDraft && (textDraft.error || textDraft.format === activeTab) ? textDraft : undefined,
+									)}
+								>
+									<Maximize2 aria-hidden />
+								</Button>
+							)}
+						</div>
 					</EditorHeader>
-					<div ref={contentRef} className='min-h-0 flex-1 overflow-y-auto border-t' style={{ maxHeight: scrollBudget }}>
+					<div ref={contentRef} className={cn('min-h-0 flex-1 overflow-y-auto border-t', inCard && 'flex flex-col')} style={{ maxHeight: inCard ? undefined : scrollBudget }}>
 						{showMap && mapVisited && mapSettings.tiles && (
-							<TabsContent value='map' keepMounted className='mt-0 p-3'>
+							<TabsContent value='map' keepMounted className={cn('mt-0 p-3', inCard && activeTab === 'map' && 'flex min-h-0 flex-col')}>
 								<MapLoadBoundary onUnavailable={handleMapUnavailable}>
 									<MapPicker
 										key={mapVersion}
@@ -199,12 +245,16 @@ export function GeometryEditor({ value, onFinishedEditing, expectedType, default
 										srid={srid}
 										active={activeTab === 'map'}
 										expectedType={expectedType}
-										onDraftError={setMapError}
+										onDraftError={(error) => {
+											onDraftChange?.();
+											setMapError(error);
+										}}
 										onChange={(next) => {
 											setGeometry(next);
 											setTextDraft(null);
 										}}
-										height={280}
+										height={inCard ? 'full' : 280}
+										disabled={readOnly}
 										placeholder='Search for a location or click on the map...'
 										tiles={mapSettings.tiles}
 										placeSearch={mapSettings.placeSearch}
@@ -223,10 +273,11 @@ export function GeometryEditor({ value, onFinishedEditing, expectedType, default
 					)}
 					<EditorFooter
 						className='px-3 py-2'
-						onSave={save}
+						onSave={readOnly ? undefined : save}
+						onCancel={inCard ? () => onFinishedEditing() : undefined}
 						saveShortcut={`${modifierKeyLabel()} Enter`}
 						saveBlockedReason={validationError}
-						clear={editorClear(nullable, () => onFinishedEditing(null))}
+						clear={readOnly ? undefined : editorClear(nullable, () => onFinishedEditing(null))}
 					/>
 				</Tabs>
 			</div>

@@ -14,6 +14,7 @@ import { Card, CardContent } from '@constructive-io/ui/card';
 import { InputGroup, InputGroupAddon, InputGroupInput } from '@constructive-io/ui/input-group';
 
 type MapTiles = NonNullable<MapSettings['tiles']>;
+type MapHeight = number | 'full';
 type DrawKind = Exclude<GeometryKind, 'GeometryCollection'>;
 type MapPickerValue = GeometryValue & { srid: number; x: number; y: number };
 
@@ -27,7 +28,7 @@ interface MapPickerProps {
 	className?: string;
 	placeholder?: string;
 	disabled?: boolean;
-	height?: number;
+	height?: MapHeight;
 	markerColor?: string;
 	tiles?: MapTiles;
 	placeSearch?: SheetsMapPlaceSearch | null;
@@ -141,7 +142,7 @@ interface LeafletMapProps {
 	onMove: (index: number, position: Position) => void;
 	onRemove: (index: number) => void;
 	disabled: boolean;
-	height: number;
+	height: MapHeight;
 	markerColor: string;
 	tiles: MapTiles;
 	projected: boolean;
@@ -170,7 +171,7 @@ const LeafletMapInner = lazy(() =>
 		const { MapContainer, TileLayer, Marker, Polygon, Polyline, useMapEvents, useMap } = moduleExports(reactLeafletModule);
 		const L = moduleExports(leafletModule);
 
-		function MapEvents({ onInsert, fitShape, focus, projected, active, disabled }: LeafletMapProps): null {
+		function MapEvents({ onInsert, fitShape, focus, projected, active, disabled, height }: LeafletMapProps): null {
 			const map = useMap();
 			const lastFit = useRef<MapShape | undefined>(undefined);
 			useMapEvents({
@@ -192,6 +193,12 @@ const LeafletMapInner = lazy(() =>
 			useEffect(() => {
 				if (focus) map.setView(focus, 15);
 			}, [focus, map]);
+			useEffect(() => {
+				if (!active || height !== 'full' || typeof ResizeObserver === 'undefined') return;
+				const observer = new ResizeObserver(() => map.invalidateSize({ pan: false }));
+				observer.observe(map.getContainer());
+				return () => observer.disconnect();
+			}, [active, height, map]);
 			return null;
 		}
 
@@ -224,8 +231,8 @@ const LeafletMapInner = lazy(() =>
 					center={projected ? [0, 0] : [40.7128, -74.006]}
 					zoom={projected ? 0 : 10}
 					{...(projected ? { crs: L.CRS.Simple, minZoom: -24, maxZoom: 12 } : {})}
-					style={{ height, width: '100%' }}
-					className='z-0'
+					style={{ height: height === 'full' ? undefined : height, width: '100%' }}
+					className={cn('z-0', height === 'full' && 'min-h-[320px] flex-1')}
 				>
 					{!projected && <TileLayer attribution={tiles.attribution} url={tiles.url} {...(tiles.subdomains ? { subdomains: tiles.subdomains } : {})} />}
 					{features.map((feature, index) => {
@@ -254,9 +261,12 @@ const LeafletMapInner = lazy(() =>
 	}),
 );
 
-function MapLoading({ height }: { height: number }) {
+function MapLoading({ height }: { height: MapHeight }) {
 	return (
-		<div style={{ height: `${height}px` }} className='bg-muted flex items-center justify-center rounded-lg border'>
+		<div style={{ height: height === 'full' ? undefined : height }} className={cn(
+			'bg-muted flex items-center justify-center rounded-lg border',
+			height === 'full' && 'min-h-[320px] flex-1',
+		)}>
 			<Loader2 className='h-6 w-6 animate-spin text-muted-foreground' />
 		</div>
 	);
@@ -407,7 +417,7 @@ export function MapPicker({
 	}, []);
 
 	return (
-		<div className={cn('relative w-full', className)}>
+		<div className={cn('relative w-full', height === 'full' && 'flex min-h-0 flex-1 flex-col', className)}>
 			{showSearch ? (
 				<div className='relative mb-2'>
 					<InputGroup>
@@ -514,8 +524,8 @@ export function MapPicker({
 					)}
 				</div>
 			)}
-			<Card className='overflow-hidden py-0'>
-				<CardContent className='p-0'>
+			<Card className={cn('overflow-hidden py-0', height === 'full' && 'min-h-[320px] flex-1')}>
+				<CardContent className={cn('p-0', height === 'full' && 'flex min-h-0 flex-1 flex-col')}>
 					<Suspense fallback={<MapLoading height={height} />}>
 						<LeafletMapInner
 							key={projected ? 'projected' : 'geographic'}

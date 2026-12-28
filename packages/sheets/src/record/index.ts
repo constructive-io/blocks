@@ -2,6 +2,8 @@ export { RecordPanel, recordPanelEntryId } from './record-panel';
 export type { RecordDrawerRenderProps, RecordPanelProps } from './record-panel';
 export { CardStackRecordDrawer, renderCardStackRecordDrawer } from './card-stack-record-drawer';
 export type { CardStackRecordDrawerOptions, CardStackRecordDrawerProps } from './card-stack-record-drawer';
+export { SheetsMapStackCard, openGeometryMapCard } from './card-stack-map-card';
+export type { SheetsMapStackCardProps, OpenGeometryMapCardOptions } from './card-stack-map-card';
 export { useGridRecordPanel } from './use-grid-record-panel';
 export type { GridRecordPanel, UseGridRecordPanelArgs } from './use-grid-record-panel';
 export { useRecordPanelState } from './use-record-panel-state';

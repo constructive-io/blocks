@@ -7,7 +7,7 @@
 // the form and nothing is written.
 
 import { useMemo, useState } from 'react';
-import { Map } from 'lucide-react';
+import { Map, Maximize2 } from 'lucide-react';
 
 import type { ColumnModel, InputFieldModel } from '@constructive-io/data';
 import { Button } from '@constructive-io/ui/button';
@@ -18,6 +18,8 @@ import { MapLoadBoundary } from '../../grid/editors/map-load-boundary';
 import { OVERLAY_SM } from '../../grid/editors/overlay-presets';
 import { parseColumnInput } from '../../cell-types/column-value';
 import { fieldLabel } from '../../cell-types/field-label';
+import type { GeometryTextDraft } from '../../grid/editors/geometry-editor';
+import { useOpenGeometryMapCard } from '../../record/card-stack-map-card';
 import { cn } from '../../utils/cn';
 import { parseGeometryValue } from '../../utils/geometry-format';
 import { MapPicker } from '../../utils/map-picker';
@@ -58,6 +60,7 @@ interface RecordFormProps {
 	title: string;
 	onCommit: (next: unknown) => void;
 	onCancel?: () => void;
+	onExpandToCard?: (value: unknown, initialTextDraft?: GeometryTextDraft) => void;
 	/** Field names in the order to show them; fields not listed follow in the API's order. */
 	fieldOrder?: readonly string[];
 }
@@ -74,7 +77,7 @@ function orderFields(fields: readonly InputFieldModel[], order: readonly string[
 const NUMERIC_TYPES = new Set(['Float', 'BigFloat', 'Int', 'BigInt']);
 
 /** The form itself, for a column whose write input lists its fields. */
-export function RecordForm({ column, value, title, onCommit, onCancel, fieldOrder }: RecordFormProps) {
+export function RecordForm({ column, value, title, onCommit, onCancel, onExpandToCard, fieldOrder }: RecordFormProps) {
 	const fields = useMemo(() => orderFields(column.value.input?.fields ?? [], fieldOrder), [column, fieldOrder]);
 	const isPoint = column.value.kind === 'point' || (
 		fields.length === 2 && ['x', 'y'].every((name) => fields.some((field) => field.name === name && NUMERIC_TYPES.has(field.value.typeName)))
@@ -95,6 +98,13 @@ export function RecordForm({ column, value, title, onCommit, onCancel, fieldOrde
 		const y = texts.y?.trim();
 		return x && y ? { x: Number(x), y: Number(y) } : undefined;
 	}, [texts.x, texts.y]);
+
+	function expandToCard() {
+		const incomplete = !parseGeometryValue(mapValue) && Boolean(texts.x?.trim() || texts.y?.trim());
+		onExpandToCard?.(mapValue, incomplete
+			? { format: 'wkt', text: `POINT (${texts.x ?? ''} ${texts.y ?? ''})` }
+			: undefined);
+	}
 
 	function save() {
 		const draft: Record<string, unknown> = {};
@@ -128,10 +138,20 @@ export function RecordForm({ column, value, title, onCommit, onCancel, fieldOrde
 			onKeyDown={handleKeyDown}
 		>
 			<EditorHeader title={title} chip={isPoint ? 'Point' : isInterval ? formatIntervalPreview(texts) : `${fields.length} ${fields.length === 1 ? 'field' : 'fields'}`}>
-				{isPoint && tiles && !mapUnavailable && (
-					<Button type='button' variant='outline' size='xs' aria-expanded={showMap} onClick={() => setShowMap(!showMap)}>
-						<Map aria-hidden /> Map
-					</Button>
+				{isPoint && (
+					<div className='flex shrink-0 items-center gap-1'>
+						{tiles && !mapUnavailable && (
+							<Button type='button' variant='outline' size='xs' aria-expanded={showMap} onClick={() => setShowMap(!showMap)}>
+								<Map aria-hidden /> Map
+							</Button>
+						)}
+						{onExpandToCard && (
+							<Button size='icon-xs' variant='ghost' aria-label='Open in card' title='Open in card'
+								data-slot='geometry-expand-card' onClick={expandToCard}>
+								<Maximize2 aria-hidden />
+							</Button>
+						)}
+					</div>
 				)}
 			</EditorHeader>
 			<div className='grid grid-cols-[auto_1fr] items-center gap-x-3 gap-y-2'>
@@ -206,7 +226,8 @@ export function RecordForm({ column, value, title, onCommit, onCancel, fieldOrde
 }
 
 /** Overlay editor for record, point and duration cells. */
-export function RecordEditorDom({ value, column, colKey, onCancel, onCommit }: EditorProps) {
+export function RecordEditorDom({ value, column, colKey, onCancel, onCommit, readOnlyReason }: EditorProps) {
+	const openMapCard = useOpenGeometryMapCard();
 	if (!column?.value.input?.fields?.length) {
 		// Routing makes such a cell read-only; this guards a consumer that routes here anyway.
 		return (
@@ -220,5 +241,18 @@ export function RecordEditorDom({ value, column, colKey, onCancel, onCommit }: E
 			</div>
 		);
 	}
-	return <RecordForm column={column} value={value} title={fieldLabel(column.name ?? colKey)} onCommit={onCommit} onCancel={onCancel} />;
+	const title = fieldLabel(column.name ?? colKey);
+	return (
+		<RecordForm
+			column={column}
+			value={value}
+			title={title}
+			onCommit={onCommit}
+			onCancel={onCancel}
+			onExpandToCard={openMapCard && column.value.kind === 'point' ? (draftValue, initialTextDraft) => {
+				onCancel();
+				openMapCard({ value: draftValue, initialTextDraft, title, nativePoint: true, nullable: column.nullable, readOnlyReason, onCommit });
+			} : undefined}
+		/>
+	);
 }

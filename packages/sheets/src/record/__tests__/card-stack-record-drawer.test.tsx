@@ -56,6 +56,80 @@ describe('Sheets renderRecordDrawer with CardStackProvider', () => {
 			root.unmount();
 		});
 		container.remove();
+		vi.restoreAllMocks();
+	});
+
+	it.each([
+		[3, 'saves to the original row after it moves'],
+		[1, 'keeps the draft until the original row is available again'],
+	])('with page size %i, the Map card %s', async (pageSize) => {
+		vi.spyOn(HTMLElement.prototype, 'offsetWidth', 'get').mockReturnValue(4000);
+		vi.spyOn(HTMLElement.prototype, 'offsetHeight', 'get').mockReturnValue(900);
+		vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockReturnValue(new DOMRect(0, 0, 4000, 33));
+		const config: SheetsConfig = {
+			endpoint: 'http://test.local/graphql',
+			execute: backend.execute,
+			auth: { mode: 'embedded', getToken: () => 'test-token' },
+			map: { tiles: 'off' },
+		};
+		const render = (direction: 'asc' | 'desc') => (
+			<CardStackProvider>
+				<SheetsProvider config={config}>
+					<div style={{ height: 800, width: 20000 }}>
+						<Sheets tableName='StructuredKind' pageSize={pageSize} sort={[{ column: 'id', direction }]} />
+					</div>
+				</SheetsProvider>
+				<CardStackViewport />
+			</CardStackProvider>
+		);
+		const cell = (field: string) => {
+			const headers = [...container.querySelectorAll<HTMLElement>('[role="columnheader"][data-col-key]')];
+			const column = headers.findIndex((header) => header.dataset.colKey === field);
+			return container.querySelector<HTMLElement>(`#sheets-cell-0-${column}`);
+		};
+		const first = backend.rows.StructuredKind[0]!;
+		const last = backend.rows.StructuredKind.at(-1)!;
+		const lastPoint = last.nativePoint;
+		await act(async () => root.render(render('asc')));
+		await waitUntil(() => cell('id')?.textContent?.trim() === first.id, 'the original first row');
+		await act(async () => cell('nativePoint')!.dispatchEvent(new MouseEvent('dblclick', { bubbles: true })));
+		const open = await waitUntil(
+			() => document.querySelector<HTMLButtonElement>('button[aria-label="Open in card"]'), 'open in card',
+		);
+		await act(async () => open.click());
+		const map = await waitUntil(() => document.querySelector('[data-slot="sheets-map-stack-card"]'), 'map card');
+		await act(async () => root.render(render('desc')));
+		await waitUntil(() => cell('id')?.textContent?.trim() === last.id, 'the new first row after sort');
+		const input = map.querySelector('textarea')!;
+		await act(async () => {
+			Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value')!.set!.call(
+				input, '{"type":"Point","coordinates":[3,4]}',
+			);
+			input.dispatchEvent(new Event('input', { bubbles: true }));
+		});
+		const save = Array.from(map.querySelectorAll('button')).find((button) => button.textContent === 'Save')!;
+		await act(async () => save.click());
+		if (pageSize === 1) {
+			await waitUntil(() => toast.error.mock.calls.some(([message]) =>
+				message.description === 'This row is no longer available in the grid.'), 'the refused save');
+			await settle(350);
+			expect(map.isConnected).toBe(true);
+			expect(map.querySelector('[role="alert"]')?.textContent).toBe('Could not save changes. Check the field requirements or try again.');
+			expect(backend.mutationRequests()).toHaveLength(0);
+			expect(JSON.parse(input.value)).toEqual({ type: 'Point', coordinates: [3, 4] });
+			await act(async () => {
+				Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value')!.set!.call(input, ` ${input.value}`);
+				input.dispatchEvent(new Event('input', { bubbles: true }));
+			});
+			expect(map.querySelector('[role="alert"]')).toBeNull();
+			await act(async () => root.render(render('asc')));
+			await waitUntil(() => cell('id')?.textContent?.trim() === first.id, 'the original row back on the page');
+			await act(async () => save.click());
+		}
+		await waitUntil(() => backend.mutationRequests().length > 0, 'the saved point mutation');
+		await waitUntil(() => !map.isConnected, 'the saved Map card to close');
+		expect(backend.rows.StructuredKind.find((row) => row.id === first.id)?.nativePoint).toEqual({ x: 3, y: 4 });
+		expect(backend.rows.StructuredKind.find((row) => row.id === last.id)?.nativePoint).toEqual(lastPoint);
 	});
 
 	it('renders the record panel inside CardStackProvider instead of the built-in Sheet and syncs close', async () => {
@@ -117,5 +191,51 @@ describe('Sheets renderRecordDrawer with CardStackProvider', () => {
 			'record stack card dismissed',
 		);
 		expect(onRecordOpenChange).toHaveBeenLastCalledWith(null);
+	});
+
+	it('opens a native point in a second card and saves it back to the same record', async () => {
+		const config: SheetsConfig = {
+			endpoint: 'http://test.local/graphql',
+			execute: backend.execute,
+			auth: { mode: 'embedded', getToken: () => 'test-token' },
+			map: { tiles: 'off' },
+		};
+		const handleRef = createRef<SheetsHandle>();
+		await act(async () => {
+			root.render(
+				<CardStackProvider>
+					<SheetsProvider config={config}>
+						<Sheets ref={handleRef} tableName='StructuredKind' renderRecordDrawer={renderCardStackRecordDrawer()} />
+					</SheetsProvider>
+					<CardStackViewport />
+				</CardStackProvider>,
+			);
+		});
+		await waitUntil(() => container.querySelector('[role="grid"]'), 'grid render');
+		await act(async () => handleRef.current?.openRecord(backend.rows.StructuredKind[0]!.id as SheetsRowIdentifier));
+		const expand = await waitUntil(
+			() => document.querySelector<HTMLButtonElement>('button[aria-label="Open Native point in map card"]'),
+			'native point card button',
+		);
+		const record = expand.closest('[data-slot="sheets-record-stack-card"]');
+		expect(record).not.toBeNull();
+		await act(async () => expand.click());
+		const map = await waitUntil(() => document.querySelector('[data-slot="sheets-map-stack-card"]'), 'map card');
+		expect(record?.isConnected).toBe(true);
+		expect(Array.from(map.querySelectorAll('[role="tab"]'), (tab) => tab.textContent)).toEqual(['GeoJSON', 'WKT']);
+		const input = map.querySelector('textarea')!;
+		expect(JSON.parse(input.value)).toEqual({ type: 'Point', coordinates: [1.5, -2.25] });
+		await act(async () => {
+			Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value')!.set!.call(
+				input, '{"type":"Point","coordinates":[3,4]}',
+			);
+			input.dispatchEvent(new Event('input', { bubbles: true }));
+		});
+		await act(async () => Array.from(map.querySelectorAll('button')).find((button) => button.textContent === 'Save')!.click());
+		await waitUntil(() => !map.isConnected, 'map card dismissed');
+		await waitUntil(() => backend.rows.StructuredKind[0]!.nativePoint &&
+			(backend.rows.StructuredKind[0]!.nativePoint as { x: number }).x === 3, 'native point saved');
+		expect(backend.rows.StructuredKind[0]!.nativePoint).toEqual({ x: 3, y: 4 });
+		expect(record?.isConnected).toBe(true);
 	});
 });
