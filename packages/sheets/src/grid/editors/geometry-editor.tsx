@@ -218,7 +218,9 @@ export function GeometryEditor({
 									size='icon-xs'
 									variant='ghost'
 									aria-label='Open in card'
-									title='Open in card'
+									disabled={Boolean(mapError)}
+									focusableWhenDisabled
+									title={mapError ?? 'Open in card'}
 									data-slot='geometry-expand-card'
 									onClick={() => onExpandToCard(
 										serializeDraft(defaultSrid !== DEFAULT_SRID),

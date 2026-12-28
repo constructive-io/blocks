@@ -6,6 +6,7 @@ import { expect, it, vi } from 'vitest';
 
 import type { ColumnModel } from '@constructive-io/data';
 import { RecordForm } from '../../grid-dom/editors/record-editor';
+import { GeometryEditor } from '../../grid/editors/geometry-editor';
 import { MapPicker } from '../map-picker';
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
@@ -106,6 +107,25 @@ it('draws and edits separate polygons without publishing incomplete exterior rin
 		expect(container.querySelectorAll('[aria-label="Polygon on map"]')).toHaveLength(2);
 		await act(async () => button(container, 'Remove part').click());
 		expect(onChange.mock.lastCall?.[0].geojson.coordinates).toHaveLength(1);
+	});
+});
+
+it('keeps an unfinished drawing in the popover until it can be opened in a card', async () => {
+	const onExpandToCard = vi.fn();
+	await mount(<GeometryEditor value={null} expectedType='Polygon' onFinishedEditing={vi.fn()} onExpandToCard={onExpandToCard} />, async (container) => {
+		const expand = container.querySelector<HTMLButtonElement>('[aria-label="Open in card"]')!;
+		expect(expand.getAttribute('aria-disabled')).not.toBe('true');
+		await clickMap(0, 0);
+		expect(expand.title).toBe('Add at least three vertices to each ring.');
+		await act(async () => expand.click());
+		expect(onExpandToCard).not.toHaveBeenCalled();
+		await clickMap(1, 0);
+		await clickMap(1, 1);
+		await act(async () => expand.click());
+		expect(onExpandToCard).toHaveBeenCalledWith(
+			JSON.stringify({ type: 'Polygon', coordinates: [[[0, 0], [1, 0], [1, 1], [0, 0]]] }),
+			undefined,
+		);
 	});
 });
 
