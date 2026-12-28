@@ -1,6 +1,6 @@
 'use client';
 
-import { useContext } from 'react';
+import { useContext, useRef, useState } from 'react';
 import { QueryClientContext, QueryClientProvider, type QueryClient } from '@tanstack/react-query';
 import { parseWidthToPixels, useOptionalCardStack, type CardStackApi } from '@constructive-io/ui/stack';
 
@@ -34,6 +34,12 @@ export function SheetsMapStackCard({
 	onCancel,
 	...editorProps
 }: SheetsMapStackCardProps) {
+	const [saveError, setSaveError] = useState<string | null>(null);
+	const saveAttempt = useRef(0);
+	const clearSaveError = () => {
+		saveAttempt.current++;
+		setSaveError(null);
+	};
 	const content = (
 		<SheetsReadOnlyProvider readOnly={readOnlyReason}>
 			<SheetsContext.Provider value={sheetsContext ?? null}>
@@ -43,14 +49,21 @@ export function SheetsMapStackCard({
 						variant='card'
 						expectedType={nativePoint ? 'Point' : editorProps.expectedType}
 						readOnly={Boolean(readOnlyReason)}
-						onFinishedEditing={(next) => {
+						onDraftChange={clearSaveError}
+						onFinishedEditing={async (next) => {
+							clearSaveError();
 							if (next === undefined) return onCancel();
+							const attempt = saveAttempt.current;
 							const shape = nativePoint ? parseGeometryValue(next)?.geojson : undefined;
-							onCommit(shape?.type === 'Point'
+							const result = await onCommit(shape?.type === 'Point'
 								? (shape.coordinates.length ? { x: shape.coordinates[0], y: shape.coordinates[1] } : null)
 								: next);
+							if (result === false && saveAttempt.current === attempt) {
+								setSaveError('Could not save changes. Check the field requirements or try again.');
+							}
 						}}
 					/>
+					{saveError && <p role='alert' className='text-destructive shrink-0 px-3 pb-2 text-xs'>{saveError}</p>}
 				</div>
 			</SheetsContext.Provider>
 		</SheetsReadOnlyProvider>

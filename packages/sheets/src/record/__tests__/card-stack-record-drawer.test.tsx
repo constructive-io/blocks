@@ -114,8 +114,14 @@ describe('Sheets renderRecordDrawer with CardStackProvider', () => {
 				message.description === 'This row is no longer available in the grid.'), 'the refused save');
 			await settle(350);
 			expect(map.isConnected).toBe(true);
+			expect(map.querySelector('[role="alert"]')?.textContent).toBe('Could not save changes. Check the field requirements or try again.');
 			expect(backend.mutationRequests()).toHaveLength(0);
 			expect(JSON.parse(input.value)).toEqual({ type: 'Point', coordinates: [3, 4] });
+			await act(async () => {
+				Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value')!.set!.call(input, ` ${input.value}`);
+				input.dispatchEvent(new Event('input', { bubbles: true }));
+			});
+			expect(map.querySelector('[role="alert"]')).toBeNull();
 			await act(async () => root.render(render('asc')));
 			await waitUntil(() => cell('id')?.textContent?.trim() === first.id, 'the original row back on the page');
 			await act(async () => save.click());

@@ -39,6 +39,7 @@ const GEOMETRY_PLACEHOLDERS: Record<string, unknown> = {
 interface GeometryEditorProps {
 	value: unknown;
 	onFinishedEditing: (next?: unknown) => void;
+	onDraftChange?: () => void;
 	expectedType?: string;
 	defaultSrid?: number;
 	title?: string;
@@ -86,6 +87,7 @@ function parseText(text: string, format: TextFormat): { value?: GeometryValue; e
 export function GeometryEditor({
 	value,
 	onFinishedEditing,
+	onDraftChange,
 	expectedType,
 	defaultSrid = DEFAULT_SRID,
 	title = 'Shape',
@@ -125,6 +127,7 @@ export function GeometryEditor({
 	}
 
 	function changeText(text: string, format: TextFormat) {
+		onDraftChange?.();
 		const result = parseText(text, format);
 		setTextDraft({ format, text, error: result.error });
 		if (!result.error) {
@@ -242,7 +245,10 @@ export function GeometryEditor({
 										srid={srid}
 										active={activeTab === 'map'}
 										expectedType={expectedType}
-										onDraftError={setMapError}
+										onDraftError={(error) => {
+											onDraftChange?.();
+											setMapError(error);
+										}}
 										onChange={(next) => {
 											setGeometry(next);
 											setTextDraft(null);
