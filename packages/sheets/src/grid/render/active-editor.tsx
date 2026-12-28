@@ -28,7 +28,7 @@ export interface ActiveEditorInput {
 	getRowId: (row: SheetsRow | null | undefined, index: number) => string;
 	tableName: string;
 	tableModel: TableModel | null;
-	commitBulkOrSingle: (rowIndex: number, colKey: string, value: unknown) => void;
+	commitOverlayValue: (rowId: string, rowIndex: number, colKey: string, value: unknown) => void;
 	overlayClose: () => void;
 	commitCellPatch: (rowIndex: number, patch: Record<string, unknown>) => void;
 	submitDraftRow: (draftRowId: string) => Promise<DraftSubmitResult>;
@@ -48,7 +48,7 @@ export function activeEditorElement({
 	getRowId,
 	tableName,
 	tableModel,
-	commitBulkOrSingle,
+	commitOverlayValue,
 	overlayClose,
 	commitCellPatch,
 	submitDraftRow,
@@ -64,6 +64,7 @@ export function activeEditorElement({
 	if (intent.mode !== 'overlay') return null;
 	const Editor = intent.editor;
 	const row = combinedRows[active.rowIndex];
+	const rowId = activeMediaDraft?.rowId ?? getRowId(row, active.rowIndex);
 	const rowValue = activeMediaDraft ? activeMediaDraft.value : row?.[active.colKey];
 	const geom = computeOverlayGeometry(
 		typeof window !== 'undefined' ? window.innerHeight : 800,
@@ -82,7 +83,7 @@ export function activeEditorElement({
 				value={rowValue}
 				cell={resolution.cell}
 				colKey={active.colKey}
-				rowId={activeMediaDraft?.rowId ?? getRowId(row, active.rowIndex)}
+				rowId={rowId}
 				rowIdentifier={resolution.rowIdentifier}
 				row={row ?? null}
 				rowIndex={active.rowIndex}
@@ -95,7 +96,7 @@ export function activeEditorElement({
 				readOnlyReason={resolution.readOnlyReason ?? null}
 				initialText={active.initialText}
 				onCommit={(next) => {
-					commitBulkOrSingle(active.rowIndex, active.colKey, next);
+					commitOverlayValue(rowId, active.rowIndex, active.colKey, next);
 					overlayClose();
 				}}
 				onCommitPatch={(patch) => {

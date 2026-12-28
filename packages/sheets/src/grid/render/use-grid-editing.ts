@@ -20,7 +20,7 @@ import type { GridEditingCell } from '../../table/grid-viewport';
 import type { SheetsColumnDescriptor } from '../../table/use-sheets-table-instance';
 import { getDraftMeta, type SheetsRow } from '../row-model';
 import type { SheetsShellBindings } from '../use-sheets';
-import { reportReadOnlyCell } from '../write-feedback';
+import { reportReadOnlyCell, reportRejectedWrites } from '../write-feedback';
 
 export interface UseGridEditingInput {
 	tableName: string;
@@ -86,6 +86,8 @@ export function useGridEditing({ tableName, shell, config, canUpload, scopeKey, 
 	getEditorComponentRef.current = getEditorComponent;
 	const combinedRowsRef = useRef(combinedRows);
 	combinedRowsRef.current = combinedRows;
+	const rowLookupRef = useRef({ tableName, scopeKey, getRowId: shell.getRowId });
+	rowLookupRef.current = { tableName, scopeKey, getRowId: shell.getRowId };
 	const commitCellValueRef = useRef(commitCellValue);
 	commitCellValueRef.current = commitCellValue;
 	const commitCellsRef = useRef(commitCells);
@@ -186,6 +188,24 @@ export function useGridEditing({ tableName, shell, config, canUpload, scopeKey, 
 			commitCellValueRef.current(rowIndex, colKey, value);
 		},
 		[],
+	);
+	const commitOverlayValue = useCallback(
+		(rowId: string, originalIndex: number, colKey: string, value: unknown) => {
+			const current = rowLookupRef.current;
+			const rows = combinedRowsRef.current;
+			const matches = (row: SheetsRow | undefined, index: number) => row && current.getRowId(row, index) === rowId;
+			if (current.tableName === tableName && current.scopeKey === scopeKey) {
+				const index = matches(rows[originalIndex], originalIndex)
+					? originalIndex
+					: rows.findIndex(matches);
+				if (index >= 0) {
+					commitBulkOrSingle(index, colKey, value);
+					return;
+				}
+			}
+			reportRejectedWrites([{ rowIndex: originalIndex, colKey, reason: 'This row is no longer available in the grid.' }], 1);
+		},
+		[commitBulkOrSingle, scopeKey, tableName],
 	);
 
 	// ============== INLINE (IN-CELL) EDIT WIRING ==============
@@ -292,7 +312,7 @@ export function useGridEditing({ tableName, shell, config, canUpload, scopeKey, 
 		columnsRef,
 		openEditorImpl,
 		openEditor,
-		commitBulkOrSingle,
+		commitOverlayValue,
 		editingCell,
 		onInlineCommit,
 		openEditorAtActiveCell,

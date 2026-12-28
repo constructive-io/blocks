@@ -56,6 +56,58 @@ describe('Sheets renderRecordDrawer with CardStackProvider', () => {
 			root.unmount();
 		});
 		container.remove();
+		vi.restoreAllMocks();
+	});
+
+	it('saves a map draft to its original grid row after the host reverses the sort', async () => {
+		vi.spyOn(HTMLElement.prototype, 'offsetWidth', 'get').mockReturnValue(4000);
+		vi.spyOn(HTMLElement.prototype, 'offsetHeight', 'get').mockReturnValue(900);
+		vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockReturnValue(new DOMRect(0, 0, 4000, 33));
+		const config: SheetsConfig = {
+			endpoint: 'http://test.local/graphql',
+			execute: backend.execute,
+			auth: { mode: 'embedded', getToken: () => 'test-token' },
+			map: { tiles: 'off' },
+		};
+		const render = (direction: 'asc' | 'desc') => (
+			<CardStackProvider>
+				<SheetsProvider config={config}>
+					<div style={{ height: 800, width: 20000 }}>
+						<Sheets tableName='StructuredKind' sort={[{ column: 'id', direction }]} />
+					</div>
+				</SheetsProvider>
+				<CardStackViewport />
+			</CardStackProvider>
+		);
+		const cell = (field: string) => {
+			const headers = [...container.querySelectorAll<HTMLElement>('[role="columnheader"][data-col-key]')];
+			const column = headers.findIndex((header) => header.dataset.colKey === field);
+			return container.querySelector<HTMLElement>(`#sheets-cell-0-${column}`);
+		};
+		const first = backend.rows.StructuredKind[0]!;
+		const last = backend.rows.StructuredKind.at(-1)!;
+		const lastPoint = last.nativePoint;
+		await act(async () => root.render(render('asc')));
+		await waitUntil(() => cell('id')?.textContent?.trim() === first.id, 'the original first row');
+		await act(async () => cell('nativePoint')!.dispatchEvent(new MouseEvent('dblclick', { bubbles: true })));
+		const open = await waitUntil(
+			() => document.querySelector<HTMLButtonElement>('button[aria-label="Open in card"]'), 'open in card',
+		);
+		await act(async () => open.click());
+		const map = await waitUntil(() => document.querySelector('[data-slot="sheets-map-stack-card"]'), 'map card');
+		await act(async () => root.render(render('desc')));
+		await waitUntil(() => cell('id')?.textContent?.trim() === last.id, 'the new first row after sort');
+		const input = map.querySelector('textarea')!;
+		await act(async () => {
+			Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value')!.set!.call(
+				input, '{"type":"Point","coordinates":[3,4]}',
+			);
+			input.dispatchEvent(new Event('input', { bubbles: true }));
+		});
+		await act(async () => Array.from(map.querySelectorAll('button')).find((button) => button.textContent === 'Save')!.click());
+		await waitUntil(() => backend.mutationRequests().length > 0, 'the saved point mutation');
+		expect(backend.rows.StructuredKind.find((row) => row.id === first.id)?.nativePoint).toEqual({ x: 3, y: 4 });
+		expect(backend.rows.StructuredKind.find((row) => row.id === last.id)?.nativePoint).toEqual(lastPoint);
 	});
 
 	it('renders the record panel inside CardStackProvider instead of the built-in Sheet and syncs close', async () => {
