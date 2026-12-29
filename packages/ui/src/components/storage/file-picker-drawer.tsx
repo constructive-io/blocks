@@ -1706,6 +1706,7 @@ export function StorageFilePickerDrawer({
 	const handleSelectBucket = React.useCallback((bucketId: string) => {
 		setSelectedBucketId(bucketId);
 		setSelectedIds([]);
+		setObjects([]);
 	}, []);
 
 	return (
