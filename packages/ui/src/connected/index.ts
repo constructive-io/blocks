@@ -5,6 +5,17 @@ export {
 	type ConstructiveBillingConsoleProps,
 } from './constructive-billing-console';
 export {
+	ConstructiveIntegrationConfig,
+	ConstructiveIntegrationsCatalog,
+	createIntegrationContainerBindings,
+	useIntegrationContainerBindings,
+	type ConstructiveIntegrationConfigProps,
+	type ConstructiveIntegrationsCatalogProps,
+	type IntegrationConnectionsResult,
+	type IntegrationContainerAdapter,
+	type IntegrationContainerBindings,
+} from './constructive-integrations';
+export {
 	ConstructiveOrgMembers,
 	type ConstructiveOrgMembersProps,
 	type ConstructiveOrgMembersTab,

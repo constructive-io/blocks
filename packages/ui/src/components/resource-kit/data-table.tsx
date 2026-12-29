@@ -1,6 +1,6 @@
 'use client';
 
-import { pageContext, type PageContextState } from '@constructive-io/data/page-context';
+import { pageContext, type PageContextState } from '../../lib/page-context';
 import { ArrowDownIcon, ArrowUpIcon, CircleAlertIcon, ExternalLinkIcon, MoreHorizontalIcon, PencilIcon, Trash2Icon } from 'lucide-react';
 import * as React from 'react';
 

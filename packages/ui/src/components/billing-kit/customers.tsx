@@ -1,6 +1,6 @@
 'use client';
 
-import { pageContext } from '@constructive-io/data/page-context';
+import { pageContext } from '../../lib/page-context';
 import { Building2, CalendarClock, ChevronRight, Gift, SlidersHorizontal, User, Users } from 'lucide-react';
 import * as React from 'react';
 

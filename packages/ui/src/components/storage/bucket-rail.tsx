@@ -1,6 +1,6 @@
 'use client';
 
-import { pageContext } from '@constructive-io/data/page-context';
+import { pageContext } from '../../lib/page-context';
 import { PlusIcon } from 'lucide-react';
 
 import { cn } from '../../lib/utils';

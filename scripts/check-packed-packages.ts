@@ -152,6 +152,7 @@ await writeFile(
         '@constructive-io/integration-icons': `file:${integrationIconsTarball}`,
         '@constructive-io/schema-builder': `file:${schemaBuilderTarball}`,
         '@constructive-io/sheets': `file:${sheetsTarball}`,
+        '@constructive-io/tabular-import': '^0.4.0',
         '@constructive-io/ui': `file:${uiTarball}`,
         react: '^19.0.0',
         'react-dom': '^19.0.0',
@@ -200,14 +201,15 @@ await writeFile(
   path.join(consumer, 'consumer.tsx'),
   `import * as UI from '@constructive-io/ui';
 import { Button } from '@constructive-io/ui/button';
-import { DiffViewer, ToolConfirmInline, CsvImportProposalCard, CsvWorkbookReviewCard, CsvWorkbookResultCard, type CsvProposalView, type CsvWorkbookView } from '@constructive-io/ui';
+import { DiffViewer, ToolConfirmInline } from '@constructive-io/ui';
+import { CsvImportProposalCard, CsvWorkbookReviewCard, CsvWorkbookResultCard, type CsvProposalView, type CsvWorkbookView } from '@constructive-io/ui/coding-agent/cards';
 import { FlowZoomPanel } from '@constructive-io/ui/flow-zoom-panel';
 import { createCommandRegistry, kbd } from '@constructive-io/command-palette';
 import { META_CONTRACT_VERSION, selectConsoleDataTables } from '@constructive-io/data';
 import { Sheets, SheetsProvider } from '@constructive-io/sheets';
 import { SchemaBuilder, DEFAULT_SCHEMA_BUILDER_PREFERENCES } from '@constructive-io/schema-builder';
 import { ConstructiveSchemaBuilder, createConstructiveSchemaBuilderAdapter } from '@constructive-io/schema-builder/connected';
-import { ConstructiveBillingConsole, ConstructiveOrgMembers, ConstructiveStorageBrowser } from '@constructive-io/ui/connected';
+import { ConstructiveBillingConsole, ConstructiveIntegrationConfig, ConstructiveIntegrationsCatalog, ConstructiveOrgMembers, ConstructiveStorageBrowser } from '@constructive-io/ui/connected';
 import * as Core from '@constructive-io/schema-builder/core';
 import * as Fields from '@constructive-io/schema-builder/fields';
 import * as Relationships from '@constructive-io/schema-builder/relationships';
@@ -218,6 +220,7 @@ import * as Tables from '@constructive-io/schema-builder/tables';
 const element = <Button>Package consumer</Button>;
 const commandRegistry = createCommandRegistry({ groups: [], commands: [] });
 const publicSurface = [UI, FlowZoomPanel, commandRegistry, kbd('k', 'mod'), META_CONTRACT_VERSION, selectConsoleDataTables, Sheets, SheetsProvider, SchemaBuilder, DEFAULT_SCHEMA_BUILDER_PREFERENCES, ConstructiveSchemaBuilder, createConstructiveSchemaBuilderAdapter, ConstructiveBillingConsole, ConstructiveOrgMembers, ConstructiveStorageBrowser, Core, Fields, Relationships, Indexes, Policies, Tables, DiffViewer, ToolConfirmInline, CsvImportProposalCard, CsvWorkbookReviewCard, CsvWorkbookResultCard];
+void [ConstructiveIntegrationsCatalog, ConstructiveIntegrationConfig];
 declare const cardViews: [CsvProposalView, CsvWorkbookView];
 void cardViews;
 void element;
@@ -254,8 +257,11 @@ await writeFile(
 const specifiers = ${JSON.stringify(runtimeSpecifiers)};
 for (const specifier of specifiers) assert.ok(require(specifier), \`Empty CJS export: \${specifier}\`);
 assert.ok(require('@constructive-io/ui').Button);
-for (const name of ['DiffViewer', 'ToolConfirmInline', 'CsvImportProposalCard', 'CsvWorkbookReviewCard', 'CsvWorkbookResultCard']) {
+for (const name of ['DiffViewer', 'ToolConfirmInline']) {
   assert.equal(typeof require('@constructive-io/ui')[name], 'function', name);
+}
+for (const name of ['CsvImportProposalCard', 'CsvWorkbookReviewCard', 'CsvWorkbookResultCard']) {
+  assert.equal(typeof require('@constructive-io/ui/coding-agent/cards')[name], 'function', name);
 }
 assert.ok(require('@constructive-io/ui/flow-zoom-panel').FlowZoomPanel);
 assert.ok(require('@constructive-io/command-palette').createCommandRegistry);
@@ -571,6 +577,7 @@ async function checkPackedDocumentPackages(): Promise<void> {
           'meta-to-blocks': `file:${metaTarball}`,
           'flow-to-blocks': `file:${flowTarball}`,
           '@constructive-io/blocks-ui': `file:${blocksUiTarball}`,
+          '@constructive-forms/country-flags': `file:${countryFlagsTarball}`,
           '@constructive-forms/latex': `file:${latexTarball}`,
           // Optional peer of the subpath-only @constructive-io/blocks-ui/connected.
           '@constructive-io/data': `file:${dataTarball}`,
