@@ -5008,6 +5008,90 @@
       ]
     },
     {
+      "name": "settings-cards",
+      "type": "registry:block",
+      "title": "Settings Cards",
+      "description": "Side-by-side site settings and searchable integrations with host-controlled data and actions.",
+      "categories": [
+        "block"
+      ],
+      "docs": "Import: `import { SettingsStack } from '@/components/ui/settings-cards'`",
+      "dependencies": [
+        "@remixicon/react"
+      ],
+      "registryDependencies": [
+        "avatar",
+        "badge",
+        "button",
+        "initials",
+        "input",
+        "label",
+        "select",
+        "separator",
+        "stack",
+        "switch",
+        "textarea"
+      ],
+      "files": [
+        {
+          "path": "registry/constructive/blocks/settings-cards/index.ts",
+          "type": "registry:component"
+        },
+        {
+          "path": "registry/constructive/blocks/settings-cards/types.ts",
+          "type": "registry:lib"
+        },
+        {
+          "path": "registry/constructive/blocks/settings-cards/default-integrations.ts",
+          "type": "registry:lib"
+        },
+        {
+          "path": "registry/constructive/blocks/settings-cards/integration-icons.tsx",
+          "type": "registry:component"
+        },
+        {
+          "path": "registry/constructive/blocks/settings-cards/integration-config-card.tsx",
+          "type": "registry:component"
+        },
+        {
+          "path": "registry/constructive/blocks/settings-cards/integrations-catalog-card.tsx",
+          "type": "registry:component"
+        },
+        {
+          "path": "registry/constructive/blocks/settings-cards/settings-card-parts.tsx",
+          "type": "registry:component"
+        },
+        {
+          "path": "registry/constructive/blocks/settings-cards/settings-menu-card.tsx",
+          "type": "registry:component"
+        },
+        {
+          "path": "registry/constructive/blocks/settings-cards/publish-settings-card.tsx",
+          "type": "registry:component"
+        },
+        {
+          "path": "registry/constructive/blocks/settings-cards/site-profile-card.tsx",
+          "type": "registry:component"
+        },
+        {
+          "path": "registry/constructive/blocks/settings-cards/users-settings-card.tsx",
+          "type": "registry:component"
+        },
+        {
+          "path": "registry/constructive/blocks/settings-cards/password-settings-card.tsx",
+          "type": "registry:component"
+        },
+        {
+          "path": "registry/constructive/blocks/settings-cards/site-defaults-card.tsx",
+          "type": "registry:component"
+        },
+        {
+          "path": "registry/constructive/blocks/settings-cards/settings-stack.tsx",
+          "type": "registry:component"
+        }
+      ]
+    },
+    {
       "name": "toast",
       "type": "registry:block",
       "title": "Toast Notifications",

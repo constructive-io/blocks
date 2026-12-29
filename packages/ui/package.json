@@ -690,6 +690,16 @@
         "default": "./dist/components/billing-console/index.cjs"
       }
     },
+    "./settings-cards": {
+      "import": {
+        "types": "./dist/components/settings-cards/index.d.ts",
+        "default": "./dist/components/settings-cards/index.js"
+      },
+      "require": {
+        "types": "./dist/components/settings-cards/index.d.cts",
+        "default": "./dist/components/settings-cards/index.cjs"
+      }
+    },
     "./storage": {
       "import": {
         "types": "./dist/components/storage/index.d.ts",

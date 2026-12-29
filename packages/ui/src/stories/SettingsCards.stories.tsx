@@ -1,0 +1,128 @@
+import { useEffect, useState } from 'react';
+import type { Meta, StoryObj } from '@storybook/react-vite';
+
+import { Button } from '../components/button';
+import {
+	SettingsStack,
+	type PasswordSettingsValue,
+	type PublishSettingsValue,
+	type SettingsSectionId,
+	type SiteDefaultsValue,
+	type SiteMember,
+	type SiteProfileValue,
+} from '../components/settings-cards';
+import type { CardInjectedProps } from '../components/stack/stack.types';
+
+const sampleImage = './settings-studio.svg';
+
+function PhotoLibrary({ onPick, card }: { onPick: (url: string) => void } & CardInjectedProps) {
+	return (
+		<div className="grid justify-items-start gap-4 p-6">
+			<img src={sampleImage} alt="Studio monogram on a grid" className="size-36 rounded-xl" />
+			<Button size="lg" onClick={() => { onPick(sampleImage); card.close(); }}>Use studio image</Button>
+		</div>
+	);
+}
+
+function SettingsCardsDemo({ initialSection }: { initialSection?: SettingsSectionId }) {
+	const [connected, setConnected] = useState(['stripe', 'github']);
+	const [publish, setPublish] = useState<PublishSettingsValue>({ published: true, subdomain: 'studio-north', customDomain: 'www.studio-north.example' });
+	const [profile, setProfile] = useState<SiteProfileValue>({
+		name: 'Studio North',
+		description: 'An independent design practice working across brand, digital and editorial.',
+		imageUrl: sampleImage,
+	});
+	const [password, setPassword] = useState<PasswordSettingsValue>({ enabled: false, message: '' });
+	const [passwordConfigured, setPasswordConfigured] = useState(false);
+	const [defaults, setDefaults] = useState<SiteDefaultsValue>({
+		locale: 'en-US',
+		timezone: 'America/New_York',
+		metaTitle: 'Studio North — Design & direction',
+		metaDescription: 'An independent design practice.',
+	});
+	const [members, setMembers] = useState<SiteMember[]>([
+		{ id: 'riley', name: 'Riley Chen', email: 'riley@studio-north.example', role: 'owner', online: true },
+		{ id: 'jordan', name: 'Jordan Lee', email: 'jordan@studio-north.example', role: 'editor', online: true },
+		{ id: 'sam', name: 'Sam Rivera', email: 'sam@studio-north.example', role: 'viewer' },
+	]);
+
+	useEffect(() => {
+		const url = profile.imageUrl;
+		return () => { if (url?.startsWith('blob:')) URL.revokeObjectURL(url); };
+	}, [profile.imageUrl]);
+
+	return (
+		<>
+			<main className="min-h-dvh bg-muted/30 p-8 sm:p-12">
+				<div className="max-w-72 space-y-4">
+					<div className="grid size-12 place-items-center rounded-xl bg-primary text-lg font-semibold text-primary-foreground">N</div>
+					<p className="text-xs font-semibold tracking-widest text-muted-foreground uppercase">Site workspace</p>
+					<h1 className="text-3xl font-semibold tracking-tight">Studio North</h1>
+					<p className="text-sm leading-relaxed text-muted-foreground">Manage your website, team and connected services.</p>
+				</div>
+			</main>
+			<SettingsStack
+				key={initialSection}
+				initialSection={initialSection}
+				publish={{
+					value: publish,
+					onChange: setPublish,
+					siteUrl: 'https://example.com',
+					domainSuffix: '.sites.example',
+					dnsRecord: { host: '@', value: '192.0.2.42' },
+				}}
+				siteProfile={{
+					value: profile,
+					onChange: setProfile,
+					onUploadPhoto: (file) => {
+						const imageUrl = URL.createObjectURL(file);
+						setProfile((current) => ({ ...current, imageUrl }));
+					},
+					onOpenFilePicker: (card) => card?.push({
+						id: 'studio-photo-library',
+						title: 'File Picker',
+						Component: PhotoLibrary,
+						props: { onPick: (imageUrl: string) => setProfile((current) => ({ ...current, imageUrl })) },
+					}),
+				}}
+				users={{
+					workspaceName: 'Studio North',
+					members,
+					onInvite: (email) => {
+						if (members.some((member) => member.email.toLowerCase() === email.toLowerCase())) {
+							throw new Error('This email is already a site member.');
+						}
+						setMembers((current) => [...current, { id: email, email, role: 'viewer' }]);
+					},
+					onRoleChange: (id, role) => setMembers((current) => current.map((member) => member.id === id ? { ...member, role } : member)),
+				}}
+				password={{
+					value: password,
+					onChange: setPassword,
+					passwordConfigured,
+					onSave: (next) => setPasswordConfigured(next.enabled && (Boolean(next.password) || passwordConfigured)),
+				}}
+				siteDefaults={{ value: defaults, onChange: setDefaults, onSave: () => {} }}
+				integrations={{
+					connectedIds: connected,
+					onConnect: (id) => setConnected((current) => current.includes(id) ? current : [...current, id]),
+					onDisconnect: (id) => setConnected((current) => current.filter((item) => item !== id)),
+				}}
+			/>
+		</>
+	);
+}
+
+const meta = {
+	title: 'Blocks/Settings Cards',
+	component: SettingsCardsDemo,
+	parameters: { layout: 'fullscreen' },
+} satisfies Meta<typeof SettingsCardsDemo>;
+
+export default meta;
+type Story = StoryObj<typeof meta>;
+
+export const Integrations: Story = { args: { initialSection: 'integrations' } };
+export const Publish: Story = { args: { initialSection: 'publish' } };
+export const SiteProfile: Story = { args: { initialSection: 'site-profile' } };
+export const Users: Story = { args: { initialSection: 'users' } };
