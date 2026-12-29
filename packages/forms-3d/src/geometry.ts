@@ -19,17 +19,18 @@ function checkSize(count: number, limit: number) {
 	if (!Number.isSafeInteger(count) || count < 0 || count > limit) throw new Error('This asset is too large to preview.');
 }
 
-export async function loadAsset(url: URL, signal: AbortSignal): Promise<ArrayBuffer> {
+export async function loadAsset(url: URL, signal: AbortSignal): Promise<{ bytes: ArrayBuffer; url: URL }> {
 	if (!['http:', 'https:', 'blob:'].includes(url.protocol) || url.username || url.password) {
 		throw new Error('Use an HTTP, HTTPS, or blob URL to preview an asset.');
 	}
 	const response = await fetch(url, { credentials: 'omit', signal });
 	if (!response.ok) throw new Error('Could not load the 3D asset.');
+	const resolvedUrl = response.url ? new URL(response.url) : url;
 	checkSize(Number(response.headers.get('content-length') ?? 0), MAX_BYTES);
 	if (!response.body) {
 		const buffer = await response.arrayBuffer();
 		checkSize(buffer.byteLength, MAX_BYTES);
-		return buffer;
+		return { bytes: buffer, url: resolvedUrl };
 	}
 	const reader = response.body.getReader();
 	const parts: Uint8Array[] = [];
@@ -54,7 +55,7 @@ export async function loadAsset(url: URL, signal: AbortSignal): Promise<ArrayBuf
 		bytes.set(part, offset);
 		offset += part.byteLength;
 	}
-	return bytes.buffer;
+	return { bytes: bytes.buffer, url: resolvedUrl };
 }
 
 function addBounds(bounds: Bounds | undefined, point: Vector3): Bounds {
@@ -228,7 +229,7 @@ async function gltf(json: string, binary: Uint8Array | undefined, url: URL | und
 			} else if (uri && url) {
 				const relative = new URL(uri, url);
 				if (relative.origin === url.origin && ['http:', 'https:'].includes(relative.protocol)) {
-					buffer = new Uint8Array(await loadAsset(relative, signal));
+					buffer = new Uint8Array((await loadAsset(relative, signal)).bytes);
 				}
 			}
 			if (buffer && buffer !== binary) {

@@ -115,6 +115,33 @@ describe('3D MIME previews', () => {
 		expect((await screen.findByRole('alert')).textContent).toContain('No OBJ vertices');
 	});
 
+	it('loads relative glTF buffers from the redirected asset directory', async () => {
+		const source = 'https://storage.example/files/scene.gltf';
+		const redirected = 'https://storage.example/models/scene.gltf';
+		const asset = new Response(JSON.stringify({
+			asset: { version: '2.0' },
+			meshes: [{ primitives: [{ attributes: { POSITION: 0 } }] }],
+			accessors: [{ bufferView: 0, componentType: 5126, type: 'VEC3', count: 3 }],
+			bufferViews: [{ buffer: 0, byteLength: 36 }],
+			buffers: [{ uri: 'vertices.bin', byteLength: 36 }],
+		}));
+		Object.defineProperty(asset, 'url', { value: redirected });
+		const positions = new ArrayBuffer(36);
+		const view = new DataView(positions);
+		[0, 0, 0, 2, 0, 0, 0, 3, 0].forEach((coordinate, index) => view.setFloat32(index * 4, coordinate, true));
+		const fetch = vi.spyOn(globalThis, 'fetch').mockImplementation(async (url) => {
+			if (String(url) === source) return asset;
+			if (String(url) === 'https://storage.example/models/vertices.bin') return new Response(positions);
+			return new Response(null, { status: 404 });
+		});
+		try {
+			render(<MimeRenderer registry={mimeRegistry} file={{ url: source, filename: 'scene.gltf' }} />);
+			expect(await screen.findByText('[0, 0, 0] to [2, 3, 0]')).toBeDefined();
+		} finally {
+			fetch.mockRestore();
+		}
+	});
+
 	it('reads inline glTF and binary GLB mesh metadata and ASCII STL geometry', async () => {
 		const gltf = JSON.stringify({ asset: { version: '2.0' }, meshes: [{ primitives: [{ attributes: { POSITION: 0 } }] }],
 			accessors: [{ componentType: 5126, type: 'VEC3', count: 3, min: [0, 0, 0], max: [1, 1, 0] }] });

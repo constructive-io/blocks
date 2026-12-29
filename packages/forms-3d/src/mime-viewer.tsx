@@ -172,9 +172,9 @@ function SceneViewer({ content, resolvedContent, resolvedUrl, file, mimeType, fi
 		void (async () => {
 			try {
 				const url = source ? new URL(source, document.baseURI) : undefined;
-				const bytes = input ?? (url ? await loadAsset(url, signal) : '');
+				const asset = input == null && url ? await loadAsset(url, signal) : { bytes: input ?? '', url };
 				if (signal.aborted) return;
-				const geometry = await parseGeometry(format, bytes, url, signal);
+				const geometry = await parseGeometry(format, asset.bytes, asset.url, signal);
 				if (!signal.aborted) setState({ input, source, format, result: { geometry } });
 			} catch (error) {
 				if (!signal.aborted) setState({ input, source, format,
