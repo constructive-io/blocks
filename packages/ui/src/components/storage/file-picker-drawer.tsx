@@ -1408,7 +1408,7 @@ function sortDrawerObjects(objects: StorageObject[], sort: ObjectSort): StorageO
 				return (a.mimeType ?? '').localeCompare(b.mimeType ?? '') * dir;
 			case 'createdAt':
 			default:
-				return (a.createdAt ?? '').localeCompare(b.createdAt ?? '') * dir;
+				return (a.updatedAt ?? a.createdAt ?? '').localeCompare(b.updatedAt ?? b.createdAt ?? '') * dir;
 		}
 	});
 }
