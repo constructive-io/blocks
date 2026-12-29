@@ -64,7 +64,7 @@ function MonochromeCheckToggle({
 			aria-label={ariaLabel}
 			onClick={onToggle}
 			className={[
-				'inline-flex shrink-0 cursor-pointer items-center gap-2 rounded-md border border-border bg-background font-medium text-foreground transition-colors hover:bg-muted/60 focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50',
+				'inline-flex shrink-0 cursor-pointer items-center gap-2 rounded-md border border-border bg-background font-medium text-foreground transition-colors hover:bg-muted/60 focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50 dark:border-white/15 dark:bg-white/[0.04] dark:hover:bg-white/[0.08]',
 				size === 'sm' ? 'h-8 px-2.5 text-xs' : 'h-9 px-3 text-sm',
 			].join(' ')}
 		>
@@ -174,7 +174,7 @@ export function GoogleFontsIntegrationCard({
 	return (
 		<div className="flex min-h-full flex-col">
 			{!compactHeader && (
-				<div className="border-b border-border bg-muted/40 px-6 py-4 dark:bg-muted/20">
+				<div className="border-b border-border bg-muted/40 px-6 py-4 dark:border-white/10 dark:bg-white/[0.03]">
 					<div className="flex items-center gap-3.5">
 						<IntegrationIconBadge provider={provider} size="lg" />
 						<div className="min-w-0 flex-1">
@@ -185,7 +185,7 @@ export function GoogleFontsIntegrationCard({
 				</div>
 			)}
 
-			<form onSubmit={handleSubmit} className="grid gap-3 border-b border-border px-6 py-5">
+			<form onSubmit={handleSubmit} className="grid gap-3 border-b border-border px-6 py-5 dark:border-white/10">
 				<Label htmlFor={textareaId} className="text-sm font-medium text-foreground">
 					Enter New Google Font Snippet
 				</Label>
@@ -217,7 +217,7 @@ export function GoogleFontsIntegrationCard({
 				</div>
 			</form>
 
-			<div className="space-y-5 border-b border-border px-6 py-5">
+			<div className="space-y-5 border-b border-border px-6 py-5 dark:border-white/10">
 				<ol className="list-decimal space-y-1.5 ps-4 text-[13px] leading-relaxed text-muted-foreground">
 					<li>
 						Choose fonts to use from{' '}
@@ -254,7 +254,7 @@ export function GoogleFontsIntegrationCard({
 				{current.fonts.length > 0 ? (
 					<ul
 						aria-label="Installed Google Fonts"
-						className="divide-y divide-border overflow-hidden rounded-xl border border-border bg-card"
+						className="divide-y divide-border overflow-hidden rounded-xl border border-border bg-card dark:divide-white/10 dark:border-white/10 dark:bg-white/[0.025]"
 					>
 						{current.fonts.map((font) => (
 							<li
