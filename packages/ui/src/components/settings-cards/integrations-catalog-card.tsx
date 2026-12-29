@@ -28,7 +28,7 @@ export interface IntegrationsCatalogCardProps extends Pick<IntegrationConfigCard
 }
 
 function StackedIntegrationConfigCard({ card, ...props }: IntegrationConfigCardProps & CardInjectedProps) {
-	return <IntegrationConfigCard {...props} onComplete={card.close} />;
+	return <IntegrationConfigCard {...props} compactHeader onComplete={card.close} />;
 }
 
 const emptyConnectedIds: readonly string[] = [];
@@ -73,6 +73,9 @@ function IntegrationList({
 			card.push({
 				id: `integration-${provider.id}`,
 				title: `${connected.has(provider.id) ? 'Manage' : 'Connect'} ${provider.name}`,
+				description: provider.category ?? (connected.has(provider.id) ? 'Connected service' : 'Connect integration'),
+				icon: <IntegrationIconBadge provider={provider} bare />,
+				headerSize: 'lg',
 				Component: StackedIntegrationConfigCard,
 				props: {
 					provider,
@@ -199,6 +202,7 @@ export function IntegrationsCatalogCard({
 			id: mineCardId,
 			title: 'My integrations',
 			description: 'Connected services for this workspace',
+			icon: <RiPlugLine className="size-5" />,
 			headerSize: 'lg',
 			Component: MyIntegrationsCard,
 			props: { providers, connectedIds, onConnect, onDisconnect, onConfigure },

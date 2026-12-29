@@ -130,16 +130,20 @@ const brands = new Map<string, { icon?: ComponentType<{ className?: string }>; p
 export function IntegrationIconBadge({
 	provider,
 	size = 'default',
+	bare = false,
 }: {
 	provider: IntegrationProvider;
 	size?: 'default' | 'lg';
+	bare?: boolean;
 }) {
 	const brand = brands.get(provider.icon ?? provider.id);
 	const Icon = brand?.icon;
 	const colorClassName = brand?.color ? 'text-[color:var(--integration-brand-color)]' : 'text-foreground';
-	const frameClassName = size === 'lg'
-		? 'size-12 rounded-xl border border-border bg-card shadow-xs text-base'
-		: 'size-10 rounded-lg border border-border/60 bg-muted/40 text-sm';
+	const frameClassName = bare
+		? 'text-sm'
+		: size === 'lg'
+			? 'size-12 rounded-xl border border-border bg-card shadow-xs text-base'
+			: 'size-10 rounded-lg border border-border/60 bg-muted/40 text-sm';
 	const glyphClassName = size === 'lg' ? 'size-6.5 opacity-100' : 'size-5.5 opacity-100';
 	return (
 		<span

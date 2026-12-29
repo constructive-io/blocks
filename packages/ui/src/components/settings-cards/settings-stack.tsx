@@ -1,6 +1,7 @@
 'use client';
 
 import { createContext, useContext } from 'react';
+import { RiSettings3Line } from '@remixicon/react';
 
 import { CardStackProvider, useStackCards } from '../stack/stack-context';
 import { CardStackViewport } from '../stack/stack-viewport';
@@ -9,7 +10,11 @@ import type { CardInjectedProps, CardSpec } from '../stack/stack.types';
 import { IntegrationsCatalogCard, type IntegrationsCatalogCardProps } from './integrations-catalog-card';
 import { PasswordSettingsCard, type PasswordSettingsCardProps } from './password-settings-card';
 import { PublishSettingsCard, type PublishSettingsCardProps } from './publish-settings-card';
-import { DEFAULT_SETTINGS_SECTIONS, SettingsMenuCard } from './settings-menu-card';
+import {
+	DEFAULT_SETTINGS_SECTIONS,
+	getSettingsSectionIcon,
+	SettingsMenuCard,
+} from './settings-menu-card';
 import { SiteDefaultsCard, type SiteDefaultsCardProps } from './site-defaults-card';
 import { SiteProfileCard, type SiteProfileCardProps } from './site-profile-card';
 import type { SettingsSectionId } from './types';
@@ -48,10 +53,12 @@ function SectionCard({ section, card }: { section: SettingsSectionId } & CardInj
 
 function sectionSpec(section: SettingsSectionId): CardSpec<{ section: SettingsSectionId }> {
 	const item = DEFAULT_SETTINGS_SECTIONS.find((entry) => entry.id === section)!;
+	const SectionIcon = getSettingsSectionIcon(section);
 	return {
 		id: section,
 		title: item.title,
 		description: item.subtitle,
+		icon: <SectionIcon className="size-5" />,
 		headerSize: 'lg',
 		Component: SectionCard,
 		props: { section },
@@ -75,6 +82,7 @@ const optionsSpec: CardSpec = {
 	id: MENU_ID,
 	title: 'Options',
 	description: 'Manage your site settings',
+	icon: <RiSettings3Line className="size-5" />,
 	headerSize: 'lg',
 	dismissable: false,
 	Component: OptionsCard,

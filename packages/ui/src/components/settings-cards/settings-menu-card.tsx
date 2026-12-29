@@ -1,13 +1,14 @@
 'use client';
 
 import {
+	type RemixiconComponentType,
 	RiArrowRightSLine, RiEqualizerLine, RiLock2Line, RiPlugLine, RiProfileLine, RiRocketLine,
 	RiSettings3Line, RiTeamLine,
 } from '@remixicon/react';
 
 import { Button } from '../button';
 
-import type { SettingsSectionItem } from './types';
+import type { SettingsSectionId, SettingsSectionItem } from './types';
 
 export const DEFAULT_SETTINGS_SECTIONS = [
 	{ id: 'publish', title: 'Publish', subtitle: 'Visibility, domains and DNS' },
@@ -18,7 +19,7 @@ export const DEFAULT_SETTINGS_SECTIONS = [
 	{ id: 'integrations', title: 'Integrations', subtitle: 'Connect tools and services' },
 ] as const satisfies readonly SettingsSectionItem[];
 
-const sectionIcons = new Map([
+const sectionIcons = new Map<string, RemixiconComponentType>([
 	['publish', RiRocketLine],
 	['site-profile', RiProfileLine],
 	['users', RiTeamLine],
@@ -26,6 +27,10 @@ const sectionIcons = new Map([
 	['site-defaults', RiEqualizerLine],
 	['integrations', RiPlugLine],
 ]);
+
+export function getSettingsSectionIcon(section: SettingsSectionId) {
+	return sectionIcons.get(section) ?? RiSettings3Line;
+}
 
 export interface SettingsMenuCardProps {
 	sections?: readonly SettingsSectionItem[];
