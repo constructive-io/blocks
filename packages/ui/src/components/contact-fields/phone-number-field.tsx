@@ -84,13 +84,11 @@ function controlBoxClass({
 
 /** Build an E.164 string from a dial code and national number; returns `''` when no digits are present. */
 export function buildE164(dialCode: string, number: string): string {
-	const trimmed = number.trim();
-	const digits = trimmed.replace(/\D/g, '');
-	if (!digits) return '';
-	if (trimmed.startsWith('+')) {
-		return `+${digits}`;
-	}
 	const cleanDial = dialCode.startsWith('+') ? dialCode : `+${dialCode.replace(/\D/g, '')}`;
+	const trimmed = number.trim();
+	const withoutDial = trimmed.startsWith(cleanDial) ? trimmed.slice(cleanDial.length) : trimmed;
+	const digits = withoutDial.replace(/\D/g, '');
+	if (!digits) return '';
 	const nationalDigits = cleanDial === '+39' ? digits : digits.replace(/^0+/, '');
 	if (!nationalDigits) return '';
 	return `${cleanDial}${nationalDigits}`;
@@ -207,8 +205,13 @@ export function PhoneNumberField({
 	};
 
 	const current = normalizePhoneNumberValue(value, defaultCountry, availableCountries);
-	const selectedCountry =
-		availableCountries.find((c) => c.code === current.countryCode) ?? availableCountries[0]!;
+	const selectedCountry: CountryDefinition =
+		availableCountries.find((c) => c.code === current.countryCode) ??
+		availableCountries[0] ?? {
+			code: current.countryCode,
+			name: current.countryCode,
+			dialCode: current.dialCode,
+		};
 
 	const filtered = React.useMemo(() => {
 		const q = query.trim().toLowerCase();
@@ -243,6 +246,11 @@ export function PhoneNumberField({
 	};
 
 	const handleNumberChange = (nextNumber: string) => {
+		if (nextNumber.trim().startsWith('+')) {
+			const parsed = normalizePhoneNumberValue(nextNumber, selectedCountry.code, availableCountries);
+			emit(parsed);
+			return;
+		}
 		emit({
 			countryCode: selectedCountry.code,
 			dialCode: current.dialCode,
