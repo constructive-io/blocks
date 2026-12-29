@@ -49,6 +49,23 @@ A document can therefore be hand-authored, generated from `_meta`, generated
 from a JSON Schema, or computed by a flow. All four render through the same
 renderer.
 
+## Form field vocabulary
+
+Every field widget in `WIDGET_NODE_TYPES` shares the unified `h-10` (`2.5rem`)
+single-row control height, `rounded-lg` radius, `border-input` border,
+`rem`-based spacing (`gap-3` between fields, `gap-1` between label and
+control), and named layout/tone tokens (`width`, `gap`, `align`, `spacing`,
+`orientation`, `tone`). Raw `style` and `className` props are rejected by
+`blocks-schema`.
+
+| Category | Widget node types |
+|---|---|
+| Text & contact | `Input` (`text`, `email`, `password`, `url`, `tel`, `search`), `PhoneInput`, `Textarea` |
+| Numbers & dates | `NumberInput`, `QuantityInput`, `CurrencyInput`, `SliderInput`, `DatePicker`, `TimePicker`, `DateTimePicker`, `DateRangePicker` |
+| Choices & relationships | `Select` (supports per-option `tone` status-dot pills), `TagInput`, `RelationPicker`, `AssigneePicker`, `TeamPicker`, `Switch`, `RadioGroup`, `Checkbox`, `CheckboxGroup`, `RatingInput`, `ColorPicker`, `SegmentedControl` |
+| Content & files | `RichTextEditor`, `FileUpload`, `ImageUpload`, `JsonEditor`, `CodeEditor`, `MarkdownEditor`, `LocationInput` |
+| Shared field states | `required`, `error`, `readOnly` (lock icon + muted surface), `disabled`, `hidden` |
+
 ## Related code outside this repository
 
 - **Flow spec and runtime:** the `@fbp/*` packages in `constructive-io/fbp`.

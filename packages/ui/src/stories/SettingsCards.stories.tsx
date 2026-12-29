@@ -3,7 +3,9 @@ import type { Meta, StoryObj } from '@storybook/react-vite';
 
 import { Button } from '../components/button';
 import {
+	DEFAULT_INTEGRATIONS,
 	GoogleFontsIntegrationCard,
+	IntegrationConfigCard,
 	SettingsStack,
 	type GoogleFontsValue,
 	type PasswordSettingsValue,
@@ -118,7 +120,9 @@ function SettingsCardsDemo({ initialSection }: { initialSection?: SettingsSectio
 				siteDefaults={{ value: defaults, onChange: setDefaults, onSave: () => {} }}
 				integrations={{
 					connectedIds: connected,
+					connectedAccounts: { github: '@studio-north (ops@studio-north.example)' },
 					onConnect: (id) => setConnected((current) => current.includes(id) ? current : [...current, id]),
+					onOAuthConnect: (id) => setConnected((current) => current.includes(id) ? current : [...current, id]),
 					onDisconnect: (id) => setConnected((current) => current.filter((item) => item !== id)),
 					googleFonts: {
 						value: googleFonts,
@@ -183,5 +187,67 @@ export const GoogleFontsDark: Story = {
 	render: () => <GoogleFontsStandaloneDemo dark />,
 	parameters: {
 		docs: { description: { story: 'Google Fonts integration card in dark theme.' } },
+	},
+};
+
+const SHAPE_PREVIEW_IDS = ['openai', 'github', 'amazon-s3', 'postgresql', 'slack', 'google-fonts'] as const;
+
+function IntegrationCardShapesDemo({ dark = false }: { dark?: boolean }) {
+	const [googleFonts, setGoogleFonts] = useState<GoogleFontsValue>(initialGoogleFonts);
+	const [connectedIds, setConnectedIds] = useState<string[]>(['github']);
+	const providers = SHAPE_PREVIEW_IDS.map((id) => DEFAULT_INTEGRATIONS.find((item) => item.id === id)!);
+
+	return (
+		<div className={dark ? 'dark min-h-dvh bg-background p-8 text-foreground' : 'min-h-dvh bg-muted/30 p-8 text-foreground'}>
+			<div className="mx-auto grid max-w-[1400px] grid-cols-1 gap-6 md:grid-cols-2 xl:grid-cols-3">
+				{providers.map((provider) => (
+					<div
+						key={provider.id}
+						className="flex flex-col overflow-hidden rounded-2xl border border-border bg-card shadow-sm"
+					>
+						<IntegrationConfigCard
+							provider={provider}
+							connected={connectedIds.includes(provider.id)}
+							connectedAccount={provider.id === 'github' ? '@studio-north (ops@studio-north.example)' : undefined}
+							initialValues={
+								provider.id === 'slack'
+									? { callbackUrl: 'https://hooks.example.com/webhooks/slack' }
+									: undefined
+							}
+							onConnect={(id) => setConnectedIds((current) => (current.includes(id) ? current : [...current, id]))}
+							onOAuthConnect={(id) => setConnectedIds((current) => (current.includes(id) ? current : [...current, id]))}
+							onDisconnect={(id) => setConnectedIds((current) => current.filter((item) => item !== id))}
+							googleFonts={{
+								value: googleFonts,
+								onChange: setGoogleFonts,
+								stylesheetKey: dark ? 'shapes-dark' : 'shapes-light',
+							}}
+						/>
+					</div>
+				))}
+			</div>
+		</div>
+	);
+}
+
+export const IntegrationCardShapes: Story = {
+	render: () => <IntegrationCardShapesDemo />,
+	parameters: {
+		docs: {
+			description: {
+				story: 'All 6 schema-driven integration card shapes (API key, OAuth, cloud key pair, host & credentials, webhook, and Google Fonts custom block) in light theme.',
+			},
+		},
+	},
+};
+
+export const IntegrationCardShapesDark: Story = {
+	render: () => <IntegrationCardShapesDemo dark />,
+	parameters: {
+		docs: {
+			description: {
+				story: 'All 6 schema-driven integration card shapes in dark theme.',
+			},
+		},
 	},
 };

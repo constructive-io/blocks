@@ -5,6 +5,8 @@ export * from './default-integrations';
 export * from './google-fonts';
 export * from './google-fonts-integration-card';
 export * from './integration-icons';
+export * from './integration-schemas';
+export * from './integration-document-renderer';
 export * from './integration-config-card';
 export * from './integrations-catalog-card';
 export * from './settings-menu-card';

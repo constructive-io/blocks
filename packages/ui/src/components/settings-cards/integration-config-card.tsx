@@ -1,32 +1,45 @@
 'use client';
 
-import { useId, useRef, useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
+import { DocumentRenderer, type BlockRegistry } from 'blocks-renderer';
+import { walkNodes, type UIAction, type UIDocument } from 'blocks-schema';
+
+import type { GoogleFontsIntegrationCardProps } from './google-fonts-integration-card';
 import {
-	RiExternalLinkLine,
-	RiEyeLine,
-	RiEyeOffLine,
-	RiLinkUnlinkM,
-	RiLockLine,
-} from '@remixicon/react';
-
-import { Badge } from '../badge';
-import { Button } from '../button';
-import { Input } from '../input';
-import { Label } from '../label';
-
-import { IntegrationIconBadge } from './integration-icons';
-import { SettingsError, useSettingsAction } from './settings-card-parts';
+	createIntegrationBlockRegistry,
+	IntegrationCardContext,
+	type IntegrationCardContextValue,
+	type IntegrationCustomBlockRegistry,
+} from './integration-document-renderer';
+import {
+	isOAuthDocument,
+	prepareDocumentForConnectionState,
+	resolveIntegrationDocument,
+} from './integration-schemas';
+import { useSettingsAction } from './settings-card-parts';
 import type {
-	IntegrationConfigField,
+	IntegrationConfigValue,
 	IntegrationConfigValues,
 	IntegrationProvider,
+	IntegrationWebhookEvent,
 	SettingsActionResult,
 } from './types';
 
 export interface IntegrationConfigCardProps {
 	provider: IntegrationProvider;
 	connected?: boolean;
+	/** Optional account identifier (email, handle, org) shown on connected OAuth cards. */
+	connectedAccount?: string;
+	/** Initial field values hydrated into the card's `blocks-schema` document. */
+	initialValues?: Record<string, unknown>;
+	/** Optional extra blocks or widget overrides layered over the integration document registry. */
+	blockRegistry?: BlockRegistry;
+	/** Named interactive components resolved by `type: 'Custom'` nodes (`props.block`). */
+	customBlocks?: IntegrationCustomBlockRegistry;
+	/** Optional Google Fonts state/handlers forwarded when rendering the built-in `google-fonts` custom block. */
+	googleFonts?: Omit<GoogleFontsIntegrationCardProps, 'compactHeader' | 'provider'>;
 	onConnect?: (providerId: string, values: IntegrationConfigValues) => SettingsActionResult;
+	onOAuthConnect?: (providerId: string, options: { scopes: readonly string[] }) => SettingsActionResult;
 	onDisconnect?: (providerId: string) => SettingsActionResult;
 	onCancel?: () => void;
 	onComplete?: () => void;
@@ -34,239 +47,162 @@ export interface IntegrationConfigCardProps {
 	compactHeader?: boolean;
 }
 
-function ConfigField({
-	field,
-	connected,
-	disabled,
-}: {
-	field: IntegrationConfigField;
-	connected: boolean;
-	disabled: boolean;
-}) {
-	const id = useId();
-	const [revealed, setRevealed] = useState(false);
-	const isPassword = field.type === 'password';
+function collectWebhookEventDefaults(document: UIDocument): Record<string, readonly string[]> {
+	const defaults: Record<string, readonly string[]> = {};
+	for (const node of walkNodes(document.page)) {
+		if (node.type !== 'WebhookEvents') continue;
+		const name = typeof node.props.name === 'string' ? node.props.name : 'events';
+		const events = Array.isArray(node.props.events)
+			? (node.props.events as IntegrationWebhookEvent[])
+			: [];
+		defaults[name] = events
+			.filter((event) => event.defaultEnabled !== false)
+			.map((event) => event.id);
+	}
+	return defaults;
+}
 
-	return (
-		<div className="grid min-w-0 gap-1">
-			<div className="flex items-center justify-between gap-2">
-				<Label htmlFor={id} className="text-xs font-medium leading-4 text-foreground/85">
-					{field.label}
-				</Label>
-				<span className="text-xs text-muted-foreground">
-					{connected ? 'Configured' : field.required ? 'Required' : 'Optional'}
-				</span>
-			</div>
-			<div className="relative">
-				<Input
-					id={id}
-					name={field.id}
-					type={isPassword && revealed ? 'text' : (field.type ?? 'text')}
-					autoComplete={isPassword ? 'new-password' : undefined}
-					placeholder={connected ? 'Leave blank to keep current value' : field.placeholder}
-					required={field.required && !connected}
-					disabled={disabled}
-					className={isPassword ? '[&_input]:pe-10' : undefined}
-				/>
-				{isPassword && (
-					<button
-						type="button"
-						disabled={disabled}
-						aria-label={revealed ? `Hide ${field.label}` : `Show ${field.label}`}
-						aria-pressed={revealed}
-						onClick={() => setRevealed((current) => !current)}
-						className="absolute end-1.5 top-1/2 flex size-7 -translate-y-1/2 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/25 disabled:pointer-events-none disabled:opacity-50"
-					>
-						{revealed ? <RiEyeOffLine aria-hidden="true" className="size-4" /> : <RiEyeLine aria-hidden="true" className="size-4" />}
-					</button>
-				)}
-			</div>
-			{isPassword && (
-				<p className="flex items-start gap-1.5 text-xs text-muted-foreground">
-					<RiLockLine aria-hidden="true" className="mt-0.5 size-3.5 shrink-0 opacity-75" />
-					<span>
-						{connected
-							? 'Encrypted at rest. Enter a new value only to rotate credentials.'
-							: 'Stored encrypted for this workspace and never exposed in client code.'}
-					</span>
-				</p>
-			)}
-		</div>
-	);
+function normalizeSubmittedValues(raw: Record<string, unknown>): IntegrationConfigValues {
+	const cleaned: IntegrationConfigValues = {};
+	for (const [key, value] of Object.entries(raw)) {
+		if (value === undefined || value === null || value === '') continue;
+		if (typeof value === 'string' || typeof value === 'number' || typeof value === 'boolean') {
+			cleaned[key] = value;
+		} else if (Array.isArray(value)) {
+			cleaned[key] = value.filter((item): item is string => typeof item === 'string');
+		} else {
+			cleaned[key] = String(value) as IntegrationConfigValue;
+		}
+	}
+	return cleaned;
 }
 
 export function IntegrationConfigCard({
 	provider,
 	connected = false,
+	connectedAccount,
+	initialValues,
+	blockRegistry,
+	customBlocks,
+	googleFonts,
 	onConnect,
+	onOAuthConnect,
 	onDisconnect,
 	onCancel,
 	onComplete,
 	compactHeader = false,
 }: IntegrationConfigCardProps) {
-	const formRef = useRef<HTMLFormElement>(null);
 	const { pending, error, saved, run } = useSettingsAction();
+	const [resetGeneration, setResetGeneration] = useState(0);
 	const cancelAction = onCancel ?? onComplete;
-	const fields = provider.fields ?? [];
+
+	const resolvedDocument = useMemo(() => resolveIntegrationDocument(provider), [provider]);
+	const preparedDocument = useMemo(
+		() => prepareDocumentForConnectionState(resolvedDocument, connected),
+		[resolvedDocument, connected],
+	);
+	const registry = useMemo(() => createIntegrationBlockRegistry(blockRegistry), [blockRegistry]);
+
+	const isOAuth = useMemo(() => isOAuthDocument(preparedDocument), [preparedDocument]);
+	const mergedInitialValues = useMemo(() => {
+		if (connected) return initialValues;
+		const webhookDefaults = collectWebhookEventDefaults(preparedDocument);
+		if (Object.keys(webhookDefaults).length === 0) return initialValues;
+		return { ...webhookDefaults, ...initialValues };
+	}, [preparedDocument, initialValues, connected]);
+
+	const handleSubmit = useCallback(
+		async (values: Record<string, unknown>) => {
+			if (!onConnect || pending) return;
+			const cleaned = normalizeSubmittedValues(values);
+			if (await run(() => onConnect(provider.id, cleaned), 'Could not save the integration.')) {
+				setResetGeneration((current) => current + 1);
+				onComplete?.();
+			}
+		},
+		[onConnect, pending, provider.id, run, onComplete],
+	);
+
+	const handleAction = useCallback(
+		async (action: UIAction, event: string) => {
+			if (event !== 'oauth-connect') return;
+			if (pending) return;
+			const rawScopes = action.params?.scopes;
+			const scopes = Array.isArray(rawScopes)
+				? rawScopes.filter((item): item is string => typeof item === 'string')
+				: [];
+
+			const handler = onOAuthConnect
+				? () => onOAuthConnect(provider.id, { scopes })
+				: onConnect
+					? () => onConnect(provider.id, { authType: 'oauth', scopes })
+					: undefined;
+
+			if (!handler) return;
+			if (await run(handler, `Could not connect ${provider.name}.`)) {
+				onComplete?.();
+			}
+		},
+		[pending, onOAuthConnect, onConnect, provider.id, provider.name, run, onComplete],
+	);
+
+	const handleDisconnect = useMemo(() => {
+		if (!onDisconnect) return undefined;
+		return async () => {
+			if (await run(() => onDisconnect(provider.id), 'Could not disconnect the integration.')) {
+				setResetGeneration((current) => current + 1);
+				onComplete?.();
+			}
+		};
+	}, [onDisconnect, provider.id, run, onComplete]);
+
+	const contextValue = useMemo<IntegrationCardContextValue>(
+		() => ({
+			provider,
+			connected,
+			connectedAccount,
+			compactHeader,
+			pending,
+			error,
+			saved,
+			canConnect: isOAuth ? Boolean(onOAuthConnect || onConnect) : Boolean(onConnect),
+			onConnect,
+			onDisconnect: handleDisconnect,
+			onCancel: cancelAction,
+			onComplete,
+			customBlocks,
+			googleFonts,
+		}),
+		[
+			provider,
+			connected,
+			connectedAccount,
+			compactHeader,
+			pending,
+			error,
+			saved,
+			isOAuth,
+			onConnect,
+			onOAuthConnect,
+			handleDisconnect,
+			cancelAction,
+			onComplete,
+			customBlocks,
+			googleFonts,
+		],
+	);
 
 	return (
-		<form
-			ref={formRef}
-			className="flex min-h-full flex-col"
-			onSubmit={async (event) => {
-				event.preventDefault();
-				if (!onConnect || pending) return;
-				const values = Object.fromEntries(
-					Array.from(new FormData(event.currentTarget), ([id, value]) => [id, String(value)] as const)
-						.filter(([, value]) => value !== ''),
-				);
-				if (await run(() => onConnect(provider.id, values), 'Could not save the integration.')) {
-					formRef.current?.reset();
-					onComplete?.();
-				}
-			}}
-		>
-			<div className="border-b border-border bg-muted/40 px-6 py-4 dark:bg-muted/20">
-				{compactHeader ? (
-					<div className="space-y-2.5">
-						<div className="flex flex-wrap items-center justify-between gap-2">
-							{connected ? (
-								<Badge variant="success" className="gap-1.5 rounded-full px-2 py-0.5 text-xs">
-									<span aria-hidden="true" className="size-1.5 rounded-full bg-emerald-500" />
-									Connected
-								</Badge>
-							) : (
-								<Badge variant="outline" className="gap-1.5 rounded-full px-2 py-0.5 text-xs text-muted-foreground">
-									<span aria-hidden="true" className="size-1.5 rounded-full bg-muted-foreground/50" />
-									Not connected
-								</Badge>
-							)}
-							{provider.docsUrl && (
-								<a
-									href={provider.docsUrl}
-									target="_blank"
-									rel="noopener noreferrer"
-									className="inline-flex items-center gap-1 text-xs font-medium text-foreground/80 transition-colors hover:text-foreground hover:underline"
-								>
-									Setup guide
-									<RiExternalLinkLine aria-hidden="true" className="size-3" />
-								</a>
-							)}
-						</div>
-						<p className="text-sm leading-relaxed text-muted-foreground">{provider.description}</p>
-					</div>
-				) : (
-					<div className="flex items-start gap-4 py-1">
-						<IntegrationIconBadge provider={provider} size="lg" />
-						<div className="min-w-0 flex-1">
-							<div className="flex flex-wrap items-center gap-2">
-								<h3 className="text-base font-semibold tracking-tight text-foreground">{provider.name}</h3>
-								{connected ? (
-									<Badge variant="success" className="gap-1.5 rounded-full px-2 py-0.5 text-xs">
-										<span aria-hidden="true" className="size-1.5 rounded-full bg-emerald-500" />
-										Connected
-									</Badge>
-								) : (
-									<Badge variant="outline" className="gap-1.5 rounded-full px-2 py-0.5 text-xs text-muted-foreground">
-										<span aria-hidden="true" className="size-1.5 rounded-full bg-muted-foreground/50" />
-										Not connected
-									</Badge>
-								)}
-							</div>
-							<p className="mt-1 text-sm leading-relaxed text-muted-foreground">{provider.description}</p>
-							{(provider.category || provider.docsUrl) && (
-								<div className="mt-3 flex flex-wrap items-center gap-2.5 text-xs text-muted-foreground">
-									{provider.category && <span>{provider.category}</span>}
-									{provider.category && provider.docsUrl && (
-										<span aria-hidden="true" className="text-muted-foreground/50">·</span>
-									)}
-									{provider.docsUrl && (
-										<a
-											href={provider.docsUrl}
-											target="_blank"
-											rel="noopener noreferrer"
-											className="inline-flex items-center gap-1 font-medium text-foreground/80 transition-colors hover:text-foreground hover:underline"
-										>
-											Setup guide
-											<RiExternalLinkLine aria-hidden="true" className="size-3" />
-										</a>
-									)}
-								</div>
-							)}
-						</div>
-					</div>
-				)}
-			</div>
-
-			<div className="flex-1 space-y-3 px-5 py-5 sm:px-6">
-				{fields.length > 0 ? (
-					fields.map((field) => (
-						<ConfigField
-							key={field.id}
-							field={field}
-							connected={connected}
-							disabled={pending || !onConnect}
-						/>
-					))
-				) : (
-					<div className="rounded-lg border border-border/80 bg-muted/25 px-3.5 py-3 text-xs leading-relaxed text-muted-foreground">
-						{connected
-							? `${provider.name} is active for this workspace. Save to confirm settings or disconnect at any time.`
-							: `Connect ${provider.name} to enable it for this workspace. No additional credentials are required here.`}
-					</div>
-				)}
-				<SettingsError message={error} />
-				{saved && !onComplete && (
-					<p role="status" className="text-sm text-muted-foreground">Integration updated.</p>
-				)}
-			</div>
-
-			<div className="mt-auto flex items-center justify-between gap-2 border-t border-border bg-muted/20 px-5 py-3.5">
-				{connected && onDisconnect ? (
-					<Button
-						variant="ghost"
-						size="sm"
-						disabled={pending}
-						className="-ms-2 text-xs text-destructive hover:bg-destructive/10 hover:text-destructive"
-						onClick={async () => {
-							if (await run(() => onDisconnect(provider.id), 'Could not disconnect the integration.')) {
-								formRef.current?.reset();
-								onComplete?.();
-							}
-						}}
-					>
-						<RiLinkUnlinkM aria-hidden="true" className="size-3.5" />
-						Disconnect
-					</Button>
-				) : provider.docsUrl ? (
-					<a
-						href={provider.docsUrl}
-						target="_blank"
-						rel="noopener noreferrer"
-						className="inline-flex items-center gap-1 text-xs font-medium text-muted-foreground transition-colors hover:text-foreground"
-					>
-						Docs
-						<RiExternalLinkLine aria-hidden="true" className="size-3" />
-					</a>
-				) : (
-					<span />
-				)}
-				<div className="flex items-center gap-2">
-					{cancelAction && (
-						<Button variant="outline" size="sm" disabled={pending} onClick={cancelAction}>
-							Cancel
-						</Button>
-					)}
-					<Button
-						size="sm"
-						type="submit"
-						className="border-transparent bg-foreground px-4 text-background shadow-none hover:bg-foreground/90"
-						disabled={pending || !onConnect}
-					>
-						{connected ? 'Save' : 'Connect'}
-					</Button>
-				</div>
-			</div>
-		</form>
+		<IntegrationCardContext.Provider value={contextValue}>
+			<DocumentRenderer
+				key={`${provider.id}:${connected ? 'connected' : 'disconnected'}:${resetGeneration}`}
+				document={preparedDocument}
+				registry={registry}
+				initialValues={mergedInitialValues}
+				onSubmit={handleSubmit}
+				onAction={handleAction}
+				className="flex min-h-full flex-col"
+			/>
+		</IntegrationCardContext.Provider>
 	);
 }

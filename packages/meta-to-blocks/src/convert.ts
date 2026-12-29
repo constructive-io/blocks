@@ -19,8 +19,24 @@ const WIDE_FORMATS = new Set(['json', 'data-url']);
 
 const DEFAULT_MAX_COLUMNS = 8;
 
-const SMALL_WIDGETS = new Set<string>(['NumberInput', 'DatePicker', 'TimePicker', 'Checkbox', 'Switch']);
-const FULL_WIDGETS = new Set<string>(['Textarea', 'CodeEditor', 'MarkdownEditor', 'JsonEditor', 'FileUpload']);
+const SMALL_WIDGETS = new Set<string>([
+	'NumberInput',
+	'QuantityInput',
+	'DatePicker',
+	'TimePicker',
+	'Checkbox',
+	'Switch',
+	'RatingInput',
+	'ColorPicker',
+]);
+const FULL_WIDGETS = new Set<string>([
+	'Textarea',
+	'RichTextEditor',
+	'CodeEditor',
+	'MarkdownEditor',
+	'JsonEditor',
+	'FileUpload',
+]);
 
 /** Type-based default field width for snapping inside a `Row`. */
 export function defaultFieldWidth(node: UINode): FieldWidth {
