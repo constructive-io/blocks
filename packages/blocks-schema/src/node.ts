@@ -46,6 +46,10 @@ export const WIDGET_NODE_TYPES = [
 	'PhoneInput',
 	'TagInput',
 	'RelationPicker',
+	'PolymorphicRef',
+	'AvatarPicker',
+	'MediaOptionPicker',
+	'Autocomplete',
 	'AssigneePicker',
 	'TeamPicker',
 	'RatingInput',
@@ -163,16 +167,43 @@ export type UITone = (typeof UI_TONES)[number];
 export const FIELD_ORIENTATIONS = ['horizontal', 'vertical'] as const;
 export type FieldOrientation = (typeof FIELD_ORIENTATIONS)[number];
 
-/** Named option entry for choice, tag, relation, person, and segmented controls. */
+/** Named option entry for choice, tag, relation, person, media, and autocomplete controls. */
 export interface UIFieldOption {
 	value: string | number | boolean;
 	label?: string;
+	subtitle?: string;
+	badge?: string;
 	tone?: UITone;
 	icon?: string;
 	avatarUrl?: string;
+	imageUrl?: string;
 	initials?: string;
 	href?: string;
+	table?: string;
 	disabled?: boolean;
+}
+
+/** Database relationship binding metadata for `RelationPicker` and foreign-key fields. */
+export interface UIRelationBinding {
+	table?: string;
+	field?: string;
+	valueField?: string;
+	labelField?: string;
+	subtitleField?: string;
+	avatarField?: string;
+	imageField?: string;
+}
+
+/** Target table definition for `PolymorphicRef` fields. */
+export interface UIPolymorphicTarget {
+	table: string;
+	label?: string;
+	valueField?: string;
+	labelField?: string;
+	subtitleField?: string;
+	avatarField?: string;
+	imageField?: string;
+	options?: Array<string | number | boolean | UIFieldOption>;
 }
 
 export interface UINodeConstraints extends NodeConstraints {
@@ -196,9 +227,24 @@ export interface UINodePropsBase {
 	disabled?: boolean;
 	readOnly?: boolean;
 	error?: string;
+	valid?: boolean;
+	suffix?: string;
 	defaultValue?: string | number | boolean | null | unknown[] | Record<string, unknown>;
 	constraints?: UINodeConstraints;
 	options?: Array<string | number | boolean | UIFieldOption>;
+	multiple?: boolean;
+	searchable?: boolean;
+	creatable?: boolean;
+	allowCreate?: boolean;
+	createLabel?: string;
+	relation?: string | UIRelationBinding;
+	targetTable?: string;
+	valueField?: string;
+	labelField?: string;
+	subtitleField?: string;
+	avatarField?: string;
+	imageField?: string;
+	targets?: unknown[];
 	orientation?: FieldOrientation;
 	width?: FieldWidth;
 	gap?: RowGap;

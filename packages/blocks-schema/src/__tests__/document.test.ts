@@ -389,6 +389,109 @@ describe('zod schemas', () => {
 			slug: 'launch-plan',
 		});
 	});
+
+	it('validates relational, polymorphic, avatar, media-option, autocomplete, and hidden field props', () => {
+		const pickerDoc = createDocument(
+			node({
+				type: 'Form',
+				key: 'form',
+				children: [
+					node({
+						type: 'RelationPicker',
+						key: 'account_id',
+						props: {
+							name: 'account_id',
+							label: 'Account',
+							targetTable: 'accounts',
+							valueField: 'id',
+							labelField: 'name',
+							subtitleField: 'domain',
+							allowCreate: true,
+							relation: { table: 'accounts', field: 'id' },
+							options: [{ value: 'acc_1', label: 'Acme Corp', subtitle: 'acme.io', badge: 'Enterprise' }],
+						},
+					}),
+					node({
+						type: 'PolymorphicRef',
+						key: 'linked_object',
+						props: {
+							name: 'linked_object',
+							label: 'Linked object',
+							targets: [
+								{
+									table: 'orders',
+									label: 'Orders',
+									options: [{ value: 'ord_1', label: 'Order #1042', subtitle: '$1,240.00' }],
+								},
+								{
+									table: 'invoices',
+									label: 'Invoices',
+									options: [{ value: 'inv_1', label: 'INV-2026-09' }],
+								},
+							],
+						},
+					}),
+					node({
+						type: 'AvatarPicker',
+						key: 'reviewers',
+						props: {
+							name: 'reviewers',
+							label: 'Reviewers',
+							multiple: true,
+							options: [{ value: 'usr_1', label: 'Ada Lovelace', subtitle: 'ada@analytical.io', initials: 'AL' }],
+						},
+					}),
+					node({
+						type: 'MediaOptionPicker',
+						key: 'template_id',
+						props: {
+							name: 'template_id',
+							label: 'Template',
+							options: [
+								{
+									value: 'tpl_1',
+									label: 'SaaS Starter',
+									subtitle: 'Next.js + Postgres',
+									badge: 'Popular',
+									imageUrl: 'https://example.com/tpl.png',
+								},
+							],
+						},
+					}),
+					node({
+						type: 'Autocomplete',
+						key: 'category',
+						props: {
+							name: 'category',
+							label: 'Category',
+							creatable: true,
+							options: [{ value: 'analytics', label: 'Analytics' }],
+						},
+					}),
+					node({
+						type: 'Input',
+						key: 'utm_source',
+						props: { name: 'utm_source', hidden: true, defaultValue: 'partner' },
+					}),
+				],
+			}),
+			{ id: 'relational-pickers' },
+		);
+
+		const parsed = parseDocument(pickerDoc);
+		expect(collectFieldNames(parsed.page)).toEqual([
+			'account_id',
+			'linked_object',
+			'reviewers',
+			'template_id',
+			'category',
+			'utm_source',
+		]);
+		expect(isKnownNodeType('PolymorphicRef')).toBe(true);
+		expect(isKnownNodeType('AvatarPicker')).toBe(true);
+		expect(isKnownNodeType('MediaOptionPicker')).toBe(true);
+		expect(isKnownNodeType('Autocomplete')).toBe(true);
+	});
 });
 
 describe('validateField', () => {

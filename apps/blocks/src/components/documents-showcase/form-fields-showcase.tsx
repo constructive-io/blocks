@@ -12,6 +12,24 @@ const COVER_THUMBNAIL_DATA_URI =
 		'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#38bdf8"/><stop offset="100%" stop-color="#6366f1"/></linearGradient></defs><rect width="64" height="64" fill="url(#g)"/><circle cx="22" cy="22" r="7" fill="#fef08a" opacity="0.9"/><path d="M6 52 L24 30 L38 44 L48 34 L58 52 Z" fill="#0f172a" opacity="0.45"/></svg>',
 	);
 
+const MEDIA_THUMB_CRM =
+	'data:image/svg+xml;utf8,' +
+	encodeURIComponent(
+		'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="10" fill="#18181b"/><rect x="10" y="14" width="44" height="10" rx="3" fill="#e4e4e7"/><rect x="10" y="30" width="20" height="20" rx="3" fill="#71717a"/><rect x="34" y="30" width="20" height="20" rx="3" fill="#a1a1aa"/></svg>',
+	);
+
+const MEDIA_THUMB_DATA =
+	'data:image/svg+xml;utf8,' +
+	encodeURIComponent(
+		'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="10" fill="#27272a"/><rect x="12" y="36" width="8" height="16" rx="2" fill="#a1a1aa"/><rect x="24" y="26" width="8" height="26" rx="2" fill="#d4d4d8"/><rect x="36" y="16" width="8" height="36" rx="2" fill="#f4f4f5"/><rect x="48" y="30" width="6" height="22" rx="2" fill="#71717a"/></svg>',
+	);
+
+const MEDIA_THUMB_BILLING =
+	'data:image/svg+xml;utf8,' +
+	encodeURIComponent(
+		'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="10" fill="#09090b"/><rect x="10" y="16" width="44" height="32" rx="5" fill="#27272a" stroke="#71717a" stroke-width="2"/><rect x="16" y="26" width="16" height="4" rx="2" fill="#f4f4f5"/><rect x="16" y="35" width="28" height="4" rx="2" fill="#71717a"/></svg>',
+	);
+
 export const FORM_FIELDS_INITIAL_VALUES: Record<string, unknown> = {
 	full_name: 'Ada Lovelace',
 	email: 'ada@analytical.io',
@@ -29,8 +47,12 @@ export const FORM_FIELDS_INITIAL_VALUES: Record<string, unknown> = {
 	priority: 'high',
 	tags: ['frontend', 'urgent'],
 	project: 'q2_launch',
+	related_records: [],
+	linked_object: null,
 	assignee: 'ada',
 	team: ['ada', 'grace', 'alan', 'katherine', 'linus'],
+	template_asset: null,
+	autocomplete_region: '',
 	notifications: true,
 	visibility: 'workspace',
 	channels: ['email', 'slack'],
@@ -42,9 +64,11 @@ export const FORM_FIELDS_INITIAL_VALUES: Record<string, unknown> = {
 	image: { name: 'cover-photo.png', url: COVER_THUMBNAIL_DATA_URI },
 	json_payload: '{"retries": 3, "timeout": 5000}',
 	location: 'San Francisco, CA',
+	complete_field: 'verified@constructive.io',
 	required_field: 'invalid-email',
-	read_only_field: 'usr_9x8k2m4p',
+	read_only_field: '2000.00',
 	disabled_field: 'Cannot edit',
+	utm_campaign: 'spring-launch',
 };
 
 export const FORM_FIELDS_DOCUMENT: UIDocument = {
@@ -232,44 +256,184 @@ export const FORM_FIELDS_DOCUMENT: UIDocument = {
 										props: {
 											name: 'project',
 											label: 'Relation',
+											targetTable: 'projects',
+											allowCreate: true,
 											width: 'medium',
 											options: [
-												{ value: 'q2_launch', label: 'Q2 Product Launch' },
-												{ value: 'design_system', label: 'Unified Design System' },
-												{ value: 'data_sheets', label: 'Data Sheets Import' },
+												{
+													value: 'q2_launch',
+													label: 'Q2 Product Launch',
+													subtitle: 'projects · Active',
+													badge: 'FK',
+												},
+												{
+													value: 'design_system',
+													label: 'Unified Design System',
+													subtitle: 'projects · Core UI',
+													badge: 'FK',
+												},
+												{
+													value: 'data_sheets',
+													label: 'Data Sheets Import',
+													subtitle: 'projects · Pipeline',
+													badge: 'FK',
+												},
 											],
 										},
 										children: [],
 									},
 									{
-										type: 'AssigneePicker',
+										type: 'AvatarPicker',
 										key: 'assignee',
 										props: {
 											name: 'assignee',
-											label: 'Assignee',
+											label: 'Avatar / person',
+											placeholder: 'Select person',
 											width: 'medium',
 											options: [
-												{ value: 'ada', label: 'Ada Lovelace', initials: 'AL', tone: 'info' },
-												{ value: 'grace', label: 'Grace Hopper', initials: 'GH', tone: 'success' },
-												{ value: 'alan', label: 'Alan Turing', initials: 'AT', tone: 'amber' },
+												{ value: 'ada', label: 'Ada Lovelace', subtitle: 'ada@analytical.io', initials: 'AL' },
+												{ value: 'grace', label: 'Grace Hopper', subtitle: 'grace@navy.mil', initials: 'GH' },
+												{ value: 'alan', label: 'Alan Turing', subtitle: 'alan@bletchley.uk', initials: 'AT' },
+												{ value: 'katherine', label: 'Katherine Johnson', subtitle: 'katherine@nasa.gov', initials: 'KJ' },
 											],
 										},
 										children: [],
 									},
 									{
-										type: 'TeamPicker',
+										type: 'AvatarPicker',
 										key: 'team',
 										props: {
 											name: 'team',
-											label: 'Team',
-											width: 'medium',
+											label: 'Team (multi-select)',
+											multiple: true,
 											maxVisible: 3,
+											width: 'medium',
 											options: [
-												{ value: 'ada', label: 'Ada Lovelace', initials: 'A', tone: 'info' },
-												{ value: 'grace', label: 'Grace Hopper', initials: 'G', tone: 'success' },
-												{ value: 'alan', label: 'Alan Turing', initials: 'T', tone: 'amber' },
-												{ value: 'katherine', label: 'Katherine Johnson', initials: 'K', tone: 'violet' },
-												{ value: 'linus', label: 'Linus Torvalds', initials: 'L', tone: 'neutral' },
+												{ value: 'ada', label: 'Ada Lovelace', subtitle: 'Engineering Lead', initials: 'AL' },
+												{ value: 'grace', label: 'Grace Hopper', subtitle: 'Systems Architect', initials: 'GH' },
+												{ value: 'alan', label: 'Alan Turing', subtitle: 'Research', initials: 'AT' },
+												{ value: 'katherine', label: 'Katherine Johnson', subtitle: 'Analytics', initials: 'KJ' },
+												{ value: 'linus', label: 'Linus Torvalds', subtitle: 'Infrastructure', initials: 'LT' },
+											],
+										},
+										children: [],
+									},
+								],
+							},
+							{
+								type: 'Row',
+								key: 'row-choice-relations-2',
+								props: { gap: 'normal' },
+								children: [
+									{
+										type: 'RelationPicker',
+										key: 'related_records',
+										props: {
+											name: 'related_records',
+											label: 'Related records (M:N)',
+											multiple: true,
+											targetTable: 'accounts',
+											placeholder: 'Link records',
+											width: 'medium',
+											options: [
+												{ value: 'acc_acme', label: 'Acme Corp', subtitle: 'acme.io · Enterprise', badge: 'US' },
+												{ value: 'acc_northwind', label: 'Northwind Traders', subtitle: 'northwind.co · Growth', badge: 'EU' },
+												{ value: 'acc_globex', label: 'Globex Systems', subtitle: 'globex.dev · Starter', badge: 'APAC' },
+											],
+										},
+										children: [],
+									},
+									{
+										type: 'PolymorphicRef',
+										key: 'linked_object',
+										props: {
+											name: 'linked_object',
+											label: 'Polymorphic reference',
+											placeholder: 'Link database object',
+											width: 'medium',
+											targets: [
+												{
+													table: 'orders',
+													label: 'Orders',
+													options: [
+														{ value: 'ord_1042', label: 'Order #1042', subtitle: 'Acme Corp · $1,240.00' },
+														{ value: 'ord_1043', label: 'Order #1043', subtitle: 'Northwind · $480.00' },
+													],
+												},
+												{
+													table: 'invoices',
+													label: 'Invoices',
+													options: [
+														{ value: 'inv_2026_09', label: 'INV-2026-09', subtitle: 'Paid · Net 30' },
+														{ value: 'inv_2026_10', label: 'INV-2026-10', subtitle: 'Pending · Due May 1' },
+													],
+												},
+												{
+													table: 'projects',
+													label: 'Projects',
+													options: [
+														{ value: 'prj_apollo', label: 'Apollo Launch', subtitle: 'Q2 milestone' },
+													],
+												},
+											],
+										},
+										children: [],
+									},
+									{
+										type: 'MediaOptionPicker',
+										key: 'template_asset',
+										props: {
+											name: 'template_asset',
+											label: 'Image + text search',
+											placeholder: 'Select template',
+											width: 'medium',
+											options: [
+												{
+													value: 'tpl_crm',
+													label: 'CRM Workspace',
+													subtitle: 'Contacts, deals & pipelines',
+													badge: 'Starter',
+													imageUrl: MEDIA_THUMB_CRM,
+												},
+												{
+													value: 'tpl_analytics',
+													label: 'Analytics Hub',
+													subtitle: 'Metrics, cohorts & funnels',
+													badge: 'SQL',
+													imageUrl: MEDIA_THUMB_DATA,
+												},
+												{
+													value: 'tpl_billing',
+													label: 'Billing Console',
+													subtitle: 'Plans, invoices & usage',
+													badge: 'Stripe',
+													imageUrl: MEDIA_THUMB_BILLING,
+												},
+											],
+										},
+										children: [],
+									},
+								],
+							},
+							{
+								type: 'Row',
+								key: 'row-choice-autocomplete',
+								props: { gap: 'normal' },
+								children: [
+									{
+										type: 'Autocomplete',
+										key: 'autocomplete_region',
+										props: {
+											name: 'autocomplete_region',
+											label: 'Autocomplete (creatable)',
+											placeholder: 'Search or create region...',
+											creatable: true,
+											width: 'medium',
+											options: [
+												{ value: 'us-west-2', label: 'San Francisco, US', subtitle: 'us-west-2 · Primary', badge: '12ms' },
+												{ value: 'eu-central-1', label: 'Frankfurt, DE', subtitle: 'eu-central-1 · GDPR', badge: '28ms' },
+												{ value: 'eu-east-1', label: 'Kyiv, Ukraine', subtitle: 'eu-east-1 · Edge', badge: '34ms' },
+												{ value: 'ap-northeast-1', label: 'Tokyo, JP', subtitle: 'ap-northeast-1 · APAC', badge: '65ms' },
 											],
 										},
 										children: [],
@@ -420,10 +584,22 @@ export const FORM_FIELDS_DOCUMENT: UIDocument = {
 								children: [
 									{
 										type: 'Input',
+										key: 'complete_field',
+										props: {
+											name: 'complete_field',
+											label: 'Complete',
+											valid: true,
+											helperText: 'Verified against workspace directory',
+											width: 'medium',
+										},
+										children: [],
+									},
+									{
+										type: 'Input',
 										key: 'required_field',
 										props: {
 											name: 'required_field',
-											label: 'Required field',
+											label: 'Error',
 											required: true,
 											error: 'Enter a valid email address',
 											width: 'medium',
@@ -437,6 +613,8 @@ export const FORM_FIELDS_DOCUMENT: UIDocument = {
 											name: 'read_only_field',
 											label: 'Read only',
 											readOnly: true,
+											suffix: 'EUR',
+											helperText: 'Computed from invoice total',
 											width: 'medium',
 										},
 										children: [],
@@ -448,7 +626,17 @@ export const FORM_FIELDS_DOCUMENT: UIDocument = {
 											name: 'disabled_field',
 											label: 'Disabled',
 											disabled: true,
+											helperText: 'Managed by identity provider',
 											width: 'medium',
+										},
+										children: [],
+									},
+									{
+										type: 'Input',
+										key: 'utm_campaign',
+										props: {
+											name: 'utm_campaign',
+											hidden: true,
 										},
 										children: [],
 									},

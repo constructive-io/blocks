@@ -30,7 +30,6 @@ import {
 	Radio,
 	RadioGroup,
 	RatingInput,
-	RelationFieldInput,
 	RichTextFieldInput,
 	SegmentedControl,
 	Select,
@@ -50,7 +49,7 @@ import {
 	type DateRangeValue,
 	type ImageFieldValue,
 } from '@constructive-io/ui';
-import { useRenderer, type BlockProps } from 'blocks-renderer';
+import { type BlockProps } from 'blocks-renderer';
 import type { UINodeConstraints, UINodeProps } from 'blocks-schema';
 import type { ReactNode } from 'react';
 
@@ -165,6 +164,8 @@ function TextInput({ props, type }: { props: UINodeProps; type?: string }) {
 				readOnly={field.readOnly}
 				required={field.required}
 				invalid={Boolean(field.error)}
+				valid={Boolean(props.valid) && !field.error}
+				{...(typeof props.suffix === 'string' ? { suffix: props.suffix } : {})}
 				{...(field.placeholder ? { placeholder: field.placeholder } : {})}
 				{...inputConstraints(props)}
 			/>
@@ -587,34 +588,14 @@ export function TagInputBlock({ props }: BlockProps) {
 	);
 }
 
-export function RelationPickerBlock({ node, props }: BlockProps) {
-	const field = useNodeField(props);
-	const { onAction } = useRenderer();
-	const options = readOptions(props);
-	const openAction = node.actions?.open;
-
-	return (
-		<FieldShell props={props} id={field.id} error={field.error}>
-			<RelationFieldInput
-				id={field.id}
-				value={textValue(field.value)}
-				onChange={(next) => field.setValue(next)}
-				options={options}
-				onOpenRecord={
-					openAction
-						? () => {
-								onAction?.(openAction, 'open');
-							}
-						: undefined
-				}
-				disabled={field.disabled}
-				readOnly={field.readOnly}
-				invalid={Boolean(field.error)}
-				{...(field.placeholder ? { placeholder: field.placeholder } : {})}
-			/>
-		</FieldShell>
-	);
-}
+export {
+	AutocompleteBlock,
+	AvatarPickerBlock,
+	MediaOptionPickerBlock,
+	PeoplePickerBlock,
+	PolymorphicRefBlock,
+	RelationPickerBlock,
+} from './relation-widgets';
 
 export function AssigneePickerBlock({ props }: BlockProps) {
 	const field = useNodeField(props);

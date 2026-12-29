@@ -70,16 +70,19 @@ export function FieldShell({ props, id, error, children }: FieldShellProps) {
 export interface WidgetOption {
 	label: string;
 	value: string;
+	subtitle?: string;
+	badge?: string;
 	tone?: UITone;
 	icon?: string;
 	avatarUrl?: string;
+	imageUrl?: string;
 	initials?: string;
 	href?: string;
+	table?: string;
 	disabled?: boolean;
 }
 
-export function readOptions(props: UINodeProps): WidgetOption[] {
-	const options = props.options;
+export function readOptionList(options: unknown): WidgetOption[] {
 	if (!Array.isArray(options)) return [];
 
 	return options.map((option) => {
@@ -90,17 +93,25 @@ export function readOptions(props: UINodeProps): WidgetOption[] {
 			return {
 				label: String(entry.label ?? value),
 				value,
+				...(typeof entry.subtitle === 'string' ? { subtitle: entry.subtitle } : {}),
+				...(typeof entry.badge === 'string' ? { badge: entry.badge } : {}),
 				...(tone ? { tone } : {}),
 				...(typeof entry.icon === 'string' ? { icon: entry.icon } : {}),
 				...(typeof entry.avatarUrl === 'string' ? { avatarUrl: entry.avatarUrl } : {}),
+				...(typeof entry.imageUrl === 'string' ? { imageUrl: entry.imageUrl } : {}),
 				...(typeof entry.initials === 'string' ? { initials: entry.initials } : {}),
 				...(typeof entry.href === 'string' ? { href: entry.href } : {}),
+				...(typeof entry.table === 'string' ? { table: entry.table } : {}),
 				...(typeof entry.disabled === 'boolean' ? { disabled: entry.disabled } : {}),
 			};
 		}
 		const value = String(option ?? '');
 		return { label: value, value };
 	});
+}
+
+export function readOptions(props: UINodeProps): WidgetOption[] {
+	return readOptionList(props.options);
 }
 
 /** Controlled inputs cannot take `undefined`, and `null` means "cleared". */

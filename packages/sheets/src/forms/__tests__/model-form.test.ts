@@ -51,4 +51,33 @@ describe('model form', () => {
 		expect(schema.parse({ status: '1st_review', priority: 'high' })).toEqual({ status: '_1ST_REVIEW', priority: 'high' });
 		expect(issuesOf(schema.safeParse({ priority: 'urgent' }))).toEqual({ priority: '"urgent" is not one of the listed values.' });
 	});
+
+	it('skips non-editable Postgres types (vector, tsvector, bytea, regclass) by default unless opted in', async () => {
+		const base = await resolveModel('Task');
+		const template = base.columns.find((col) => col.readable) ?? base.columns[0]!;
+		const model: TableModel = {
+			...base,
+			columns: [
+				...base.columns,
+				{ ...template, name: 'embedding', value: { ...template.value, kind: 'vector', typeName: 'vector' } },
+				{ ...template, name: 'searchDoc', value: { ...template.value, kind: 'fulltext', typeName: 'tsvector' } },
+				{ ...template, name: 'rawBytes', value: { ...template.value, kind: 'binary', typeName: 'bytea' } },
+				{ ...template, name: 'relClass', value: { ...template.value, kind: 'text', typeName: 'regclass' } },
+			],
+		};
+
+		const defaultNames = buildModelFormSpec(model, 'create').fields.map((field) => field.name);
+		expect(defaultNames).not.toContain('embedding');
+		expect(defaultNames).not.toContain('searchDoc');
+		expect(defaultNames).not.toContain('rawBytes');
+		expect(defaultNames).not.toContain('relClass');
+
+		const fullNames = buildModelFormSpec(model, 'create', { includeNonEditableFields: true }).fields.map(
+			(field) => field.name,
+		);
+		expect(fullNames).toContain('embedding');
+		expect(fullNames).toContain('searchDoc');
+		expect(fullNames).toContain('rawBytes');
+		expect(fullNames).toContain('relClass');
+	});
 });
