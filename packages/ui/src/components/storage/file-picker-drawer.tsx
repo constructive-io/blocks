@@ -1256,7 +1256,7 @@ export function FilePickerDrawer({
 														type="button"
 														size="sm"
 														variant="outline"
-														onClick={() => onDownload(visibleSelectedObjects)}
+														onClick={() => onDownload([inspected])}
 														className="h-7 flex-1 gap-1.5 text-[11px]"
 													>
 														<DownloadIcon className="size-3" aria-hidden="true" />
@@ -1268,7 +1268,7 @@ export function FilePickerDrawer({
 														type="button"
 														size="sm"
 														variant="outline"
-														onClick={() => onDelete(visibleSelectedObjects)}
+														onClick={() => onDelete([inspected])}
 														className="h-7 flex-1 gap-1.5 text-[11px]"
 													>
 														<Trash2Icon className="size-3" aria-hidden="true" />
