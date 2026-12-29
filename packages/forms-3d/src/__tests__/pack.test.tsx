@@ -36,6 +36,14 @@ describe('3D scene field', () => {
 		}]);
 	});
 
+	it('matches a model object but leaves ordinary model strings to the default form fields', () => {
+		const registry = createThreeDFormFieldRegistry();
+		expect(registry.matchColumn({ columnName: 'model', jsonSchema: { type: 'object' } })?.definition.type).toBe(node.type);
+		expect(registry.matchColumn({ columnName: 'model', jsonSchema: { type: 'string' } })).toBeUndefined();
+		expect(registry.matchColumn({ columnName: 'model', pgType: 'text' })).toBeUndefined();
+		expect(registry.matchColumn({ columnName: 'model', pgType: 'character varying(120)' })).toBeUndefined();
+	});
+
 	it('blocks an empty required form, then submits the file and camera pose as JSON', async () => {
 		const document = createDocument({ type: 'Form', key: 'form', props: { submitLabel: 'Save scene' }, children: [node] });
 		const fieldRegistry = createThreeDFormFieldRegistry();
