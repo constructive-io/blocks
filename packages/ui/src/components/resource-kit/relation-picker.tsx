@@ -1,5 +1,6 @@
 'use client';
 
+import { pageContext } from '@constructive-io/data/page-context';
 import { CircleAlertIcon } from 'lucide-react';
 import * as React from 'react';
 
@@ -115,6 +116,7 @@ export function RelationPicker(props: RelationPickerProps) {
 	const items = React.useMemo(() => [...found, ...selected.filter((option) => !found.some((candidate) => candidate.id === option.id))], [found, selected]);
 
 	const failure = queryFailure(results);
+	const resultContext = results.data && !failure ? pageContext.collection({ entity: target.name, count: results.data.totalCount }) : {};
 	const searching = results.isFetching && !failure;
 	const status = failure ? (
 		<span role="alert" className="flex items-start gap-2 font-normal text-destructive [overflow-wrap:anywhere]">
@@ -146,9 +148,9 @@ export function RelationPicker(props: RelationPickerProps) {
 		<ComboboxPopup aria-busy={searching || undefined}>
 			<ComboboxStatus>{status}</ComboboxStatus>
 			<ComboboxEmpty>{searching || failure ? null : debounced ? `No ${inSentence(target.label)} match “${debounced}”.` : `No ${inSentence(target.label)} yet.`}</ComboboxEmpty>
-			<ComboboxList>
+			<ComboboxList {...resultContext}>
 				{(option: RelationOption) => (
-					<ComboboxItem key={option.id} value={option}>
+					<ComboboxItem key={option.id} value={option} {...pageContext.record({ id: option.id, label: option.label })}>
 						<span dir="auto" className="block truncate" title={option.label}>
 							{option.label}
 						</span>
@@ -182,12 +184,16 @@ export function RelationPicker(props: RelationPickerProps) {
 					if (details.reason !== 'escape-key') onChange(next.map((option) => option.id));
 				}}
 			>
-				<ComboboxChips aria-invalid={invalid || undefined} className={className}>
+				<ComboboxChips {...pageContext.collection({ entity: target.name, count: selected.length })} aria-invalid={invalid || undefined} className={className}>
 					<ComboboxValue>
 						{(value: RelationOption[]) => (
 							<>
 								{value.map((option) => (
-									<ComboboxChip key={option.id} aria-label={option.label}>
+									<ComboboxChip
+										key={option.id}
+										{...pageContext.record({ id: option.id, label: option.label, state: ['selected'] })}
+										aria-label={option.label}
+									>
 										{option.label}
 									</ComboboxChip>
 								))}
@@ -202,23 +208,31 @@ export function RelationPicker(props: RelationPickerProps) {
 	}
 
 	const onChange = props.onChange;
+	const selectedRecord = selected[0];
 	return (
-		<Combobox<RelationOption>
-			{...shared}
-			value={selected[0] ?? null}
-			onValueChange={(next, details) => {
-				if (details.reason !== 'escape-key') onChange(next?.id ?? null);
-			}}
+		<div
+			{...(selectedRecord
+				? pageContext.record({ entity: target.name, id: selectedRecord.id, label: selectedRecord.label, state: ['selected'] })
+				: {})}
+			className="contents"
 		>
-			<ComboboxInput
-				id={id}
-				aria-describedby={describedBy}
-				aria-invalid={invalid || undefined}
-				placeholder={fallbackPlaceholder}
-				showClear={Boolean(selected[0])}
-				className={className}
-			/>
-			{popup}
-		</Combobox>
+			<Combobox<RelationOption>
+				{...shared}
+				value={selectedRecord ?? null}
+				onValueChange={(next, details) => {
+					if (details.reason !== 'escape-key') onChange(next?.id ?? null);
+				}}
+			>
+				<ComboboxInput
+					id={id}
+					aria-describedby={describedBy}
+					aria-invalid={invalid || undefined}
+					placeholder={fallbackPlaceholder}
+					showClear={Boolean(selectedRecord)}
+					className={className}
+				/>
+				{popup}
+			</Combobox>
+		</div>
 	);
 }

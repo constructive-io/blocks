@@ -5,6 +5,7 @@ import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { RecentRecords, ResourceCountTile } from '../src/components/dashboard-tiles';
 import {
 	createMemoryJunction,
 	createMemorySource,
@@ -12,6 +13,7 @@ import {
 	defineResource,
 	EntityFormSheet,
 	RecordDetail,
+	RelationPicker,
 	ResourceKitProvider,
 	ResourcePage,
 	type ResourceRouter,
@@ -23,6 +25,8 @@ vi.setConfig({ testTimeout: 30_000 });
 
 globalThis.IS_REACT_ACT_ENVIRONMENT = true;
 globalThis.PointerEvent ??= MouseEvent as unknown as typeof PointerEvent;
+// Base UI's ScrollArea checks animations after opening a combobox popup.
+Element.prototype.getAnimations ??= () => [];
 // jsdom has no object URLs; an image upload previews the picked file through one.
 URL.createObjectURL ??= () => 'blob:preview';
 URL.revokeObjectURL ??= () => {};
@@ -170,8 +174,8 @@ function workspace() {
 }
 
 const router: ResourceRouter = {
-	Link: ({ href, className, children }) => (
-		<a href={href} className={className}>
+	Link: ({ href, className, children, ...props }) => (
+		<a href={href} className={className} {...props}>
 			{children}
 		</a>
 	),
@@ -238,6 +242,118 @@ it('exposes an empty collection, not an invented record, when there are no rows'
 		collections: [{ entity: 'projects', count: 0, visibleIds: [] }],
 		records: [],
 	});
+});
+
+it('exposes dashboard recent records and count tiles as resource collections without filter values', async () => {
+	const { resources } = workspace();
+	await render(
+		<>
+			<RecentRecords resource="tasks" />
+			<ResourceCountTile resource="tasks" filters={{ title: 'secret-filter-value' }} />
+		</>,
+		resources,
+	);
+	await settle();
+	const snapshot = scanPageContext(container);
+	expect(snapshot.views).toContainEqual(expect.objectContaining({ view: 'dashboard/recent-tasks', label: 'Recent tasks' }));
+	expect(snapshot.collections.filter((collection) => collection.entity === 'tasks')).toHaveLength(2);
+	expect(snapshot.collections).toContainEqual(expect.objectContaining({ entity: 'tasks', count: 1, visibleIds: ['t1'] }));
+	expect(snapshot.records).toEqual([]);
+	expect(container.querySelector('li[data-page-context="record"]')?.getAttribute('data-page-context-label')).toBe('Write the brief');
+	expect(JSON.stringify(snapshot)).not.toContain('secret-filter-value');
+});
+
+it('exposes zero-count dashboard collections and no records when a resource is empty', async () => {
+	const { resources, tasks } = workspace();
+	await tasks.remove('t1');
+	await render(
+		<>
+			<RecentRecords resource="tasks" />
+			<ResourceCountTile resource="tasks" />
+		</>,
+		resources,
+	);
+	await settle();
+	const snapshot = scanPageContext(container);
+	expect(snapshot.collections).toEqual([
+		expect.objectContaining({ entity: 'tasks', count: 0, visibleIds: [] }),
+		expect.objectContaining({ entity: 'tasks', count: 0, visibleIds: [] }),
+	]);
+	expect(snapshot.records).toEqual([]);
+	expect(container.querySelectorAll('[data-page-context="record"]')).toHaveLength(0);
+});
+
+it('exposes an edited record’s fields and actions in the sheet without leaking input values', async () => {
+	const { resources } = workspace();
+	await render(
+		<>
+			<ResourcePage resource="tasks" />
+			<EntityFormSheet
+				resource="tasks"
+				record={{ id: 't1', title: 'Write the brief', projectId: 'p1', done: false, estimate: 2 }}
+				open
+				onOpenChange={() => {}}
+			/>
+		</>,
+		resources,
+	);
+	await settle();
+
+	const snapshot = scanPageContext(document.body);
+	// The open modal hides the list behind it, including its collection and view pointers.
+	expect(snapshot.collections).toEqual([]);
+	expect(snapshot.views).toEqual([]);
+	expect(snapshot.focus).toContainEqual(expect.objectContaining({
+		entity: 'tasks',
+		id: 't1',
+		label: 'Write the brief',
+		state: ['editing', 'open'],
+		fields: expect.arrayContaining([
+			expect.objectContaining({ field: 'title' }),
+			expect.objectContaining({ field: 'projectId' }),
+			expect.objectContaining({ field: 'done' }),
+			expect.objectContaining({ field: 'estimate' }),
+		]),
+		actions: expect.arrayContaining(['save', 'cancel']),
+	}));
+
+	await type(field('Title'), 'secret-input-value');
+	expect(JSON.stringify(scanPageContext(document.body))).not.toContain('secret-input-value');
+	expect(document.body.querySelector('[data-page-context="record"][data-page-context-entity="tasks"]')?.getAttribute('data-page-context-label')).toBe('Write the brief');
+});
+
+it('marks a create sheet as a create view without inventing a record or leaking draft values', async () => {
+	const { resources } = workspace();
+	await render(<EntityFormSheet resource="tasks" open onOpenChange={() => {}} defaultValues={{ projectId: 'p1' }} />, resources);
+	await settle();
+	await type(field('Title'), 'secret-draft-value');
+
+	const snapshot = scanPageContext(document.body);
+	expect(snapshot.views).toContainEqual(expect.objectContaining({ view: 'tasks-create', label: 'New task' }));
+	expect(snapshot.records).toEqual([]);
+	expect(snapshot.focus).not.toContainEqual(expect.objectContaining({ entity: 'tasks' }));
+	expect(document.body.querySelectorAll('[data-page-context="record"][data-page-context-entity="tasks"]')).toHaveLength(0);
+	expect(JSON.stringify(snapshot)).not.toContain('secret-draft-value');
+});
+
+it('exposes selected relation picker records and the selected set as page context', async () => {
+	const { resources } = workspace();
+	await render(
+		<>
+			<RelationPicker resource="projects" value="p1" onChange={() => {}} />
+			<RelationPicker resource="projects" multiple value={['p1']} onChange={() => {}} />
+		</>,
+		resources,
+	);
+	await settle();
+	const snapshot = scanPageContext(container);
+	expect(snapshot.collections).toContainEqual(expect.objectContaining({ entity: 'projects', count: 1, visibleIds: ['p1'] }));
+	expect(snapshot.focus).toContainEqual(expect.objectContaining({ entity: 'projects', id: 'p1', label: 'Launch', state: ['selected'] }));
+
+	await click(button('Toggle options'));
+	const opened = scanPageContext(document.body);
+	expect(opened.collections).toContainEqual(expect.objectContaining({ entity: 'projects', count: 1 }));
+	expect([...document.body.querySelectorAll('[data-page-context="record"]')].some((element) => element.getAttribute('data-page-context-label') === 'Launch' && element.getAttribute('role') === 'option')).toBe(true);
 });
 
 it.each(['empty list', 'no search matches'])('exposes zero resource results: %s', async (scenario) => {

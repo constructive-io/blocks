@@ -1,5 +1,6 @@
 /* @vitest-environment jsdom */
 
+import { scanPageContext } from '@constructive-io/data/page-context';
 import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -182,6 +183,110 @@ describe('StorageFilePicker', () => {
 			tile.click();
 		});
 		await waitUntil(() => container.querySelector(`[aria-label="File details"] img[src="${url}"]`), 'the preview after confirmation');
+	});
+
+	it('marks the picker view, buckets, list rows, and selected record without leaking query or signed URLs', async () => {
+		const transport: StorageTransport = {
+			endpoint: 'https://storage.example.test/graphql',
+			listBuckets: vi.fn().mockResolvedValue([
+				{ id: 'b-public', key: 'public', name: 'Public', visibility: 'public', isPublic: true },
+				{ id: 'b-avatars', key: 'avatars', name: 'Avatars', visibility: 'public', isPublic: true },
+			]),
+			listObjects: vi.fn().mockResolvedValue([
+				{
+					id: 'f-readme',
+					bucketId: 'b-public',
+					key: 'docs/readme.pdf',
+					filename: 'readme.pdf',
+					mimeType: 'application/pdf',
+					size: 1024,
+					downloadUrl: 'https://storage.example.test/readme.pdf?token=picker-secret-token',
+				},
+			]),
+			uploadObject: vi.fn(),
+			getDownloadUrl: vi.fn(),
+			deleteObject: vi.fn(),
+		};
+
+		await act(async () => {
+			root.render(<StorageFilePicker transport={transport} inline open onOpenChange={() => {}} onSelect={() => {}} />);
+		});
+		await waitUntil(() => container.textContent?.includes('readme.pdf'), 'initial bucket object');
+
+		let snapshot = scanPageContext(container);
+		expect(snapshot.views).toEqual(expect.arrayContaining([
+			expect.objectContaining({ view: 'storage/buckets', label: 'Buckets' }),
+			expect.objectContaining({ view: 'storage/files', label: 'Public', extra: { bucket: 'b-public' } }),
+		]));
+		expect(snapshot.collections).toEqual(expect.arrayContaining([
+			expect.objectContaining({ entity: 'storage-bucket', count: 2, visibleIds: ['b-public', 'b-avatars'] }),
+			expect.objectContaining({ entity: 'storage-object', count: 1, visibleIds: ['f-readme'] }),
+		]));
+		expect(JSON.stringify(snapshot)).not.toContain('picker-secret-token');
+
+		const row = [...container.querySelectorAll('tr')].find((tr) => tr.textContent?.includes('readme.pdf'))!;
+		await act(async () => row.click());
+		await waitUntil(
+			() => container.querySelector('tr[data-page-context="record"][data-page-context-id="f-readme"][data-page-context-state~="selected"]'),
+			'selected picker row',
+		);
+		snapshot = scanPageContext(container);
+		expect(snapshot.focus).toContainEqual(expect.objectContaining({
+			entity: 'storage-object',
+			id: 'f-readme',
+			label: 'readme.pdf',
+			state: ['selected'],
+		}));
+
+		// Grid view keeps the same collection and selected-record pointers.
+		const gridButton = [...container.querySelectorAll('button')].find((button) => button.getAttribute('aria-label') === 'Grid view')!;
+		await act(async () => gridButton.click());
+		await waitUntil(() => container.querySelector('ul[data-grid-variant] li[data-page-context="record"]'), 'grid tile marker');
+		snapshot = scanPageContext(container);
+		expect(snapshot.collections).toContainEqual(expect.objectContaining({ entity: 'storage-object', count: 1, visibleIds: ['f-readme'] }));
+		expect(snapshot.focus).toContainEqual(expect.objectContaining({ entity: 'storage-object', id: 'f-readme', state: ['selected'] }));
+
+		const search = container.querySelector<HTMLInputElement>('input[aria-label="Filter storage files"]')!;
+		await act(async () => {
+			Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!.call(search, 'secret-query-value');
+			search.dispatchEvent(new Event('input', { bubbles: true }));
+		});
+		snapshot = scanPageContext(container);
+		expect(search.value).toBe('secret-query-value');
+		expect(JSON.stringify(snapshot)).not.toContain('secret-query-value');
+		expect(JSON.stringify(snapshot)).not.toContain('picker-secret-token');
+		const markerAttributes = [...container.querySelectorAll('[data-page-context]')]
+			.flatMap((element) => [...element.attributes].filter((attribute) => attribute.name.startsWith('data-page-context')))
+			.map((attribute) => `${attribute.name}=${attribute.value}`)
+			.join(' ');
+		expect(markerAttributes).not.toContain('picker-secret-token');
+		expect(markerAttributes).not.toContain('secret-query-value');
+	});
+
+	it('marks an empty bucket as a zero-count picker collection', async () => {
+		const transport: StorageTransport = {
+			endpoint: 'https://storage.example.test/graphql',
+			listBuckets: vi.fn().mockResolvedValue([{ id: 'b-empty', key: 'empty', name: 'Empty', visibility: 'private', isPublic: false }]),
+			listObjects: vi.fn().mockResolvedValue([]),
+			uploadObject: vi.fn(),
+			getDownloadUrl: vi.fn(),
+			deleteObject: vi.fn(),
+		};
+		await act(async () => {
+			root.render(<StorageFilePicker transport={transport} inline open onOpenChange={() => {}} onSelect={() => {}} />);
+		});
+		await waitUntil(() => container.textContent?.includes('This bucket has no files yet'), 'empty bucket message');
+
+		const snapshot = scanPageContext(container);
+		expect(snapshot.views).toEqual(expect.arrayContaining([
+			expect.objectContaining({ view: 'storage/files', label: 'Empty', extra: { bucket: 'b-empty' } }),
+		]));
+		expect(snapshot.collections).toEqual(expect.arrayContaining([
+			expect.objectContaining({ entity: 'storage-bucket', count: 1, visibleIds: ['b-empty'] }),
+			expect.objectContaining({ entity: 'storage-object', count: 0, visibleIds: [] }),
+		]));
+		expect(snapshot.records).toEqual([]);
+		expect(container.querySelectorAll('tbody [data-page-context="record"]')).toHaveLength(0);
 	});
 
 	it('uploads a new file through StorageTransport with progress and auto-selects it', async () => {

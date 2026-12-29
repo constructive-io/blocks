@@ -5,6 +5,7 @@ import {
 	type StorageObjectSummary,
 	type StorageTransport,
 } from '@constructive-io/data';
+import { pageContext } from '@constructive-io/data/page-context';
 import {
 	CheckIcon,
 	ChevronDownIcon,
@@ -540,6 +541,11 @@ export function FilePickerDrawer({
 
 	return (
 		<div
+			{...pageContext.view({
+				view: 'storage/files',
+				label: activeBucket ? bucketDisplayName(activeBucket) : title,
+				...(activeBucket ? { extra: { bucket: activeBucket.id } } : {}),
+			})}
 			data-slot="file-picker-drawer"
 			onDragEnter={handleDragEnter}
 			onDragOver={handleDragOver}
@@ -984,12 +990,12 @@ export function FilePickerDrawer({
 						))}
 					</div>
 				) : visibleObjects.length === 0 ? (
-					<div className="flex h-full min-h-[240px] flex-col items-center justify-center gap-2 px-6 py-12 text-center">
+					<div {...pageContext.collection({ entity: 'storage-object', count: 0 })} className="flex h-full min-h-[240px] flex-col items-center justify-center gap-2 px-6 py-12 text-center">
 						<FolderOpenIcon className="size-8 stroke-[1.35] text-muted-foreground/50" aria-hidden="true" />
 						<p className="max-w-xs text-xs text-muted-foreground">{emptyLabel}</p>
 					</div>
 				) : view === 'list' ? (
-					<table className="w-full border-collapse text-left">
+					<table {...pageContext.collection({ entity: 'storage-object', count: visibleObjects.length })} className="w-full border-collapse text-left">
 						<thead>
 							<tr className="border-b border-border text-[11px] font-medium text-muted-foreground">
 								<th scope="col" className="w-10 py-2.5 pl-4 pr-2">
@@ -1019,6 +1025,14 @@ export function FilePickerDrawer({
 								return (
 									<tr
 										key={obj.id}
+										{...(obj.id
+											? pageContext.record({
+													id: obj.id,
+													label: name,
+													state: selected ? ['selected'] : [],
+													extra: { kind: obj.kind === 'folder' ? 'folder' : 'file' },
+												})
+											: {})}
 										draggable={Boolean(onObjectDragStart)}
 										onDragStart={onObjectDragStart ? (e) => onObjectDragStart(obj, e) : undefined}
 										onClick={() => handleToggleObject(obj)}
@@ -1108,6 +1122,7 @@ export function FilePickerDrawer({
 					</table>
 				) : view === 'masonry' ? (
 					<div
+						{...pageContext.collection({ entity: 'storage-object', count: visibleObjects.length })}
 						role="listbox"
 						aria-label="Files"
 						aria-multiselectable={multiple || undefined}
@@ -1120,6 +1135,14 @@ export function FilePickerDrawer({
 							return (
 								<button
 									key={obj.id}
+									{...(obj.id
+										? pageContext.record({
+												id: obj.id,
+												label: name,
+												state: selected ? ['selected'] : [],
+												extra: { kind: obj.kind === 'folder' ? 'folder' : 'file' },
+											})
+										: {})}
 									type="button"
 									role="option"
 									aria-selected={selected}
@@ -1162,6 +1185,7 @@ export function FilePickerDrawer({
 					</div>
 				) : view === 'captioned' ? (
 					<div
+						{...pageContext.collection({ entity: 'storage-object', count: visibleObjects.length })}
 						role="listbox"
 						aria-label="Files"
 						aria-multiselectable={multiple || undefined}
@@ -1176,6 +1200,14 @@ export function FilePickerDrawer({
 							return (
 								<button
 									key={obj.id}
+									{...(obj.id
+										? pageContext.record({
+												id: obj.id,
+												label: name,
+												state: selected ? ['selected'] : [],
+												extra: { kind: obj.kind === 'folder' ? 'folder' : 'file' },
+											})
+										: {})}
 									type="button"
 									role="option"
 									aria-selected={selected}
@@ -1227,6 +1259,7 @@ export function FilePickerDrawer({
 				) : (
 					/* Default: 4-Column Overlay Gallery */
 					<div
+						{...pageContext.collection({ entity: 'storage-object', count: visibleObjects.length })}
 						role="listbox"
 						aria-label="Files"
 						aria-multiselectable={multiple || undefined}
@@ -1238,6 +1271,14 @@ export function FilePickerDrawer({
 							return (
 								<button
 									key={obj.id}
+									{...(obj.id
+										? pageContext.record({
+												id: obj.id,
+												label: name,
+												state: selected ? ['selected'] : [],
+												extra: { kind: obj.kind === 'folder' ? 'folder' : 'file' },
+											})
+										: {})}
 									type="button"
 									role="option"
 									aria-selected={selected}

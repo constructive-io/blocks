@@ -1,5 +1,6 @@
 'use client';
 
+import { pageContext } from '@constructive-io/data/page-context';
 import { useQueries } from '@tanstack/react-query';
 import * as React from 'react';
 
@@ -26,6 +27,7 @@ import {
 } from './form-values';
 import { linkedQuery, PartialSaveError, queryFailure, useSaveRecord } from './queries';
 import { SaveFailureAlert } from './failures';
+import { useRowTitles } from './labels';
 import type { AnyResource, ResourceField, ResourceRow } from './types';
 
 export type EntityFormProps = {
@@ -102,6 +104,12 @@ function FormBody({
 	const [failure, setFailure] = React.useState<SaveFailure | null>(openingFailure ?? null);
 	const save = useSaveRecord(resource);
 	const formRef = React.useRef<HTMLFormElement>(null);
+	const contextId = record ? recordId(resource, record) : '';
+	const titleOf = useRowTitles(resource, record ? [record] : []);
+	const recordLabel = record ? titleOf(record) : null;
+	const formContext = contextId
+		? pageContext.record({ entity: resource.name, id: contextId, label: recordLabel ?? undefined, state: ['editing', 'open'] })
+		: pageContext.view({ view: `${resource.name}-create`, label: `New ${inSentence(resource.singular)}` });
 	const [uploadErrors, setUploadErrors] = React.useState<Record<string, string>>({});
 	const [pending, setPending] = React.useState<Record<string, boolean>>({});
 	const [progress, setProgress] = React.useState<Record<string, number | undefined>>({});
@@ -203,7 +211,7 @@ function FormBody({
 	const uploadBlocked = Object.values(pending).some(Boolean) || Object.values(uploadErrors).some(Boolean);
 
 	return (
-		<form ref={formRef} noValidate onSubmit={(event) => void submit(event)} className="flex min-h-0 flex-1 flex-col">
+		<form {...formContext} ref={formRef} noValidate onSubmit={(event) => void submit(event)} className="flex min-h-0 flex-1 flex-col">
 			<div className={cn('flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto border-t px-4 py-4', dashedRule)}>
 				{failure ? <SaveFailureAlert failure={failure} /> : null}
 				{fields.length === 0 ? <p className="text-[0.8125rem] text-muted-foreground">This {inSentence(resource.singular)} has no editable fields.</p> : null}
@@ -236,9 +244,10 @@ function FormBody({
 								row={record}
 							/>
 						);
+						const fieldContext = pageContext.field({ field: field.name });
 						if (field.input === 'boolean') {
 							return (
-								<Field key={field.name} orientation="horizontal" className="items-start justify-between gap-3">
+								<Field key={field.name} {...fieldContext} orientation="horizontal" className="items-start justify-between gap-3">
 									<span className="flex min-w-0 flex-col gap-0.5">
 										<FieldLabel htmlFor={id} className="text-[0.8125rem] font-medium">
 											{field.label}
@@ -250,7 +259,7 @@ function FormBody({
 							);
 						}
 						return (
-							<Field key={field.name} data-invalid={Boolean(error) || undefined} className="gap-1.5">
+							<Field key={field.name} {...fieldContext} data-invalid={Boolean(error) || undefined} className="gap-1.5">
 								<FieldLabel htmlFor={id} className="text-[0.8125rem] font-medium">
 									<span>
 										{field.label}
@@ -281,10 +290,10 @@ function FormBody({
 				</FieldGroup>
 			</div>
 			<SheetFooter className={cn('flex-row justify-end gap-2 border-t bg-muted/40 p-3', dashedRule)}>
-				<Button type="button" size="sm" variant="outline" wrap onClick={onClose}>
+				<Button {...pageContext.action({ action: 'cancel' })} type="button" size="sm" variant="outline" wrap onClick={onClose}>
 					Cancel
 				</Button>
-				<Button type="submit" size="sm" wrap disabled={save.isPending || uploadBlocked} aria-busy={save.isPending || undefined}>
+				<Button {...pageContext.action({ action: mode === 'create' ? 'create' : 'save' })} type="submit" size="sm" wrap disabled={save.isPending || uploadBlocked} aria-busy={save.isPending || undefined}>
 					{save.isPending ? <Spinner decorative className="size-3.5" /> : null}
 					{save.isPending ? 'Saving…' : mode === 'create' ? `Create ${inSentence(resource.singular)}` : 'Save changes'}
 				</Button>

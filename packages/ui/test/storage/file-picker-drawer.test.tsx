@@ -1,4 +1,5 @@
 import type { StorageTransport } from '@constructive-io/data';
+import { scanPageContext } from '@constructive-io/data/page-context';
 import * as React from 'react';
 import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
@@ -185,6 +186,85 @@ describe('FilePickerDrawer', () => {
 			cancelBtn.click();
 		});
 		expect(onClose).toHaveBeenCalledTimes(1);
+	});
+
+	it.each(['list', 'gallery', 'captioned', 'masonry'] as const)(
+		'marks the %s view with its collection, selected record, and no query or signed-URL leakage',
+		async (view) => {
+			const objects = OBJECTS.map((object) =>
+				object.id === 'o-img'
+					? { ...object, downloadUrl: 'https://cdn.example.com/a.png?token=drawer-secret-token' }
+					: object,
+			);
+			await render(
+				<FilePickerDrawer
+					buckets={BUCKETS}
+					selectedBucketId="b-public"
+					onSelectBucket={() => {}}
+					objects={objects}
+					selectedIds={['o-img']}
+					onSelectionChange={() => {}}
+					defaultView={view}
+					sort={{ column: 'createdAt', direction: 'desc' }}
+					onSortChange={() => {}}
+					query="secret-drawer-query"
+					onQueryChange={() => {}}
+				/>,
+			);
+
+			const snapshot = scanPageContext(container);
+			expect(snapshot.views).toEqual([
+				expect.objectContaining({ view: 'storage/files', label: 'Public', extra: { bucket: 'b-public' } }),
+			]);
+			expect(snapshot.collections).toEqual([
+				expect.objectContaining({
+					entity: 'storage-object',
+					count: 4,
+					visibleIds: ['o-img', 'o-vid', 'o-vec', 'o-doc'],
+				}),
+			]);
+			expect(snapshot.focus).toContainEqual(expect.objectContaining({
+				entity: 'storage-object',
+				id: 'o-img',
+				label: 'a.png',
+				state: ['selected'],
+			}));
+
+			const markerAttributes = [...container.querySelectorAll('[data-page-context]')]
+				.flatMap((element) => [...element.attributes].filter((attribute) => attribute.name.startsWith('data-page-context')))
+				.map((attribute) => `${attribute.name}=${attribute.value}`)
+				.join(' ');
+			expect(markerAttributes).not.toContain('drawer-secret-token');
+			expect(markerAttributes).not.toContain('secret-drawer-query');
+			expect(JSON.stringify(snapshot)).not.toContain('drawer-secret-token');
+			expect(JSON.stringify(snapshot)).not.toContain('secret-drawer-query');
+			expect(container.querySelector<HTMLInputElement>('input[aria-label="Search files"]')?.value).toBe('secret-drawer-query');
+		},
+	);
+
+	it('marks an empty drawer as a zero-count collection with no records', async () => {
+		await render(
+			<FilePickerDrawer
+				buckets={BUCKETS}
+				selectedBucketId="b-private"
+				onSelectBucket={() => {}}
+				objects={[]}
+				selectedIds={[]}
+				onSelectionChange={() => {}}
+				defaultView="gallery"
+				sort={{ column: 'createdAt', direction: 'desc' }}
+				onSortChange={() => {}}
+				query=""
+				onQueryChange={() => {}}
+			/>,
+		);
+		const snapshot = scanPageContext(container);
+		expect(snapshot.views).toEqual([
+			expect.objectContaining({ view: 'storage/files', label: 'Private', extra: { bucket: 'b-private' } }),
+		]);
+		expect(snapshot.collections).toEqual([expect.objectContaining({ entity: 'storage-object', count: 0, visibleIds: [] })]);
+		expect(snapshot.records).toEqual([]);
+		expect(container.querySelectorAll('[data-page-context="record"]')).toHaveLength(0);
 	});
 
 	it('renders compact list view with table rows and supports StorageFilePickerDrawer transport listing', async () => {

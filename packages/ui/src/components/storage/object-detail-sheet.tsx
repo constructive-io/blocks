@@ -1,5 +1,6 @@
 'use client';
 
+import { pageContext } from '@constructive-io/data/page-context';
 import * as React from 'react';
 import { CheckIcon, CopyIcon, DownloadIcon, PencilIcon, Trash2Icon, XIcon } from 'lucide-react';
 
@@ -199,9 +200,12 @@ function ObjectDetailBody({ object, onDownload, onCopyLink, onRename, onDelete, 
  * confirmed delete, and the metadata. Fully controlled.
  */
 export function ObjectDetailSheet({ object, open, onOpenChange, onDownload, onCopyLink, onRename, onDelete, isPreviewLoading }: ObjectDetailSheetProps) {
+	const record = object?.id
+		? pageContext.record({ entity: 'storage-object', id: object.id, label: objectDisplayName(object), state: ['open'] })
+		: {};
 	return (
 		<Sheet open={open} onOpenChange={onOpenChange}>
-			<SheetContent side="right" className="w-full gap-0 p-0 sm:max-w-md">
+			<SheetContent {...record} side="right" className="w-full gap-0 p-0 sm:max-w-md">
 				{object ? (
 					<ObjectDetailBody
 						key={object.id}
