@@ -633,14 +633,13 @@ export function createConstructiveUserDirectoryAdapter({
 		fields: ResolvedChainFields,
 		sourceTable: string,
 	): Promise<PickerOption[]> {
-		const refs = rows.map((row) => {
-			for (const ref of fields.avatarRefs) {
+		const rowRefs = rows.map((row) =>
+			fields.avatarRefs.flatMap((ref) => {
 				const parsed = readAvatarRef(readFieldValue(row, ref));
-				if (parsed) return parsed;
-			}
-			return null;
-		});
-		const urls = await avatarUrls(refs);
+				return parsed ? [parsed] : [];
+			}),
+		);
+		const urls = await avatarUrls(rowRefs.flat());
 		return rows.flatMap((row, index) => {
 			const id = readNonEmptyText(readFieldValue(row, fields.idRef));
 			if (!id) return [];
@@ -648,8 +647,9 @@ export function createConstructiveUserDirectoryAdapter({
 			const subtitles = fields.subtitleRefs.map((ref) => readNonEmptyText(readFieldValue(row, ref))).filter(Boolean) as string[];
 			const label = name ?? subtitles[0] ?? id;
 			const subtitle = subtitles.find((candidate) => candidate !== label);
-			const ref = refs[index];
-			const avatarUrl = ref ? ('url' in ref ? ref.url : urls.get(ref.fileId)) : undefined;
+			const avatarUrl = rowRefs[index]!
+				.map((ref) => ('url' in ref ? ref.url : urls.get(ref.fileId)))
+				.find((url): url is string => Boolean(url));
 			const badge = fields.badgeRef ? readNonEmptyText(readFieldValue(row, fields.badgeRef)) : undefined;
 			const initials = fields.initialsRef ? readNonEmptyText(readFieldValue(row, fields.initialsRef)) : undefined;
 
