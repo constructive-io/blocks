@@ -54,6 +54,11 @@ export const WIDGET_NODE_TYPES = [
 	'PhoneInput',
 	'TagInput',
 	'RelationPicker',
+	'HasOnePicker',
+	'HasManyPicker',
+	'ManyToManyPicker',
+	'HierarchyPicker',
+	'SpatialRelationPicker',
 	'PolymorphicRef',
 	'AvatarPicker',
 	'MediaOptionPicker',
@@ -213,12 +218,57 @@ export interface UIFieldOption {
 	imageUrl?: string;
 	initials?: string;
 	href?: string;
+	parentId?: string | null;
 	table?: string;
 	disabled?: boolean;
 }
 
-/** Database relationship binding metadata for `RelationPicker` and foreign-key fields. */
+/** Relational pattern kinds mirroring `constructive-db/packages/node-type-registry`. */
+export const UI_RELATION_TYPES = [
+	'belongsTo',
+	'hasOne',
+	'hasMany',
+	'manyToMany',
+	'selfReference',
+	'polymorphic',
+	'spatial',
+] as const;
+export type UIRelationType = (typeof UI_RELATION_TYPES)[number];
+
+/** PostGIS spatial predicate operators from `RelationSpatial` in `node-type-registry`. */
+export const UI_SPATIAL_OPERATORS = [
+	'st_contains',
+	'st_within',
+	'st_intersects',
+	'st_covers',
+	'st_coveredby',
+	'st_overlaps',
+	'st_touches',
+	'st_dwithin',
+] as const;
+export type UISpatialOperator = (typeof UI_SPATIAL_OPERATORS)[number];
+
+/** Query & cursor-pagination parameters for relational pickers. */
+export interface UIRelationQueryParams {
+	selectFields?: string[];
+	first?: number;
+	subselectionCount?: number;
+	orderBy?: string | string[];
+	filter?: Record<string, unknown>;
+}
+
+/** Extra metadata column editable per link on a `RelationManyToMany` junction table. */
+export interface UIJunctionField {
+	name: string;
+	label?: string;
+	type?: 'text' | 'number' | 'select' | 'boolean';
+	options?: string[];
+	placeholder?: string;
+}
+
+/** Database relationship binding metadata for relational picker fields. */
 export interface UIRelationBinding {
+	type?: UIRelationType;
 	table?: string;
 	field?: string;
 	valueField?: string;
@@ -226,6 +276,15 @@ export interface UIRelationBinding {
 	subtitleField?: string;
 	avatarField?: string;
 	imageField?: string;
+	junctionTable?: string;
+	sourceField?: string;
+	targetField?: string;
+	parentField?: string;
+	scopeFields?: string[];
+	operator?: UISpatialOperator;
+	sourceGeometryField?: string;
+	targetGeometryField?: string;
+	queryParams?: UIRelationQueryParams;
 }
 
 /** Target table definition for `PolymorphicRef` fields. */
@@ -276,6 +335,17 @@ export interface UINodePropsBase {
 	allowCreate?: boolean;
 	createLabel?: string;
 	relation?: string | UIRelationBinding;
+	queryParams?: UIRelationQueryParams;
+	scopeFields?: string[];
+	junctionTable?: string;
+	junctionFields?: UIJunctionField[];
+	foreignKeyField?: string;
+	parentField?: string;
+	currentRecordId?: string;
+	sourceGeometryField?: string;
+	targetGeometryField?: string;
+	defaultOperator?: UISpatialOperator;
+	allowedOperators?: UISpatialOperator[];
 	targetTable?: string;
 	valueField?: string;
 	labelField?: string;

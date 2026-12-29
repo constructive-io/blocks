@@ -374,6 +374,10 @@ export function CurrencyInputBlock({ props }: BlockProps) {
 	const fallbackCurrency = typeof props.currency === 'string' ? props.currency : currencies[0]?.code ?? 'USD';
 	const [selectedCurrency, setSelectedCurrency] = useState(fallbackCurrency);
 	const resolved = currencyValue(field.value, selectedCurrency);
+	const emitScalar = props.scalar === true || typeof field.value === 'number';
+	const effectiveCurrencies = emitScalar
+		? [currencies.find((c) => c.code === fallbackCurrency) ?? currencies[0] ?? { code: fallbackCurrency, symbol: '$' }]
+		: currencies;
 
 	return (
 		<FieldShell props={props} id={field.id} error={field.error}>
@@ -383,9 +387,13 @@ export function CurrencyInputBlock({ props }: BlockProps) {
 				value={resolved}
 				onChange={(next) => {
 					setSelectedCurrency(next.currency);
-					field.setValue(next.amount === null ? null : next);
+					if (emitScalar) {
+						field.setValue(next.amount);
+					} else {
+						field.setValue(next.amount === null ? null : next);
+					}
 				}}
-				currencies={currencies}
+				currencies={effectiveCurrencies}
 				disabled={field.disabled}
 				readOnly={field.readOnly}
 				required={field.required}
@@ -651,10 +659,15 @@ export function TagInputBlock({ props }: BlockProps) {
 export {
 	AutocompleteBlock,
 	AvatarPickerBlock,
+	HasManyPickerBlock,
+	HasOnePickerBlock,
+	HierarchyPickerBlock,
+	ManyToManyPickerBlock,
 	MediaOptionPickerBlock,
 	PeoplePickerBlock,
 	PolymorphicRefBlock,
 	RelationPickerBlock,
+	SpatialRelationPickerBlock,
 } from './relation-widgets';
 
 export function AssigneePickerBlock({ props }: BlockProps) {
@@ -861,6 +874,7 @@ export function FileUploadBlock({ props }: BlockProps) {
 export function ImageUploadBlock({ props }: BlockProps) {
 	const field = useNodeField(props);
 	const accept = typeof props.accept === 'string' ? props.accept : 'image/*';
+	const emitString = props.valueFormat === 'string' || typeof field.value === 'string';
 
 	return (
 		<FieldShell props={props} id={field.id} error={field.error}>
@@ -868,7 +882,13 @@ export function ImageUploadBlock({ props }: BlockProps) {
 				id={field.id}
 				name={field.name}
 				value={imageValue(field.value)}
-				onChange={(next) => field.setValue(next)}
+				onChange={(next) => {
+					if (emitString) {
+						field.setValue(next ? (next.url ?? next.name) : null);
+					} else {
+						field.setValue(next);
+					}
+				}}
 				accept={accept}
 				disabled={field.disabled}
 				readOnly={field.readOnly}

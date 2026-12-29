@@ -8,12 +8,36 @@
  * lowering through JSON Schema rather than emitting nodes directly.
  */
 
+import type { UITone } from 'blocks-schema';
 import type { JSONSchema, JSONSchemaType } from 'json-schema-to-blocks';
 import { titleize } from './naming';
 import type { FieldOverride, MetaField, MetaOptions, MetaTable, MetaType } from './types';
 
-/** Columns the database maintains; a create form should not ask for them. */
-const AUDIT_COLUMNS = new Set(['created_at', 'createdAt', 'updated_at', 'updatedAt', 'deleted_at', 'deletedAt']);
+/** Columns the database or platform maintains; a create form should not ask for them. */
+const SYSTEM_COLUMNS = new Set([
+	'created_at',
+	'createdAt',
+	'updated_at',
+	'updatedAt',
+	'deleted_at',
+	'deletedAt',
+	'created_by',
+	'createdBy',
+	'updated_by',
+	'updatedBy',
+	'deleted_by',
+	'deletedBy',
+]);
+
+/** Ownership / entity columns skipped unless explicitly required with no DB default. */
+const INTERNAL_OWNERSHIP_COLUMNS = new Set([
+	'owner_id',
+	'ownerId',
+	'entity_id',
+	'entityId',
+	'actor_id',
+	'actorId',
+]);
 
 /** Non-human-editable / internal Postgres types skipped from generated forms by default. */
 export const NON_EDITABLE_PG_TYPES: ReadonlySet<string> = new Set([
@@ -50,6 +74,22 @@ const NON_EDITABLE_GQL_TYPES: ReadonlySet<string> = new Set([
 ]);
 const PG_REG_TYPE_RE = /^reg[a-z]+$/;
 
+/** Extraction & derived worker output columns (e.g. `ProcessExtraction`, `SearchFullText`). */
+const EXTRACTION_COLUMN_RE = /^(?:.*_)?(?:extracted_text|extractedText|extracted_metadata|extractedMetadata|chunk_text|embedding_status|search_vector|tsv)$/;
+
+/** Column name patterns for semantic widget inference. */
+const LONG_TEXT_RE =
+	/^(?:.*_)?(?:description|desc|bio|biography|notes?|body|content|summary|details|comment|comments|message|excerpt|abstract|instructions|readme|markdown|html|transcript|address|reason|feedback|prompt|copy|caption|review)$/i;
+const EMAIL_NAME_RE = /^(?:.*_)?email(?:_address)?$/i;
+const PHONE_NAME_RE = /^(?:.*_)?(?:phone|mobile|tel|telephone)(?:_number)?$/i;
+const URL_NAME_RE = /^(?:.*_)?(?:url|uri|website|homepage|domain|hostname|link)$/i;
+const COLOR_NAME_RE = /^(?:.*_)?(?:color|colour|hex_color|bg_color|fg_color|accent_color|theme_color)$/i;
+const CURRENCY_NAME_RE =
+	/^(?:.*_)?(?:price|amount|cost|salary|budget|fee|subtotal|total_amount|balance|revenue|discount_amount|tax_amount)$/i;
+const KV_JSON_NAME_RE =
+	/^(?:.*_)?(?:attributes|attrs|properties|props|headers|labels|annotations|extra|extras|env|env_vars|tags_map|kv|key_values)$/i;
+const STATUS_NAME_RE = /^(?:.*_)?(?:status|state)$/i;
+
 /** GraphQL scalars that map straight onto a JSON Schema type. */
 const scalarTypes: Record<string, JSONSchema> = {
 	Boolean: { type: 'boolean' },
@@ -66,6 +106,9 @@ const scalarTypes: Record<string, JSONSchema> = {
 	InternetAddress: { type: 'string', maxLength: 45 },
 	Interval: { type: 'string', format: 'json' },
 	GeoJSON: { type: 'string', format: 'json' },
+	Email: { type: 'string', format: 'email', maxLength: 320 },
+	Url: { type: 'string', format: 'url', maxLength: 2048 },
+	Hostname: { type: 'string', format: 'url', maxLength: 253 },
 	Image: { type: 'string', format: 'data-url' },
 	Upload: { type: 'string', format: 'data-url' },
 	Attachment: { type: 'string', format: 'data-url' },
@@ -73,7 +116,7 @@ const scalarTypes: Record<string, JSONSchema> = {
 
 /** Postgres types whose GraphQL scalar is too coarse to pick a widget from. */
 const pgTypes: Record<string, JSONSchema> = {
-	text: { type: 'string' },
+	text: { type: 'string', maxLength: 255 },
 	json: { type: 'string', format: 'json' },
 	jsonb: { type: 'string', format: 'json' },
 	bytea: { type: 'string', format: 'data-url' },
@@ -102,6 +145,12 @@ const pgTypes: Record<string, JSONSchema> = {
 	vector: { type: 'string', format: 'json' },
 	tsvector: { type: 'string', format: 'json' },
 	email: { type: 'string', format: 'email', maxLength: 320 },
+	phone: { type: 'string', format: 'phone', maxLength: 32 },
+	tel: { type: 'string', format: 'phone', maxLength: 32 },
+	url: { type: 'string', format: 'url', maxLength: 2048 },
+	uri: { type: 'string', format: 'url', maxLength: 2048 },
+	hostname: { type: 'string', format: 'url', maxLength: 253 },
+	domain: { type: 'string', format: 'url', maxLength: 253 },
 	citext: { type: 'string', maxLength: 255 },
 	image: { type: 'string', format: 'data-url' },
 	upload: { type: 'string', format: 'data-url' },
@@ -174,7 +223,34 @@ function enumValues(field: MetaField): string[] | undefined {
 	return values?.length ? values : undefined;
 }
 
-/** Foreign keys are a picker over the referenced table, not a raw id input. */
+function statusTone(value: string): UITone {
+	const lower = value.toLowerCase();
+	if (/^(active|published|done|complete|completed|approved|verified|success|paid|enabled|live)$/.test(lower)) {
+		return 'success';
+	}
+	if (/^(in_progress|in-progress|review|processing|open|running|scheduled|assigned)$/.test(lower)) {
+		return 'info';
+	}
+	if (/^(warning|paused|on_hold|on-hold|changes|changes_requested|pending_review|expiring)$/.test(lower)) {
+		return 'warning';
+	}
+	if (/^(failed|rejected|cancelled|canceled|archived|blocked|error|deleted|suspended|revoked|disabled)$/.test(lower)) {
+		return 'danger';
+	}
+	return 'neutral';
+}
+
+function isUniqueForeignKey(table: MetaTable, field: MetaField): boolean {
+	if (field.isUnique) return true;
+	const uniqueConstraints = table.constraints?.unique ?? [];
+	for (const constraint of uniqueConstraints) {
+		const names = (constraint?.fields ?? []).map((f) => f?.name).filter(Boolean);
+		if (names.length === 1 && names[0] === field.name) return true;
+	}
+	return false;
+}
+
+/** Foreign keys lower to the matching relational picker (`RelationPicker`, `HasOnePicker`, or `HierarchyPicker`). */
 function foreignKeyAnnotation(table: MetaTable, field: MetaField): Record<string, unknown> | undefined {
 	if (!field.isForeignKey) return undefined;
 
@@ -198,36 +274,55 @@ function foreignKeyAnnotation(table: MetaTable, field: MetaField): Record<string
 			constraint.refFields?.find((entry) => entry?.name)?.name ??
 			undefined;
 
+		const isSelfRef = Boolean(referencedTable && referencedTable === table.name);
+		const isOneToOne = !isSelfRef && !isArrayColumn(field) && isUniqueForeignKey(table, field);
+		const widget = isSelfRef ? 'HierarchyPicker' : isOneToOne ? 'HasOnePicker' : 'RelationPicker';
+		const relationType = isSelfRef ? 'selfReference' : isOneToOne ? 'hasOne' : 'belongsTo';
+
 		return {
-			widget: 'RelationPicker',
+			widget,
 			props: {
 				...(referencedTable ? { targetTable: referencedTable } : {}),
 				...(referencedField ? { valueField: referencedField } : {}),
+				...(isSelfRef ? { parentField: field.name } : {}),
+				...(isArrayColumn(field) ? { multiple: true } : {}),
 				relation: {
+					type: relationType,
 					table: referencedTable,
 					...(referencedField ? { field: referencedField } : {}),
+					...(isSelfRef ? { parentField: field.name } : {}),
 				},
 			},
 		};
 	}
 
-	return { widget: 'RelationPicker' };
+	return {
+		widget: 'RelationPicker',
+		...(isArrayColumn(field) ? { props: { multiple: true } } : {}),
+	};
 }
 
-/** A column the database fills in, so a create form should not ask for it. */
+/** A column the database or platform fills in, so a create form should not ask for it. */
 export function isSystemField(field: MetaField): boolean {
 	if (field.isPrimaryKey) return true;
-	if (AUDIT_COLUMNS.has(field.name)) return true;
+	if (SYSTEM_COLUMNS.has(field.name)) return true;
+	if (INTERNAL_OWNERSHIP_COLUMNS.has(field.name)) {
+		return !(field.isNotNull && !field.hasDefault);
+	}
 	return false;
 }
 
 /**
- * True for non-human-editable / internal Postgres columns (`vector`, `halfvec`,
- * `sparsevec`, `tsvector`, `tsquery`, `bytea`, `pg_lsn`, `oid`, `xid`, `cid`,
- * `reg*`) that should be skipped from generated forms by default.
+ * True for non-human-editable / internal / derived Postgres columns (`vector`,
+ * `halfvec`, `sparsevec`, `tsvector`, `tsquery`, `bytea`, `pg_lsn`, `oid`,
+ * `xid`, `cid`, `reg*`, extraction columns, and generated/computed columns)
+ * that should be skipped from generated forms by default.
  */
 export function isNonEditableField(field: MetaField): boolean {
 	if (field.file || fileKindOf(field)) return false;
+
+	if (field.isGenerated || field.isComputed || field.isReadOnly) return true;
+	if (EXTRACTION_COLUMN_RE.test(field.name)) return true;
 
 	const encoding = field.type?.encoding?.kind?.toLowerCase();
 	if (encoding && NON_EDITABLE_ENCODINGS.has(encoding)) return true;
@@ -249,7 +344,7 @@ export function selectFields(table: MetaTable, options: MetaOptions = {}): MetaF
 	const kept = fields.filter((field) => {
 		const override = overrides[field.name];
 		if (omitted.has(field.name) || override?.omit === true) return false;
-		if (!options.includeSystemFields && isSystemField(field)) return false;
+		if (!options.includeSystemFields && override?.omit !== false && isSystemField(field)) return false;
 		if (!options.includeNonEditableFields && override?.omit !== false && isNonEditableField(field)) return false;
 		return true;
 	});
@@ -275,7 +370,7 @@ function fileKindOf(field: MetaField): string | undefined {
 	return undefined;
 }
 
-/** File columns (`image`, `upload`, `attachment`, or `_meta` `field.file`) lower to `FileUpload`. */
+/** File columns: `image` → `ImageUpload`; `upload` / `attachment` → `FileUpload`. */
 function fileAnnotation(field: MetaField): { widget: string; props?: Record<string, unknown> } | undefined {
 	const kind = fileKindOf(field);
 	if (!kind && !field.file) return undefined;
@@ -289,35 +384,114 @@ function fileAnnotation(field: MetaField): { widget: string; props?: Record<stri
 	if (field.file?.bucketKey) fileMeta.bucketKey = field.file.bucketKey;
 	if (field.file?.isPublic != null) fileMeta.isPublic = field.file.isPublic;
 
+	const isSingleImage = kind === 'image' && !multiple;
 	const props: Record<string, unknown> = {
 		...(kind === 'image' ? { accept: 'image/*' } : {}),
 		...(multiple ? { multiple: true } : {}),
+		...(isSingleImage ? { valueFormat: 'string' } : {}),
 		...(Object.keys(fileMeta).length > 0 ? { file: fileMeta } : {}),
 	};
 
 	return {
-		widget: 'FileUpload',
+		widget: isSingleImage ? 'ImageUpload' : 'FileUpload',
 		...(Object.keys(props).length > 0 ? { props } : {}),
 	};
+}
+
+/** Domain & column-name semantic widget inference for non-FK, non-file fields. */
+function semanticAnnotation(
+	field: MetaField,
+	scalar: JSONSchema,
+	values: string[] | undefined,
+): { scalarPatch?: Partial<JSONSchema>; ui?: { widget?: string; props?: Record<string, unknown> } } {
+	const pg = baseType(field.type?.pgType)?.toLowerCase();
+
+	// Status / state enums with <= 6 options → status pills (SegmentedControl with semantic tones).
+	if (values && STATUS_NAME_RE.test(field.name) && values.length <= 6) {
+		return {
+			ui: {
+				widget: 'SegmentedControl',
+				props: {
+					options: values.map((val) => ({
+						value: val,
+						label: titleize(val),
+						tone: statusTone(val),
+					})),
+				},
+			},
+		};
+	}
+
+	if (values) return {};
+
+	// Scalar string arrays (`text[]`, `varchar[]`, `citext[]`) → TagInput.
+	if (isArrayColumn(field) && scalar.type === 'string' && !scalar.format) {
+		return { ui: { widget: 'TagInput' } };
+	}
+
+	// Currency / money columns → CurrencyInput (scalar mode for numeric columns).
+	if (
+		pg === 'money' ||
+		pg === 'currency' ||
+		((scalar.type === 'number' || scalar.type === 'integer') && CURRENCY_NAME_RE.test(field.name))
+	) {
+		return { ui: { widget: 'CurrencyInput', props: { scalar: true } } };
+	}
+
+	// Color domain or column name → ColorPicker.
+	if (pg === 'color' || pg === 'hex_color' || (scalar.type === 'string' && COLOR_NAME_RE.test(field.name))) {
+		return { ui: { widget: 'ColorPicker' } };
+	}
+
+	// Structured JSON key-value columns → KeyValuePairs in object mode (general JSON stays JsonEditor).
+	if (scalar.format === 'json' && (pg === 'json' || pg === 'jsonb' || !pg) && KV_JSON_NAME_RE.test(field.name)) {
+		return { ui: { widget: 'KeyValuePairs', props: { objectMode: true } } };
+	}
+
+	// String domain / name inference when no explicit format is already set.
+	if (scalar.type === 'string' && !scalar.format) {
+		if (EMAIL_NAME_RE.test(field.name)) {
+			return { scalarPatch: { format: 'email', maxLength: 320 } };
+		}
+		if (PHONE_NAME_RE.test(field.name)) {
+			return { scalarPatch: { format: 'phone' } };
+		}
+		if (URL_NAME_RE.test(field.name)) {
+			return { scalarPatch: { format: 'url' } };
+		}
+		// Plain `text` stays `Input` unless column name indicates long-form text.
+		if (pg === 'text' && LONG_TEXT_RE.test(field.name)) {
+			return { scalarPatch: { format: 'textarea', maxLength: undefined } };
+		}
+	}
+
+	return {};
 }
 
 /** One column → its JSON Schema property (including `x-ui` presentation). */
 export function fieldToSchema(table: MetaTable, field: MetaField, override?: FieldOverride): JSONSchema {
 	const values = enumValues(field);
 	const file = values ? undefined : fileAnnotation(field);
-	const scalar: JSONSchema = values
+	const baseScalar: JSONSchema = values
 		? { type: 'string', enum: values }
 		: file
 			? { type: 'string', format: 'data-url' }
 			: typeToSchema(field.type);
+
+	const fk = file ? undefined : foreignKeyAnnotation(table, field);
+	const semantic = !file && !fk ? semanticAnnotation(field, baseScalar, values) : {};
+
+	const scalar: JSONSchema = { ...baseScalar, ...semantic.scalarPatch };
+	if (semantic.scalarPatch && 'maxLength' in semantic.scalarPatch && semantic.scalarPatch.maxLength === undefined) {
+		delete scalar.maxLength;
+	}
 
 	const inner: JSONSchema = {
 		...scalar,
 		...(field.description ? { description: field.description } : {}),
 	};
 
-	const fk = file ? undefined : foreignKeyAnnotation(table, field);
-	const baseUi = file ?? fk;
+	const baseUi = file ?? fk ?? semantic.ui;
 	const width = override?.width ?? field.width ?? undefined;
 	const mergedProps: Record<string, unknown> = {
 		...(baseUi?.props as Record<string, unknown>),

@@ -2929,6 +2929,30 @@
       ]
     },
     {
+      "name": "node-relation-pickers",
+      "type": "registry:ui",
+      "title": "Node Type Relation Pickers",
+      "description": "Relational pickers for every constructive-db node-type-registry pattern: HasOne (1:1), HasMany (1:N), ManyToMany (M:N with junction metadata), self-referencing Hierarchy (tree with cycle prevention), and PostGIS SpatialRelation.",
+      "categories": [
+        "form"
+      ],
+      "docs": "Import: `import { HasOnePickerField, HasManyPickerField, ManyToManyPickerField, HierarchyPickerField, SpatialRelationPickerField } from '@/components/ui/node-relation-pickers'`",
+      "dependencies": [
+        "lucide-react"
+      ],
+      "registryDependencies": [
+        "cn",
+        "popover",
+        "relation-pickers"
+      ],
+      "files": [
+        {
+          "path": "registry/constructive/ui/node-relation-pickers.tsx",
+          "type": "registry:ui"
+        }
+      ]
+    },
+    {
       "name": "input-group",
       "type": "registry:ui",
       "title": "Input Group",

@@ -44,6 +44,10 @@ export interface MetaField {
 	hasDefault?: boolean | null;
 	isPrimaryKey?: boolean | null;
 	isForeignKey?: boolean | null;
+	isUnique?: boolean | null;
+	isGenerated?: boolean | null;
+	isComputed?: boolean | null;
+	isReadOnly?: boolean | null;
 	description?: string | null;
 	enumValues?: MetaEnum | null;
 	file?: MetaFile | null;
@@ -68,6 +72,7 @@ export interface MetaHasRelation {
 	isUnique?: boolean | null;
 	referencedBy?: MetaTableRef | null;
 	keys?: readonly (MetaField | null)[] | null;
+	remoteKeys?: readonly (MetaField | null)[] | null;
 }
 
 export interface MetaManyToManyRelation {
@@ -76,11 +81,21 @@ export interface MetaManyToManyRelation {
 	junctionTable?: MetaTableRef | null;
 }
 
+export interface MetaSpatialRelation {
+	name?: string | null;
+	operator?: string | null;
+	sourceField?: string | null;
+	targetTable?: MetaTableRef | null;
+	targetField?: string | null;
+	paramName?: string | null;
+}
+
 export interface MetaRelations {
 	belongsTo?: readonly unknown[] | null;
 	hasOne?: readonly (MetaHasRelation | null)[] | null;
 	hasMany?: readonly (MetaHasRelation | null)[] | null;
 	manyToMany?: readonly (MetaManyToManyRelation | null)[] | null;
+	spatial?: readonly (MetaSpatialRelation | null)[] | null;
 }
 
 export interface MetaTableQuery {
@@ -94,6 +109,7 @@ export interface MetaTableQuery {
 export interface MetaConstraints {
 	primaryKey?: { fields?: readonly (MetaField | null)[] | null } | null;
 	foreignKey?: readonly (MetaForeignKey | null)[] | null;
+	unique?: readonly ({ fields?: readonly (MetaField | null)[] | null } | null)[] | null;
 }
 
 /** The `_meta` table shape this package lowers. */
