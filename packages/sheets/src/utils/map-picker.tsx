@@ -32,6 +32,13 @@ interface MapPickerProps {
 	markerColor?: string;
 	tiles?: MapTiles;
 	placeSearch?: SheetsMapPlaceSearch | null;
+	overview?: PartOverview;
+}
+
+interface PartOverview {
+	highlightedPart?: number;
+	onHighlightPart: (index?: number) => void;
+	onEditPart: (index: number) => void;
 }
 
 interface SearchResult {
@@ -116,7 +123,9 @@ type MapFeature =
 function mapFeatures(shape: MapShape): MapFeature[] {
 	if (shape.kind === 'GeometryCollection') {
 		if (shape.geometry?.type !== 'GeometryCollection') return [];
-		return shape.geometry.geometries.flatMap((geometry) => mapFeatures(toShape(geometry, undefined)));
+		return shape.geometry.geometries.flatMap((geometry, part) =>
+			mapFeatures(toShape(geometry, undefined)).map((feature) => ({ ...feature, part })),
+		);
 	}
 	const features: MapFeature[] = [];
 	shape.parts.forEach((sequences, part) => {
@@ -146,6 +155,7 @@ interface LeafletMapProps {
 	markerColor: string;
 	tiles: MapTiles;
 	projected: boolean;
+	overview?: PartOverview;
 }
 
 /** Ask the place search endpoint (Nominatim's `/search` form) for up to five places. */
@@ -171,12 +181,12 @@ const LeafletMapInner = lazy(() =>
 		const { MapContainer, TileLayer, Marker, Polygon, Polyline, useMapEvents, useMap } = moduleExports(reactLeafletModule);
 		const L = moduleExports(leafletModule);
 
-		function MapEvents({ onInsert, fitShape, focus, projected, active, disabled, height }: LeafletMapProps): null {
+		function MapEvents({ onInsert, fitShape, focus, projected, active, disabled, height, overview }: LeafletMapProps): null {
 			const map = useMap();
 			const lastFit = useRef<MapShape | undefined>(undefined);
 			useMapEvents({
 				click(e: LeafletMouseEvent) {
-					if (!disabled) onInsert([e.latlng.lng, e.latlng.lat]);
+					if (!disabled && !overview) onInsert([e.latlng.lng, e.latlng.lat]);
 				},
 			});
 			useEffect(() => {
@@ -203,18 +213,24 @@ const LeafletMapInner = lazy(() =>
 		}
 
 		function LeafletMap(props: LeafletMapProps) {
-			const { shape, part, ring, disabled, height, markerColor, tiles, projected, onMove, onRemove } = props;
-			const editable = !disabled && shape.kind !== 'GeometryCollection';
-			const markers = (position: Position, index: number, canEdit: boolean, pin: boolean, key: string) => {
-				const color = canEdit ? markerColor : '#64748b';
-				const size = pin ? 18 : 12;
+			const { shape, part, ring, disabled, height, markerColor, tiles, projected, onMove, onRemove, overview } = props;
+			const editable = !disabled && !overview && shape.kind !== 'GeometryCollection';
+			const markers = (position: Position, index: number, canEdit: boolean, pin: boolean, key: string, overviewPart?: number) => {
+				const partOverview = overviewPart === undefined ? undefined : overview;
+				const highlighted = partOverview && partOverview.highlightedPart === overviewPart;
+				const color = canEdit || partOverview ? markerColor : '#64748b';
+				const size = pin ? (partOverview && !highlighted ? 14 : 18) : 12;
 				const icon = L.divIcon({ iconSize: [size, size], className: 'custom-marker',
 					html: `<span style="display:block;width:100%;height:100%;border-radius:50%;border:2px solid white;background:${color};box-shadow:0 1px 4px #0008"></span>`,
 				});
 				const remove = () => { if (canEdit && !pin) onRemove(index); };
-				return <Marker key={key} position={toLatLng(position)} icon={icon} draggable={canEdit} keyboard={canEdit}
-					title={pin ? 'Point on map' : `Vertex ${index + 1}`}
-					eventHandlers={canEdit ? {
+				return <Marker key={key} position={toLatLng(position)} icon={icon} draggable={canEdit} keyboard={canEdit || Boolean(partOverview)}
+					title={overviewPart !== undefined ? `Part ${overviewPart + 1}` : pin ? 'Point on map' : `Vertex ${index + 1}`}
+					eventHandlers={partOverview && overviewPart !== undefined ? {
+						mouseover: () => partOverview.onHighlightPart(overviewPart),
+						mouseout: () => partOverview.onHighlightPart(),
+						click: () => partOverview.onEditPart(overviewPart),
+					} : canEdit ? {
 						click: remove,
 						contextmenu: remove,
 						dragend: (event) => {
@@ -237,15 +253,23 @@ const LeafletMapInner = lazy(() =>
 					{!projected && <TileLayer attribution={tiles.attribution} url={tiles.url} {...(tiles.subdomains ? { subdomains: tiles.subdomains } : {})} />}
 					{features.map((feature, index) => {
 						const selected = editable && feature.part === part;
-						if (feature.kind === 'point') return markers(feature.position, 0, selected, true, `point-${index}`);
-						const pathOptions = { color: selected ? markerColor : '#64748b', opacity: selected ? 1 : 0.7, interactive: false };
+						const highlighted = overview?.highlightedPart === feature.part;
+						const pathOptions = overview
+							? { color: markerColor, opacity: highlighted ? 1 : 0.75, fillOpacity: highlighted ? 0.35 : 0.19, weight: highlighted ? 4 : 3 }
+							: { color: selected ? markerColor : '#64748b', opacity: selected ? 1 : 0.7, interactive: false };
+						const eventHandlers = overview ? {
+							mouseover: () => overview.onHighlightPart(feature.part),
+							mouseout: () => overview.onHighlightPart(),
+							click: () => overview.onEditPart(feature.part),
+						} : undefined;
+						if (feature.kind === 'point') return markers(feature.position, 0, selected, true, `point-${index}`, overview ? feature.part : undefined);
 						const closed = feature.kind === 'polygon' && feature.sequences[0]?.length >= 3;
 						return (
-							<React.Fragment key={index}>
-								{closed ? <Polygon positions={feature.sequences.filter((sequence) => sequence.length >= 3).map((sequence) => sequence.map(toLatLng))} pathOptions={pathOptions} /> : null}
+							<React.Fragment key={`${index}:${Boolean(overview)}`}>
+								{closed ? <Polygon positions={feature.sequences.filter((sequence) => sequence.length >= 3).map((sequence) => sequence.map(toLatLng))} pathOptions={pathOptions} eventHandlers={eventHandlers} /> : null}
 								{feature.sequences.map((sequence, sequenceIndex) => (
 									<React.Fragment key={sequenceIndex}>
-										{(!closed || sequence.length < 3) && <Polyline positions={sequence.map(toLatLng)} pathOptions={pathOptions} />}
+										{(!closed || sequence.length < 3) && <Polyline positions={sequence.map(toLatLng)} pathOptions={pathOptions} eventHandlers={eventHandlers} />}
 										{selected && sequenceIndex === ring && sequence.map((position, vertex) => markers(position, vertex, true, false, String(vertex)))}
 									</React.Fragment>
 								))}
@@ -286,6 +310,7 @@ export function MapPicker({
 	markerColor = '#3b82f6',
 	tiles = DEFAULT_MAP_TILES,
 	placeSearch = DEFAULT_PLACE_SEARCH,
+	overview,
 }: MapPickerProps) {
 	const parsed = useMemo(() => parseGeometryValue(value), [value]);
 	const inputGeometry = parsed?.geojson;
@@ -302,7 +327,7 @@ export function MapPicker({
 	const parts = shape.kind === 'GeometryCollection' ? [] : shape.parts;
 	const isPolygon = shape.kind === 'Polygon' || shape.kind === 'MultiPolygon';
 	const rings = parts[part] ?? [];
-	const showSearch = placeSearch && !projected;
+	const showSearch = placeSearch && !projected && !overview;
 	const { geometry, error } = toGeometry(shape);
 	const point = geometry?.type === 'Point' && !isEmptyCoordinates(geometry.coordinates) ? geometry.coordinates : null;
 
@@ -474,7 +499,7 @@ export function MapPicker({
 					)}
 				</div>
 			) : null}
-			{!disabled && (
+			{!disabled && !overview && (
 				<div className='mb-2 flex flex-wrap items-center gap-1.5'>
 					{!expectedType && (
 						<select aria-label='Geometry type' className='bg-background rounded-md border px-2 py-1 text-xs' value={shape.kind}
@@ -546,6 +571,7 @@ export function MapPicker({
 							disabled={disabled}
 							height={height}
 							markerColor={markerColor}
+							overview={overview}
 						/>
 					</Suspense>
 				</CardContent>
@@ -557,7 +583,7 @@ export function MapPicker({
 					? `SRID ${currentSrid} · Latitude: ${point[1].toFixed(6)}, Longitude: ${point[0].toFixed(6)}`
 					: formatGeometryReadout(geometry, currentSrid)}</span>
 			</div>
-			{!disabled && (
+			{!disabled && !overview && (
 				<p className={cn('mt-1 text-xs', error ? 'text-destructive' : 'text-muted-foreground')}>
 					{error ?? (shape.kind === 'GeometryCollection' ? 'Edit collections in GeoJSON or WKT.'
 						: shape.kind === 'Point' || shape.kind === 'MultiPoint' ? 'Click the map or drag the marker.'

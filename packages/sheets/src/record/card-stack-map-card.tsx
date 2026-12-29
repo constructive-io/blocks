@@ -18,6 +18,7 @@ export interface SheetsMapStackCardProps {
 	nativePoint?: boolean;
 	initialTextDraft?: GeometryTextDraft;
 	readOnlyReason?: string | null;
+	requireGeometry?: boolean;
 	sheetsContext?: SheetsContextValue | null;
 	queryClient?: QueryClient;
 	/** Return or resolve false to keep the card open with the unsaved draft. */
@@ -34,6 +35,7 @@ export function SheetsMapStackCard({
 	onCancel,
 	...editorProps
 }: SheetsMapStackCardProps) {
+	const stack = useOptionalCardStack();
 	const [saveError, setSaveError] = useState<string | null>(null);
 	const saveAttempt = useRef(0);
 	const clearSaveError = () => {
@@ -49,6 +51,22 @@ export function SheetsMapStackCard({
 						variant='card'
 						expectedType={nativePoint ? 'Point' : editorProps.expectedType}
 						readOnly={Boolean(readOnlyReason)}
+						onEditPart={stack ? ({ index, value, expectedType, srid, commit }) => {
+							openGeometryMapCard(stack, {
+								title: `${editorProps.title} · ${value ? `Part ${index + 1}` : 'New part'}`,
+								value,
+								expectedType,
+								defaultSrid: srid,
+								requireGeometry: true,
+								readOnlyReason,
+								sheetsContext,
+								queryClient,
+								onCommit: (next) => {
+									const part = parseGeometryValue(next);
+									return Boolean(part && (part.srid ?? srid) === srid && commit(part.geojson));
+								},
+							});
+						} : undefined}
 						onDraftChange={clearSaveError}
 						onFinishedEditing={async (next) => {
 							clearSaveError();
