@@ -456,6 +456,8 @@ describe('record panel', () => {
 			storage: { endpoint: 'https://storage.local/graphql', execute: storage.execute },
 		});
 		await waitUntil(() => title() === 'Someone@Example.com', 'the record');
+		const gridGallery = () => container.querySelector('[role="gridcell"] [title^="3 files\nFront.png\nDetail.png\nSide.png"]');
+		await waitUntil(gridGallery, 'the original grid gallery');
 		expect(field('avatar').textContent).toContain('Front.png');
 		expect(field('avatar').textContent).toContain('2 KB');
 		expect(field('avatar').querySelector('[role="slider"], input[type="range"]')).toBeNull();
@@ -475,6 +477,7 @@ describe('record panel', () => {
 		const update = await waitUntil(() => backend.mutations[0], 'the gallery update');
 		expect(writtenValues(update)).toEqual({ gallery: [photos[0], photos[2]] });
 		await waitUntil(() => !gallery.querySelector('[alt="Detail.png"]'), 'the updated gallery');
+		await waitUntil(() => container.querySelector('[role="gridcell"] [title^="2 files\nFront.png\nSide.png"]'), 'the updated grid gallery');
 		await fire(buttonIn(field('avatar'), 'Remove Front.png'), 'click');
 		const clear = await waitUntil(() => backend.mutations[1], 'the thumbnail update');
 		expect(writtenValues(clear)).toEqual({ avatar: null });

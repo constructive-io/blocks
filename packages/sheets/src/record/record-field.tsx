@@ -395,7 +395,9 @@ export function RecordField(props: RecordFieldProps) {
 				actionRef={editButtonRef}
 				describedBy={notes}
 				onOpen={openEditor}
-				onRemove={(next) => void props.onSave(next, false)}
+				onRemove={async (next) => {
+					if (await props.onSave(next, false)) props.onInvalidate();
+				}}
 			/>
 		) : (
 			<div className='flex items-start justify-between gap-2'>
