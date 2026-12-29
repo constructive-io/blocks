@@ -46,6 +46,8 @@ export type CardSpec<P = unknown> = {
 	icon?: React.ReactNode;
 	/** Header size variant - controls title/description size, weight, and height */
 	headerSize?: 'sm' | 'md' | 'lg';
+	/** When true, omit the default StackHeader so the card can render its own flush top bar */
+	hideHeader?: boolean;
 	/** React component to render */
 	Component: CardComponent<P>;
 	/** Props passed to Component (excluding injected card props) */

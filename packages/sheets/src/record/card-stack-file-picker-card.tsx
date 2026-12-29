@@ -2,16 +2,18 @@
 
 import { useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { QueryClientContext, QueryClientProvider, type QueryClient } from '@tanstack/react-query';
-import { Film, FolderOpen, Link2 } from 'lucide-react';
+import { Film, Link2 } from 'lucide-react';
 import type { ColumnModel, StorageTransport } from '@constructive-io/data';
 import { Button } from '@constructive-io/ui/button';
 import { useOptionalCardStack, type CardStackApi } from '@constructive-io/ui/stack';
 import {
 	ExternalLinkForm,
-	StorageFilePicker,
+	StorageFilePickerDrawer,
 	type ExternalLink,
 	type ExternalLinkMode,
+	type FilePickerDrawerView,
 	type FilePickerGridVariant,
+	type StorageFilePickerDrawerProps,
 	type StorageFilePickerProps,
 	type StorageObject,
 } from '@constructive-io/ui/storage';
@@ -25,6 +27,18 @@ import { createSheetsStorageTransport } from '../uploads/storage-transport';
 export { CONSTRUCTIVE_STORAGE_OBJECT_MIME } from '../uploads/storage-object';
 
 const defaultSheetsAdapter = createPostGraphileAdapter();
+
+function toDrawerView(variant?: FilePickerGridVariant): FilePickerDrawerView {
+	if (variant === 'captioned') return 'captioned';
+	if (variant === 'masonry') return 'masonry';
+	return 'gallery';
+}
+
+function toGridVariant(view: FilePickerDrawerView): FilePickerGridVariant | null {
+	if (view === 'gallery') return 'overlay';
+	if (view === 'captioned' || view === 'masonry') return view;
+	return null;
+}
 
 export interface SheetsFilePickerStackCardProps extends Pick<StorageFilePickerProps,
 	'databaseId' | 'initialBucketKey' | 'lockedBucketKey' | 'multiple' | 'accept' | 'title' | 'description' | 'confirmLabel' | 'gridVariant' | 'defaultGridVariant' | 'onGridVariantChange' | 'showGridVariantToggle'> {
@@ -79,7 +93,7 @@ export function SheetsFilePickerStackCard({
 	}, []);
 	useEffect(() => finishDrag, [finishDrag]);
 
-	const startDrag: NonNullable<StorageFilePickerProps['onObjectDragStart']> = (object, event) => {
+	const startDrag: NonNullable<StorageFilePickerDrawerProps['onObjectDragStart']> = (object, event) => {
 		event.dataTransfer.setData(CONSTRUCTIVE_STORAGE_OBJECT_MIME, JSON.stringify(object));
 		event.dataTransfer.effectAllowed = 'copy';
 		// Keep the backdrop and card peeks visible without intercepting the drag.
@@ -109,34 +123,45 @@ export function SheetsFilePickerStackCard({
 		}
 	};
 
+	const resolvedDefaultView = toDrawerView(pickerProps.gridVariant ?? pickerProps.defaultGridVariant);
 	const content = (
 		<SheetsReadOnlyProvider readOnly={readOnlyReason}>
 			<SheetsContext.Provider value={sheetsContext ?? null}>
 				<div data-slot='sheets-file-picker-stack-card' className='flex h-full min-h-0 flex-col' onDragEnd={finishDrag}>
 					{resolvedTransport && !readOnlyReason ? (
-						<StorageFilePicker
-							{...pickerProps}
-							title={title}
+						<StorageFilePickerDrawer
 							transport={resolvedTransport}
-							inline
-							open
-							onOpenChange={() => {}}
-							keepSelectionOnConfirm
-							defaultView='grid'
+							databaseId={pickerProps.databaseId ?? sheetsContext?.config.databaseId ?? ''}
+							initialBucketKey={pickerProps.initialBucketKey ?? undefined}
+							lockedBucketKey={pickerProps.lockedBucketKey ?? undefined}
+							multiple={pickerProps.multiple}
+							accept={pickerProps.accept}
+							confirmLabel={pickerProps.confirmLabel}
+							title={title}
+							description={description}
+							hideHeader
+							allowDelete={false}
+							defaultView={resolvedDefaultView}
+							showViewSwitcher={pickerProps.showGridVariantToggle}
+							onViewChange={pickerProps.onGridVariantChange ? (nextView) => {
+								const nextVariant = toGridVariant(nextView);
+								if (nextVariant) pickerProps.onGridVariantChange?.(nextVariant);
+							} : undefined}
 							onObjectDragStart={startDrag}
 							onSelect={(objects) => void commit(() => onCommit(objects))}
 							onSelectLink={onCommitLink && ((link) => void commit(() => onCommitLink(link)))}
 							onOpenExternalLink={onOpenExternalLink}
 							onOpenVideoLink={onOpenVideoLink}
+							onClose={onCancel}
 							onCancel={onCancel}
-							className='p-6'
+							className='h-full flex-1'
 						/>
 					) : (
 						<p role='status' className='text-muted-foreground p-6 text-sm'>
 							{readOnlyReason ?? 'Storage is not available.'}
 						</p>
 					)}
-					{saveError && <p role='alert' className='text-destructive shrink-0 px-6 pb-3 text-xs'>{saveError}</p>}
+					{saveError && <p role='alert' className='text-destructive shrink-0 px-4 pb-3 text-xs'>{saveError}</p>}
 				</div>
 			</SheetsContext.Provider>
 		</SheetsReadOnlyProvider>
@@ -256,10 +281,8 @@ export function openFilePickerCard(stack: CardStackApi, { width, onCommit, onCom
 	return stack.push({
 		id,
 		title: options.title ?? 'File Picker',
-		description: options.description ?? 'Select a file, or drag it onto a record field or sheet cell.',
-		icon: <FolderOpen className='size-5' />,
-		headerSize: 'lg',
-		width: width ?? 920,
+		hideHeader: true,
+		width: width ?? 960,
 		Component: SheetsFilePickerStackCard,
 		props: {
 			...options,
