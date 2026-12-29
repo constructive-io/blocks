@@ -102,7 +102,11 @@ export function useGridFileActions(input: GridFileActionsInput) {
 			onCommit: (objects) => objects.length
 				? save(target, () => storedFileElements(column, objects, () => resolveUpload(table, column)))
 				: false,
-			onCommitLink: (link) => save(target, async () => [externalLinkElement(column, link)]),
+			onCommitLink: (link) => {
+				// A refused link throws here, before a draft row is saved.
+				const element = externalLinkElement(column, link);
+				return save(target, async () => [element]);
+			},
 		});
 	}, [context, getTarget, openPicker, resolveUpload, save]);
 

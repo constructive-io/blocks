@@ -248,6 +248,17 @@ it('retries a file write to the row already created by a draft picker', async ()
 	expect(backends.data.rows.DomainKind!.at(-1)?.avatar).toMatchObject({ id: object.id, key: object.key });
 });
 
+it('keeps a new row unsaved when its image column refuses the link', async () => {
+	const { backends, cell } = await mountGrid();
+	const initialCount = backends.data.rows.DomainKind!.length;
+	await click(await waitFor(() => button('Add row')));
+	await click(await waitFor(() => cell('avatar', initialCount)?.querySelector<HTMLButtonElement>('[aria-label="Choose file"]')));
+	const card = await waitFor(pickerCard);
+	await pasteLink(card, 'https://example.com/report.pdf');
+	await waitFor(() => card.querySelector('[role="alert"]')?.textContent?.includes('This column takes images.'));
+	expect(backends.data.rows.DomainKind).toHaveLength(initialCount);
+});
+
 it('opens the picker from a grid cell and accepts local and stored drops without writing malformed data', async () => {
 	const { backends, cell, object, row } = await mountGrid();
 	const avatar = cell('avatar')!;
