@@ -1014,57 +1014,72 @@ export function applyReactiveRules(
 	const changedSet = new Set<string>([changedField]);
 	const resetApplied = new Set<string>([changedField]);
 
-	for (let pass = 0; pass < maxIterations; pass++) {
-		const newlyChanged: string[] = [];
+	for (let wave = 0; wave < maxIterations; wave++) {
+		// 1. Settle all chained dependsOn & resetWhen resets before recomputing derived values.
+		for (let resetPass = 0; resetPass < maxIterations; resetPass++) {
+			const resetChanged: string[] = [];
 
-		// 1. Propagate dependsOn & resetWhen resets with per-field visited guard.
-		for (const node of fieldNodes) {
-			const name = node.props.name as string;
-			if (resetApplied.has(name)) continue;
+			for (const node of fieldNodes) {
+				const name = node.props.name as string;
+				if (resetApplied.has(name)) continue;
 
-			const dependsOn = Array.isArray(node.props.dependsOn)
-				? (node.props.dependsOn.filter((d): d is string => typeof d === 'string'))
-				: [];
-			const resetWhen = node.props.resetWhen as RuleCondition | ResetRule | undefined;
-			const resetCond = resetConditionOf(resetWhen);
+				const dependsOn = Array.isArray(node.props.dependsOn)
+					? (node.props.dependsOn.filter((d): d is string => typeof d === 'string'))
+					: [];
+				const resetWhen = node.props.resetWhen as RuleCondition | ResetRule | undefined;
+				const resetCond = resetConditionOf(resetWhen);
 
-			const upstreamChanged = dependsOn.some((dep) => matchesChangedPath(dep, changedSet));
-			let shouldReset = false;
+				const upstreamChanged = dependsOn.some((dep) => matchesChangedPath(dep, changedSet));
+				let shouldReset = false;
 
-			if (upstreamChanged && !resetCond) {
-				shouldReset = true;
-			} else if (resetCond) {
-				const condDeps = collectConditionDependencies(resetCond);
-				const relevantChanged = upstreamChanged || condDeps.some((dep) => matchesChangedPath(dep, changedSet));
-				if (relevantChanged && evaluateCondition(resetCond, next, fallbackScope)) {
+				if (upstreamChanged && !resetCond) {
 					shouldReset = true;
-				}
-			}
-
-			if (shouldReset) {
-				resetApplied.add(name);
-				const target = resetTargetValueOf(node);
-				if (!valuesEqual(next[name], target)) {
-					if (target === undefined) {
-						delete next[name];
-					} else {
-						next[name] = target;
+				} else if (resetCond) {
+					const condDeps = collectConditionDependencies(resetCond);
+					const relevantChanged = upstreamChanged || condDeps.some((dep) => matchesChangedPath(dep, changedSet));
+					if (relevantChanged && evaluateCondition(resetCond, next, fallbackScope)) {
+						shouldReset = true;
 					}
-					newlyChanged.push(name);
+				}
+
+				if (shouldReset) {
+					resetApplied.add(name);
+					const target = resetTargetValueOf(node);
+					if (!valuesEqual(next[name], target)) {
+						if (target === undefined) {
+							delete next[name];
+						} else {
+							next[name] = target;
+						}
+						resetChanged.push(name);
+					}
 				}
 			}
+
+			if (resetChanged.length === 0) break;
+			for (const field of resetChanged) changedSet.add(field);
 		}
 
-		// 2. Recompute derived fields in topological order and feed changes into subsequent passes.
-		if (computedNodes.length > 0) {
+		// 2. Recompute derived fields to convergence; only propagate fields whose final value differs from previousValues.
+		if (computedNodes.length === 0) break;
+
+		let computedMoved = false;
+		for (let compPass = 0; compPass < maxIterations; compPass++) {
 			const computedChanged = runComputedPass(computedNodes, next, fallbackScope);
-			for (const field of computedChanged) {
-				newlyChanged.push(field);
+			if (computedChanged.length === 0) break;
+			computedMoved = true;
+		}
+		if (!computedMoved) break;
+
+		let addedComputedChange = false;
+		for (const node of computedNodes) {
+			const name = node.props.name as string;
+			if (!changedSet.has(name) && !valuesEqual(previousValues[name], next[name])) {
+				changedSet.add(name);
+				addedComputedChange = true;
 			}
 		}
-
-		if (newlyChanged.length === 0) break;
-		for (const field of newlyChanged) changedSet.add(field);
+		if (!addedComputedChange) break;
 	}
 
 	return next;
