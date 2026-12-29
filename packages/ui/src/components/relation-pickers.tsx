@@ -381,7 +381,7 @@ function useListKeyboardNav({
 				event.preventDefault();
 				if (itemCount > 0) setActiveIndex(itemCount - 1);
 			} else if (event.key === 'Enter') {
-				if (event.target instanceof HTMLElement && event.target.closest('button')) return;
+				if (event.target instanceof HTMLElement && event.target.closest('button:not([role="option"])')) return;
 				if (itemCount > 0 && activeIndex >= 0 && activeIndex < itemCount) {
 					event.preventDefault();
 					onSelectIndex(activeIndex);
