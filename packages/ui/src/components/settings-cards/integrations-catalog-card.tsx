@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useDeferredValue, useEffect, useId, useMemo, useRef, useState } from 'react';
+import { useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
 import {
 	RiAddLine,
 	RiArrowLeftLine,
@@ -67,7 +67,6 @@ function IntegrationList({
 	const deferredSearch = useDeferredValue(search);
 	const [visibleCount, setVisibleCount] = useState(INITIAL_VISIBLE_COUNT);
 	const sentinelRef = useRef<HTMLDivElement>(null);
-	const headingId = useId();
 
 	const connected = useMemo(() => new Set(connectedIds), [connectedIds]);
 
@@ -124,17 +123,6 @@ function IntegrationList({
 		[matches, hasMore, visibleCount],
 	);
 
-	const groups = useMemo(() => {
-		const map = new Map<string, IntegrationProvider[]>();
-		for (const provider of visibleMatches) {
-			const category = provider.category || 'Other';
-			const group = map.get(category);
-			if (group) group.push(provider);
-			else map.set(category, [provider]);
-		}
-		return Array.from(map.entries());
-	}, [visibleMatches]);
-
 	function configure(provider: IntegrationProvider) {
 		if (onConfigure) {
 			onConfigure(provider);
@@ -187,47 +175,34 @@ function IntegrationList({
 					/>
 				</div>
 			)}
-			<div className={`flex items-center justify-between gap-2 ${showSearch ? 'mt-5' : 'mt-1'}`}>
-				<h3 className="text-xs font-semibold tracking-wider text-muted-foreground uppercase">
-					{connectedOnly ? 'Connected services' : 'Integration catalog'}
-				</h3>
-				<span className="text-xs tabular-nums text-muted-foreground">
-					{matches.length} {matches.length === 1 ? 'service' : 'services'}
-				</span>
-			</div>
-			{groups.length > 0 ? (
-				<div className="mt-3 grid gap-4">
-					{groups.map(([category, group], index) => (
-						<div key={category}>
-							<h4 className="mb-1.5 text-xs font-medium text-muted-foreground" id={`${headingId}-${index}`}>{category}</h4>
-							<ul aria-labelledby={`${headingId}-${index}`} className="divide-y overflow-hidden rounded-xl border">
-								{group.map((provider) => {
-									const isConnected = connected.has(provider.id);
-									return (
-										<li key={provider.id}>
-											<Button
-												variant="ghost"
-												static
-												className="h-auto w-full min-w-0 justify-start gap-3 rounded-none border-0 px-2.5 py-2.5 text-start before:rounded-none focus-visible:ring-inset"
-												aria-label={`${isConnected ? 'Manage' : 'Add'} ${provider.name}`}
-												disabled={!card && !onConfigure}
-												onClick={() => configure(provider)}
-											>
-												<IntegrationIconBadge provider={provider} />
-												<span className="grid min-w-0 flex-1">
-													<span className="truncate font-semibold">{provider.name}</span>
-													<span className="truncate text-xs text-muted-foreground" title={provider.description}>{provider.description}</span>
-												</span>
-												<span aria-hidden="true" className="me-1 inline-flex items-center gap-1.5 rounded-md border px-2 py-1.5 text-xs text-muted-foreground">
-													{isConnected ? <><RiCheckLine /> Connected</> : <RiAddLine />}
-												</span>
-											</Button>
-										</li>
-									);
-								})}
-							</ul>
-						</div>
-					))}
+			{visibleMatches.length > 0 ? (
+				<div className={showSearch ? 'mt-4 grid gap-3' : 'grid gap-3'}>
+					<ul
+						aria-label={connectedOnly ? 'Connected integrations' : 'Integrations'}
+						className="divide-y overflow-hidden rounded-xl border"
+					>
+						{visibleMatches.map((provider) => {
+							const isConnected = connected.has(provider.id);
+							return (
+								<li key={provider.id}>
+									<Button
+										variant="ghost"
+										static
+										className="h-auto w-full min-w-0 justify-start gap-3 rounded-none border-0 px-2.5 py-2.5 text-start before:rounded-none focus-visible:ring-inset"
+										aria-label={`${isConnected ? 'Manage' : 'Add'} ${provider.name}`}
+										disabled={!card && !onConfigure}
+										onClick={() => configure(provider)}
+									>
+										<IntegrationIconBadge provider={provider} />
+										<span className="min-w-0 flex-1 truncate font-semibold">{provider.name}</span>
+										<span aria-hidden="true" className="me-1 inline-flex items-center gap-1.5 rounded-md border px-2 py-1.5 text-xs text-muted-foreground">
+											{isConnected ? <><RiCheckLine /> Connected</> : <RiAddLine />}
+										</span>
+									</Button>
+								</li>
+							);
+						})}
+					</ul>
 					{hasMore && (
 						<div ref={sentinelRef} className="flex justify-center pt-1">
 							<Button
@@ -241,7 +216,7 @@ function IntegrationList({
 					)}
 				</div>
 			) : (
-				<div role="status" className="mt-3 grid justify-items-center gap-2 rounded-xl border border-dashed p-8 text-center">
+				<div role="status" className={`${showSearch ? 'mt-4' : ''} grid justify-items-center gap-2 rounded-xl border border-dashed p-8 text-center`}>
 					<RiPlugLine aria-hidden="true" className="size-6 text-muted-foreground" />
 					<p className="text-sm font-semibold">{query ? 'No matching integrations' : connectedOnly ? 'No connected integrations yet' : 'No integrations available'}</p>
 					<p className="max-w-[260px] text-sm text-muted-foreground">

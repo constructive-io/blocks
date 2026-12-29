@@ -86,7 +86,8 @@ it('keeps section navigation available and applies catalog, membership, and publ
 		await act(async () => root.render(<Host />));
 		expect(button('Integrations').getAttribute('aria-current')).toBe('true');
 		expect(button('Add Vimeo')).toBeTruthy();
-		expect(document.body.textContent).toContain('Developer tools');
+		expect(document.body.textContent).not.toContain('Developer tools');
+		expect(document.body.textContent).not.toContain('Embed films');
 		await fill('Search integrations', 'missing');
 		expect(document.body.textContent).toContain('No matching integrations');
 		await fill('Search integrations', 'films');
