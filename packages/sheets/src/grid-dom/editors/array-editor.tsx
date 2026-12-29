@@ -9,13 +9,14 @@
 
 import { useCallback } from 'react';
 
+import { readArrayValue } from '../../cell-types/array-value';
 import { parseColumnInput } from '../../cell-types/column-value';
 import { fieldLabel } from '../../cell-types/field-label';
 import { ArrayEditor } from '../../grid/editors/array-editor';
 import type { EditorProps } from './editor-props';
 
 export function ArrayEditorDom({ value, column, colKey, onCommit, onCancel }: EditorProps) {
-	const initial = Array.isArray(value) ? value : [];
+	const initial = readArrayValue(value) ?? (value == null ? [] : [value]);
 	const validate = useCallback(
 		(next: unknown[]) => {
 			if (!column) return null;

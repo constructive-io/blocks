@@ -122,6 +122,44 @@ describe('ArrayEditorDom (native EditorProps adapter)', () => {
 		expect(header.textContent).toContain('2 items');
 	});
 
+	it.each([
+		['text', '{"rug, runner","Gray",NULL}', 'Gray', 'Grey', null, ['rug, runner', 'Grey']],
+		['integer', '{1,2,3}', '2', '42', 'not a number', [1, 42]],
+		['uuid', '{a0eebc99-9c0b-4ef8-bb6d-6bb9bd380a11}', 'a0eebc99-9c0b-4ef8-bb6d-6bb9bd380a11', 'b0eebc99-9c0b-4ef8-bb6d-6bb9bd380a11', 'invalid', ['b0eebc99-9c0b-4ef8-bb6d-6bb9bd380a11']],
+	])('edits existing %s items from a PostgreSQL array literal without appending the replacement', async (kind, literal, item, replacement, invalid, expected) => {
+		const column = { name: 'values', value: { kind, isArray: true } } as ColumnModel;
+		const onCommit = vi.fn();
+		await act(async () => root.render(<ArrayEditorDom {...makeProps(literal, { column, onCommit })} />));
+		const button = (label: string) => Array.from(container.querySelectorAll('button')).find(
+			(entry) => entry.getAttribute('aria-label') === label || entry.textContent?.trim() === label,
+		);
+		await act(async () => button(`Edit ${item}`)!.click());
+		const input = container.querySelector('input')!;
+		expect(input.value).toBe(item);
+		if (invalid) {
+			await act(async () => typeInto(input, invalid));
+			await act(async () => button('Save')!.click());
+			expect(container.querySelector('[role="alert"]')?.textContent).toContain('Item');
+			expect(onCommit).not.toHaveBeenCalled();
+		}
+		await act(async () => typeInto(input, replacement));
+		await act(async () => input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true })));
+		if (kind === 'text' || kind === 'integer') {
+			await act(async () => button(kind === 'text' ? 'Remove null' : 'Remove 3')!.click());
+		}
+		await act(async () => button('Save')!.click());
+		expect(onCommit).toHaveBeenCalledExactlyOnceWith(expected);
+	});
+
+	it('can add the first item to an empty PostgreSQL array', async () => {
+		const onCommit = vi.fn();
+		await act(async () => root.render(<ArrayEditorDom {...makeProps('{}', { onCommit })} />));
+		expect(container.textContent).not.toContain('{}');
+		await act(async () => typeInto(container.querySelector('input')!, 'furniture'));
+		await act(async () => Array.from(container.querySelectorAll('button')).find((entry) => entry.textContent?.trim() === 'Save')!.click());
+		expect(onCommit).toHaveBeenCalledExactlyOnceWith(['furniture']);
+	});
+
 	it('Escape cancels via onFinished(undefined) and never commits', async () => {
 		const onCommit = vi.fn();
 		const onCommitPatch = vi.fn();

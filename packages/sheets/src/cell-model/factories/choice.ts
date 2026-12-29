@@ -4,6 +4,7 @@
 // shows, as it is.
 
 import type { CellType } from '../../cell-types/types';
+import { readArrayValue } from '../../cell-types/array-value';
 import { CHOICE_TYPES } from '../../cell-types/cell-type-groups';
 import { choiceLabel } from '../../cell-types/column-value';
 import type { CellCreationMetadata } from '../../grid/grid-cell-types';
@@ -15,7 +16,8 @@ function canHandle(cellType: string, _value: unknown): boolean {
 }
 
 function create(value: unknown, metadata: CellCreationMetadata): SheetsCell {
-	const values = value === null || value === undefined ? [] : Array.isArray(value) ? value : [value];
+	const list = metadata.cellType === 'multi-select' ? readArrayValue(value) : null;
+	const values = list ?? (value == null ? [] : Array.isArray(value) ? value : [value]);
 	const labels = values.filter((entry) => entry !== null && entry !== undefined).map((entry) => choiceLabel(metadata.column, entry));
 	return {
 		kind: 'badges',

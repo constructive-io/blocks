@@ -109,6 +109,16 @@ describe('Sheets media previews', () => {
 		expect(Array.from(container.querySelectorAll('img'), (img) => img.getAttribute('src'))).toEqual(urls);
 	}
 
+	it('shows three previews and a badge for the remaining gallery images', async () => {
+		const execute = makeSchemaExecute(READ_SCHEMA, {
+			appFiles: ({ where }: FileFilter) => ({ nodes: where.id.in?.map((id) => ({ id, downloadUrl: signedUrl(id) })) }),
+		});
+		const files = Array.from({ length: 5 }, (_, index) => projection(index + 1));
+		await render([files], { endpoint: storageEndpoint, execute });
+		await expectPreviews(files.slice(0, 3).map(({ id }) => signedUrl(id)));
+		expect(container.textContent).toContain('+2');
+	});
+
 	it('loads visible image IDs in batches of 100 even when singular reads are available', async () => {
 		const appFile = vi.fn();
 		const appFiles = vi.fn(({ where, first }: FileFilter) => ({

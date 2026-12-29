@@ -71,7 +71,7 @@ function usePreview(file: StoredFile, kind: FileKind, media: ColumnMediaResolver
 	return { ...preview, previewImage, isLoading };
 }
 
-function Thumbnail({ preview, className }: { preview: ReturnType<typeof usePreview>; className?: string }) {
+function Thumbnail({ preview, className, alt = '' }: { preview: ReturnType<typeof usePreview>; className?: string; alt?: string }) {
 	const { url, durableUrl, onImageError, onImageLoad } = preview;
 	return (
 		<div className={cn('relative aspect-square h-full max-h-full shrink-0 overflow-hidden rounded-sm bg-muted', className)}>
@@ -80,7 +80,7 @@ function Thumbnail({ preview, className }: { preview: ReturnType<typeof usePrevi
 					key={url}
 					src={url}
 					decoding="async"
-					alt=""
+					alt={alt}
 					onError={onImageError}
 					onLoad={() => {
 						onImageLoad();
@@ -107,29 +107,42 @@ function SingleFile({ file, kind, media, reason }: { file: StoredFile; kind: Fil
 	);
 }
 
-function ListItemPreview({ file, kind, media }: { file: StoredFile; kind: FileKind; media: ColumnMediaResolver }) {
+export function FileThumbnail({ file, kind, media, className, alt }: {
+	file: StoredFile;
+	kind: FileKind;
+	media: ColumnMediaResolver;
+	className: string;
+	alt?: string;
+}) {
 	const preview = usePreview(file, kind, media);
-	if (preview.previewImage && (preview.url || preview.isLoading)) return <Thumbnail preview={preview} className="h-6" />;
+	if (preview.previewImage && (preview.url || preview.isLoading)) return <Thumbnail preview={preview} className={className} alt={alt} />;
+	const Icon = kind === 'attachment' ? LinkIcon : FileIcon;
 	return (
-		<span className="flex size-6 shrink-0 items-center justify-center rounded-sm bg-muted" aria-hidden="true">
-			<FileIcon className="size-3.5 text-muted-foreground" />
+		<span className={cn('flex aspect-square shrink-0 items-center justify-center rounded-sm bg-muted', className)} aria-hidden="true">
+			<Icon className="size-1/2 text-muted-foreground" />
 		</span>
 	);
 }
 
 function FileList({ files, kind, media, reason }: { files: StoredFile[]; kind: FileKind; media: ColumnMediaResolver; reason?: string }) {
 	const count = `${files.length} ${files.length === 1 ? 'file' : 'files'}`;
-	const title = [...files.map(fileLabel), reason].filter(Boolean).join('\n');
+	const title = [count, ...files.map(fileLabel), reason].filter(Boolean).join('\n');
+	const overflow = files.length - LIST_PREVIEW_LIMIT;
 	return (
 		<div
 			data-slot="file-list-cell"
 			title={title}
 			className="flex h-full w-full items-center gap-1 overflow-hidden px-3"
 		>
-			{files.slice(0, LIST_PREVIEW_LIMIT).map((file, index) => (
-				<ListItemPreview key={`${file.id ?? file.url ?? file.key ?? 'file'}-${index}`} file={file} kind={kind} media={media} />
-			))}
-			<span className="ms-0.5 truncate text-xs text-muted-foreground tabular-nums">{count}</span>
+			<div className="flex min-w-0 -space-x-1.5 overflow-hidden">
+				{files.slice(0, LIST_PREVIEW_LIMIT).map((file, index) => (
+					<FileThumbnail key={`${file.id ?? file.url ?? file.key ?? 'file'}-${index}`} file={file} kind={kind} media={media} className="relative size-6 border border-background" />
+				))}
+			</div>
+			<span className="bg-muted text-muted-foreground shrink-0 rounded-full px-1.5 text-xs tabular-nums">
+				<span className="sr-only">{count}</span>
+				<span aria-hidden="true">{overflow > 0 ? `+${overflow}` : files.length}</span>
+			</span>
 		</div>
 	);
 }
@@ -214,6 +227,6 @@ export function ImageCellView(props: CellProps) {
 
 	if (pending) return <PendingWrite pending={pending} />;
 	if (files.length === 0) return <EmptyFileCell kind={kind} reason={reason} />;
-	if (fileModel?.multiple || files.length > 1) return <FileList files={files} kind={kind} media={media} reason={reason} />;
+	if (column?.value.isArray || fileModel?.multiple || files.length > 1) return <FileList files={files} kind={kind} media={media} reason={reason} />;
 	return <SingleFile file={files[0]!} kind={kind} media={media} reason={reason} />;
 }

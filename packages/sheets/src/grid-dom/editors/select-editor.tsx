@@ -14,6 +14,7 @@ import type { ColumnOption } from '@constructive-io/data';
 import { Button } from '@constructive-io/ui/button';
 
 import { EditorHeader, modifierKeyLabel, VALUE_REQUIRED_REASON } from '../../grid/editors/editor-frame';
+import { readArrayValue } from '../../cell-types/array-value';
 import { fieldLabel } from '../../cell-types/field-label';
 import { OVERLAY_SM } from '../../grid/editors/overlay-presets';
 import { choiceLabel } from '../../cell-types/column-value';
@@ -27,7 +28,7 @@ const FOOTER_BUTTON_RADIUS = 'rounded-[calc(var(--radius-lg)-5px)] before:rounde
 
 function initialSelection(value: unknown, multiple: boolean): string[] {
 	if (value === null || value === undefined) return [];
-	const values = multiple && Array.isArray(value) ? value : [value];
+	const values = (multiple ? readArrayValue(value) : null) ?? [value];
 	return values.filter((entry): entry is string => typeof entry === 'string');
 }
 
