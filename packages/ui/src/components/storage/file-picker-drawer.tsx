@@ -1456,6 +1456,16 @@ export function StorageFilePickerDrawer({
 	const controllersRef = React.useRef<Map<string, AbortController>>(new Map());
 
 	React.useEffect(() => {
+		const controllers = controllersRef.current;
+		return () => {
+			for (const controller of controllers.values()) {
+				controller.abort();
+			}
+			controllers.clear();
+		};
+	}, []);
+
+	React.useEffect(() => {
 		const controller = new AbortController();
 		setIsLoadingBuckets(true);
 		setError(null);
