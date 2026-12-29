@@ -1,10 +1,52 @@
 'use client';
 
-import { defaultBlockRegistry } from '@constructive-io/blocks-ui';
+import { defaultBlockRegistry, UserDirectoryProvider, type UserDirectoryFetchHandler } from '@constructive-io/blocks-ui';
 import { Button } from '@constructive-io/ui';
 import { DocumentRenderer } from 'blocks-renderer';
 import type { UIDocument } from 'blocks-schema';
 import { useState } from 'react';
+
+const AVATAR_ADA_DATA_URI =
+	'data:image/svg+xml;utf8,' +
+	encodeURIComponent(
+		'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" fill="#18181b"/><circle cx="32" cy="24" r="11" fill="#e4e4e7"/><path d="M14 56 C14 43 22 38 32 38 C42 38 50 43 50 56 Z" fill="#a1a1aa"/></svg>',
+	);
+
+const DEMO_DIRECTORY_USERS = [
+	{ member_id: 'usr_ada', full_name: 'Ada Lovelace', work_email: 'ada@analytical.io', photo_key: 'ada', role: 'Lead' },
+	{ member_id: 'usr_grace', full_name: 'Grace Hopper', work_email: 'grace@navy.mil', photo_key: '', role: 'Architect' },
+	{ member_id: 'usr_alan', full_name: 'Alan Turing', work_email: 'alan@bletchley.uk', photo_key: '', role: 'Staff' },
+	{ member_id: 'usr_katherine', full_name: 'Katherine Johnson', work_email: 'katherine@nasa.gov', photo_key: '', role: 'Principal' },
+	{ member_id: 'usr_linus', full_name: 'Linus Torvalds', work_email: 'linus@kernel.org', photo_key: '', role: 'Maintainer' },
+];
+
+const demoFetchUsers: UserDirectoryFetchHandler = async ({ query, first, after }) => {
+	const needle = query.trim().toLowerCase();
+	const filtered = needle
+		? DEMO_DIRECTORY_USERS.filter(
+				(u) =>
+					u.full_name.toLowerCase().includes(needle) ||
+					u.work_email.toLowerCase().includes(needle),
+			)
+		: DEMO_DIRECTORY_USERS;
+	const startIndex = after ? Number(after) : 0;
+	const slice = filtered.slice(startIndex, startIndex + first);
+	const nextIndex = startIndex + slice.length;
+	return {
+		items: slice,
+		pageInfo: {
+			hasNextPage: nextIndex < filtered.length,
+			endCursor: nextIndex < filtered.length ? String(nextIndex) : null,
+			totalCount: filtered.length,
+		},
+	};
+};
+
+const demoResolveUsersByIds = async (ids: readonly string[]) =>
+	DEMO_DIRECTORY_USERS.filter((u) => ids.includes(u.member_id));
+
+const demoResolveAvatarUrl = (key: string) =>
+	key === 'ada' ? AVATAR_ADA_DATA_URI : key;
 
 const COVER_THUMBNAIL_DATA_URI =
 	'data:image/svg+xml;utf8,' +
@@ -67,6 +109,10 @@ export const FORM_FIELDS_INITIAL_VALUES: Record<string, unknown> = {
 	rich_text: 'Write formatted notes, lists, and links...',
 	attachment: null,
 	image: { name: 'cover-photo.png', url: COVER_THUMBNAIL_DATA_URI },
+	directory_owner: 'usr_ada',
+	directory_reviewers: ['usr_ada', 'usr_grace'],
+	profile_avatar: AVATAR_ADA_DATA_URI,
+	empty_profile_avatar: null,
 	json_payload: '{"retries": 3, "timeout": 5000}',
 	location: 'San Francisco, CA',
 	complete_field: 'verified@constructive.io',
@@ -666,6 +712,82 @@ export const FORM_FIELDS_DOCUMENT: UIDocument = {
 							},
 							{
 								type: 'Row',
+								key: 'row-avatar-upload-1',
+								props: { gap: 'normal' },
+								children: [
+									{
+										type: 'AvatarUpload',
+										key: 'profile_avatar',
+										props: {
+											name: 'profile_avatar',
+											label: 'Profile avatar (populated)',
+											avatarSize: 'md',
+											fallbackName: 'Ada Lovelace',
+											allowExternalUrl: true,
+											width: 'medium',
+										},
+										children: [],
+									},
+									{
+										type: 'AvatarUpload',
+										key: 'empty_profile_avatar',
+										props: {
+											name: 'empty_profile_avatar',
+											label: 'Profile avatar (empty initials fallback)',
+											avatarSize: 'lg',
+											initials: 'GH',
+											allowExternalUrl: true,
+											width: 'medium',
+										},
+										children: [],
+									},
+								],
+							},
+							{
+								type: 'Row',
+								key: 'row-user-directory-1',
+								props: { gap: 'normal' },
+								children: [
+									{
+										type: 'UserPicker',
+										key: 'directory_owner',
+										props: {
+											name: 'directory_owner',
+											label: 'User directory (cursor paginated)',
+											userSource: 'org_members',
+											idField: 'member_id',
+											nameField: 'full_name',
+											subtitleField: 'work_email',
+											avatarField: 'photo_key',
+											showSourceBadge: true,
+											queryParams: { first: 3 },
+											width: 'medium',
+										},
+										children: [],
+									},
+									{
+										type: 'UserPicker',
+										key: 'directory_reviewers',
+										props: {
+											name: 'directory_reviewers',
+											label: 'Reviewers (multi-select directory)',
+											multiple: true,
+											userSource: 'org_members',
+											idField: 'member_id',
+											nameField: 'full_name',
+											subtitleField: 'work_email',
+											avatarField: 'photo_key',
+											showSourceBadge: true,
+											queryParams: { first: 3 },
+											maxVisible: 3,
+											width: 'medium',
+										},
+										children: [],
+									},
+								],
+							},
+							{
+								type: 'Row',
 								key: 'row-content-2',
 								props: { gap: 'normal' },
 								children: [
@@ -802,12 +924,30 @@ export function FormFieldsShowcase() {
 					</Button>
 				</div>
 			</header>
-			<DocumentRenderer
-				key={resetKey}
-				document={FORM_FIELDS_DOCUMENT}
-				registry={defaultBlockRegistry}
-				initialValues={FORM_FIELDS_INITIAL_VALUES}
-			/>
+			<UserDirectoryProvider
+				sources={{
+					org_members: {
+						table: 'org_members',
+						fetchUsers: demoFetchUsers,
+						resolveUsersByIds: demoResolveUsersByIds,
+						resolveAvatarUrl: demoResolveAvatarUrl,
+						fieldMapping: {
+							idField: 'member_id',
+							nameField: 'full_name',
+							subtitleField: 'work_email',
+							avatarField: 'photo_key',
+						},
+					},
+				}}
+				resolveAvatarUrl={demoResolveAvatarUrl}
+			>
+				<DocumentRenderer
+					key={resetKey}
+					document={FORM_FIELDS_DOCUMENT}
+					registry={defaultBlockRegistry}
+					initialValues={FORM_FIELDS_INITIAL_VALUES}
+				/>
+			</UserDirectoryProvider>
 		</div>
 	);
 }

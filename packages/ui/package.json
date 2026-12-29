@@ -300,6 +300,16 @@
         "default": "./dist/components/relation-pickers.cjs"
       }
     },
+    "./avatar-upload-field": {
+      "import": {
+        "types": "./dist/components/avatar-upload-field.d.ts",
+        "default": "./dist/components/avatar-upload-field.js"
+      },
+      "require": {
+        "types": "./dist/components/avatar-upload-field.d.cts",
+        "default": "./dist/components/avatar-upload-field.cjs"
+      }
+    },
     "./form-wizard": {
       "import": {
         "types": "./dist/components/form-wizard.d.ts",

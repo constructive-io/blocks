@@ -61,6 +61,8 @@ export const WIDGET_NODE_TYPES = [
 	'SpatialRelationPicker',
 	'PolymorphicRef',
 	'AvatarPicker',
+	'UserPicker',
+	'AvatarUpload',
 	'MediaOptionPicker',
 	'Autocomplete',
 	'AssigneePicker',
@@ -230,6 +232,10 @@ export type UITone = (typeof UI_TONES)[number];
 export const FIELD_ORIENTATIONS = ['horizontal', 'vertical'] as const;
 export type FieldOrientation = (typeof FIELD_ORIENTATIONS)[number];
 
+/** Named semantic sizes for circular `AvatarUpload` previews. */
+export const AVATAR_UPLOAD_SIZES = ['sm', 'md', 'lg'] as const;
+export type AvatarUploadSize = (typeof AVATAR_UPLOAD_SIZES)[number];
+
 /** Named progress indicator variants for `FormWizard`. */
 export const WIZARD_PROGRESS_VARIANTS = ['numbered', 'bar', 'dots', 'tabs', 'numbered-with-bar'] as const;
 export type WizardProgressVariant = (typeof WIZARD_PROGRESS_VARIANTS)[number];
@@ -383,11 +389,24 @@ export interface UINodePropsBase {
 	defaultOperator?: UISpatialOperator;
 	allowedOperators?: UISpatialOperator[];
 	targetTable?: string;
+	userSource?: string;
+	idField?: string;
+	nameField?: string;
 	valueField?: string;
 	labelField?: string;
 	subtitleField?: string;
 	avatarField?: string;
 	imageField?: string;
+	avatarSize?: AvatarUploadSize;
+	initials?: string;
+	fallbackName?: string;
+	allowExternalUrl?: boolean;
+	accept?: string;
+	maxSizeBytes?: number;
+	uploadLabel?: string;
+	replaceLabel?: string;
+	removeLabel?: string;
+	externalUrlLabel?: string;
 	targets?: unknown[];
 	orientation?: FieldOrientation;
 	variant?: string;

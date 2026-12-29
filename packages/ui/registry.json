@@ -2856,6 +2856,28 @@
       ]
     },
     {
+      "name": "avatar-upload-field",
+      "type": "registry:ui",
+      "title": "Avatar Upload Field",
+      "description": "Circular user profile image upload field with sm/md/lg semantic sizes, initials fallback, click and drag-and-drop upload via an injectable Storage API hook, optional external link toggle, and monochrome Replace/Remove controls.",
+      "categories": [
+        "form"
+      ],
+      "docs": "Import: `import { AvatarUploadField } from '@/components/ui/avatar-upload-field'`",
+      "dependencies": [
+        "lucide-react"
+      ],
+      "registryDependencies": [
+        "cn"
+      ],
+      "files": [
+        {
+          "path": "registry/constructive/ui/avatar-upload-field.tsx",
+          "type": "registry:ui"
+        }
+      ]
+    },
+    {
       "name": "form-wizard",
       "type": "registry:ui",
       "title": "Form Wizard",
