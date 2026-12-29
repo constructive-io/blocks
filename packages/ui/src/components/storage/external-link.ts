@@ -54,6 +54,10 @@ function youtubeId(url: URL, host: string): string | null {
 }
 
 function vimeoId(url: URL, host: string): string | null {
+	if (host === 'vimeopro.com') {
+		const match = url.pathname.match(/^\/[^/]+\/[^/]+\/video\/(\d+)(?:\/|$)/);
+		return match?.[1] ?? null;
+	}
 	if (host !== 'vimeo.com' && host !== 'player.vimeo.com') return null;
 	const match = url.pathname.match(
 		/^\/(?:video\/|manage\/videos\/|channels\/[^/]+\/|groups\/[^/]+\/videos\/|showcase\/[^/]+\/video\/|album\/[^/]+\/video\/|ondemand\/[^/]+\/)?(\d+)(?:\/|$)/,
