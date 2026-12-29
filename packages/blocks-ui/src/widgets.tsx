@@ -151,6 +151,13 @@ function TextInput({ props, type }: { props: UINodeProps; type?: string }) {
 	const field = useNodeField(props);
 	const inputType = type ?? (typeof props.inputType === 'string' ? props.inputType : 'text');
 
+	const iconPlacement =
+		props.iconPlacement === 'leading' ||
+		props.iconPlacement === 'trailing' ||
+		props.iconPlacement === 'trailing-box'
+			? props.iconPlacement
+			: undefined;
+
 	return (
 		<FieldShell props={props} id={field.id} error={field.error}>
 			<TextFieldInput
@@ -163,6 +170,7 @@ function TextInput({ props, type }: { props: UINodeProps; type?: string }) {
 				readOnly={field.readOnly}
 				required={field.required}
 				invalid={Boolean(field.error)}
+				{...(iconPlacement ? { iconPlacement } : {})}
 				valid={Boolean(props.valid) && !field.error}
 				{...(typeof props.suffix === 'string' ? { suffix: props.suffix } : {})}
 				{...(field.placeholder ? { placeholder: field.placeholder } : {})}

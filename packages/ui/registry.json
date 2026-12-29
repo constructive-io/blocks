@@ -6378,6 +6378,63 @@
           "type": "registry:ui"
         }
       ]
+    },
+    {
+      "name": "contact-fields",
+      "type": "registry:block",
+      "title": "Contact & Address Fields",
+      "description": "Modular country flag registry plus composite FullNameField, PhoneNumberField, CountryPickerField, StatePickerField, AddressField, SplitDateField, and VatIdField.",
+      "categories": [
+        "block",
+        "forms"
+      ],
+      "docs": "Import: `import { FlagRendererProvider, GeoListsProvider, CountryFlagBadge, FullNameField, PhoneNumberField, CountryPickerField, StatePickerField, AddressField, SplitDateField, VatIdField } from '@/components/ui/contact-fields'`",
+      "dependencies": [
+        "@constructive-io/country-flags",
+        "lucide-react"
+      ],
+      "registryDependencies": [
+        "cn",
+        "popover"
+      ],
+      "files": [
+        {
+          "path": "registry/constructive/blocks/contact-fields/flag-registry.tsx",
+          "type": "registry:component"
+        },
+        {
+          "path": "registry/constructive/blocks/contact-fields/full-name-field.tsx",
+          "type": "registry:component"
+        },
+        {
+          "path": "registry/constructive/blocks/contact-fields/country-picker-field.tsx",
+          "type": "registry:component"
+        },
+        {
+          "path": "registry/constructive/blocks/contact-fields/state-picker-field.tsx",
+          "type": "registry:component"
+        },
+        {
+          "path": "registry/constructive/blocks/contact-fields/phone-number-field.tsx",
+          "type": "registry:component"
+        },
+        {
+          "path": "registry/constructive/blocks/contact-fields/address-field.tsx",
+          "type": "registry:component"
+        },
+        {
+          "path": "registry/constructive/blocks/contact-fields/split-date-field.tsx",
+          "type": "registry:component"
+        },
+        {
+          "path": "registry/constructive/blocks/contact-fields/vat-id-field.tsx",
+          "type": "registry:component"
+        },
+        {
+          "path": "registry/constructive/blocks/contact-fields/index.ts",
+          "type": "registry:component"
+        }
+      ]
     }
   ]
 }

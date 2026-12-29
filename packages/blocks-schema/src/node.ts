@@ -95,6 +95,13 @@ export const WIDGET_NODE_TYPES = [
 	'RangeSlider',
 	'SignaturePad',
 	'SlugField',
+	'FullNameField',
+	'PhoneNumberField',
+	'CountryPickerField',
+	'StatePickerField',
+	'AddressField',
+	'SplitDateField',
+	'VatIdField',
 ] as const;
 
 /** Layout node types that own children. */
