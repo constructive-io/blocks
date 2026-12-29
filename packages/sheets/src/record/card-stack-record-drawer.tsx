@@ -6,6 +6,7 @@
 
 import { useContext, useEffect, useRef, type ReactNode } from 'react';
 import { QueryClientProvider, useQueryClient, type QueryClient } from '@tanstack/react-query';
+import { FileText } from 'lucide-react';
 import { useCardStack, type CardInjectedProps } from '@constructive-io/ui/stack';
 
 import { SheetsContext, type SheetsContextValue } from '../context/sheets-context';
@@ -152,6 +153,7 @@ export function CardStackRecordDrawer({
 					id: cardId,
 					title: titleOfEntry(item),
 					description: item.kind === 'new' ? 'Create a new record' : 'Inspect and edit record fields',
+					icon: <FileText className='size-5' />,
 					headerSize: 'lg',
 					width,
 					Component: SheetsRecordStackCard,

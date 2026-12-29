@@ -2,6 +2,7 @@
 
 import { useContext, useRef, useState } from 'react';
 import { QueryClientContext, QueryClientProvider, type QueryClient } from '@tanstack/react-query';
+import { MapPin } from 'lucide-react';
 import { useOptionalCardStack, type CardStackApi } from '@constructive-io/ui/stack';
 
 import { SheetsContext, type SheetsContextValue } from '../context/sheets-context';
@@ -103,6 +104,9 @@ export function openGeometryMapCard(stack: CardStackApi, { width, onCommit, ...o
 	return stack.push({
 		id,
 		title: options.title,
+		description: 'Inspect and edit geometry coordinates',
+		icon: <MapPin className='size-5' />,
+		headerSize: 'lg',
 		width: width ?? 440,
 		Component: SheetsMapStackCard,
 		props: {

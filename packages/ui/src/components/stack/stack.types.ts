@@ -42,6 +42,8 @@ export type CardSpec<P = unknown> = {
 	title?: string;
 	/** Display description/subtitle in card header */
 	description?: string;
+	/** Optional leading icon rendered inside a standardized rounded-square tile in the card header */
+	icon?: React.ReactNode;
 	/** Header size variant - controls title/description size, weight, and height */
 	headerSize?: 'sm' | 'md' | 'lg';
 	/** React component to render */
