@@ -56,12 +56,17 @@ scratch, and run its typecheck and production build. Do not commit `file:` or
 
 For a downstream lockfile that must keep semver specifications, run
 `pnpm local:registry` after `pnpm pack:local`, temporarily point the
-`@constructive-io` npm scope at `http://127.0.0.1:4873`, and regenerate the
-lockfile. The read-only server serves these five exact tarballs and proxies other
-public packages; remove the temporary registry setting afterward and verify the
-lockfile contains no localhost URLs.
+`@constructive-io` and `@constructive-forms` npm scopes at
+`http://127.0.0.1:4873`, and regenerate the lockfile. The read-only server serves
+the five cutover packages plus integration icons and country flags, and proxies
+other public packages. Remove the temporary registry settings afterward and
+verify the lockfile contains no localhost URLs.
 
 ## Publish
+
+Publish `@constructive-forms/country-flags` (`constructive-forms-country-flags-<version>.tgz`)
+before `@constructive-io/ui`. The other opt-in form packs also publish manually
+under `@constructive-forms`: `markdown`, `postgis`, `latex`, and `3d`.
 
 Publish the tarballs themselves so npm receives the exact files that passed the
 local checks:

@@ -1,9 +1,9 @@
-# @constructive-io/forms-3d
+# @constructive-forms/3d
 
 An opt-in field and file preview pack for Constructive Blocks. Core UI packages do not depend on it.
 
 ```sh
-pnpm add @constructive-io/forms-3d
+pnpm add @constructive-forms/3d
 ```
 
 In a Tailwind CSS v4 host, add the pack's `dist` directory to your stylesheet's `@source` paths (relative to the stylesheet). The pack uses the Constructive light and dark semantic tokens from `@constructive-io/ui`.
@@ -14,7 +14,7 @@ Register the field with the document renderer and use `3d:SceneAssetField` as a 
 
 ```tsx
 import { defaultBlockRegistry } from '@constructive-io/blocks-ui';
-import { createThreeDFormFieldRegistry } from '@constructive-io/forms-3d';
+import { createThreeDFormFieldRegistry } from '@constructive-forms/3d';
 import { composeRegistry, DocumentRenderer } from 'blocks-renderer';
 
 const fieldRegistry = createThreeDFormFieldRegistry({ resolveUrl: resolveStorageUrl });
@@ -31,7 +31,7 @@ Use `sceneAssetFieldDefinition` with the schema registry when you only need vali
 
 ```tsx
 import { MimeRenderer } from '@constructive-io/blocks-ui';
-import { createThreeDMimeRegistry } from '@constructive-io/forms-3d';
+import { createThreeDMimeRegistry } from '@constructive-forms/3d';
 
 const registry = createThreeDMimeRegistry();
 

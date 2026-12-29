@@ -8,10 +8,11 @@ packages:
 # Most malicious releases are found and yanked well inside that window.
 minimumReleaseAge: 2880
 
-# Exempt from the wait: 8 scope glob(s), 48 first-party package(s).
+# Exempt from the wait: 9 scope glob(s), 48 first-party package(s).
 # First-party membership comes from what pyramation publishes on npm — waiting on your own release protects nothing.
 minimumReleaseAgeExclude:
   - "@constructive-db/*"
+  - "@constructive-forms/*"
   - "@constructive-io/*"
   - "@fbp/*"
   - "@latex-kit/*"

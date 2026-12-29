@@ -1,4 +1,4 @@
-# @constructive-io/forms-markdown
+# @constructive-forms/markdown
 
 Opt-in TipTap WYSIWYG markdown editor form pack for Constructive Blocks.
 
@@ -7,7 +7,7 @@ Opt-in TipTap WYSIWYG markdown editor form pack for Constructive Blocks.
 Standalone component with `compact` and `full` variants:
 
 ```tsx
-import { TipTapMarkdownEditor } from '@constructive-io/forms-markdown';
+import { TipTapMarkdownEditor } from '@constructive-forms/markdown';
 
 <TipTapMarkdownEditor
   variant="compact"
@@ -29,7 +29,7 @@ One-line `blocks-renderer` registry opt-in:
 ```tsx
 import { composeRegistry, DocumentRenderer } from 'blocks-renderer';
 import { defaultBlockRegistry } from '@constructive-io/blocks-ui';
-import { markdownFormRegistry } from '@constructive-io/forms-markdown';
+import { markdownFormRegistry } from '@constructive-forms/markdown';
 
 const registry = composeRegistry(defaultBlockRegistry, markdownFormRegistry);
 

@@ -1,7 +1,7 @@
 'use client';
 
 import { defaultBlockRegistry, getFormBuilderPalette, MimeRenderer, type MimeFileRef, type MimeRenderSlot } from '@constructive-io/blocks-ui';
-import { createThreeDFormFieldRegistry, createThreeDMimeRegistry, SCENE_ASSET_FIELD_TYPE } from '@constructive-io/forms-3d';
+import { createThreeDFormFieldRegistry, createThreeDMimeRegistry, SCENE_ASSET_FIELD_TYPE } from '@constructive-forms/3d';
 import { composeRegistry, DocumentRenderer } from 'blocks-renderer';
 import { createDocument } from 'blocks-schema';
 import { useState } from 'react';

@@ -217,7 +217,7 @@ export const sceneAssetField = defineReactFormField({
 });
 
 export const threeDFormFieldPlugin = {
-	name: '@constructive-io/forms-3d',
+	name: '@constructive-forms/3d',
 	fields: [sceneAssetField],
 } satisfies ReactFormFieldPlugin;
 

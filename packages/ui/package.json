@@ -1443,7 +1443,7 @@
     "build-sb": "storybook build"
   },
   "dependencies": {
-    "@constructive-io/country-flags": "workspace:^",
+    "@constructive-forms/country-flags": "workspace:^",
     "@constructive-io/data": "workspace:^",
     "@constructive-io/integration-icons": "workspace:^",
     "@constructive-io/tabular-import": "^0.4.0",

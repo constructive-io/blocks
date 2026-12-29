@@ -1,7 +1,7 @@
 'use client';
 
 import * as React from 'react';
-import { countries as ALL_COUNTRIES, type CountryDefinition } from '@constructive-io/country-flags/catalog';
+import { countries as ALL_COUNTRIES, type CountryDefinition } from '@constructive-forms/country-flags/catalog';
 import { Check, ChevronDown, Search, X } from 'lucide-react';
 
 import { cn } from '../../lib/utils';

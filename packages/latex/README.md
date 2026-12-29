@@ -1,11 +1,11 @@
-# @constructive-io/latex
+# @constructive-forms/latex
 
 An opt-in LaTeX form field and MIME renderer for Constructive Blocks. The core UI
 packages do not load any LaTeX dependencies. This pack requires React 19, which
 is used by its upstream renderer.
 
 ```sh
-pnpm add @constructive-io/latex
+pnpm add @constructive-forms/latex
 ```
 
 ## Form field
@@ -33,7 +33,7 @@ the Form Builder's palette.
 
 ```tsx
 import { MimeRenderer } from '@constructive-io/blocks-ui';
-import { createLatexMimeRegistry } from '@constructive-io/latex/mime';
+import { createLatexMimeRegistry } from '@constructive-forms/latex/mime';
 
 const registry = createLatexMimeRegistry();
 

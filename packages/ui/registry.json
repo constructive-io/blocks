@@ -6723,7 +6723,7 @@
       ],
       "docs": "Import: `import { FlagRendererProvider, GeoListsProvider, CountryFlagBadge, FullNameField, PhoneNumberField, CountryPickerField, StatePickerField, AddressField, SplitDateField, VatIdField } from '@/components/ui/contact-fields'`",
       "dependencies": [
-        "@constructive-io/country-flags",
+        "@constructive-forms/country-flags",
         "lucide-react"
       ],
       "registryDependencies": [

@@ -1,8 +1,8 @@
 'use client';
 
 import * as React from 'react';
-import { getCachedFlagDataUri, loadFlagDataUri } from '@constructive-io/country-flags/browser';
-import type { CountryDefinition } from '@constructive-io/country-flags/catalog';
+import { getCachedFlagDataUri, loadFlagDataUri } from '@constructive-forms/country-flags/browser';
+import type { CountryDefinition } from '@constructive-forms/country-flags/catalog';
 import { Globe } from 'lucide-react';
 
 import { cn } from '../../lib/utils';
@@ -36,7 +36,7 @@ const GeoListsContext = React.createContext<GeoListsContextValue>({});
 /**
  * Provide dynamic country and state/province/region loaders to descendant
  * `CountryPickerField`, `StatePickerField`, `PhoneNumberField`, and `AddressField`
- * controls. Falls back to the lazy `@constructive-io/country-flags` modules when omitted.
+ * controls. Falls back to the lazy `@constructive-forms/country-flags` modules when omitted.
  */
 export function GeoListsProvider({
 	loadCountries,
@@ -72,7 +72,7 @@ const FlagRendererContext = React.createContext<FlagRenderer | null>(null);
 /**
  * Provide a custom modular flag renderer for all descendant contact, phone,
  * country, address, and VAT fields. When omitted, fields lazily load 3:2 SVGs
- * from `@constructive-io/country-flags/browser` on demand.
+ * from `@constructive-forms/country-flags/browser` on demand.
  */
 export function FlagRendererProvider({
 	renderFlag,
@@ -159,7 +159,7 @@ export interface CountryFlagBadgeProps extends FlagRenderProps {
 }
 
 /**
- * Crisp 3:2 country flag badge backed by `@constructive-io/country-flags/browser`
+ * Crisp 3:2 country flag badge backed by `@constructive-forms/country-flags/browser`
  * or an injected `FlagRenderer`.
  */
 export function CountryFlagBadge({ code, name, disabled, className, renderFlag }: CountryFlagBadgeProps) {

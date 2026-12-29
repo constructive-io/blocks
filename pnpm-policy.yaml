@@ -17,6 +17,7 @@ maintainers:
 # Scopes we own outright, emitted as `@scope/*` globs so they also cover packages
 # published there tomorrow.
 scopes:
+  - "@constructive-forms"
   - "@constructive-io"
   - "@constructive-db"
   - "@fbp"

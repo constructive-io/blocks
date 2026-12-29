@@ -11,7 +11,7 @@ import {
 import { countries, getCountriesByDialCode, getCountry, listCountries, searchCountries } from './catalog.js';
 import { readFlagSvg, resolveFlagPath } from './index.js';
 
-describe('@constructive-io/country-flags', () => {
+describe('@constructive-forms/country-flags', () => {
   it('provides complete ISO 3166-1 alpha-2 catalog with E.164 dial codes', () => {
     expect(countries.length).toBeGreaterThanOrEqual(245);
 
