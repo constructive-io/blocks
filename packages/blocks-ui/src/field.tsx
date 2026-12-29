@@ -9,15 +9,18 @@
 
 import { Field } from '@constructive-io/ui';
 import { useBlockField } from 'blocks-renderer';
-import type { UINodeProps } from 'blocks-schema';
+import { UI_TONES, type UINodeProps, type UITone } from 'blocks-schema';
 import { useId } from 'react';
 import type { ReactNode } from 'react';
+
+const KNOWN_TONES = new Set<string>(UI_TONES);
 
 /** The value/error wiring for one widget node, plus a stable control id. */
 export function useNodeField(props: UINodeProps) {
 	const name = typeof props.name === 'string' ? props.name : undefined;
-	const { value, error, setValue, mode } = useBlockField(name);
+	const { value, error: fieldError, setValue, mode } = useBlockField(name);
 	const id = useId();
+	const error = fieldError ?? (typeof props.error === 'string' && props.error.length > 0 ? props.error : undefined);
 
 	return {
 		name,
@@ -27,6 +30,7 @@ export function useNodeField(props: UINodeProps) {
 		setValue,
 		/** `edit` is the authoring surface, so widgets are inert there. */
 		disabled: Boolean(props.disabled) || mode === 'edit',
+		readOnly: Boolean(props.readOnly),
 		required: Boolean(props.required),
 		placeholder: typeof props.placeholder === 'string' ? props.placeholder : undefined,
 	};
@@ -62,10 +66,16 @@ export function FieldShell({ props, id, error, children }: FieldShellProps) {
 	);
 }
 
-/** `{ label, value }[]`, however the document spelled the options. */
+/** `{ label, value, tone?, ... }[]`, however the document spelled the options. */
 export interface WidgetOption {
 	label: string;
 	value: string;
+	tone?: UITone;
+	icon?: string;
+	avatarUrl?: string;
+	initials?: string;
+	href?: string;
+	disabled?: boolean;
 }
 
 export function readOptions(props: UINodeProps): WidgetOption[] {
@@ -74,9 +84,19 @@ export function readOptions(props: UINodeProps): WidgetOption[] {
 
 	return options.map((option) => {
 		if (option !== null && typeof option === 'object') {
-			const entry = option as { label?: unknown; value?: unknown };
+			const entry = option as unknown as Record<string, unknown>;
 			const value = String(entry.value ?? '');
-			return { label: String(entry.label ?? value), value };
+			const tone = typeof entry.tone === 'string' && KNOWN_TONES.has(entry.tone) ? (entry.tone as UITone) : undefined;
+			return {
+				label: String(entry.label ?? value),
+				value,
+				...(tone ? { tone } : {}),
+				...(typeof entry.icon === 'string' ? { icon: entry.icon } : {}),
+				...(typeof entry.avatarUrl === 'string' ? { avatarUrl: entry.avatarUrl } : {}),
+				...(typeof entry.initials === 'string' ? { initials: entry.initials } : {}),
+				...(typeof entry.href === 'string' ? { href: entry.href } : {}),
+				...(typeof entry.disabled === 'boolean' ? { disabled: entry.disabled } : {}),
+			};
 		}
 		const value = String(option ?? '');
 		return { label: value, value };

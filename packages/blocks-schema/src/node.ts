@@ -33,16 +33,31 @@ export const WIDGET_NODE_TYPES = [
 	'Select',
 	'RadioGroup',
 	'Checkbox',
+	'CheckboxGroup',
 	'Switch',
 	'NumberInput',
+	'QuantityInput',
+	'CurrencyInput',
+	'SliderInput',
 	'DatePicker',
 	'DateTimePicker',
 	'TimePicker',
+	'DateRangePicker',
 	'PhoneInput',
+	'TagInput',
+	'RelationPicker',
+	'AssigneePicker',
+	'TeamPicker',
+	'RatingInput',
+	'ColorPicker',
+	'SegmentedControl',
+	'RichTextEditor',
 	'CodeEditor',
 	'MarkdownEditor',
 	'JsonEditor',
 	'FileUpload',
+	'ImageUpload',
+	'LocationInput',
 	'FloorPlanField',
 	'RouteField',
 	'Rotation3DField',
@@ -106,6 +121,22 @@ export type SectionSpacing = (typeof SECTION_SPACINGS)[number];
 export const UI_TONES = ['neutral', 'primary', 'info', 'success', 'warning', 'danger', 'violet', 'amber'] as const;
 export type UITone = (typeof UI_TONES)[number];
 
+/** Named orientation for multi-item choice groups (`RadioGroup`, `CheckboxGroup`). */
+export const FIELD_ORIENTATIONS = ['horizontal', 'vertical'] as const;
+export type FieldOrientation = (typeof FIELD_ORIENTATIONS)[number];
+
+/** Named option entry for choice, tag, relation, person, and segmented controls. */
+export interface UIFieldOption {
+	value: string | number | boolean;
+	label?: string;
+	tone?: UITone;
+	icon?: string;
+	avatarUrl?: string;
+	initials?: string;
+	href?: string;
+	disabled?: boolean;
+}
+
 export interface UINodeConstraints extends NodeConstraints {
 	minLength?: number;
 	maxLength?: number;
@@ -125,8 +156,12 @@ export interface UINodePropsBase {
 	required?: boolean;
 	hidden?: boolean;
 	disabled?: boolean;
-	defaultValue?: string | number | boolean | null | Record<string, unknown> | unknown[];
+	readOnly?: boolean;
+	error?: string;
+	defaultValue?: string | number | boolean | null | unknown[] | Record<string, unknown>;
 	constraints?: UINodeConstraints;
+	options?: Array<string | number | boolean | UIFieldOption>;
+	orientation?: FieldOrientation;
 	width?: FieldWidth;
 	gap?: RowGap;
 	align?: RowAlign;

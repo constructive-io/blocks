@@ -115,6 +115,21 @@ export default function DocumentsPage() {
       </section>
 
       <DocSection
+        description="Unified h-10 controls across text, numbers, dates, choices, relationships, content, and field states rendered from a single JSON document."
+        id="form-fields"
+        title="Form fields"
+      >
+        <ApplicationBlockShowcasePreview
+          block={{
+            title: 'Form fields',
+            previewHeight: 960,
+            previewDescription: '',
+          }}
+          previewPath={withBase('/blocks/documents/form-fields/')}
+        />
+      </DocSection>
+
+      <DocSection
         description="Four packages, each replaceable: the document format, a JSON Schema converter, the renderer, and the default widget registry."
         id="installation"
         title="Installation"

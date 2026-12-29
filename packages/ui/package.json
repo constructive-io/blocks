@@ -270,6 +270,16 @@
         "default": "./dist/components/form-control.cjs"
       }
     },
+    "./form-fields": {
+      "import": {
+        "types": "./dist/components/form-fields.d.ts",
+        "default": "./dist/components/form-fields.js"
+      },
+      "require": {
+        "types": "./dist/components/form-fields.d.cts",
+        "default": "./dist/components/form-fields.cjs"
+      }
+    },
     "./input-group": {
       "import": {
         "types": "./dist/components/input-group.d.ts",

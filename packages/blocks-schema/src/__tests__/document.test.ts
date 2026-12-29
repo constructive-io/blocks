@@ -167,6 +167,75 @@ describe('zod schemas', () => {
 		expect(isKnownNodeType('FloorPlanField')).toBe(true);
 		expect(isKnownNodeType('ElevationProfileField')).toBe(true);
 	});
+
+	it('recognizes all unified form field widget types and validates typed options and states', () => {
+		const unifiedDoc = createDocument(
+			node({
+				type: 'Form',
+				key: 'unified',
+				children: [
+					node({ type: 'QuantityInput', key: 'qty', props: { name: 'qty', defaultValue: 12, width: 'small' } }),
+					node({
+						type: 'CurrencyInput',
+						key: 'budget',
+						props: { name: 'budget', defaultValue: { amount: 2500, currency: 'USD' } },
+					}),
+					node({ type: 'SliderInput', key: 'progress', props: { name: 'progress', defaultValue: 65 } }),
+					node({
+						type: 'DateRangePicker',
+						key: 'dates',
+						props: { name: 'dates', defaultValue: { start: '2027-05-12', end: '2027-05-16' } },
+					}),
+					node({
+						type: 'TagInput',
+						key: 'tags',
+						props: {
+							name: 'tags',
+							defaultValue: ['design', 'ui'],
+							options: [
+								{ value: 'design', label: 'Design', tone: 'violet' },
+								{ value: 'ui', label: 'UI', tone: 'success' },
+							],
+						},
+					}),
+					node({ type: 'RelationPicker', key: 'project', props: { name: 'project', defaultValue: 'ae' } }),
+					node({ type: 'AssigneePicker', key: 'assignee', props: { name: 'assignee', defaultValue: 'ada' } }),
+					node({ type: 'TeamPicker', key: 'team', props: { name: 'team', defaultValue: ['a', 'b', 'c'] } }),
+					node({
+						type: 'CheckboxGroup',
+						key: 'options',
+						props: { name: 'options', orientation: 'horizontal', defaultValue: ['pin'], options: ['pin', 'archive'] },
+					}),
+					node({ type: 'RatingInput', key: 'rating', props: { name: 'rating', defaultValue: 4 } }),
+					node({ type: 'ColorPicker', key: 'color', props: { name: 'color', defaultValue: '#01A1FF' } }),
+					node({ type: 'SegmentedControl', key: 'view', props: { name: 'view', defaultValue: 'list' } }),
+					node({ type: 'RichTextEditor', key: 'rich', props: { name: 'rich', defaultValue: 'Review' } }),
+					node({ type: 'ImageUpload', key: 'image', props: { name: 'image', defaultValue: { name: 'coast.jpg', url: '' } } }),
+					node({ type: 'LocationInput', key: 'location', props: { name: 'location', defaultValue: 'San Francisco, CA' } }),
+					node({ type: 'Input', key: 'ro', props: { name: 'ro', readOnly: true, defaultValue: 'REC-1042' } }),
+					node({ type: 'Input', key: 'err', props: { name: 'err', required: true, error: 'Enter a value' } }),
+				],
+			}),
+			{ id: 'unified-form-fields' },
+		);
+
+		const parsed = parseDocument(unifiedDoc);
+		expect(collectFieldNames(parsed.page)).toHaveLength(17);
+		expect(() =>
+			parseNode({
+				type: 'Select',
+				key: 'bad-opt',
+				props: { options: [{ value: 'a', tone: 'not-a-tone' }] },
+			}),
+		).toThrow();
+		expect(() =>
+			parseNode({
+				type: 'CheckboxGroup',
+				key: 'bad-orient',
+				props: { orientation: 'diagonal' },
+			}),
+		).toThrow();
+	});
 });
 
 describe('validateField', () => {

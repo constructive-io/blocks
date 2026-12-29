@@ -1,7 +1,7 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 import { composeRegistry, DocumentRenderer, missingTypes } from 'blocks-renderer';
 import type { UIDocument, UINode } from 'blocks-schema';
-import { walkNodes } from 'blocks-schema';
+import { WIDGET_NODE_TYPES, walkNodes } from 'blocks-schema';
 import { schemaToDocument } from 'json-schema-to-blocks';
 import { describe, expect, it, vi } from 'vitest';
 
@@ -261,5 +261,93 @@ describe('defaultBlockRegistry', () => {
 				floor_plan: expect.objectContaining({ zoneId: 'kitchen' }),
 			}),
 		);
+	});
+
+	it('registers a default renderer for every widget node type in blocks-schema', () => {
+		expect(missingTypes(defaultBlockRegistry, [...WIDGET_NODE_TYPES])).toEqual([]);
+	});
+
+	it('handles unified form field controls and field states through the renderer', () => {
+		const onChange = vi.fn();
+		render(
+			<DocumentRenderer
+				document={form(
+					field('Input', { name: 'password', label: 'Password', inputType: 'password' }),
+					field('QuantityInput', { name: 'quantity', label: 'Quantity' }),
+					field('RatingInput', { name: 'rating', label: 'Rating' }),
+					field('SegmentedControl', {
+						name: 'view',
+						label: 'View',
+						options: [
+							{ value: 'list', label: 'List', icon: 'list' },
+							{ value: 'grid', label: 'Grid', icon: 'grid' },
+							{ value: 'board', label: 'Board', icon: 'board' },
+						],
+					}),
+					field('CheckboxGroup', {
+						name: 'channels',
+						label: 'Channels',
+						options: ['Email', 'Slack', 'Webhook'],
+					}),
+					field('TagInput', {
+						name: 'tags',
+						label: 'Tags',
+						options: [
+							{ value: 'Frontend', label: 'Frontend', tone: 'violet' },
+							{ value: 'Urgent', label: 'Urgent', tone: 'danger' },
+						],
+					}),
+					field('Input', {
+						name: 'required_email',
+						label: 'Required field',
+						required: true,
+						error: 'Enter a valid email address',
+					}),
+					field('Input', {
+						name: 'record_id',
+						label: 'Read only',
+						readOnly: true,
+					}),
+				)}
+				registry={defaultBlockRegistry}
+				initialValues={{
+					password: 'secret',
+					quantity: 24,
+					rating: 3,
+					view: 'list',
+					channels: ['Email'],
+					tags: ['Frontend', 'Urgent'],
+					required_email: 'invalid-email',
+					record_id: 'usr_9x8k2m4p',
+				}}
+				onChange={onChange}
+			/>,
+		);
+
+		// Password show/hide toggle
+		const pwd = screen.getByLabelText(/Password/) as HTMLInputElement;
+		expect(pwd.type).toBe('password');
+		fireEvent.click(screen.getByRole('button', { name: 'Show password' }));
+		expect(pwd.type).toBe('text');
+
+		// Quantity stepper
+		fireEvent.click(screen.getByRole('button', { name: 'Increase quantity' }));
+		expect(onChange).toHaveBeenLastCalledWith(expect.objectContaining({ quantity: 25 }));
+
+		// Star rating
+		fireEvent.click(screen.getByRole('radio', { name: '5 of 5 stars' }));
+		expect(onChange).toHaveBeenLastCalledWith(expect.objectContaining({ rating: 5 }));
+
+		// Segmented control
+		fireEvent.click(screen.getByRole('radio', { name: 'Board' }));
+		expect(onChange).toHaveBeenLastCalledWith(expect.objectContaining({ view: 'board' }));
+
+		// Tag removal
+		fireEvent.click(screen.getByRole('button', { name: 'Remove Urgent' }));
+		expect(onChange).toHaveBeenLastCalledWith(expect.objectContaining({ tags: ['Frontend'] }));
+
+		// Explicit error and readOnly states
+		expect(screen.getByText('Enter a valid email address')).toBeDefined();
+		expect((screen.getByLabelText(/Read only/) as HTMLInputElement).readOnly).toBe(true);
 	});
 });
