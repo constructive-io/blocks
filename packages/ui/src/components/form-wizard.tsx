@@ -332,7 +332,8 @@ export function FormWizard({
 						<button
 							type="button"
 							data-step-index={index}
-							disabled={!clickable}
+							disabled={!allowStepJump}
+							aria-disabled={busy || undefined}
 							aria-current={active ? 'step' : undefined}
 							aria-label={`Step ${index + 1}: ${item.title}${completed && !active ? ' (completed)' : ''}`}
 							title={item.title}
@@ -405,7 +406,8 @@ export function FormWizard({
 									key={item.id}
 									type="button"
 									data-step-index={index}
-									disabled={!clickable}
+									disabled={!allowStepJump}
+									aria-disabled={busy || undefined}
 									aria-current={active ? 'step' : undefined}
 									aria-label={`Step ${index + 1}: ${item.title}`}
 									title={item.title}
@@ -447,7 +449,8 @@ export function FormWizard({
 									data-step-index={index}
 									aria-selected={active}
 									aria-current={active ? 'step' : undefined}
-									disabled={!clickable}
+									disabled={!allowStepJump}
+									aria-disabled={busy || undefined}
 									onClick={() => void handleJumpToStep(index)}
 									className={cn(
 										'flex min-w-0 flex-1 items-center justify-center gap-2 rounded-lg px-3 py-2 text-xs font-medium whitespace-nowrap transition-colors outline-none',
