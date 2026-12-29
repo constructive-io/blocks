@@ -337,6 +337,23 @@ for (const nested of nestedCases) {
   });
 }
 
+test('Button previews use the shared default height and keep text sizes distinct', async ({ page }) => {
+  await visitPrimitive(page, 'button');
+
+  await expect(primitiveOverview(page).getByRole('button', { name: 'Create database', exact: true })).toHaveCSS('height', '42px');
+
+  const examples = page.getByRole('region', { name: 'Examples', exact: true });
+  for (const [name, height] of [
+    ['Extra small', '28px'],
+    ['Small', '36px'],
+    ['Default', '42px'],
+    ['Large', '44px'],
+    ['Extra large', '48px'],
+  ]) {
+    await expect(examples.getByRole('button', { name, exact: true })).toHaveCSS('height', height);
+  }
+});
+
 test('dialog survives rapid cycles, unmounts after exit, and honors reduced motion', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await visitPrimitive(page, 'dialog');
