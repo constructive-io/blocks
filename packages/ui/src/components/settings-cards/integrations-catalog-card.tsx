@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useId, useState } from 'react';
-import { RiAddLine, RiCheckLine, RiPlugLine, RiSearchLine } from '@remixicon/react';
+import { RiAddLine, RiArrowLeftLine, RiCheckLine, RiPlugLine, RiSearchLine } from '@remixicon/react';
 
 import { Button } from '../button';
 import { Input } from '../input';
@@ -26,7 +26,10 @@ function StackedIntegrationConfigCard({ card, ...props }: IntegrationConfigCardP
 
 const emptyConnectedIds: readonly string[] = [];
 
-type IntegrationListProps = IntegrationsCatalogCardProps & { connectedOnly?: boolean };
+type IntegrationListProps = IntegrationsCatalogCardProps & {
+	connectedOnly?: boolean;
+	onAddIntegration?: () => void;
+};
 
 function IntegrationList({
 	providers = DEFAULT_INTEGRATIONS,
@@ -36,13 +39,18 @@ function IntegrationList({
 	onDisconnect,
 	onConfigure,
 	connectedOnly = false,
+	onAddIntegration,
 }: IntegrationListProps) {
 	const [search, setSearch] = useState('');
 	const headingId = useId();
 	const connected = new Set(connectedIds);
-	const query = search.trim().toLowerCase();
-	const matches = providers.filter((provider) =>
-		(!connectedOnly || connected.has(provider.id)) &&
+	const baseList = connectedOnly
+		? providers.filter((provider) => connected.has(provider.id))
+		: providers;
+	const showSearch = !connectedOnly || baseList.length >= 5;
+	const query = showSearch ? search.trim().toLowerCase() : '';
+	const matches = baseList.filter((provider) =>
+		query === '' ||
 		[provider.name, provider.description, provider.category].some((text) => text?.toLowerCase().includes(query)),
 	);
 	const groups = new Map<string, IntegrationProvider[]>();
@@ -73,19 +81,21 @@ function IntegrationList({
 
 	return (
 		<>
-			<div className="relative mt-4">
-				<RiSearchLine aria-hidden="true" className="pointer-events-none absolute start-3 top-1/2 z-1 size-4 -translate-y-1/2 text-muted-foreground" />
-				<Input
-					type="search"
-					size="lg"
-					aria-label={connectedOnly ? 'Search connected integrations' : 'Search integrations'}
-					placeholder="Search integrations"
-					value={search}
-					onChange={(event) => setSearch(event.currentTarget.value)}
-					className="[&_input]:ps-9"
-				/>
-			</div>
-			<div className="mt-6 flex items-center justify-between gap-2">
+			{showSearch && (
+				<div className="relative">
+					<RiSearchLine aria-hidden="true" className="pointer-events-none absolute start-3 top-1/2 z-1 size-4 -translate-y-1/2 text-muted-foreground" />
+					<Input
+						type="search"
+						size="lg"
+						aria-label={connectedOnly ? 'Search connected integrations' : 'Search integrations'}
+						placeholder="Search integrations"
+						value={search}
+						onChange={(event) => setSearch(event.currentTarget.value)}
+						className="[&_input]:ps-9"
+					/>
+				</div>
+			)}
+			<div className={`flex items-center justify-between gap-2 ${showSearch ? 'mt-5' : 'mt-1'}`}>
 				<h3 className="text-xs font-semibold tracking-wider text-muted-foreground uppercase">
 					{connectedOnly ? 'Connected services' : 'Integration catalog'}
 				</h3>
@@ -126,21 +136,31 @@ function IntegrationList({
 					))}
 				</div>
 			) : (
-				<div role="status" className="mt-2 grid justify-items-center gap-2 rounded-xl border border-dashed p-8 text-center">
+				<div role="status" className="mt-3 grid justify-items-center gap-2.5 rounded-xl border border-dashed p-8 text-center">
 					<RiPlugLine aria-hidden="true" className="size-6 text-muted-foreground" />
 					<p className="text-sm font-semibold">{query ? 'No matching integrations' : connectedOnly ? 'No connected integrations yet' : 'No integrations available'}</p>
-					<p className="text-sm text-muted-foreground">{query ? 'Try a different search.' : connectedOnly ? 'Choose a service under Add Integrations to get started.' : 'Services will appear here when available.'}</p>
+					<p className="max-w-[260px] text-sm text-muted-foreground">
+						{query
+							? 'Try a different search.'
+							: connectedOnly
+								? 'Connect a service to sync data and authentication with your workspace.'
+								: 'Services will appear here when available.'}
+					</p>
+					{connectedOnly && !query && onAddIntegration && (
+						<Button size="sm" className="mt-1" onClick={onAddIntegration}>
+							<RiAddLine aria-hidden="true" /> Add integration
+						</Button>
+					)}
 				</div>
 			)}
 		</>
 	);
 }
 
-function ConnectedIntegrationsCard({ card, ...props }: IntegrationsCatalogCardProps & CardInjectedProps) {
+function AddIntegrationCatalogCard({ card, ...props }: IntegrationsCatalogCardProps & CardInjectedProps) {
 	return (
 		<div className="px-4 py-5">
-			<Button variant="outline" onClick={card.close}><RiAddLine aria-hidden="true" /> Add New</Button>
-			<IntegrationList {...props} card={card} connectedOnly />
+			<IntegrationList {...props} card={card} />
 		</div>
 	);
 }
@@ -153,56 +173,62 @@ export function IntegrationsCatalogCard({
 	onDisconnect,
 	onConfigure,
 }: IntegrationsCatalogCardProps) {
-	const [connectedOnly, setConnectedOnly] = useState(false);
+	const [showingCatalog, setShowingCatalog] = useState(false);
 	const stack = useOptionalCardStack();
-	const myIntegrationsId = card ? `${card.id}-connected` : undefined;
+	const catalogCardId = card ? `${card.id}-catalog` : undefined;
 	const connectedCount = providers.filter((provider) => connectedIds.includes(provider.id)).length;
 
 	useEffect(() => {
-		if (myIntegrationsId && stack?.has(myIntegrationsId)) {
-			stack.updateProps<IntegrationsCatalogCardProps>(myIntegrationsId, { providers, connectedIds, onConnect, onDisconnect, onConfigure });
+		if (catalogCardId && stack?.has(catalogCardId)) {
+			stack.updateProps<IntegrationsCatalogCardProps>(catalogCardId, {
+				providers,
+				connectedIds,
+				onConnect,
+				onDisconnect,
+				onConfigure,
+			});
 		}
-	}, [myIntegrationsId, stack, providers, connectedIds, onConnect, onDisconnect, onConfigure]);
+	}, [catalogCardId, stack, providers, connectedIds, onConnect, onDisconnect, onConfigure]);
+
+	function openCatalog() {
+		if (!card) {
+			setShowingCatalog(true);
+			return;
+		}
+		card.push({
+			id: catalogCardId,
+			title: 'Add integration',
+			description: 'Browse and connect available services',
+			headerSize: 'lg',
+			Component: AddIntegrationCatalogCard,
+			props: { providers, connectedIds, onConnect, onDisconnect, onConfigure },
+		});
+	}
+
+	if (!card && showingCatalog) {
+		return (
+			<div className="space-y-4 px-4 py-5">
+				<Button variant="ghost" size="sm" className="-ms-2" onClick={() => setShowingCatalog(false)}>
+					<RiArrowLeftLine aria-hidden="true" /> Back to connected
+				</Button>
+				<IntegrationList
+					{...{ providers, connectedIds, card, onConnect, onDisconnect, onConfigure }}
+				/>
+			</div>
+		);
+	}
 
 	return (
-		<div className="px-4 py-5">
-			<div className="grid grid-cols-2 gap-1 rounded-xl border bg-muted/40 p-1" role="group" aria-label="Integration view">
-				<Button
-					variant={connectedOnly ? 'ghost' : 'outline'}
-					size="lg"
-					wrap
-					aria-pressed={!connectedOnly}
-					className="min-w-0 rounded-lg"
-					onClick={() => card && stack ? stack.popTo(card.id) : setConnectedOnly(false)}
-				>
-					Add Integrations
+		<div className="space-y-5 px-4 py-5">
+			{connectedCount > 0 && (
+				<Button variant="outline" size="lg" className="w-full" onClick={openCatalog}>
+					<RiAddLine aria-hidden="true" /> Add integration
 				</Button>
-				<Button
-					variant={connectedOnly ? 'outline' : 'ghost'}
-					size="lg"
-					wrap
-					aria-pressed={card ? undefined : connectedOnly}
-					aria-label={`My Integrations (${connectedCount})`}
-					className="min-w-0 rounded-lg"
-					onClick={() => {
-						if (!card) {
-							setConnectedOnly(true);
-							return;
-						}
-						card.push({
-							id: myIntegrationsId,
-							title: 'My Integrations',
-							headerSize: 'lg',
-							Component: ConnectedIntegrationsCard,
-							props: { providers, connectedIds, onConnect, onDisconnect, onConfigure },
-						});
-					}}
-				>
-					My Integrations <span className="rounded-md bg-muted px-1.5 text-xs text-muted-foreground">{connectedCount}</span>
-				</Button>
-			</div>
+			)}
 			<IntegrationList
-				{...{ providers, connectedIds, card, onConnect, onDisconnect, onConfigure, connectedOnly }}
+				{...{ providers, connectedIds, card, onConnect, onDisconnect, onConfigure }}
+				connectedOnly
+				onAddIntegration={openCatalog}
 			/>
 		</div>
 	);

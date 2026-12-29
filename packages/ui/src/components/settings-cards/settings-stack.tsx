@@ -50,7 +50,7 @@ function sectionSpec(section: SettingsSectionId): CardSpec<{ section: SettingsSe
 	const item = DEFAULT_SETTINGS_SECTIONS.find((entry) => entry.id === section)!;
 	return {
 		id: section,
-		title: section === 'integrations' ? 'Add Integrations' : item.title,
+		title: item.title,
 		description: item.subtitle,
 		headerSize: 'lg',
 		Component: SectionCard,

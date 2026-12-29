@@ -127,21 +127,31 @@ const brands = new Map<string, { icon?: ComponentType<{ className?: string }>; p
 	['adroll', { label: 'AR', color: '#00A8E0' }],
 ]);
 
-export function IntegrationIconBadge({ provider }: { provider: IntegrationProvider }) {
+export function IntegrationIconBadge({
+	provider,
+	size = 'default',
+}: {
+	provider: IntegrationProvider;
+	size?: 'default' | 'lg';
+}) {
 	const brand = brands.get(provider.icon ?? provider.id);
 	const Icon = brand?.icon;
 	const colorClassName = brand?.color ? 'text-[color:var(--integration-brand-color)]' : 'text-foreground';
+	const frameClassName = size === 'lg'
+		? 'size-12 rounded-xl border border-border bg-card shadow-xs text-base'
+		: 'size-10 rounded-lg border border-border/60 bg-muted/40 text-sm';
+	const glyphClassName = size === 'lg' ? 'size-6.5 opacity-100' : 'size-5.5 opacity-100';
 	return (
 		<span
 			aria-hidden="true"
-			className={`flex size-10 shrink-0 items-center justify-center rounded-lg border border-border/60 bg-muted/40 text-sm font-bold ${colorClassName} ${brand?.darkColor ? 'dark:text-[color:var(--integration-brand-dark-color)]' : ''}`}
+			className={`flex shrink-0 items-center justify-center font-bold ${frameClassName} ${colorClassName} ${brand?.darkColor ? 'dark:text-[color:var(--integration-brand-dark-color)]' : ''}`}
 			style={brand?.color ? {
 				'--integration-brand-color': brand.color,
 				'--integration-brand-dark-color': brand.darkColor,
 			} as CSSProperties : undefined}
 		>
-			{Icon ? <Icon className="size-5.5 opacity-100" /> : brand?.path ? (
-				<svg viewBox="0 0 24 24" fill="currentColor" className="size-5.5 opacity-100"><path d={brand.path} /></svg>
+			{Icon ? <Icon className={glyphClassName} /> : brand?.path ? (
+				<svg viewBox="0 0 24 24" fill="currentColor" className={glyphClassName}><path d={brand.path} /></svg>
 			) : brand?.label ?? (Array.from(provider.name.trim())[0] || '?').toUpperCase()}
 		</span>
 	);
