@@ -109,9 +109,9 @@ function ElevationProfileField({
 	const [dragging, setDragging] = useState(false);
 
 	const samples: ElevationSample[] =
-		samplesProp && samplesProp.length >= 2
+		samplesProp && samplesProp.length >= 1
 			? samplesProp
-			: value.profile?.coordinates && value.profile.coordinates.length >= 2
+			: value.profile?.coordinates && value.profile.coordinates.length >= 1
 				? value.profile.coordinates.map(([distance, , elevation]) => ({ distance, elevation }))
 				: DEFAULT_ELEVATION_SAMPLES;
 
