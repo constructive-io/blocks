@@ -422,13 +422,13 @@ function semanticAnnotation(
 		return { ui: { widget: 'TagInput' } };
 	}
 
-	// Currency / money columns → CurrencyInput.
+	// Currency / money columns → CurrencyInput (scalar mode for numeric columns).
 	if (
 		pg === 'money' ||
 		pg === 'currency' ||
 		((scalar.type === 'number' || scalar.type === 'integer') && CURRENCY_NAME_RE.test(field.name))
 	) {
-		return { ui: { widget: 'CurrencyInput' } };
+		return { ui: { widget: 'CurrencyInput', props: { scalar: true } } };
 	}
 
 	// Color domain or column name → ColorPicker.

@@ -353,6 +353,7 @@ export function CurrencyInputBlock({ props }: BlockProps) {
 	const fallbackCurrency = typeof props.currency === 'string' ? props.currency : currencies[0]?.code ?? 'USD';
 	const [selectedCurrency, setSelectedCurrency] = useState(fallbackCurrency);
 	const resolved = currencyValue(field.value, selectedCurrency);
+	const emitScalar = props.scalar === true || typeof field.value === 'number';
 
 	return (
 		<FieldShell props={props} id={field.id} error={field.error}>
@@ -362,7 +363,11 @@ export function CurrencyInputBlock({ props }: BlockProps) {
 				value={resolved}
 				onChange={(next) => {
 					setSelectedCurrency(next.currency);
-					field.setValue(next.amount === null ? null : next);
+					if (emitScalar) {
+						field.setValue(next.amount);
+					} else {
+						field.setValue(next.amount === null ? null : next);
+					}
 				}}
 				currencies={currencies}
 				disabled={field.disabled}
