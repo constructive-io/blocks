@@ -9,9 +9,6 @@
  * server, in an agent, or in a validator.
  */
 import {
-	collectDefaultValues as collectNodeDefaultValues,
-	collectFieldConstraints as collectNodeFieldConstraints,
-	collectFieldNames as collectNodeFieldNames,
 	findNodeByKey as findNodeInTreeByKey,
 	walkNodes as walkNodeTree,
 } from 'json-renderer';
@@ -31,6 +28,8 @@ import type {
 	ResetRule,
 	RuleCondition,
 } from './rules';
+
+import { getFieldKeys, writeFieldValue, type FieldBindings } from './field-bindings';
 
 export type { FieldConstraintEntry } from 'json-renderer';
 
@@ -134,6 +133,10 @@ export const WIDGET_NODE_TYPES = [
 	'SwapPairField',
 	'InlineSubmitField',
 	'SliderInputField',
+	'TermsOfServiceField',
+	'ColorThemePickerField',
+	// Also a container: it owns an array value and the children that describe each item.
+	'RepeaterGroup',
 ] as const;
 
 /** Layout node types that own children. */
@@ -146,6 +149,9 @@ export const CONTAINER_NODE_TYPES = [
 	'Grid',
 	'GridColumn',
 	'Section',
+	'FieldGroup',
+	'CollapsibleGroup',
+	'RepeaterGroup',
 	'Tabs',
 	'Tab',
 	'AuthGate',
@@ -173,6 +179,7 @@ export const BLOCK_NODE_TYPES = [
 	'StaticVideo',
 	'FormDivider',
 	'FormSpacer',
+	'Divider',
 	'Slot',
 	'Fragment',
 	'Custom',
@@ -223,6 +230,25 @@ export type MatrixMode = (typeof MATRIX_MODES)[number];
 /** Named vertical spacing tokens inside a `Section`. */
 export const SECTION_SPACINGS = ['tight', 'normal', 'loose'] as const;
 export type SectionSpacing = (typeof SECTION_SPACINGS)[number];
+
+/** Named surfaces for `FieldGroup` and `CollapsibleGroup`. */
+export const FIELD_GROUP_VARIANTS = ['bordered', 'subtle', 'card'] as const;
+export type FieldGroupVariant = (typeof FIELD_GROUP_VARIANTS)[number];
+
+/** Named line styles for `Divider`. */
+export const DIVIDER_VARIANTS = ['solid', 'dashed', 'dotted'] as const;
+export type DividerVariant = (typeof DIVIDER_VARIANTS)[number];
+
+/** Named space above and below a `Divider`. */
+export const DIVIDER_SPACINGS = ['sm', 'md', 'lg'] as const;
+export type DividerSpacing = (typeof DIVIDER_SPACINGS)[number];
+
+/**
+ * What a field keeps in its column: `TermsOfServiceField` takes `timestamp` or
+ * `object`, `TranslationsField` takes `inline` or `table`.
+ */
+export const FIELD_STORAGES = ['timestamp', 'object', 'inline', 'table'] as const;
+export type FieldStorage = (typeof FIELD_STORAGES)[number];
 
 /** The 8 named semantic tones used across forms and option badges. */
 export const UI_TONES = ['neutral', 'primary', 'info', 'success', 'warning', 'danger', 'violet', 'amber'] as const;
@@ -355,6 +381,10 @@ export interface UINodePropsBase {
 	id?: string;
 	fieldId?: string;
 	name?: string;
+	/** Spreads an object value over several form keys, in place of `name`. */
+	fieldBindings?: FieldBindings;
+	/** Bound parts that may stay empty when the field is `required`. */
+	optionalParts?: string[];
 	title?: string;
 	subtitle?: string;
 	label?: string;
@@ -415,9 +445,14 @@ export interface UINodePropsBase {
 	align?: RowAlign | TextAlign;
 	size?: FormSize;
 	aspectRatio?: MediaAspectRatio;
-	spacing?: SectionSpacing;
+	spacing?: SectionSpacing | DividerSpacing;
 	tone?: UITone;
 	progressVariant?: WizardProgressVariant;
+	collapsible?: boolean;
+	defaultOpen?: boolean;
+	minItems?: number;
+	maxItems?: number;
+	storage?: FieldStorage;
 	allowStepJump?: boolean;
 	submitLabel?: string;
 	continueLabel?: string;
@@ -506,19 +541,52 @@ export function walkNodes(node: UINode): Generator<UINode> {
 	return walkNodeTree(node);
 }
 
-/** Named fields in document order; widget nodes without a `name` are skipped. */
+/**
+ * Depth-first walk over the nodes that share one set of form values. It stops
+ * at a `RepeaterGroup`: its children describe an item, so their names are
+ * relative to that item.
+ */
+export function* walkFormNodes(node: UINode): Generator<UINode> {
+	yield node;
+	if (node.type === 'RepeaterGroup') return;
+	for (const child of node.children ?? []) yield* walkFormNodes(child);
+}
+
+/** Field nodes in document order, without the fields inside a repeater's items. */
+export function* walkFieldNodes(node: UINode): Generator<UINode> {
+	for (const current of walkFormNodes(node)) {
+		if (isWidgetNode(current)) yield current;
+	}
+}
+
+/** The nodes of a repeater's item as a document of their own. */
+export function repeaterItemRoot(node: UINode): UINode {
+	return { type: 'Fragment', key: `${node.key}-item`, props: {}, children: node.children ?? [] };
+}
+
+/** Form keys in document order, one per bound column; widget nodes bound to nothing are skipped. */
 export function collectFieldNames(node: UINode): string[] {
-	return collectNodeFieldNames(node, isWidgetNode);
+	return [...walkFieldNodes(node)].flatMap((field) => getFieldKeys(field.props));
 }
 
-/** Default values declared by widget nodes, keyed by field name. */
+/** Default values declared by widget nodes, keyed by form key. */
 export function collectDefaultValues(node: UINode): Record<string, unknown> {
-	return collectNodeDefaultValues(node, isWidgetNode);
+	const values: Record<string, unknown> = {};
+	for (const { props } of walkFieldNodes(node)) {
+		if (props.defaultValue !== undefined) Object.assign(values, writeFieldValue(props, props.defaultValue));
+	}
+	return values;
 }
 
-/** Validation metadata declared by widget nodes, keyed by field name. */
+/** Validation metadata declared by widget nodes, keyed by form key. */
 export function collectFieldConstraints(node: UINode): Record<string, FieldConstraintEntry> {
-	return collectNodeFieldConstraints(node, isWidgetNode);
+	const result: Record<string, FieldConstraintEntry> = {};
+	for (const { props } of walkFieldNodes(node)) {
+		for (const key of getFieldKeys(props)) {
+			result[key] = { constraints: props.constraints, required: props.required };
+		}
+	}
+	return result;
 }
 
 export function findNodeByKey(node: UINode, key: string): UINode | undefined {

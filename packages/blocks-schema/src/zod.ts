@@ -19,6 +19,7 @@ import { UI_DOCUMENT_KIND } from './envelope';
 import type { UIDocument } from './envelope';
 import {
 	AVATAR_UPLOAD_SIZES,
+	DIVIDER_SPACINGS,
 	FIELD_ORIENTATIONS,
 	FIELD_WIDTHS,
 	FORM_SIZES,
@@ -31,6 +32,7 @@ import {
 	TEXT_ALIGNS,
 	UI_RELATION_TYPES,
 	UI_SPATIAL_OPERATORS,
+	FIELD_STORAGES,
 	UI_TONES,
 	WIZARD_PROGRESS_VARIANTS,
 	type UINode,
@@ -56,6 +58,8 @@ export const formSizeSchema = z.enum(FORM_SIZES);
 export const mediaAspectRatioSchema = z.enum(MEDIA_ASPECT_RATIOS);
 export const matrixModeSchema = z.enum(MATRIX_MODES);
 export const sectionSpacingSchema = z.enum(SECTION_SPACINGS);
+export const dividerSpacingSchema = z.enum(DIVIDER_SPACINGS);
+export const fieldStorageSchema = z.enum(FIELD_STORAGES);
 export const uiToneSchema = z.enum(UI_TONES);
 export const avatarUploadSizeSchema = z.enum(AVATAR_UPLOAD_SIZES);
 export const wizardProgressVariantSchema = z.enum(WIZARD_PROGRESS_VARIANTS);
@@ -205,10 +209,20 @@ export const crossFieldValidationRuleSchema: z.ZodType<CrossFieldValidationRule>
 	message: z.string(),
 });
 
+/** Two parts on one key would overwrite each other on every edit. */
+export const fieldBindingsSchema = z
+	.record(z.string(), z.string().min(1))
+	.refine((bindings) => Object.keys(bindings).length > 0, { error: 'fieldBindings must bind at least one part' })
+	.refine((bindings) => new Set(Object.values(bindings)).size === Object.keys(bindings).length, {
+		error: 'fieldBindings must bind each part to a different field',
+	});
+
 export const uiNodePropsSchema = nodePropsSchema.extend({
 	id: z.string().optional(),
 	fieldId: z.string().optional(),
 	name: z.string().optional(),
+	fieldBindings: fieldBindingsSchema.optional(),
+	optionalParts: z.array(z.string()).optional(),
 	title: z.string().optional(),
 	subtitle: z.string().optional(),
 	label: z.string().optional(),
@@ -278,9 +292,14 @@ export const uiNodePropsSchema = nodePropsSchema.extend({
 	align: z.union([rowAlignSchema, textAlignSchema]).optional(),
 	size: formSizeSchema.optional(),
 	aspectRatio: mediaAspectRatioSchema.optional(),
-	spacing: sectionSpacingSchema.optional(),
+	spacing: z.union([sectionSpacingSchema, dividerSpacingSchema]).optional(),
 	tone: uiToneSchema.optional(),
 	progressVariant: wizardProgressVariantSchema.optional(),
+	collapsible: z.boolean().optional(),
+	defaultOpen: z.boolean().optional(),
+	minItems: z.number().int().min(0).optional(),
+	maxItems: z.number().int().min(1).optional(),
+	storage: fieldStorageSchema.optional(),
 	allowStepJump: z.boolean().optional(),
 	submitLabel: z.string().optional(),
 	continueLabel: z.string().optional(),

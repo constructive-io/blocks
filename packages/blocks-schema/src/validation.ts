@@ -18,3 +18,17 @@ function isBlankRecord(value: unknown): boolean {
 export function validateField(value: unknown, constraints?: UINodeConstraints, required?: boolean): string | null {
 	return validateValue(isBlankRecord(value) ? null : value, constraints, required);
 }
+
+/** Whether a Terms of Service value, in any of its stored shapes, records an acceptance. */
+export function isTermsAccepted(value: unknown): boolean {
+	if (typeof value === 'string') return value.length > 0;
+	if (value === null || typeof value !== 'object') return false;
+	const { accepted, acceptedAt } = value as { accepted?: unknown; acceptedAt?: unknown };
+	return typeof accepted === 'boolean' ? accepted : Boolean(acceptedAt);
+}
+
+/** A repeater's stored items. Anything that is not an object reads as an empty item. */
+export function readRepeaterRows(value: unknown): Record<string, unknown>[] {
+	if (!Array.isArray(value)) return [];
+	return value.map((row) => (row !== null && typeof row === 'object' && !Array.isArray(row) ? row : {}));
+}

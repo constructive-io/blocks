@@ -280,6 +280,36 @@
         "default": "./dist/components/color-fields/index.cjs"
       }
     },
+    "./color-theme-picker": {
+      "import": {
+        "types": "./dist/components/color-theme-picker/index.d.ts",
+        "default": "./dist/components/color-theme-picker/index.js"
+      },
+      "require": {
+        "types": "./dist/components/color-theme-picker/index.d.cts",
+        "default": "./dist/components/color-theme-picker/index.cjs"
+      }
+    },
+    "./form-groups": {
+      "import": {
+        "types": "./dist/components/form-groups/index.d.ts",
+        "default": "./dist/components/form-groups/index.js"
+      },
+      "require": {
+        "types": "./dist/components/form-groups/index.d.cts",
+        "default": "./dist/components/form-groups/index.cjs"
+      }
+    },
+    "./terms-of-service-field": {
+      "import": {
+        "types": "./dist/components/terms-of-service-field.d.ts",
+        "default": "./dist/components/terms-of-service-field.js"
+      },
+      "require": {
+        "types": "./dist/components/terms-of-service-field.d.cts",
+        "default": "./dist/components/terms-of-service-field.cjs"
+      }
+    },
     "./form-fields": {
       "import": {
         "types": "./dist/components/form-fields.d.ts",

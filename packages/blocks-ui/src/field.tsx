@@ -3,13 +3,14 @@
 /**
  * The field plumbing every widget shares: a node's props are presentation
  * (`label`, `description`, `required`), while its value lives in the renderer's
- * form state keyed by `props.name`. Widgets therefore never own state; they read
+ * form state keyed by `props.name`, or by each key in `props.fieldBindings` when
+ * one widget edits several columns. Widgets therefore never own state; they read
  * and write the document's.
  */
 
 import { Field } from '@constructive-io/ui';
 import { useBlockField } from 'blocks-renderer';
-import { INPUT_APPEARANCES, UI_TONES, type InputAppearance, type UINodeProps, type UITone } from 'blocks-schema';
+import { getFieldBindings, INPUT_APPEARANCES, UI_TONES, type InputAppearance, type UINodeProps, type UITone } from 'blocks-schema';
 import { createContext, useContext, useId } from 'react';
 import type { ReactNode } from 'react';
 
@@ -31,7 +32,7 @@ export const WrappedFieldContext = createContext<string | null>(null);
 /** The value/error wiring for one widget node, plus a stable control id. */
 export function useNodeField(props: UINodeProps) {
 	const name = typeof props.name === 'string' ? props.name : undefined;
-	const { value, error: fieldError, setValue, mode } = useBlockField(name);
+	const { value, error: fieldError, setValue, mode } = useBlockField(name, getFieldBindings(props));
 	const generatedId = useId();
 	const id = useContext(WrappedFieldContext) ?? generatedId;
 	const error = fieldError ?? (typeof props.error === 'string' && props.error.length > 0 ? props.error : undefined);

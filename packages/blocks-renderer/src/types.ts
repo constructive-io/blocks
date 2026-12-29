@@ -19,6 +19,11 @@ export type BlockComponent = ComponentType<BlockProps>;
 /** Node type → component. Layered by {@link composeRegistry}. */
 export type BlockRegistry = NodeRegistry<BlockComponent>;
 
+/** Form keys to write, or a function from the latest values to them. */
+export type ValuesPatch =
+	| Record<string, unknown>
+	| ((previous: Record<string, unknown>) => Record<string, unknown>);
+
 /**
  * The React adapter's render context: `json-renderer`'s generic
  * {@link RenderContext} plus the field state a form needs while rendering.
@@ -30,7 +35,12 @@ export interface RendererContextValue extends RenderContext<BlockComponent, UIDo
 	values: Record<string, unknown>;
 	errors: Record<string, string>;
 	setValue: (name: string, value: unknown) => void;
+	/** Writes several form keys as one change, so the host sees one `onChange`. */
+	setValues: (patch: ValuesPatch) => void;
 	setError: (name: string, error: string | null) => void;
+	/** Locks every field below, whatever its own props say. */
+	disabled?: boolean;
+	readOnly?: boolean;
 	/** Scope for binding expressions (`{{ row.title }}`), merged with `values`. */
 	scope: BindingScope;
 	onAction?: (action: UIAction, event: string) => void;

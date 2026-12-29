@@ -285,6 +285,9 @@ export {
 	type StructuralFieldProps,
 } from './components/field';
 export * from './components/color-fields';
+export * from './components/color-theme-picker';
+export * from './components/form-groups';
+export * from './components/terms-of-service-field';
 export { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from './components/empty';
 
 // Overlay components

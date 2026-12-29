@@ -17,12 +17,21 @@ import {
 	type FormWizardSummaryField,
 	type FormWizardSummaryGroup,
 } from '@constructive-io/ui';
+import { formatAcceptedAt, toTermsOfServiceValue } from '@constructive-io/ui/terms-of-service-field';
 import { BlockRenderer, resolveNodeProps, useRenderer } from 'blocks-renderer';
 import type { BlockProps, RendererContextValue } from 'blocks-renderer';
 import {
 	isNodeVisible,
+	checkField,
+	getFieldBindings,
+	getFieldKeys,
+	isTermsAccepted,
 	isWidgetNode,
 	resolveNodeRuleProps,
+	readFieldValue,
+	readRepeaterRows,
+	repeaterItemRoot,
+	repeaterItemScope,
 	validateField,
 	validateNodeRules,
 	WIZARD_PROGRESS_VARIANTS,
@@ -99,6 +108,33 @@ function collectVisibleWidgets(
 	}
 }
 
+/** Every form key under `root` with its error, including the fields of repeater items. */
+function checkWizardFields(
+	root: UINode,
+	values: Record<string, unknown>,
+	scope: BindingScope,
+): Array<{ key: string; error: string | null }> {
+	const widgets: Array<{ node: UINode; props: UINodeProps }> = [];
+	collectVisibleWidgets(root, values, scope, widgets);
+
+	return widgets.flatMap(({ node, props }) => {
+		const name = text(props, 'name');
+		if (node.type === 'RepeaterGroup' && name) {
+			const itemErrors = new Map<string, string | null>(
+				readRepeaterRows(values[name]).flatMap((row, index) =>
+					checkWizardFields(repeaterItemRoot(node), row, repeaterItemScope(node, values, row, index, scope)).map(
+						({ key, error }) => [`${name}.${index}.${key}`, error] as const,
+					),
+				),
+			);
+			return checkField(node, values, scope).map(({ key, error }) => ({ key, error: error ?? itemErrors.get(key) ?? null }));
+		}
+		if (getFieldBindings(props) || node.type === 'TermsOfServiceField') return checkField(node, values, scope);
+		if (!name) return [];
+		return [{ key: name, error: validateWizardField(node, props, values[name]) ?? validateNodeRules(node, values, scope) }];
+	});
+}
+
 function resolveOptionLabel(value: unknown, options: UINodeProps['options']): string | undefined {
 	if (!Array.isArray(options)) return undefined;
 	for (const option of options) {
@@ -141,6 +177,27 @@ function formatTranslations(value: unknown): string {
 	return texts.length > 0 ? texts.map(([locale, translation]) => `${locale.toUpperCase()}: ${translation}`).join(', ') : '—';
 }
 
+function summarizeField(node: UINode, props: UINodeProps, value: unknown): string {
+	if (node.type === 'RepeaterGroup') {
+		const count = Array.isArray(value) ? value.length : 0;
+		return `${count} ${count === 1 ? 'item' : 'items'}`;
+	}
+	if (node.type === 'TermsOfServiceField') {
+		if (!isTermsAccepted(value)) return 'Not accepted';
+		const acceptedAt = formatAcceptedAt(toTermsOfServiceValue(value).acceptedAt);
+		return acceptedAt ? `Accepted ${acceptedAt}` : 'Accepted';
+	}
+	if (node.type === 'ColorThemePickerField' && value !== null && typeof value === 'object') {
+		const { preset, primary, accent } = value as Record<string, unknown>;
+		return typeof preset === 'string' && preset ? preset : [primary, accent].filter(Boolean).join(', ') || 'Custom';
+	}
+	if (getFieldBindings(props) && value !== null && typeof value === 'object' && !('start' in value)) {
+		return Object.values(value).filter((part) => part !== null && part !== undefined && part !== '').join(', ') || '—';
+	}
+	if (node.type === 'TranslationsField') return formatTranslations(value);
+	return formatSummaryValue(value, props.options);
+}
+
 export function FormWizardBlock({ node, props }: BlockProps) {
 	const { values, setError, scope, mode, onAction } = useRenderer();
 
@@ -171,17 +228,9 @@ export function FormWizardBlock({ node, props }: BlockProps) {
 			const stepNode = visibleStepNodes[stepIndex];
 			if (!stepNode) return true;
 
-			const widgets: Array<{ node: UINode; props: UINodeProps }> = [];
-			collectVisibleWidgets(stepNode, values, scope, widgets);
-
 			let valid = true;
-			for (const { node: widgetNode, props: fieldProps } of widgets) {
-				const name = text(fieldProps, 'name');
-				if (!name) continue;
-				const error =
-					validateWizardField(widgetNode, fieldProps, values[name]) ??
-					validateNodeRules(widgetNode, values, scope);
-				setError(name, error);
+			for (const { key, error } of checkWizardFields(stepNode, values, scope)) {
+				setError(key, error);
 				if (error) valid = false;
 			}
 			return valid;
@@ -199,14 +248,11 @@ export function FormWizardBlock({ node, props }: BlockProps) {
 
 			const fields: FormWizardSummaryField[] = [];
 			for (const { node: widgetNode, props: fieldProps } of widgets) {
-				const name = text(fieldProps, 'name');
+				const name = text(fieldProps, 'name') ?? getFieldKeys(fieldProps)[0];
 				if (!name) continue;
 				fields.push({
-					label: text(fieldProps, 'label') ?? name,
-					value:
-						widgetNode.type === 'TranslationsField'
-							? formatTranslations(values[name])
-							: formatSummaryValue(values[name], fieldProps.options),
+					label: text(fieldProps, 'label') ?? text(fieldProps, 'title') ?? name,
+					value: summarizeField(widgetNode, fieldProps, readFieldValue(fieldProps, values)),
 				});
 			}
 

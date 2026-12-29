@@ -39,6 +39,9 @@ import {
 } from './containers';
 import { FormStepBlock, FormWizardBlock } from './form-wizard';
 import { ColorPickerBlock, ColorTokenFieldBlock } from './color-widgets';
+import { DividerBlock, FieldGroupBlock, RepeaterGroupBlock } from './group-widgets';
+import { TermsOfServiceFieldBlock } from './terms-widgets';
+import { ColorThemePickerFieldBlock } from './theme-widgets';
 import {
 	AnchorPointFieldBlock,
 	CameraAngleFieldBlock,
@@ -246,6 +249,9 @@ export const widgetRegistry: BlockRegistry = {
 	SwapPairField: SwapPairFieldBlock,
 	InlineSubmitField: InlineSubmitFieldBlock,
 	SliderInputField: SliderInputFieldBlock,
+	TermsOfServiceField: TermsOfServiceFieldBlock,
+	ColorThemePickerField: ColorThemePickerFieldBlock,
+	RepeaterGroup: RepeaterGroupBlock,
 };
 
 /** Every layout type in `CONTAINER_NODE_TYPES`. */
@@ -256,6 +262,9 @@ export const containerRegistry: BlockRegistry = {
 	FormStep: FormStepBlock,
 	Row: RowBlock,
 	Section: SectionBlock,
+	FieldGroup: FieldGroupBlock,
+	CollapsibleGroup: FieldGroupBlock,
+	RepeaterGroup: RepeaterGroupBlock,
 	Grid: GridBlock,
 	GridColumn: GridColumnBlock,
 	Tabs: TabsBlock,
@@ -280,6 +289,7 @@ export const blockRegistry: BlockRegistry = {
 	StaticVideo: StaticVideoBlock,
 	FormDivider: FormDividerBlock,
 	FormSpacer: FormSpacerBlock,
+	Divider: DividerBlock,
 };
 
 /**

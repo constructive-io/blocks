@@ -38,7 +38,7 @@ dashboard form builder stores; `UIDocument` is the name used in code.
 | Package | Role |
 |---|---|
 | [`json-renderer`](../packages/json-renderer) | Framework-agnostic core: envelope, node tree, validation, composition, binding resolution, and the adapter contract. No node vocabulary of its own. |
-| [`blocks-schema`](../packages/blocks-schema) | The Constructive document format: node types (`Page`, `Form`, `FormWizard`, `FormStep`, `Row`, `Grid`, `GridColumn`, `Section`, `Tabs`, and the field inputs), Zod parsers, JSON Schema export, compose and override helpers. No React. |
+| [`blocks-schema`](../packages/blocks-schema) | The Constructive document format: node types (`Page`, `Form`, `FormWizard`, `FormStep`, `Row`, `Grid`, `GridColumn`, `Section`, `FieldGroup`, `CollapsibleGroup`, `RepeaterGroup`, `Tabs`, and the field inputs), Zod parsers, JSON Schema export, compose and override helpers. No React. |
 | [`blocks-renderer`](../packages/blocks-renderer) | React adapter: walks a document, resolves each node type in a registry, handles bindings and form state, and shows a visible fallback for unknown types. |
 | [`blocks-ui`](../packages/blocks-ui) | The default registry: every document node type mapped to an `@constructive-io/ui` component. |
 | [`meta-to-blocks`](../packages/meta-to-blocks) | Generates form, list, and detail documents from a `_meta` table. |
@@ -65,6 +65,8 @@ control), and named layout/tone tokens (`width`, `gap`, `align`, `spacing`,
 | Choices & relationships | `Select` (supports per-option `tone` status-dot pills), `TagInput`, `RelationPicker`, `AssigneePicker`, `TeamPicker`, `Switch`, `RadioGroup`, `Checkbox`, `CheckboxGroup`, `RatingInput`, `ColorPicker` (`variant`: `popover`, `inline`; `alpha`), `ColorTokenField` (`variant`: `tokens`, `input`, `swatches`), `SegmentedControl` |
 | Content & files | `RichTextEditor`, `FileUpload`, `ImageUpload`, `JsonEditor`, `CodeEditor`, `MarkdownEditor`, `LocationInput` |
 | Translations | `TranslationsField` (wraps one field node), with the form-level `FormLocaleProvider` container and `LocaleSwitcher` bar |
+| Agreements & theming | `TermsOfServiceField`, `ColorThemePickerField` |
+| Repeating fields | `RepeaterGroup` (also a container) |
 | Shared field states | `required`, `error`, `readOnly` (lock icon + muted surface), `disabled`, `hidden` |
 
 ### Translated fields
@@ -184,6 +186,98 @@ or another field via `{ "fieldRef": "otherField" }`:
   "children": []
 }
 ```
+
+## One field, several columns (`fieldBindings`)
+
+A field normally stores its value under one form key, its `name`. A component
+whose value is an object can spread it over several keys instead.
+`fieldBindings` maps each part of the value to a form key:
+
+```json
+{
+  "type": "ColorPicker",
+  "key": "brand-color",
+  "props": {
+    "label": "Brand color",
+    "required": true,
+    "fieldBindings": { "r": "color_r", "g": "color_g", "b": "color_b" }
+  },
+  "children": []
+}
+```
+
+The renderer assembles `{ r, g, b }` from the three keys for the component. When
+the component changes, it writes every bound key back in one update, and a part
+missing from the new value is written as `null`.
+
+- `fieldBindings` replaces `name`. Set one or the other.
+- `required` applies to every bound part. List parts that may stay empty in `optionalParts`.
+- `constraints` apply to each bound key, and errors are stored per key. The component shows the first one.
+- `defaultValue` is the whole object; it is split the same way.
+- Each part needs its own key, and the parts must be ones the component reads and writes.
+
+| Node | Parts |
+|---|---|
+| `ColorPicker`, `ColorTokenField` | `r`, `g`, `b` (0-255) and optional `a` (0-1), stored as numbers instead of hex. A bound `ColorTokenField` shows the `input` variant in place of `tokens`, since a token name has no channels |
+| `TermsOfServiceField` | `accepted`, `acceptedAt`, `version` |
+| `ColorThemePickerField` | `preset`, `mode`, `primary`, `accent`, `neutral`, `radius` |
+| `FullNameField` | `prefix`, `firstName`, `middleName`, `lastName` |
+| `DateRangePicker` | `start`, `end` |
+
+Other widgets whose value is an object bind the same way, by its keys.
+
+A custom widget gets this from `useNodeField(props)`, or from
+`useBlockField(name, fieldBindings)`: it reads and sets one object and does not
+need to know how that object is stored.
+
+## Terms of Service (`TermsOfServiceField`)
+
+Shows `content` in a scrollable box with an acceptance checkbox. Checking it
+records the current time; unchecking it clears the time. Props: `title`,
+`description`, `content`, `checkboxLabel`, `version`, and
+`requireScrollToBottom`, which locks the checkbox until the text has been read
+to the end. `required` is met only by an acceptance.
+
+| Storage | Props | Stored value |
+|---|---|---|
+| One `timestamptz` column | `name` | ISO timestamp, or `null` |
+| One `jsonb` column | `name`, `storage: "object"` | `{ accepted, acceptedAt, version }` |
+| Several columns | `fieldBindings` | One part per column |
+
+The time comes from the browser's clock. When the acceptance has legal weight,
+have the server stamp its own.
+
+## Groups, repeaters, and dividers
+
+- **`FieldGroup`**: a surface around related fields, with `title`, `description`, `icon`, and `variant` (`"bordered"` | `"subtle"` | `"card"`). `collapsible` adds a toggle and `defaultOpen` sets its first state. Children can be fields, `Row`s, or more groups. Grouping never changes field names.
+- **`CollapsibleGroup`**: a `FieldGroup` that is always collapsible. A closed group opens when a field inside it has an error.
+- **`RepeaterGroup`**: stores an array of objects under its `name`. Its children describe one item, so their `name`s and `fieldBindings` are keys of that item, and bindings can read `{{ item.sku }}` and `{{ index }}`. Props: `itemLabel`, `addLabel`, `emptyLabel`, `minItems`, `maxItems`, plus the group's heading and `variant` props. An item error is stored under `items.0.sku`.
+- **`Divider`**: a horizontal rule with `variant` (`"solid"` | `"dashed"` | `"dotted"`), `spacing` (`"sm"` | `"md"` | `"lg"`), and an optional `label` placed by `align` (`"center"` | `"start"`).
+
+`icon` takes a name: `building`, `calendar`, `credit-card`, `document`, `link`,
+`list`, `lock`, `mail`, `map-pin`, `package`, `palette`, `phone`, `settings`,
+`shield`, `truck`, `user`, or `users`.
+
+## Themes (`ColorThemePickerField`)
+
+Preset cards plus controls for each token. The value is a set of named tokens,
+never CSS:
+
+```json
+{
+  "preset": "ocean",
+  "mode": "system",
+  "primary": "#0284C7",
+  "accent": "#14B8A6",
+  "neutral": "slate",
+  "radius": "lg"
+}
+```
+
+`mode` is `light`, `dark`, or `system`; `neutral` is `zinc`, `slate`, or
+`stone`; `radius` is `none`, `sm`, `md`, or `lg`. `preset` becomes `null` once a
+token no longer matches a preset. Pass `presets` to offer your own, and
+`customizable: false` to offer presets only.
 
 ## Multi-step forms (`FormWizard` & `FormStep`)
 
