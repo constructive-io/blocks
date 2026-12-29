@@ -3913,6 +3913,7 @@
         "@constructive/storage-empty-state",
         "@constructive/cn",
         "@constructive/button",
+        "@constructive/badge",
         "@constructive/dialog",
         "@constructive/input",
         "@constructive/workspace-kit",
@@ -3933,6 +3934,31 @@
           "path": "registry/constructive/blocks/storage/file-picker.tsx",
           "type": "registry:component",
           "target": "@ui/storage/file-picker.tsx"
+        },
+        {
+          "path": "registry/constructive/blocks/storage/external-link.ts",
+          "type": "registry:lib",
+          "target": "@ui/storage/external-link.ts"
+        },
+        {
+          "path": "registry/constructive/blocks/storage/external-link-form.tsx",
+          "type": "registry:component",
+          "target": "@ui/storage/external-link-form.tsx"
+        },
+        {
+          "path": "registry/constructive/blocks/storage/media-preview.tsx",
+          "type": "registry:component",
+          "target": "@ui/storage/media-preview.tsx"
+        },
+        {
+          "path": "registry/constructive/blocks/storage/object-grid.tsx",
+          "type": "registry:component",
+          "target": "@ui/storage/object-grid.tsx"
+        },
+        {
+          "path": "registry/constructive/blocks/storage/object-inspector.tsx",
+          "type": "registry:component",
+          "target": "@ui/storage/object-inspector.tsx"
         }
       ]
     },
@@ -8072,6 +8098,11 @@
         {
           "path": "registry/constructive/blocks/sheets/uploads/editor/use-file-editor.ts",
           "target": "@ui/sheets/uploads/editor/use-file-editor.ts",
+          "type": "registry:lib"
+        },
+        {
+          "path": "registry/constructive/blocks/sheets/uploads/external-link-value.ts",
+          "target": "@ui/sheets/uploads/external-link-value.ts",
           "type": "registry:lib"
         },
         {
