@@ -43,6 +43,17 @@ describe('PostGIS form pack', () => {
 		}));
 	});
 
+	it('inherits bare column subtypes and does not assume geometry coordinates are WGS84', () => {
+		const match = postgisFormFieldRegistry.matchColumn({ pgType: 'geometry', subtype: 'Point' });
+		expect(match?.props).toEqual({ columnKind: 'geometry', geometryType: 'Point', srid: 0 });
+		const node = picker('position', { name: 'position', ...match?.props });
+		const ctx = { required: false, node, values: {} };
+		expect(postgisFormFieldRegistry.validate(node, 'POINT(1000 2000)', ctx)).toBeNull();
+		expect(postgisFormFieldRegistry.validate(node, route, ctx)).toMatch(/Expected a Point/);
+		expect(postgisFormFieldRegistry.matchColumn({ udtName: 'geography', subtype: 'Point' })?.props)
+			.toEqual({ columnKind: 'geography', geometryType: 'Point', srid: 4326 });
+	});
+
 	it('describes spatial and numeric columns without inventing a column for an unbound node', () => {
 		expect(postgisGeometryPickerField.toColumns?.(picker('place', { name: 'place', geometryType: 'Point' })))
 			.toEqual([{ name: 'place', pgType: 'geometry(Point,4326)', nullable: true }]);

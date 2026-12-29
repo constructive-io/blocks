@@ -46,13 +46,14 @@ export const postgisGeometryPickerField = defineFormField<GeometryPickerConfig>(
 			const match = /^(?:\w+\.)?(geometry|geography)(?:\s*\(\s*([a-z]+?)\s*(?:,\s*(\d+)\s*)?\))?$/i.exec(type?.trim() ?? '');
 			if (match) {
 				const [, kind, shape, srid] = match;
+				const columnKind = kind.toLowerCase();
 				return {
 					matched: true,
 					priority: 10,
 					props: {
-						columnKind: kind.toLowerCase(),
-						geometryType: geometryType(shape?.replace(/(?:ZM|Z|M)$/i, '')),
-						srid: parseSrid(srid) ?? DEFAULT_SRID,
+						columnKind,
+						geometryType: geometryType((shape ?? meta.subtype)?.trim().replace(/\s*(?:ZM|Z|M)$/i, '')),
+						srid: parseSrid(srid) ?? (columnKind === 'geography' ? DEFAULT_SRID : 0),
 					},
 				};
 			}
