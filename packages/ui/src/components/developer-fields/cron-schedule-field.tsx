@@ -1,0 +1,222 @@
+'use client';
+
+import * as React from 'react';
+import { Calendar } from 'lucide-react';
+
+import { useControllableState } from '../../lib/use-controllable-state';
+import { cn } from '../../lib/utils';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../select';
+
+export interface CronScheduleValue {
+	expression: string;
+	timezone: string;
+}
+
+export interface CronScheduleFieldProps {
+	value?: CronScheduleValue;
+	defaultValue?: CronScheduleValue;
+	onChange?: (value: CronScheduleValue) => void;
+	timezones?: readonly string[];
+	disabled?: boolean;
+	id?: string;
+	className?: string;
+}
+
+const DEFAULT_TIMEZONES = [
+	'UTC',
+	'America/Los_Angeles',
+	'America/New_York',
+	'Europe/London',
+	'Europe/Berlin',
+	'Asia/Tokyo',
+] as const;
+
+const SEGMENT_META = [
+	{ key: 'minute', label: 'Minute', placeholder: '0' },
+	{ key: 'hour', label: 'Hour', placeholder: '9' },
+	{ key: 'dayOfMonth', label: 'Day of month', placeholder: '*' },
+	{ key: 'month', label: 'Month', placeholder: '*' },
+	{ key: 'dayOfWeek', label: 'Day of week', placeholder: '1-5' },
+] as const;
+
+const DAY_NAMES = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'] as const;
+
+const DEFAULT_VALUE: CronScheduleValue = {
+	expression: '0 9 * * 1-5',
+	timezone: 'UTC',
+};
+
+function parseSegments(expression: string): [string, string, string, string, string] {
+	const parts = expression.trim().split(/\s+/).filter(Boolean);
+	return [
+		parts[0] ?? '0',
+		parts[1] ?? '9',
+		parts[2] ?? '*',
+		parts[3] ?? '*',
+		parts[4] ?? '*',
+	];
+}
+
+function formatHourMinute(hourRaw: string, minuteRaw: string): string | null {
+	if (!/^\d{1,2}$/.test(hourRaw) || !/^\d{1,2}$/.test(minuteRaw)) return null;
+	const hour = Number(hourRaw);
+	const minute = Number(minuteRaw);
+	if (hour < 0 || hour > 23 || minute < 0 || minute > 59) return null;
+	const suffix = hour >= 12 ? 'PM' : 'AM';
+	const hour12 = hour % 12 === 0 ? 12 : hour % 12;
+	return minute === 0
+		? `${hour12} ${suffix}`
+		: `${hour12}:${String(minute).padStart(2, '0')} ${suffix}`;
+}
+
+function describeDayOfWeek(dow: string): string | null {
+	const normalized = dow.trim().toUpperCase();
+	if (normalized === '1-5' || normalized === 'MON-FRI') return 'Weekdays';
+	if (normalized === '0,6' || normalized === '6,0' || normalized === 'SAT,SUN') return 'Weekends';
+	if (/^[0-7]$/.test(normalized)) {
+		const idx = Number(normalized) % 7;
+		return `Every ${DAY_NAMES[idx]}`;
+	}
+	return null;
+}
+
+/** Human-readable summary for a standard 5-field cron expression. */
+export function describeCronExpression(expression: string): string {
+	const [minute, hour, dom, month, dow] = parseSegments(expression);
+
+	if (minute === '*' && hour === '*' && dom === '*' && month === '*' && dow === '*') {
+		return 'Every minute';
+	}
+
+	const stepMin = /^\*\/(\d+)$/.exec(minute);
+	if (stepMin && hour === '*' && dom === '*' && month === '*' && dow === '*') {
+		const n = Number(stepMin[1]);
+		return n === 1 ? 'Every minute' : `Every ${n} minutes`;
+	}
+
+	const stepHour = /^\*\/(\d+)$/.exec(hour);
+	if (/^\d{1,2}$/.test(minute) && stepHour && dom === '*' && month === '*' && dow === '*') {
+		const n = Number(stepHour[1]);
+		return n === 1 ? `Hourly at :${minute.padStart(2, '0')}` : `Every ${n} hours`;
+	}
+
+	const time = formatHourMinute(hour, minute);
+	if (time) {
+		if (dom === '*' && month === '*' && dow === '*') {
+			return `Daily at ${time}`;
+		}
+		if (dom === '*' && month === '*' && dow !== '*') {
+			const dayDesc = describeDayOfWeek(dow);
+			if (dayDesc) return `${dayDesc} at ${time}`;
+			return `At ${time} on day-of-week ${dow}`;
+		}
+		if (/^\d{1,2}$/.test(dom) && month === '*' && dow === '*') {
+			return `Monthly on day ${Number(dom)} at ${time}`;
+		}
+	}
+
+	return `Cron: ${[minute, hour, dom, month, dow].join(' ')}`;
+}
+
+export function CronScheduleField({
+	value,
+	defaultValue = DEFAULT_VALUE,
+	onChange,
+	timezones = DEFAULT_TIMEZONES,
+	disabled = false,
+	id,
+	className,
+}: CronScheduleFieldProps) {
+	const [current, setCurrent] = useControllableState<CronScheduleValue>({
+		prop: value,
+		defaultProp: defaultValue,
+		onChange,
+	});
+
+	const segments = React.useMemo(() => parseSegments(current.expression), [current.expression]);
+	const summary = React.useMemo(() => describeCronExpression(current.expression), [current.expression]);
+
+	const handleSegmentChange = (index: number, nextPart: string) => {
+		const sanitized = nextPart.replace(/\s+/g, '');
+		const next = [...segments] as [string, string, string, string, string];
+		next[index] = sanitized || '*';
+		setCurrent({ ...current, expression: next.join(' ') });
+	};
+
+	const handleTimezoneChange = (timezone: string) => {
+		setCurrent({ ...current, timezone });
+	};
+
+	const tzOptions = React.useMemo(() => {
+		const list = Array.from(timezones);
+		if (current.timezone && !list.includes(current.timezone)) {
+			list.unshift(current.timezone);
+		}
+		return list;
+	}, [timezones, current.timezone]);
+
+	return (
+		<div
+			id={id}
+			data-slot="cron-schedule-field"
+			className={cn('grid gap-3', className)}
+		>
+			<div className="grid grid-cols-5 gap-2">
+				{SEGMENT_META.map((meta, index) => (
+					<input
+						key={meta.key}
+						type="text"
+						inputMode="text"
+						spellCheck={false}
+						aria-label={meta.label}
+						title={meta.label}
+						value={segments[index]}
+						placeholder={meta.placeholder}
+						disabled={disabled}
+						onChange={(event) => handleSegmentChange(index, event.target.value)}
+						className={cn(
+							'h-10 w-full min-w-0 rounded-lg border border-input bg-background px-2 text-center font-mono text-sm text-foreground shadow-2xs outline-none transition-[border-color,box-shadow]',
+							'hover:not-disabled:not-focus-visible:border-foreground/25',
+							'focus-visible:border-info focus-visible:ring-2 focus-visible:ring-info/25',
+							'disabled:cursor-not-allowed disabled:opacity-64',
+							'dark:bg-input/32',
+						)}
+					/>
+				))}
+			</div>
+
+			<div className="flex flex-wrap items-center gap-2">
+				<div
+					data-slot="cron-schedule-summary"
+					className={cn(
+						'flex h-10 min-w-0 flex-1 items-center gap-2 rounded-lg border border-input bg-background px-3 text-sm text-foreground shadow-2xs',
+						'dark:bg-input/32',
+					)}
+				>
+					<Calendar className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
+					<span className="truncate">{summary}</span>
+				</div>
+
+				<Select
+					value={current.timezone}
+					onValueChange={handleTimezoneChange}
+					disabled={disabled}
+				>
+					<SelectTrigger
+						aria-label="Timezone"
+						className="h-10 w-auto min-w-[6.5rem] shrink-0 rounded-lg"
+					>
+						<SelectValue placeholder="UTC" />
+					</SelectTrigger>
+					<SelectContent>
+						{tzOptions.map((tz) => (
+							<SelectItem key={tz} value={tz}>
+								{tz}
+							</SelectItem>
+						))}
+					</SelectContent>
+				</Select>
+			</div>
+		</div>
+	);
+}

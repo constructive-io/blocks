@@ -158,6 +158,66 @@ describe('zod schemas', () => {
 		expect(() => parseNode({ type: 'TurnstileField', key: 'bad', props: { className: 'p-4' } })).toThrow();
 	});
 
+	it('recognizes all 8 developer infrastructure fields and structured defaults', () => {
+		const devFields = [
+			'CronScheduleField',
+			'EnvVarsField',
+			'JsonSchemaField',
+			'WebhookField',
+			'BranchPickerField',
+			'SecretRefField',
+			'RetryPolicyField',
+			'ReleaseRolloutField',
+		] as const;
+
+		for (const fieldType of devFields) {
+			expect(isKnownNodeType(fieldType)).toBe(true);
+		}
+
+		const devDoc = createDocument(
+			node({
+				type: 'Form',
+				key: 'infra-form',
+				children: [
+					node({
+						type: 'CronScheduleField',
+						key: 'schedule',
+						props: { name: 'schedule', defaultValue: { expression: '0 9 * * 1-5', timezone: 'UTC' } },
+					}),
+					node({
+						type: 'EnvVarsField',
+						key: 'env',
+						props: { name: 'env', defaultValue: [{ id: '1', key: 'NODE_ENV', value: 'production' }] },
+					}),
+					node({ type: 'JsonSchemaField', key: 'payload_schema', props: { name: 'payload_schema' } }),
+					node({ type: 'WebhookField', key: 'webhook', props: { name: 'webhook' } }),
+					node({ type: 'BranchPickerField', key: 'branch', props: { name: 'branch', defaultValue: 'staging' } }),
+					node({ type: 'SecretRefField', key: 'secret', props: { name: 'secret' } }),
+					node({ type: 'RetryPolicyField', key: 'retry', props: { name: 'retry' } }),
+					node({ type: 'ReleaseRolloutField', key: 'rollout', props: { name: 'rollout' } }),
+				],
+			}),
+			{ id: 'infra-doc' },
+		);
+
+		const parsed = parseDocument(devDoc);
+		expect(collectFieldNames(parsed.page)).toEqual([
+			'schedule',
+			'env',
+			'payload_schema',
+			'webhook',
+			'branch',
+			'secret',
+			'retry',
+			'rollout',
+		]);
+		expect(collectDefaultValues(parsed.page)).toEqual({
+			schedule: { expression: '0 9 * * 1-5', timezone: 'UTC' },
+			env: [{ id: '1', key: 'NODE_ENV', value: 'production' }],
+			branch: 'staging',
+		});
+	});
+
 	it('rejects raw CSS values, style objects, and className strings', () => {
 		expect(() => parseNode({ type: 'Input', key: 'a', props: { width: '240px' } })).toThrow();
 		expect(() => parseNode({ type: 'Row', key: 'r', props: { gap: '16px' } })).toThrow();

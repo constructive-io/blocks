@@ -39,6 +39,16 @@ import {
 	RouteFieldBlock,
 } from './spatial-widgets';
 import {
+	BranchPickerFieldBlock,
+	CronScheduleFieldBlock,
+	EnvVarsFieldBlock,
+	JsonSchemaFieldBlock,
+	ReleaseRolloutFieldBlock,
+	RetryPolicyFieldBlock,
+	SecretRefFieldBlock,
+	WebhookFieldBlock,
+} from './developer-fields';
+import {
 	AssigneePickerBlock,
 	CheckboxBlock,
 	CheckboxGroupBlock,
@@ -114,6 +124,14 @@ export const widgetRegistry: BlockRegistry = {
 	Dimensions3DField: Dimensions3DFieldBlock,
 	CameraAngleField: CameraAngleFieldBlock,
 	ElevationProfileField: ElevationProfileFieldBlock,
+	CronScheduleField: CronScheduleFieldBlock,
+	EnvVarsField: EnvVarsFieldBlock,
+	JsonSchemaField: JsonSchemaFieldBlock,
+	WebhookField: WebhookFieldBlock,
+	BranchPickerField: BranchPickerFieldBlock,
+	SecretRefField: SecretRefFieldBlock,
+	RetryPolicyField: RetryPolicyFieldBlock,
+	ReleaseRolloutField: ReleaseRolloutFieldBlock,
 };
 
 /** Every layout type in `CONTAINER_NODE_TYPES`. */
