@@ -62,6 +62,7 @@ export const WIDGET_NODE_TYPES = [
 	'TeamPicker',
 	'RatingInput',
 	'ColorPicker',
+	'ColorTokenField',
 	'SegmentedControl',
 	'RichTextEditor',
 	'CodeEditor',

@@ -270,6 +270,16 @@
         "default": "./dist/components/form-control.cjs"
       }
     },
+    "./color-fields": {
+      "import": {
+        "types": "./dist/components/color-fields/index.d.ts",
+        "default": "./dist/components/color-fields/index.js"
+      },
+      "require": {
+        "types": "./dist/components/color-fields/index.d.cts",
+        "default": "./dist/components/color-fields/index.cjs"
+      }
+    },
     "./form-fields": {
       "import": {
         "types": "./dist/components/form-fields.d.ts",

@@ -145,6 +145,21 @@ export default function DocumentsPage() {
       </DocSection>
 
       <DocSection
+        description="An interactive picker, a compact swatch input, a swatch row, and a palette token select that stays readable in light and dark themes."
+        id="color-fields"
+        title="Color fields"
+      >
+        <ApplicationBlockShowcasePreview
+          block={{
+            title: 'Color fields',
+            previewHeight: 1180,
+            previewDescription: '',
+          }}
+          previewPath={withBase('/blocks/documents/color-fields/')}
+        />
+      </DocSection>
+
+      <DocSection
         description="Declarative JSON AST rules for visibleWhen, disabledWhen, readOnlyWhen, requiredWhen, dependsOn resets, dynamic option filtering, live computed totals, and cross-field validation."
         id="rules-dynamics"
         title="Cross-field rules & dynamics"
