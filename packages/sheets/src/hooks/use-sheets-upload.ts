@@ -267,8 +267,12 @@ export function useFileCellWriter(): (job: FileCellWriteJob) => Promise<unknown>
 					},
 				});
 				setPendingFileWrite(scopeKey, key, null);
-				void queryClient.invalidateQueries({ queryKey: sheetsQueryKeys.table(scopeKey, job.table.name) });
-				void queryClient.invalidateQueries({ queryKey: sheetsQueryKeys.infiniteTable(scopeKey, job.table.name) });
+				await Promise.all(
+					Array.from(new Set([job.table.key, job.table.name])).flatMap((tableRef) => [
+						queryClient.invalidateQueries({ queryKey: sheetsQueryKeys.table(scopeKey, tableRef) }),
+						queryClient.invalidateQueries({ queryKey: sheetsQueryKeys.infiniteTable(scopeKey, tableRef) }),
+					]),
+				);
 				return saved;
 			} catch (error) {
 				if (job.signal?.aborted) {

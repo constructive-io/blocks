@@ -205,6 +205,15 @@ it('opens the picker from a grid cell and accepts local and stored drops without
 	await drag(gallery, 'drop', stored);
 	await waitFor(() => Array.isArray(row.gallery) && row.gallery.length === before.length + 1);
 	expect(row.gallery).toEqual([...before, expect.objectContaining({ id: object.id, key: object.key })]);
+	await waitFor(() => cell('gallery')?.textContent?.includes(`${before.length + 1} files`));
+	const second = { ...object, id: '00000000-0000-4000-8000-0000000000fa', key: 'photos/second.png' };
+	await drag(cell('gallery')!, 'drop', { ...stored, getData: () => JSON.stringify(second) });
+	await waitFor(() => Array.isArray(row.gallery) && row.gallery.length === before.length + 2);
+	expect(row.gallery).toEqual([
+		...before,
+		expect.objectContaining({ id: object.id, key: object.key }),
+		expect.objectContaining({ id: second.id, key: second.key }),
+	]);
 	const saved = row.gallery;
 	await drag(gallery, 'drop', { ...stored, getData: () => '{"id":true}' });
 	expect(toast.error).toHaveBeenCalledWith({ message: 'The dropped storage file could not be read.' });
