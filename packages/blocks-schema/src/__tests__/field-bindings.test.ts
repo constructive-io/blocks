@@ -177,4 +177,28 @@ describe('rules on bound and repeated fields', () => {
 		expect(loaded).toEqual({ rate: 2, due: 7, items: [{ qty: 3, total: 6, approval: 'ok' }] });
 		expect(applyReactiveChanges(page, loaded, { rate: 5 })).toEqual({ rate: 5, due: 16, items: [{ qty: 3, total: 15 }] });
 	});
+
+	it('keeps what depends on item values that end up where they started', () => {
+		const total = node('NumberInput', { name: 'total', computed: { op: 'add', args: [{ fieldRef: 'a' }, { fieldRef: 'b' }] } });
+		const page = node('Page', {}, [
+			node('NumberInput', { name: 'a' }),
+			// Follows `a` through the first item, so it is one step behind while values settle.
+			node('NumberInput', { name: 'b', computed: { op: 'sub', args: [10, { fieldRef: 'items.0.copy' }] } }),
+			node('Input', { name: 'note', dependsOn: ['items.0.qty'] }),
+			node('RepeaterGroup', { name: 'items' }, [
+				node('NumberInput', { name: 'qty' }),
+				node('NumberInput', { name: 'copy', computed: { fieldRef: 'a' } }),
+				total,
+				node('Input', { name: 'approval', dependsOn: ['total'] }),
+			]),
+		]);
+		const loaded = computeInitialValues(page, { a: 2, note: 'keep', items: [{ qty: 1, approval: 'ok' }] });
+		expect(loaded).toMatchObject({ b: 8, items: [{ copy: 2, total: 10 }] });
+		expect(applyReactiveChanges(page, loaded, { a: 5 })).toEqual({
+			a: 5,
+			b: 5,
+			note: 'keep',
+			items: [{ qty: 1, copy: 5, total: 10, approval: 'ok' }],
+		});
+	});
 });

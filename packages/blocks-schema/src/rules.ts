@@ -971,7 +971,12 @@ function updateRepeaterItems(
 	repeaters: UINode[],
 	values: Record<string, unknown>,
 	scope: () => Record<string, unknown> | undefined,
-	update: (itemRoot: UINode, item: Record<string, unknown>, itemScope: FallbackScope) => Record<string, unknown>,
+	update: (
+		itemRoot: UINode,
+		item: Record<string, unknown>,
+		itemScope: FallbackScope,
+		path: { name: string; index: number },
+	) => Record<string, unknown>,
 ): string[] {
 	const changed: string[] = [];
 	for (const node of repeaters) {
@@ -980,7 +985,10 @@ function updateRepeaterItems(
 		const itemRoot = repeaterItemRoot(node);
 		let moved = false;
 		const rows = readRepeaterRows(values[name]).map((row, index) => {
-			const next = update(itemRoot, row, (item) => repeaterItemScope(node, values, item, index, scope()));
+			const next = update(itemRoot, row, (item) => repeaterItemScope(node, values, item, index, scope()), {
+				name,
+				index,
+			});
 			const keys = new Set([...Object.keys(row), ...Object.keys(next)]);
 			if ([...keys].every((key) => valuesEqual(next[key], row[key]))) return row;
 			moved = true;
@@ -997,6 +1005,33 @@ function repeaterNodes(root: UINode): UINode[] {
 	return [...walkFieldNodes(root)].filter((node) => node.type === 'RepeaterGroup' && typeof node.props.name === 'string');
 }
 
+/** Recalculate form and item `computed` fields until both settle: items read the form and the form can read items. */
+function settleComputed(
+	computedNodes: UINode[],
+	repeaters: UINode[],
+	values: Record<string, unknown>,
+	scope: () => Record<string, unknown> | undefined,
+	maxPasses = MAX_PASSES,
+): void {
+	for (let pass = 0; pass < maxPasses; pass++) {
+		const formChanged = runComputedPass(computedNodes, values, scope);
+		const itemsChanged = updateRepeaterItems(repeaters, values, scope, computeInitialValues);
+		if (formChanged.length === 0 && itemsChanged.length === 0) return;
+	}
+}
+
+/** Where `name` differs: `items.0.total` for a repeater that kept its length, otherwise the name itself. */
+function changedPaths(name: string, before: unknown, after: unknown, isRepeater: boolean): string[] {
+	if (valuesEqual(before ?? null, after ?? null)) return [];
+	if (!isRepeater || !Array.isArray(before) || !Array.isArray(after) || before.length !== after.length) return [name];
+	const previousRows = readRepeaterRows(before);
+	return readRepeaterRows(after).flatMap((row, index) =>
+		[...new Set([...Object.keys(previousRows[index]), ...Object.keys(row)])]
+			.filter((key) => !valuesEqual(previousRows[index][key], row[key]))
+			.map((key) => `${name}.${index}.${key}`),
+	);
+}
+
 /**
  * Evaluate `computed` fields over initial/default form values (cycle-safe).
  */
@@ -1007,14 +1042,7 @@ export function computeInitialValues(
 ): Record<string, unknown> {
 	const next: Record<string, unknown> = { ...baseValues };
 	const scope = () => (typeof fallbackScope === 'function' ? fallbackScope(next) : fallbackScope);
-	const computedNodes = orderedComputedNodes(root);
-	const repeaters = repeaterNodes(root);
-	runComputedPass(computedNodes, next, scope);
-	// Items read the form and the form can read items, so go around until both settle.
-	for (let pass = 0; pass < MAX_PASSES; pass++) {
-		if (updateRepeaterItems(repeaters, next, scope, computeInitialValues).length === 0) break;
-		if (runComputedPass(computedNodes, next, scope).length === 0) break;
-	}
+	settleComputed(orderedComputedNodes(root), repeaterNodes(root), next, scope);
 	return next;
 }
 
@@ -1069,11 +1097,15 @@ export function applyReactiveChanges(
 	}
 	const computedNodes = orderedComputedNodes(root);
 	const repeaters = repeaterNodes(root);
+	const repeaterNames = new Set(repeaters.map((node) => node.props.name as string));
+	const edited: Record<string, unknown> = { ...next };
 	const derivedNames = [...computedNodes, ...repeaters].map((node) => node.props.name as string);
 
 	// A bound field writes all its keys, so most of them usually hold what they did before.
 	const changedSet = new Set<string>(
-		Object.keys(changes).filter((key) => !valuesEqual(previousValues[key] ?? null, changes[key] ?? null)),
+		Object.keys(changes).flatMap((key) =>
+			changedPaths(key, previousValues[key], changes[key], repeaterNames.has(key)),
+		),
 	);
 	const resetApplied = new Set<string>(Object.keys(changes));
 
@@ -1133,25 +1165,39 @@ export function applyReactiveChanges(
 			derivedNames.map((name) => [name, next[name]]),
 		);
 
-		let computedMoved = false;
-		for (let compPass = 0; compPass < maxIterations; compPass++) {
-			const computedChanged = runComputedPass(computedNodes, next, scope);
-			const itemsChanged = updateRepeaterItems(repeaters, next, scope, (itemRoot, item, itemScope) =>
-				applyReactiveChanges(itemRoot, item, {}, { fallbackScope: itemScope, maxIterations }),
-			);
-			if (computedChanged.length === 0 && itemsChanged.length === 0) break;
-			computedMoved = true;
-		}
-		if (!computedMoved) break;
+		settleComputed(computedNodes, repeaters, next, scope, maxIterations);
 
-		let addedComputedChange = false;
+		let addedChange = false;
 		for (const name of derivedNames) {
-			if (!valuesEqual(beforeWave.get(name), next[name]) && !valuesEqual(previousValues[name], next[name])) {
-				changedSet.add(name);
-				addedComputedChange = true;
+			const isRepeater = repeaterNames.has(name);
+			const original = isRepeater ? edited[name] : previousValues[name];
+			const fromOriginal = new Set(changedPaths(name, original, next[name], isRepeater));
+			for (const path of changedPaths(name, beforeWave.get(name), next[name], isRepeater)) {
+				if (!fromOriginal.has(path)) continue;
+				changedSet.add(path);
+				addedChange = true;
 			}
 		}
-		if (!addedComputedChange) break;
+		if (addedChange && wave + 1 < maxIterations) continue;
+
+		// 3. The form is settled, so what differs in an item now is a real change its own resets can act on.
+		const itemsReset = updateRepeaterItems(repeaters, next, scope, (itemRoot, item, itemScope, { name, index }) => {
+			const before = readRepeaterRows(edited[name])[index];
+			if (!before) return item;
+			// A value the item did not have yet is its first calculation, not a change.
+			const changed = Object.keys(item).filter((key) => key in before && !valuesEqual(before[key], item[key]));
+			if (changed.length === 0) return item;
+			return applyReactiveChanges(
+				itemRoot,
+				{ ...item, ...Object.fromEntries(changed.map((key) => [key, before[key]])) },
+				Object.fromEntries(changed.map((key) => [key, item[key]])),
+				{ fallbackScope: itemScope, maxIterations },
+			);
+		});
+		if (itemsReset.length === 0) break;
+		for (const name of itemsReset) {
+			for (const path of changedPaths(name, edited[name], next[name], true)) changedSet.add(path);
+		}
 	}
 
 	return next;
