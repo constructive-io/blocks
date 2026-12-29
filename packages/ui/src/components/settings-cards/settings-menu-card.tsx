@@ -53,7 +53,7 @@ export function SettingsMenuCard({
 						aria-current={active || undefined}
 						title={section.subtitle}
 						onClick={() => onSelectSection(section)}
-						className="h-auto min-h-15 w-full justify-start gap-3 rounded-lg px-3 py-2.5 text-start group-data-[is-peeking=true]/stack-card:px-0 aria-[current=true]:border-primary/20 aria-[current=true]:bg-primary/8"
+						className="h-auto min-h-15 w-full justify-start gap-3 rounded-lg px-3 py-2.5 text-start group-data-[is-peeking=true]/stack-card:px-0 aria-[current=true]:border-border aria-[current=true]:bg-muted/80"
 					>
 						<span className="flex size-9 shrink-0 items-center justify-center rounded-md bg-muted text-muted-foreground group-data-[is-peeking=true]/stack-card:hidden">
 							<Icon aria-hidden="true" />
@@ -62,7 +62,7 @@ export function SettingsMenuCard({
 							<span className="truncate font-semibold">{section.title}</span>
 							<span className="truncate text-xs font-normal text-muted-foreground">{section.subtitle}</span>
 						</span>
-						<RiArrowRightSLine aria-hidden="true" className={active ? 'text-primary' : 'text-muted-foreground'} />
+						<RiArrowRightSLine aria-hidden="true" className={active ? 'text-foreground' : 'text-muted-foreground'} />
 					</Button>
 				);
 			})}

@@ -154,7 +154,7 @@ export function IntegrationConfigCard({
 										href={provider.docsUrl}
 										target="_blank"
 										rel="noopener noreferrer"
-										className="inline-flex items-center gap-1 font-medium text-link hover:underline"
+										className="inline-flex items-center gap-1 font-medium text-foreground/80 transition-colors hover:text-foreground hover:underline"
 									>
 										Setup guide
 										<RiExternalLinkLine aria-hidden="true" className="size-3" />
@@ -225,7 +225,12 @@ export function IntegrationConfigCard({
 							Cancel
 						</Button>
 					)}
-					<Button size="sm" type="submit" className="px-4" disabled={pending || !onConnect}>
+					<Button
+						size="sm"
+						type="submit"
+						className="border-transparent bg-foreground px-4 text-background shadow-none hover:bg-foreground/90"
+						disabled={pending || !onConnect}
+					>
 						{connected ? 'Save' : 'Connect'}
 					</Button>
 				</div>
