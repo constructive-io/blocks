@@ -20,7 +20,7 @@ export function ObjectInspector({ object, resolveUrl }: { object: StorageObject;
 		['Modified', object.updatedAt ? formatDateTime(object.updatedAt) : null],
 	].filter((fact): fact is [string, string] => Boolean(fact[1]));
 	return (
-		<div className="flex flex-col gap-3">
+		<div className="flex items-start gap-3 @min-[38rem]/picker:flex-col @min-[38rem]/picker:items-stretch">
 			<MediaPreview
 				key={object.id}
 				mimeType={object.mimeType}
@@ -30,17 +30,19 @@ export function ObjectInspector({ object, resolveUrl }: { object: StorageObject;
 				onDimensions={(width, height) => {
 					if (width && height) setSize({ id: object.id, label: `${width} × ${height}` });
 				}}
-				className="aspect-[4/3] w-full rounded-lg"
+				className="aspect-[4/3] w-28 shrink-0 rounded-lg @min-[38rem]/picker:w-full"
 			/>
-			<p className="text-sm font-medium break-all">{name}</p>
-			<dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1.5 text-xs">
-				{facts.map(([term, value]) => (
-					<React.Fragment key={term}>
-						<dt className="text-muted-foreground">{term}</dt>
-						<dd className="text-right tabular-nums" suppressHydrationWarning>{value}</dd>
-					</React.Fragment>
-				))}
-			</dl>
+			<div className="flex min-w-0 flex-1 flex-col gap-3">
+				<p className="text-sm font-medium break-all">{name}</p>
+				<dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1.5 text-xs">
+					{facts.map(([term, value]) => (
+						<React.Fragment key={term}>
+							<dt className="text-muted-foreground">{term}</dt>
+							<dd className="text-right tabular-nums" suppressHydrationWarning>{value}</dd>
+						</React.Fragment>
+					))}
+				</dl>
+			</div>
 		</div>
 	);
 }

@@ -216,7 +216,8 @@ export function FilePicker({
 				</div>
 			) : null}
 
-			<div className="flex min-h-[340px] flex-1 flex-col overflow-hidden rounded-xl border border-border bg-card @min-[38rem]/picker:flex-row">
+			{/* Stacked, the whole box scrolls and the details stay pinned at the bottom. */}
+			<div className="flex min-h-0 flex-1 flex-col overflow-y-auto rounded-xl border border-border bg-card @min-[38rem]/picker:min-h-[340px] @min-[38rem]/picker:flex-row @min-[38rem]/picker:overflow-hidden">
 				<aside className="w-full shrink-0 border-b border-border bg-muted/20 p-2 @min-[38rem]/picker:w-40 @min-[38rem]/picker:border-r @min-[38rem]/picker:border-b-0 @4xl/picker:w-48">
 					{buckets.length === 0 && !isLoading ? (
 						<div className="flex h-full flex-col items-center justify-center gap-1.5 px-3 py-6 text-center text-xs text-muted-foreground">
@@ -233,7 +234,7 @@ export function FilePicker({
 					)}
 				</aside>
 
-				<div className="flex min-h-0 min-w-0 flex-1 flex-col">
+				<div className="flex min-w-0 flex-none flex-col @min-[38rem]/picker:min-h-0 @min-[38rem]/picker:flex-1">
 					<div className="flex flex-col gap-2 border-b border-border px-3 py-2">
 						<div className="flex flex-wrap items-center gap-2">
 							<div className="relative min-w-[140px] flex-1">
@@ -363,17 +364,17 @@ export function FilePicker({
 
 				<section
 					aria-label="File details"
-					className="flex shrink-0 flex-col border-t border-border bg-muted/20 @min-[38rem]/picker:w-52 @min-[38rem]/picker:border-t-0 @min-[38rem]/picker:border-l @4xl/picker:w-64"
+					className="sticky bottom-0 z-10 flex shrink-0 flex-col border-t border-border bg-card @min-[38rem]/picker:static @min-[38rem]/picker:w-52 @min-[38rem]/picker:border-t-0 @min-[38rem]/picker:border-l @min-[38rem]/picker:bg-muted/20 @4xl/picker:w-64"
 				>
-					<div className={cn('min-h-0 flex-1 overflow-auto p-3', !inspected && 'hidden @min-[38rem]/picker:block')}>
+					<div className={cn('max-h-28 min-h-0 flex-1 overflow-auto p-3 @min-[38rem]/picker:max-h-none', !inspected && 'hidden @min-[38rem]/picker:block')}>
 						{inspected ? (
 							<ObjectInspector object={inspected} resolveUrl={resolveObjectUrl} />
 						) : (
 							<p className="py-10 text-center text-xs text-muted-foreground">Select a file to see its details.</p>
 						)}
 					</div>
-					<div className="flex flex-col gap-2 border-t border-border p-3">
-						<span className="text-xs text-muted-foreground">
+					<div className="flex flex-wrap items-center gap-2 border-t border-border p-3 @min-[38rem]/picker:flex-col @min-[38rem]/picker:items-stretch">
+						<span className="mr-auto text-xs text-muted-foreground @min-[38rem]/picker:mr-0">
 							{selectedObjects.length === 0
 								? multiple
 									? 'Select one or more files'
