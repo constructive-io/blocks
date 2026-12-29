@@ -492,6 +492,76 @@ describe('zod schemas', () => {
 		expect(isKnownNodeType('MediaOptionPicker')).toBe(true);
 		expect(isKnownNodeType('Autocomplete')).toBe(true);
 	});
+
+	it('recognizes FormWizard and FormStep as containers and validates wizard props', () => {
+		expect(isContainerNodeType('FormWizard')).toBe(true);
+		expect(isContainerNodeType('FormStep')).toBe(true);
+		expect(isKnownNodeType('FormWizard')).toBe(true);
+		expect(isKnownNodeType('FormStep')).toBe(true);
+
+		const wizardDoc = createDocument(
+			node({
+				type: 'FormWizard',
+				key: 'wizard',
+				props: {
+					title: 'Join Our Team',
+					subtitle: "We're excited to learn more about you",
+					progressVariant: 'numbered-with-bar',
+					allowStepJump: true,
+					continueLabel: 'Continue',
+					backLabel: 'Back',
+					submitLabel: 'Submit',
+					showReview: true,
+				},
+				children: [
+					node({
+						type: 'FormStep',
+						key: 'step-1',
+						props: { id: 'basic', title: 'Basic Information' },
+						children: [
+							node({
+								type: 'Row',
+								key: 'row-1',
+								props: { gap: 'normal' },
+								children: [
+									node({ type: 'Input', key: 'first_name', props: { name: 'first_name', required: true, width: 'medium' } }),
+									node({ type: 'Input', key: 'last_name', props: { name: 'last_name', required: true, width: 'medium' } }),
+								],
+							}),
+						],
+					}),
+					node({
+						type: 'FormStep',
+						key: 'step-2',
+						props: { id: 'extras', title: 'Extras', description: 'Optional notes', optional: true },
+						children: [
+							node({ type: 'Textarea', key: 'notes', props: { name: 'notes' } }),
+						],
+					}),
+				],
+			}),
+			{ id: 'wizard-doc' },
+		);
+
+		const parsed = parseDocument(wizardDoc);
+		expect(collectFieldNames(parsed.page)).toEqual(['first_name', 'last_name', 'notes']);
+		expect(collectFieldConstraints(parsed.page).first_name?.required).toBe(true);
+
+		expect(() =>
+			parseNode({
+				type: 'FormWizard',
+				key: 'bad-wizard',
+				props: { progressVariant: 'invalid-variant' },
+			}),
+		).toThrow();
+		expect(() =>
+			parseNode({
+				type: 'FormWizard',
+				key: 'styled-wizard',
+				props: { className: 'p-4' },
+			}),
+		).toThrow();
+	});
 });
 
 describe('validateField', () => {

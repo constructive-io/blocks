@@ -130,6 +130,21 @@ export default function DocumentsPage() {
       </DocSection>
 
       <DocSection
+        description="Multi-step wizard forms built from FormWizard and FormStep container nodes with per-step validation, horizontal Row snapping, and switchable progress indicators."
+        id="form-wizard"
+        title="Form wizard"
+      >
+        <ApplicationBlockShowcasePreview
+          block={{
+            title: 'Form wizard',
+            previewHeight: 720,
+            previewDescription: '',
+          }}
+          previewPath={withBase('/blocks/documents/form-wizard/')}
+        />
+      </DocSection>
+
+      <DocSection
         description="Four packages, each replaceable: the document format, a JSON Schema converter, the renderer, and the default widget registry."
         id="installation"
         title="Installation"

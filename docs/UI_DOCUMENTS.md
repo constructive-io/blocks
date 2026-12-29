@@ -38,7 +38,7 @@ dashboard form builder stores; `UIDocument` is the name used in code.
 | Package | Role |
 |---|---|
 | [`json-renderer`](../packages/json-renderer) | Framework-agnostic core: envelope, node tree, validation, composition, binding resolution, and the adapter contract. No node vocabulary of its own. |
-| [`blocks-schema`](../packages/blocks-schema) | The Constructive document format: node types (`Page`, `Form`, `Row`, `Grid`, `GridColumn`, `Section`, `Tabs`, and the field inputs), Zod parsers, JSON Schema export, compose and override helpers. No React. |
+| [`blocks-schema`](../packages/blocks-schema) | The Constructive document format: node types (`Page`, `Form`, `FormWizard`, `FormStep`, `Row`, `Grid`, `GridColumn`, `Section`, `Tabs`, and the field inputs), Zod parsers, JSON Schema export, compose and override helpers. No React. |
 | [`blocks-renderer`](../packages/blocks-renderer) | React adapter: walks a document, resolves each node type in a registry, handles bindings and form state, and shows a visible fallback for unknown types. |
 | [`blocks-ui`](../packages/blocks-ui) | The default registry: every document node type mapped to an `@constructive-io/ui` component. |
 | [`meta-to-blocks`](../packages/meta-to-blocks) | Generates form, list, and detail documents from a `_meta` table. |
@@ -65,6 +65,47 @@ control), and named layout/tone tokens (`width`, `gap`, `align`, `spacing`,
 | Choices & relationships | `Select` (supports per-option `tone` status-dot pills), `TagInput`, `RelationPicker`, `AssigneePicker`, `TeamPicker`, `Switch`, `RadioGroup`, `Checkbox`, `CheckboxGroup`, `RatingInput`, `ColorPicker`, `SegmentedControl` |
 | Content & files | `RichTextEditor`, `FileUpload`, `ImageUpload`, `JsonEditor`, `CodeEditor`, `MarkdownEditor`, `LocationInput` |
 | Shared field states | `required`, `error`, `readOnly` (lock icon + muted surface), `disabled`, `hidden` |
+
+## Multi-step forms (`FormWizard` & `FormStep`)
+
+`FormWizard` and `FormStep` are container nodes in `CONTAINER_NODE_TYPES` for
+multi-step flows rendered inside the same `DocumentRenderer` form state:
+
+- **`FormWizard` props:** `title`, `subtitle`, `progressVariant` (`"numbered"` | `"bar"` | `"dots"` | `"tabs"` | `"numbered-with-bar"`), `allowStepJump`, `submitLabel`, `continueLabel`, `backLabel`, `showReview`, `reviewTitle`, `reviewDescription`.
+- **`FormStep` props:** `id`, `title`, `description`, `optional`. Its `children` accept `Row`, `Section`, and any field, auth, or challenge node.
+- **Validation & payload:** advancing validates only the visible widget nodes in the current `FormStep` before moving forward. All steps write into the single `DocumentRenderer` `values` map and submit one unified payload.
+
+```json
+{
+  "type": "FormWizard",
+  "key": "join-team",
+  "props": {
+    "title": "Join Our Team",
+    "subtitle": "We're excited to learn more about you",
+    "progressVariant": "numbered-with-bar",
+    "continueLabel": "Continue",
+    "submitLabel": "Submit Application"
+  },
+  "children": [
+    {
+      "type": "FormStep",
+      "key": "step-basic",
+      "props": { "id": "basic", "title": "Basic Information" },
+      "children": [
+        {
+          "type": "Row",
+          "key": "name-row",
+          "props": { "gap": "normal" },
+          "children": [
+            { "type": "Input", "key": "first_name", "props": { "name": "first_name", "label": "First Name", "required": true, "width": "medium" }, "children": [] },
+            { "type": "Input", "key": "last_name", "props": { "name": "last_name", "label": "Last Name", "required": true, "width": "medium" }, "children": [] }
+          ]
+        }
+      ]
+    }
+  ]
+}
+```
 
 ## Related code outside this repository
 

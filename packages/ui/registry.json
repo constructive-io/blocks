@@ -2856,6 +2856,30 @@
       ]
     },
     {
+      "name": "form-wizard",
+      "type": "registry:ui",
+      "title": "Form Wizard",
+      "description": "Multi-step wizard form with numbered, bar, dots, tabs, and numbered-with-bar progress indicators, step validation, and optional review summary.",
+      "categories": [
+        "form"
+      ],
+      "docs": "Import: `import { FormWizard } from '@/components/ui/form-wizard'`",
+      "dependencies": [
+        "lucide-react"
+      ],
+      "registryDependencies": [
+        "button",
+        "cn",
+        "use-controllable-state"
+      ],
+      "files": [
+        {
+          "path": "registry/constructive/ui/form-wizard.tsx",
+          "type": "registry:ui"
+        }
+      ]
+    },
+    {
       "name": "input-group",
       "type": "registry:ui",
       "title": "Input Group",

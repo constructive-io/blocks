@@ -191,6 +191,15 @@ export {
 	type AutocompleteFieldProps,
 } from './components/relation-pickers';
 export {
+	FormWizard,
+	type FormWizardProgressVariant,
+	type FormWizardProps,
+	type FormWizardReviewStep,
+	type FormWizardStepItem,
+	type FormWizardSummaryField,
+	type FormWizardSummaryGroup,
+} from './components/form-wizard';
+export {
 	InputGroup,
 	InputGroupAddon,
 	InputGroupText,
