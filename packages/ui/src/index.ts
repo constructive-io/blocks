@@ -474,6 +474,7 @@ export { MfaCodeForm, type MfaCodeFormProps, type MfaCodeMode, type MfaDeliveryM
 export * from './components/auth-security';
 export * from './components/stack';
 export * from './components/settings-cards';
+export * from './components/spatial-inputs';
 export * from './components/toast';
 
 // AI / agentic surfaces

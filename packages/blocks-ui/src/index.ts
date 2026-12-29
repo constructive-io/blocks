@@ -57,3 +57,13 @@ export {
 	TextareaBlock,
 	TimePickerBlock,
 } from './widgets';
+export {
+	AnchorPointFieldBlock,
+	CameraAngleFieldBlock,
+	Dimensions3DFieldBlock,
+	ElevationProfileFieldBlock,
+	FloorPlanFieldBlock,
+	LightDirectionFieldBlock,
+	Rotation3DFieldBlock,
+	RouteFieldBlock,
+} from './spatial-widgets';

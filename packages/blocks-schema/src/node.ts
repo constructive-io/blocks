@@ -62,6 +62,14 @@ export const WIDGET_NODE_TYPES = [
 	'OtpInput',
 	'AccessControlField',
 	'ApiKeyField',
+	'FloorPlanField',
+	'RouteField',
+	'Rotation3DField',
+	'LightDirectionField',
+	'AnchorPointField',
+	'Dimensions3DField',
+	'CameraAngleField',
+	'ElevationProfileField',
 ] as const;
 
 /** Layout node types that own children. */

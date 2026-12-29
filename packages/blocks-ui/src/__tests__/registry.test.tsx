@@ -227,6 +227,42 @@ describe('defaultBlockRegistry', () => {
 		expect(onChange).toHaveBeenCalledWith({ priority: 'High' });
 	});
 
+	it('renders all 8 spatial widget node types and writes structured values to form state', () => {
+		const onChange = vi.fn();
+		const spatialDoc = form(
+			field('FloorPlanField', { name: 'floor_plan', label: 'Floor plan' }),
+			field('RouteField', { name: 'route', label: 'Route' }),
+			field('Rotation3DField', { name: 'rotation', label: '3D rotation' }),
+			field('LightDirectionField', { name: 'light', label: 'Light direction' }),
+			field('AnchorPointField', { name: 'anchor', label: 'Anchor point' }),
+			field('Dimensions3DField', { name: 'dimensions', label: 'Dimensions' }),
+			field('CameraAngleField', { name: 'camera', label: 'Camera angle' }),
+			field('ElevationProfileField', { name: 'elevation', label: 'Elevation' }),
+		);
+
+		const used = [...walkNodes(spatialDoc.page)].map((node) => node.type);
+		expect(missingTypes(defaultBlockRegistry, used)).toEqual([]);
+
+		render(
+			<DocumentRenderer
+				document={spatialDoc}
+				registry={defaultBlockRegistry}
+				onChange={onChange}
+			/>,
+		);
+
+		fireEvent.click(screen.getByRole('radio', { name: 'Center' }));
+		expect(onChange).toHaveBeenLastCalledWith({ anchor: 'center' });
+
+		fireEvent.click(screen.getByRole('button', { name: /Kitchen/i }));
+		expect(onChange).toHaveBeenLastCalledWith(
+			expect.objectContaining({
+				anchor: 'center',
+				floor_plan: expect.objectContaining({ zoneId: 'kitchen' }),
+			}),
+		);
+	});
+
 	it('renders composable auth and security widgets and blocks through DocumentRenderer', async () => {
 		const onChange = vi.fn();
 		const onAction = vi.fn();

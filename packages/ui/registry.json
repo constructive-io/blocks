@@ -5930,6 +5930,63 @@
           "type": "registry:component"
         }
       ]
+    },
+    {
+      "name": "spatial-inputs",
+      "type": "registry:ui",
+      "title": "Spatial Inputs",
+      "description": "Eight interactive SVG spatial form field components (floor plan, route, 3D rotation, light direction, anchor point, 3D dimensions, camera angle, and elevation profile) with PostGIS GeoJSON / typed JSONB values.",
+      "categories": [
+        "input"
+      ],
+      "docs": "Import: `import { FloorPlanField, RouteField, Rotation3DField, LightDirectionField, AnchorPointField, Dimensions3DField, CameraAngleField, ElevationProfileField } from '@/components/ui/spatial-inputs'`",
+      "dependencies": [],
+      "registryDependencies": [
+        "cn",
+        "use-controllable-state"
+      ],
+      "files": [
+        {
+          "path": "registry/constructive/ui/spatial-inputs/types.ts",
+          "type": "registry:ui"
+        },
+        {
+          "path": "registry/constructive/ui/spatial-inputs/floor-plan-field.tsx",
+          "type": "registry:ui"
+        },
+        {
+          "path": "registry/constructive/ui/spatial-inputs/route-field.tsx",
+          "type": "registry:ui"
+        },
+        {
+          "path": "registry/constructive/ui/spatial-inputs/rotation-3d-field.tsx",
+          "type": "registry:ui"
+        },
+        {
+          "path": "registry/constructive/ui/spatial-inputs/light-direction-field.tsx",
+          "type": "registry:ui"
+        },
+        {
+          "path": "registry/constructive/ui/spatial-inputs/anchor-point-field.tsx",
+          "type": "registry:ui"
+        },
+        {
+          "path": "registry/constructive/ui/spatial-inputs/dimensions-3d-field.tsx",
+          "type": "registry:ui"
+        },
+        {
+          "path": "registry/constructive/ui/spatial-inputs/camera-angle-field.tsx",
+          "type": "registry:ui"
+        },
+        {
+          "path": "registry/constructive/ui/spatial-inputs/elevation-profile-field.tsx",
+          "type": "registry:ui"
+        },
+        {
+          "path": "registry/constructive/ui/spatial-inputs/index.ts",
+          "type": "registry:ui"
+        }
+      ]
     }
   ]
 }
