@@ -6,6 +6,7 @@
  * `blocks-schema`'s existing peer/core types, usable identically on client and
  * server (SSR, form validation, payload filtering, agent authoring).
  */
+import { resolveNodeProps } from 'json-renderer';
 import type { UIFieldOption, UINode, UINodeProps } from './node';
 import { isWidgetNode, walkNodes } from './node';
 import { validateField } from './validation';
@@ -776,6 +777,20 @@ export function resolveDynamicOptions(
 	return baseOptions;
 }
 
+function effectiveBaseProps(
+	node: UINode,
+	values: Record<string, unknown>,
+	baseProps?: UINodeProps,
+	fallbackScope?: Record<string, unknown>,
+): UINodeProps {
+	if (baseProps) return baseProps;
+	if (node.bindings) {
+		const scope = fallbackScope ? { ...fallbackScope, ...values } : values;
+		return resolveNodeProps<UINodeProps>(node, scope);
+	}
+	return node.props ?? {};
+}
+
 /**
  * Evaluate a single node's declarative predicates (`visibleWhen`, `disabledWhen`,
  * `readOnlyWhen`, `requiredWhen`, `optionsWhen`) and return the effective props.
@@ -786,7 +801,7 @@ export function resolveNodeRuleProps(
 	baseProps?: UINodeProps,
 	fallbackScope?: Record<string, unknown>,
 ): UINodeProps {
-	const source = baseProps ?? node.props ?? {};
+	const source = effectiveBaseProps(node, values, baseProps, fallbackScope);
 	const visibleWhen = source.visibleWhen as RuleCondition | undefined;
 	const disabledWhen = source.disabledWhen as RuleCondition | undefined;
 	const readOnlyWhen = source.readOnlyWhen as RuleCondition | undefined;
@@ -835,7 +850,7 @@ export function isNodeVisible(
 	baseProps?: UINodeProps,
 	fallbackScope?: Record<string, unknown>,
 ): boolean {
-	const source = baseProps ?? node.props ?? {};
+	const source = effectiveBaseProps(node, values, baseProps, fallbackScope);
 	if (source.hidden === true) return false;
 	const visibleWhen = source.visibleWhen as RuleCondition | undefined;
 	if (visibleWhen !== undefined) {
