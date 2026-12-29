@@ -39,7 +39,7 @@ export function SettingsMenuCard({
 	onSelectSection,
 }: SettingsMenuCardProps) {
 	return (
-		<nav aria-label="Settings sections" className="space-y-1.5 px-4 py-5">
+		<nav aria-label="Settings sections" className="space-y-1.5 px-4 py-5 group-data-[is-peeking=true]/stack-card:px-2">
 			{sections.map((section) => {
 				const Icon = sectionIcons.get(section.id) ?? RiSettings3Line;
 				const active = activeSection === section.id;
@@ -53,9 +53,9 @@ export function SettingsMenuCard({
 						aria-current={active || undefined}
 						title={section.subtitle}
 						onClick={() => onSelectSection(section)}
-						className="h-auto min-h-15 w-full justify-start gap-3 rounded-lg px-3 py-2.5 text-start aria-[current=true]:border-primary/20 aria-[current=true]:bg-primary/8"
+						className="h-auto min-h-15 w-full justify-start gap-3 rounded-lg px-3 py-2.5 text-start group-data-[is-peeking=true]/stack-card:px-0 aria-[current=true]:border-primary/20 aria-[current=true]:bg-primary/8"
 					>
-						<span className="flex size-9 shrink-0 items-center justify-center rounded-md bg-muted text-muted-foreground">
+						<span className="flex size-9 shrink-0 items-center justify-center rounded-md bg-muted text-muted-foreground group-data-[is-peeking=true]/stack-card:hidden">
 							<Icon aria-hidden="true" />
 						</span>
 						<span className="grid min-w-0 flex-1 gap-0.5">

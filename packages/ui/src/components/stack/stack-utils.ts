@@ -28,27 +28,17 @@ export function getCascadeOffset(
  * Calculate the X offset for a card in side-by-side mode.
  * - Top card: no offset
  * - Second card: pushed by top card's width (fully visible side-by-side)
- * - Deeper cards: cascade further with peekOffset increments
+ * - Deeper cards: expose a peek strip, then slimmer strips behind it
  */
 export function getSideBySideOffset(
 	cardIndex: number,
 	totalCards: number,
 	topCardWidth: number,
 	defaultPeekOffset: number,
+	cards: CardSpec[] = [],
+	defaultWidth: number = topCardWidth,
 ): number {
-	if (totalCards === 0) return 0;
-
-	const cardsAbove = totalCards - cardIndex - 1;
-
-	// Top card - no offset
-	if (cardsAbove === 0) return 0;
-
-	// Second card - pushed by top card width (side-by-side)
-	if (cardsAbove === 1) return topCardWidth;
-
-	// Deeper cards - cascade further
-	const extraDepth = cardsAbove - 1;
-	return topCardWidth + extraDepth * defaultPeekOffset;
+	return getSideBySidePlacement(cardIndex, totalCards, cards, topCardWidth, defaultPeekOffset, 1, defaultWidth).offset;
 }
 
 /**
@@ -61,9 +51,10 @@ export function getCardOffset(
 	layoutMode: LayoutMode,
 	topCardWidth: number,
 	defaultPeekOffset: number,
+	defaultWidth: number = topCardWidth,
 ): number {
 	if (layoutMode === 'side-by-side') {
-		return getSideBySideOffset(cardIndex, totalCards, topCardWidth, defaultPeekOffset);
+		return getSideBySideOffset(cardIndex, totalCards, topCardWidth, defaultPeekOffset, cards, defaultWidth);
 	}
 	return getCascadeOffset(cardIndex, totalCards, cards, defaultPeekOffset);
 }
@@ -74,6 +65,57 @@ export function getCardOffset(
 
 /** Minimum visible peek for a card (in px) before it collapses - must be large enough to click */
 const MIN_VISIBLE_PEEK = 24;
+const BACK_SLIVER_WIDTH = 14;
+
+function getSideBySidePeekWidth(cardsAbove: number, peekOffset: number) {
+	return cardsAbove >= 3 ? BACK_SLIVER_WIDTH : Math.max(MIN_VISIBLE_PEEK, peekOffset);
+}
+
+export function getSideBySidePeekSpace(cards: CardSpec[], peekDepth: number, defaultPeekOffset: number) {
+	let space = 0;
+	for (let depth = 2; depth <= Math.min(peekDepth, cards.length - 1); depth++) {
+		const card = cards[cards.length - depth - 1];
+		if (!card?.allowCover) space += getSideBySidePeekWidth(depth, card?.peekOffset ?? defaultPeekOffset);
+	}
+	return space;
+}
+
+export function getSideBySidePlacement(
+	cardIndex: number,
+	totalCards: number,
+	cards: CardSpec[],
+	topCardWidth: number,
+	adjustedPeekOffset: number,
+	compressionRatio: number,
+	defaultWidth: number,
+): { offset: number; peekWidth: number } {
+	if (cardIndex >= totalCards - 1) return { offset: 0, peekWidth: 0 };
+
+	const getWidth = (index: number) => parseWidthToPixels(cards[index]?.width) ?? defaultWidth;
+	const secondWidth = getWidth(totalCards - 2);
+	const overlap = Math.max(0, secondWidth - MIN_VISIBLE_PEEK) * (1 - compressionRatio);
+	const secondOffset = topCardWidth - overlap;
+	if (cardIndex === totalCards - 2) return { offset: secondOffset, peekWidth: 0 };
+
+	// Compare left edges (offset + width), rather than offsets alone, to preserve the visible strip.
+	let leftmostEdge = secondOffset + secondWidth;
+	for (let index = totalCards - 3; index >= cardIndex; index--) {
+		const cardsAbove = totalCards - index - 1;
+		const card = cards[index];
+		const width = getWidth(index);
+		const desiredPeek = getSideBySidePeekWidth(cardsAbove, card?.peekOffset === undefined
+			? adjustedPeekOffset
+			: card.peekOffset * compressionRatio);
+		const offset = card?.allowCover
+			? secondOffset + (cardsAbove - 1) * adjustedPeekOffset
+			: leftmostEdge + Math.min(width, desiredPeek) - width;
+		const leftEdge = offset + width;
+		if (index === cardIndex) return { offset, peekWidth: Math.min(width, Math.max(0, leftEdge - leftmostEdge)) };
+		leftmostEdge = Math.max(leftmostEdge, leftEdge);
+	}
+
+	return { offset: 0, peekWidth: 0 };
+}
 
 /** Padding from viewport edges */
 const VIEWPORT_PADDING = 16;
@@ -85,6 +127,7 @@ export type ResponsiveOffsetConfig = {
 	totalCards: number;
 	defaultPeekOffset: number;
 	layoutMode: LayoutMode;
+	sideBySidePeekSpace?: number;
 };
 
 export type ResponsiveOffsetResult = {
@@ -116,6 +159,7 @@ export function calculateResponsiveOffset(config: ResponsiveOffsetConfig): Respo
 		totalCards,
 		defaultPeekOffset,
 		layoutMode,
+		sideBySidePeekSpace = 0,
 	} = config;
 
 	// Available viewport space (with padding)
@@ -131,9 +175,8 @@ export function calculateResponsiveOffset(config: ResponsiveOffsetConfig): Respo
 	}
 
 	if (layoutMode === 'side-by-side') {
-		// Side-by-side: we want both cards fully visible
-		// Ideal: topCardWidth + secondCardWidth
-		const idealWidth = topCardWidth + secondCardWidth;
+	// Side-by-side: reserve space for both full cards and the visible strips.
+		const idealWidth = topCardWidth + secondCardWidth + sideBySidePeekSpace;
 
 		if (availableWidth >= idealWidth) {
 			// Plenty of space - full side-by-side
@@ -215,7 +258,7 @@ export function calculateResponsiveOffset(config: ResponsiveOffsetConfig): Respo
 
 /**
  * Get responsive card offset that compresses based on viewport.
- * Ensures every card has at least MIN_VISIBLE_PEEK visible past cards above it.
+ * Preserves the visible strip when cards have different widths.
  */
 export function getResponsiveCardOffset(
 	cardIndex: number,
@@ -233,65 +276,7 @@ export function getResponsiveCardOffset(
 	if (cardsAbove === 0) return 0;
 
 	if (layoutMode === 'side-by-side') {
-		// Helper to get card width
-		const getWidth = (idx: number): number => {
-			const card = cards[idx];
-			const w = card?.width;
-			if (w === undefined) return defaultWidth;
-			if (typeof w === 'number') return w;
-			if (w.endsWith('px')) return parseFloat(w) || defaultWidth;
-			return defaultWidth;
-		};
-
-		// Helper to get ideal offset for any card index (using standard side-by-side formula)
-		const getIdealOffset = (idx: number): number => {
-			const cardsAboveIdx = totalCards - idx - 1;
-			if (cardsAboveIdx === 0) return 0;
-			if (cardsAboveIdx === 1) return topCardWidth * compressionRatio + adjustedPeekOffset * (1 - compressionRatio);
-			const extraDepth = cardsAboveIdx - 1;
-			const secondOffset = topCardWidth * compressionRatio + adjustedPeekOffset * (1 - compressionRatio);
-			return secondOffset + extraDepth * adjustedPeekOffset;
-		};
-
-		// Compute adjusted offsets for ALL cards from top to bottom
-		// This ensures cards account for adjustments made to cards above them
-		//
-		// Coordinate system (from viewport right edge):
-		// - Card at offset O with width W has: right edge at O, left edge at O + W
-		// - For card's left peek (24px) to be visible past cardAbove:
-		//   currentCard.leftEdge - MIN_VISIBLE_PEEK > cardAbove.leftEdge
-		//   (currentOffset + currentWidth - MIN_VISIBLE_PEEK) > (aboveOffset + aboveWidth)
-		//   currentOffset > aboveOffset + aboveWidth - currentWidth + MIN_VISIBLE_PEEK
-
-		const adjustedOffsets: number[] = new Array(totalCards).fill(0);
-
-		// Process from top card (highest index) to bottom card (index 0)
-		for (let idx = totalCards - 1; idx >= 0; idx--) {
-			const ideal = getIdealOffset(idx);
-			const width = getWidth(idx);
-
-			// Check if this card allows being covered (escape hatch)
-			const cardAtIdx = cards[idx];
-			const allowCover = cardAtIdx?.allowCover ?? false;
-
-			if (allowCover) {
-				adjustedOffsets[idx] = ideal;
-				continue;
-			}
-
-			// Find minimum offset needed to peek past all cards above
-			let minRequired = 0;
-			for (let j = idx + 1; j < totalCards; j++) {
-				// Use the ADJUSTED offset of cards above (already computed)
-				const aboveLeftEdge = adjustedOffsets[j] + getWidth(j);
-				const required = aboveLeftEdge - width + MIN_VISIBLE_PEEK;
-				minRequired = Math.max(minRequired, required);
-			}
-
-			adjustedOffsets[idx] = Math.max(ideal, minRequired);
-		}
-
-		return adjustedOffsets[cardIndex];
+		return getSideBySidePlacement(cardIndex, totalCards, cards, topCardWidth, adjustedPeekOffset, compressionRatio, defaultWidth).offset;
 	}
 
 	// Cascade mode - use adjusted peek offset

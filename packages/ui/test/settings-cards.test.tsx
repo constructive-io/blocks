@@ -12,8 +12,8 @@ const integrations: IntegrationProvider[] = [
 	{ id: 'github', name: 'GitHub', description: 'Sync a repository', category: 'Developer tools' },
 ];
 
-function button(name: string) {
-	const match = Array.from(document.querySelectorAll('button')).find(
+function button(name: string, scope: ParentNode = document) {
+	const match = Array.from(scope.querySelectorAll('button')).find(
 		(element) => (element.getAttribute('aria-label') ?? element.textContent?.trim()) === name,
 	);
 	if (!match) throw new Error(`Missing button: ${name}`);
@@ -86,20 +86,36 @@ it('keeps section navigation available and applies catalog, membership, and publ
 		await act(async () => root.render(<Host />));
 		expect(button('Integrations').getAttribute('aria-current')).toBe('true');
 		expect(button('Add Vimeo')).toBeTruthy();
+		expect(document.body.textContent).toContain('Developer tools');
 		await click(button('My Integrations (0)'));
 		expect(document.body.textContent).toContain('No connected integrations yet');
 		await click(button('Add Integrations'));
 		await fill('Search integrations', 'missing');
 		expect(document.body.textContent).toContain('No matching integrations');
+		await fill('Search integrations', 'films');
+		await click(button('Add Vimeo'));
+		expect(document.body.textContent).toContain('Connect Vimeo');
 		await fill('Search integrations', 'developer');
 		expect(document.querySelector('button[aria-label="Add Vimeo"]')).toBeNull();
 		await click(button('Add GitHub'));
-		await click(button('Connect'));
-		expect(document.querySelector('[role="alert"]')?.textContent).toBe('Connection refused');
-		await click(button('Connect'));
+		const githubConfig = Array.from(document.querySelectorAll('h2'))
+			.find((heading) => heading.textContent === 'Connect GitHub')?.closest('[data-slot="stack-card"]');
+		expect(githubConfig).toBeTruthy();
+		await click(button('Connect', githubConfig!));
+		expect(githubConfig?.querySelector('[role="alert"]')?.textContent).toBe('Connection refused');
+		await click(button('Connect', githubConfig!));
 		expect(save).toHaveBeenLastCalledWith('github', {});
 		await click(button('My Integrations (1)'));
-		expect(button('Manage GitHub')).toBeTruthy();
+		const myIntegrations = Array.from(document.querySelectorAll('h2')).find((heading) => heading.textContent === 'My Integrations');
+		expect(myIntegrations).toBeTruthy();
+		const connectedCard = myIntegrations?.closest('[data-slot="stack-card"]');
+		const manage = connectedCard?.querySelector<HTMLButtonElement>('button[aria-label="Manage GitHub"]');
+		expect(manage).toBeTruthy();
+		await click(manage!);
+		expect(document.body.textContent).toContain('Save');
+		await click(button('Back to Add Integrations'));
+		await click(button('My Integrations (1)'));
+		await click(button('Back to Options'));
 
 		await click(button('Users'));
 		await fill('Invite by email', 'ada@example.com');

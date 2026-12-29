@@ -28,24 +28,15 @@ export interface UsersSettingsCardProps {
 
 function MemberRow({ member, onRoleChange }: { member: SiteMember; onRoleChange?: UsersSettingsCardProps['onRoleChange'] }) {
 	const name = member.name || member.email;
-	const status = member.online ? 'Currently online' : 'Offline';
 	const { pending, error, run } = useSettingsAction();
 
 	return (
 		<li className="space-y-2 p-3">
 			<div className="flex flex-wrap items-center gap-3">
-				<div className="relative">
-					<Avatar className="size-10">
-						{member.avatarUrl && <AvatarImage src={member.avatarUrl} alt="" />}
-						<AvatarFallback aria-hidden="true">{initials(name)}</AvatarFallback>
-					</Avatar>
-					<span
-						role="img"
-						aria-label={status}
-						title={status}
-						className={`absolute end-0 bottom-0 size-3 rounded-full border-2 border-background ${member.online ? 'bg-emerald-500' : 'bg-muted-foreground'}`}
-					/>
-				</div>
+				<Avatar className="size-10">
+					{member.avatarUrl && <AvatarImage src={member.avatarUrl} alt="" />}
+					<AvatarFallback aria-hidden="true">{initials(name)}</AvatarFallback>
+				</Avatar>
 				<div className="min-w-0 flex-1">
 					<p className="truncate text-sm font-semibold" title={name}>{name}</p>
 					{member.name && <p className="truncate text-xs text-muted-foreground" title={member.email}>{member.email}</p>}
