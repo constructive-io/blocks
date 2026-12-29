@@ -32,6 +32,8 @@ export interface MagicLinkCardProps {
 	defaultStatus?: MagicLinkStatus;
 	/** Async callback invoked when the user requests a magic link. */
 	onSend?: (email: string) => void | Promise<void>;
+	/** Optional reset handler invoked when clicking "Use another email" in controlled status mode. */
+	onReset?: () => void;
 	error?: string | null;
 	disabled?: boolean;
 	className?: string;
@@ -54,6 +56,7 @@ export function MagicLinkCard({
 	status: controlledStatus,
 	defaultStatus = 'idle',
 	onSend,
+	onReset,
 	error: controlledError,
 	disabled = false,
 	className,
@@ -112,7 +115,10 @@ export function MagicLinkCard({
 		setInternalError(null);
 		setInternalStatus('idle');
 		setCooldown(0);
+		onReset?.();
 	};
+
+	const canReset = controlledStatus === undefined || Boolean(onReset);
 
 	const isSent = status === 'sent';
 
@@ -169,24 +175,26 @@ export function MagicLinkCard({
 								{cooldown > 0 ? `Resend in ${cooldown}s` : 'Resend link'}
 							</Button>
 
-							<Button
-								type="button"
-								variant="ghost"
-								size="sm"
-								disabled={disabled}
-								onClick={handleReset}
-								className="text-muted-foreground hover:text-foreground"
-							>
-								<ArrowLeftIcon className="size-3.5" />
-								Use another email
-							</Button>
+							{canReset ? (
+								<Button
+									type="button"
+									variant="ghost"
+									size="sm"
+									disabled={disabled}
+									onClick={handleReset}
+									className="text-muted-foreground hover:text-foreground"
+								>
+									<ArrowLeftIcon className="size-3.5" />
+									Use another email
+								</Button>
+							) : null}
 						</div>
 					</div>
 				) : (
 					<div
 						className="grid gap-3"
 						onKeyDown={(event) => {
-							if (event.key === 'Enter') {
+							if (event.key === 'Enter' && event.target instanceof HTMLInputElement) {
 								event.preventDefault();
 								event.stopPropagation();
 								handleSubmit();

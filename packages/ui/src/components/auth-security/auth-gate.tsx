@@ -205,7 +205,7 @@ export function AuthGate({
 					<div
 						className="grid gap-3"
 						onKeyDown={(event) => {
-							if (event.key === 'Enter') {
+							if (event.key === 'Enter' && event.target instanceof HTMLInputElement) {
 								event.preventDefault();
 								event.stopPropagation();
 								void handleSubmit();

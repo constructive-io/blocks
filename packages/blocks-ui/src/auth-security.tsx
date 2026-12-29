@@ -193,6 +193,7 @@ export function OtpInputBlock({ node, props }: BlockProps) {
 
 export function AccessControlFieldBlock({ props }: BlockProps) {
 	const field = useNodeField(props);
+	const { mode } = useRenderer();
 	const rawGates = stringList(props, 'availableGates');
 	const availableGates = rawGates
 		? (rawGates.filter((gate) => VALID_GATES.has(gate as VerificationGateKey)) as VerificationGateKey[])
@@ -200,10 +201,10 @@ export function AccessControlFieldBlock({ props }: BlockProps) {
 	const value = isAccessControlValue(field.value) ? field.value : DEFAULT_ACCESS_CONTROL_VALUE;
 
 	React.useEffect(() => {
-		if (field.value === undefined && field.name) {
+		if (mode !== 'edit' && field.value === undefined && field.name) {
 			field.setValue(DEFAULT_ACCESS_CONTROL_VALUE);
 		}
-	}, [field.name, field.setValue, field.value]);
+	}, [field.name, field.setValue, field.value, mode]);
 
 	return (
 		<FieldShell props={props} id={field.id} error={field.error}>
@@ -252,6 +253,7 @@ export function ApiKeyFieldBlock({ node, props }: BlockProps) {
 export function MagicLinkCardBlock({ node, props }: BlockProps) {
 	const { onAction, mode } = useRenderer();
 	const sendAction = node.actions?.send;
+	const resetAction = node.actions?.reset;
 	const rawStatus = str(props, 'status');
 	const status =
 		rawStatus === 'idle' || rawStatus === 'sending' || rawStatus === 'sent' || rawStatus === 'error'
@@ -276,6 +278,13 @@ export function MagicLinkCardBlock({ node, props }: BlockProps) {
 				sendAction && onAction
 					? (email) => {
 							onAction({ ...sendAction, params: { ...sendAction.params, email } }, 'send');
+						}
+					: undefined
+			}
+			onReset={
+				resetAction && onAction
+					? () => {
+							onAction(resetAction, 'reset');
 						}
 					: undefined
 			}
