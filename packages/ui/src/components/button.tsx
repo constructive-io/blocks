@@ -22,7 +22,7 @@ const buttonVariants = cva(
 				true: null,
 			},
 			size: {
-				default: 'h-10 min-w-10 px-[calc(--spacing(3)-1px)] pointer-coarse:min-h-11 pointer-coarse:min-w-11',
+				default: 'h-10.5 min-w-10.5 px-[calc(--spacing(3)-1px)] pointer-coarse:min-h-11 pointer-coarse:min-w-11',
 				icon: 'size-10 pointer-coarse:size-11',
 				'icon-lg': 'size-11',
 				'icon-sm': 'size-8 pointer-coarse:size-11',
@@ -31,7 +31,7 @@ const buttonVariants = cva(
 					'size-7 rounded-md before:rounded-[calc(var(--radius-md)-1px)] pointer-coarse:size-11 not-in-data-[slot=input-group]:[&_svg:not([class*="size-"])]:size-4',
 				lg: 'h-11 min-w-11 px-[calc(--spacing(3.5)-1px)]',
 				sm:
-					'h-8 gap-1.5 px-[calc(--spacing(2.5)-1px)] pointer-coarse:min-h-11 pointer-coarse:min-w-11',
+					'h-9 gap-1.5 px-[calc(--spacing(2.5)-1px)] pointer-coarse:min-h-11 pointer-coarse:min-w-11',
 				xl: "h-12 min-w-12 px-[calc(--spacing(4)-1px)] text-lg [&_svg:not([class*='size-'])]:size-5",
 				xs:
 					"h-7 gap-1 rounded-md px-[calc(--spacing(2)-1px)] text-xs before:rounded-[calc(var(--radius-md)-1px)] pointer-coarse:min-h-11 pointer-coarse:min-w-11 [&_svg:not([class*='size-'])]:size-3.5",
@@ -59,8 +59,8 @@ const buttonVariants = cva(
 			},
 		},
 		compoundVariants: [
-			{ wrap: true, size: 'default', className: 'h-auto min-h-10 py-[calc(--spacing(2)-1px)]' },
-			{ wrap: true, size: 'sm', className: 'h-auto min-h-8 py-[calc(--spacing(1.5)-1px)]' },
+			{ wrap: true, size: 'default', className: 'h-auto min-h-10.5 py-[calc(--spacing(2)-1px)]' },
+			{ wrap: true, size: 'sm', className: 'h-auto min-h-9 py-[calc(--spacing(1.5)-1px)]' },
 			{ wrap: true, size: 'xs', className: 'h-auto min-h-7 py-[calc(--spacing(1)-1px)]' },
 			{ wrap: true, size: 'lg', className: 'h-auto min-h-11 py-[calc(--spacing(2.5)-1px)]' },
 			{ wrap: true, size: 'xl', className: 'h-auto min-h-12 py-[calc(--spacing(3)-1px)]' },
