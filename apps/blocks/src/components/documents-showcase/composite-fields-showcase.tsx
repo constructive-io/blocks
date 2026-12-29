@@ -158,6 +158,7 @@ const DOCUMENT: UIDocument = {
 
 export function CompositeFieldsShowcase() {
 	const [values, setValues] = useState(INITIAL_VALUES);
+	const [saved, setSaved] = useState(false);
 
 	return (
 		<div
@@ -174,8 +175,15 @@ export function CompositeFieldsShowcase() {
 				document={DOCUMENT}
 				registry={defaultBlockRegistry}
 				initialValues={INITIAL_VALUES}
-				onChange={setValues}
+				onChange={(next) => {
+					setValues(next);
+					setSaved(false);
+				}}
+				onSubmit={() => setSaved(true)}
 			/>
+			<p role="status" className="mt-3 text-sm text-muted-foreground empty:hidden">
+				{saved ? 'Saved' : ''}
+			</p>
 			<details className="mt-6 rounded-xl border border-border bg-muted/40 p-4">
 				<summary className="cursor-pointer text-sm font-medium text-foreground">Stored values</summary>
 				<pre data-testid="composite-fields-values" className="mt-3 overflow-x-auto font-mono text-xs text-muted-foreground">
