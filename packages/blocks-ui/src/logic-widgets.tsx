@@ -214,23 +214,46 @@ function isPlainObject(value: unknown): value is Record<string, unknown> {
 	return Boolean(value && typeof value === 'object' && !Array.isArray(value));
 }
 
+function serializeJsonValue(value: unknown): string {
+	if (value == null) return '';
+	return typeof value === 'string' ? value : JSON.stringify(value);
+}
+
 function recordToKeyValuePairs(record: Record<string, unknown>): KeyValuePair[] {
 	return Object.entries(record).map(([key, value], index) => ({
 		id: `kv-${index}-${key}`,
 		key,
-		value: value == null ? '' : typeof value === 'string' ? value : JSON.stringify(value),
+		value: serializeJsonValue(value),
 	}));
 }
 
-function keyValuePairsToRecord(pairs: KeyValuePair[]): Record<string, string> {
-	const out: Record<string, string> = {};
+function keyValuePairsToRecord(
+	pairs: KeyValuePair[],
+	previous?: Record<string, unknown>,
+): Record<string, unknown> {
+	const out: Record<string, unknown> = {};
 	for (const pair of pairs) {
 		const k = pair.key.trim();
 		if (k.length > 0) {
-			out[k] = pair.value;
+			if (previous && Object.prototype.hasOwnProperty.call(previous, k) && serializeJsonValue(previous[k]) === pair.value) {
+				out[k] = previous[k];
+			} else {
+				out[k] = pair.value;
+			}
 		}
 	}
 	return out;
+}
+
+function findDuplicateKey(pairs: KeyValuePair[]): string | undefined {
+	const seen = new Set<string>();
+	for (const pair of pairs) {
+		const k = pair.key.trim();
+		if (!k) continue;
+		if (seen.has(k)) return k;
+		seen.add(k);
+	}
+	return undefined;
 }
 
 export function KeyValuePairsBlock({ props }: BlockProps) {
@@ -244,15 +267,19 @@ export function KeyValuePairsBlock({ props }: BlockProps) {
 			? (field.value as KeyValuePair[])
 			: [];
 
+	const duplicateKey = objectMode ? findDuplicateKey(val) : undefined;
+	const error = field.error ?? (duplicateKey ? `Duplicate key "${duplicateKey}"` : undefined);
+
 	return (
-		<FieldShell props={props} id={field.id} error={field.error}>
+		<FieldShell props={props} id={field.id} error={error}>
 			<KeyValuePairs
 				id={field.id}
 				value={val}
 				onChange={(next) => {
 					if (objectMode) {
 						setDraftPairs(next);
-						field.setValue(keyValuePairsToRecord(next));
+						const prev = isPlainObject(field.value) ? field.value : undefined;
+						field.setValue(keyValuePairsToRecord(next, prev));
 					} else {
 						field.setValue(next);
 					}
