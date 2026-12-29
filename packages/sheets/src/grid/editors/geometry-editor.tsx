@@ -241,7 +241,7 @@ export function GeometryEditor({
 		setTextDraft({ format, text, error: result.error });
 		if (!result.error) {
 			setGeometry(result.value);
-			setSrid((current) => result.value?.srid ?? current);
+			setSrid((current) => result.value?.srid ?? (requireGeometry ? defaultSrid : current));
 			if (mapError) {
 				setMapVersion((version) => version + 1);
 				setMapError(null);

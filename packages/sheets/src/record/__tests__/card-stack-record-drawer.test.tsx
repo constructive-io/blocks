@@ -246,7 +246,15 @@ describe('Sheets renderRecordDrawer with CardStackProvider', () => {
 		await replaceText(part, '{"type":"Point","coordinates":[2,2]}');
 		expect(part.querySelector('[role="alert"]')?.textContent).toContain('expects Polygon');
 		expect(button(part, 'Save').getAttribute('aria-disabled')).toBe('true');
+		await replaceText(part, JSON.stringify({
+			type: 'Polygon',
+			coordinates: edited,
+			crs: { type: 'name', properties: { name: 'EPSG:3857' } },
+		}));
+		expect(part.querySelector('[role="alert"]')?.textContent).toContain('must use SRID 4326');
+		expect(button(part, 'Save').getAttribute('aria-disabled')).toBe('true');
 		await replaceText(part, JSON.stringify({ type: 'Polygon', coordinates: edited }));
+		expect(part.querySelector('[role="alert"]')).toBeNull();
 		await act(async () => button(part, 'Save').click());
 		await waitUntil(() => !part.isConnected, 'part card dismissed');
 		expect(readText(overview)).toEqual({ type: 'MultiPolygon', coordinates: [first, edited, third] });
