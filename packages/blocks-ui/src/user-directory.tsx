@@ -227,6 +227,18 @@ function createUserDirectoryBatcher(): UserDirectoryBatcher {
 
 const UserDirectoryBatcherContext = React.createContext<UserDirectoryBatcher | null>(null);
 const fallbackBatchers = new WeakMap<UserDirectoryResolveByIdsHandler, UserDirectoryBatcher>();
+const avatarResolverIds = new WeakMap<UserAvatarUrlResolver, number>();
+let nextAvatarResolverId = 1;
+
+function avatarResolverKey(resolver?: UserAvatarUrlResolver): string {
+	if (!resolver) return '';
+	let id = avatarResolverIds.get(resolver);
+	if (id === undefined) {
+		id = nextAvatarResolverId++;
+		avatarResolverIds.set(resolver, id);
+	}
+	return String(id);
+}
 
 function getFallbackBatcher(resolver: UserDirectoryResolveByIdsHandler): UserDirectoryBatcher {
 	let batcher = fallbackBatchers.get(resolver);
@@ -857,7 +869,8 @@ export function useResolvedUser(
 
 	const mappingKey = JSON.stringify(effectiveMapping);
 	const queryParamsKey = mergedQueryParams ? JSON.stringify(mergedQueryParams) : '';
-	const bucketKey = `${sourceKey ?? ''}|${effectiveTable}|${mappingKey}|${queryParamsKey}`;
+	const avatarKey = avatarResolverKey(effectiveResolveAvatarUrl);
+	const bucketKey = `${sourceKey ?? ''}|${effectiveTable}|${mappingKey}|${queryParamsKey}|${avatarKey}`;
 
 	const batcher = React.useMemo(() => {
 		if (!effectiveResolveByIds) return null;
