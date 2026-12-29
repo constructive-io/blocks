@@ -29,9 +29,9 @@ export const CARD_BRANDS: Record<Exclude<CardBrand, 'unknown'>, CardBrandMeta> =
 	visa: {
 		id: 'visa',
 		label: 'Visa',
-		maxLength: 16,
+		maxLength: 19,
 		cvcLength: 3,
-		gaps: [4, 8, 12],
+		gaps: [4, 8, 12, 16],
 	},
 	mastercard: {
 		id: 'mastercard',
@@ -129,7 +129,12 @@ export function formatCardNumber(
 		parts.push(raw.slice(start));
 	}
 	const formatted = parts.join(' ');
-	const complete = brand === 'unionpay' ? raw.length >= 16 && raw.length <= 19 : raw.length === maxLen;
+	const complete =
+		brand === 'visa'
+			? raw.length === 13 || raw.length === 16 || raw.length === 19
+			: brand === 'unionpay'
+				? raw.length >= 16 && raw.length <= 19
+				: raw.length === maxLen;
 	const luhnValid = complete && isValidLuhn(raw);
 
 	return { raw, formatted, brand, complete, luhnValid };
@@ -562,16 +567,23 @@ export const CardCvcInputField = React.forwardRef<HTMLInputElement, CardCvcInput
 		});
 
 		const expectedLength = brand === 'amex' ? 4 : 3;
-		const digits = current.replace(/\D/g, '').slice(0, expectedLength);
-		const showValid = valid ?? digits.length === expectedLength;
+		const maxDigits = brand === 'amex' || brand === 'unknown' ? 4 : 3;
+		const digits = current.replace(/\D/g, '').slice(0, maxDigits);
+		const showValid =
+			valid ??
+			(brand === 'unknown'
+				? digits.length >= 3 && digits.length <= 4
+				: digits.length === expectedLength);
 		const showInvalid = Boolean(invalid);
 		const hint =
 			brand === 'amex'
 				? '4-digit security code on the front of your American Express card'
-				: '3-digit security code on the back of your card';
+				: brand === 'unknown'
+					? '3- or 4-digit security code on your card'
+					: '3-digit security code on the back of your card';
 
 		const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-			const next = e.target.value.replace(/\D/g, '').slice(0, expectedLength);
+			const next = e.target.value.replace(/\D/g, '').slice(0, maxDigits);
 			setCurrent(next);
 			onChange?.(next);
 		};

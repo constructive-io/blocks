@@ -130,6 +130,7 @@ export interface DeliveryMethodFieldProps {
 	onChange?: (value: string) => void;
 	options: DeliveryMethodOption[];
 	disabled?: boolean;
+	readOnly?: boolean;
 	invalid?: boolean;
 	className?: string;
 }
@@ -142,6 +143,7 @@ export function DeliveryMethodField({
 	onChange,
 	options,
 	disabled = false,
+	readOnly = false,
 	invalid = false,
 	className,
 }: DeliveryMethodFieldProps) {
@@ -157,8 +159,10 @@ export function DeliveryMethodField({
 			name={name}
 			value={value}
 			disabled={disabled}
+			aria-readonly={readOnly || undefined}
 			aria-invalid={invalid || undefined}
 			onValueChange={(next) => {
+				if (disabled || readOnly) return;
 				if (typeof next === 'string') setValue(next);
 			}}
 			data-slot="delivery-method-field"
@@ -236,6 +240,7 @@ export interface ConsentCheckboxFieldProps {
 	links?: ConsentLink[];
 	required?: boolean;
 	disabled?: boolean;
+	readOnly?: boolean;
 	invalid?: boolean;
 	className?: string;
 }
@@ -251,6 +256,7 @@ export function ConsentCheckboxField({
 	links,
 	required = false,
 	disabled = false,
+	readOnly = false,
 	invalid = false,
 	className,
 }: ConsentCheckboxFieldProps) {
@@ -293,8 +299,12 @@ export function ConsentCheckboxField({
 				name={name}
 				checked={checked}
 				disabled={disabled}
+				aria-readonly={readOnly || undefined}
 				aria-invalid={invalid || undefined}
-				onCheckedChange={(next) => setChecked(Boolean(next))}
+				onCheckedChange={(next) => {
+					if (disabled || readOnly) return;
+					setChecked(Boolean(next));
+				}}
 				className="mt-0.5"
 			/>
 			<span className="flex min-w-0 flex-col gap-0.5 leading-snug">

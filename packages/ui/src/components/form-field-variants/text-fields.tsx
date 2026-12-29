@@ -231,6 +231,7 @@ export function applyInputMask(
 	input: string,
 	mask: string,
 	uppercase = false,
+	fromRaw = false,
 ): { raw: string; formatted: string; complete: boolean } {
 	const rawChars: string[] = [];
 	let inputIndex = 0;
@@ -258,7 +259,7 @@ export function applyInputMask(
 			}
 		} else {
 			formatted += maskChar;
-			if (ch === maskChar) {
+			if (!fromRaw && ch === maskChar) {
 				inputIndex++;
 			}
 			maskIndex++;
@@ -322,8 +323,8 @@ export function MaskedInputField({
 	});
 
 	const applied = React.useMemo(
-		() => applyInputMask(internalValue, resolvedMask, uppercase),
-		[internalValue, resolvedMask, uppercase],
+		() => applyInputMask(internalValue, resolvedMask, uppercase, !emitFormatted),
+		[internalValue, resolvedMask, uppercase, emitFormatted],
 	);
 
 	const derivedPlaceholder = React.useMemo(() => {

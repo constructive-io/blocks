@@ -181,6 +181,7 @@ export function DeliveryMethodBlock({ props }: BlockProps) {
 				onChange={(next) => field.setValue(next)}
 				options={options}
 				disabled={field.disabled}
+				readOnly={field.readOnly}
 				invalid={Boolean(field.error)}
 			/>
 		</FieldShell>
@@ -206,12 +207,13 @@ export function ConsentCheckboxBlock({ props }: BlockProps) {
 				id={field.id}
 				name={field.name}
 				checked={Boolean(field.value)}
-				onCheckedChange={(next) => field.setValue(next)}
+				onCheckedChange={(next) => field.setValue(field.required && !next ? undefined : next)}
 				label={typeof props.label === 'string' ? props.label : field.name ?? 'I agree'}
 				{...(typeof props.description === 'string' ? { description: props.description } : {})}
 				{...(links.length > 0 ? { links } : {})}
 				required={field.required}
 				disabled={field.disabled}
+				readOnly={field.readOnly}
 				invalid={Boolean(field.error)}
 			/>
 		</FieldShell>
@@ -355,6 +357,16 @@ export function EnhancedInputVariantBlock({ props }: BlockProps) {
 	}
 
 	if (variant === 'card-cvc') {
+		const brand =
+			props.brand === 'visa' ||
+			props.brand === 'mastercard' ||
+			props.brand === 'amex' ||
+			props.brand === 'discover' ||
+			props.brand === 'diners' ||
+			props.brand === 'jcb' ||
+			props.brand === 'unionpay'
+				? props.brand
+				: 'unknown';
 		return (
 			<FieldShell props={props} id={field.id} error={field.error}>
 				<CardCvcInputField
@@ -362,6 +374,7 @@ export function EnhancedInputVariantBlock({ props }: BlockProps) {
 					name={field.name}
 					value={textValue(field.value)}
 					onChange={(next) => field.setValue(next)}
+					brand={brand}
 					disabled={field.disabled}
 					readOnly={field.readOnly}
 					required={field.required}

@@ -378,6 +378,7 @@ export function FormattedNumberField({
 	});
 	const [focused, setFocused] = React.useState(false);
 	const [draft, setDraft] = React.useState('');
+	const dirtyRef = React.useRef(false);
 
 	const formattedDisplay = React.useMemo(
 		() =>
@@ -415,11 +416,13 @@ export function FormattedNumberField({
 				aria-invalid={invalid || undefined}
 				onFocus={() => {
 					setFocused(true);
-					setDraft(value === null ? '' : String(value));
+					dirtyRef.current = false;
+					setDraft(value === null ? '' : String(value).replace('.', decimalSeparator));
 				}}
 				onBlur={() => {
 					setFocused(false);
-					if (disabled || readOnly) return;
+					if (disabled || readOnly || !dirtyRef.current) return;
+					dirtyRef.current = false;
 					const parsed = parseNumericValue(draft, { thousandSeparator, decimalSeparator });
 					if (parsed === null) {
 						setValue(null);
@@ -434,6 +437,7 @@ export function FormattedNumberField({
 				}}
 				onChange={(event) => {
 					const raw = event.target.value;
+					dirtyRef.current = true;
 					setDraft(raw);
 					if (raw.trim() === '') {
 						setValue(null);
@@ -448,10 +452,11 @@ export function FormattedNumberField({
 					if (disabled || readOnly || step === undefined) return;
 					if (event.key === 'ArrowUp' || event.key === 'ArrowDown') {
 						event.preventDefault();
+						dirtyRef.current = true;
 						const base = value ?? min ?? 0;
 						const delta = event.key === 'ArrowUp' ? step : -step;
 						const next = clampNumber(roundToPrecision(base + delta, decimals), min, max);
-						setDraft(String(next));
+						setDraft(String(next).replace('.', decimalSeparator));
 						setValue(next);
 					}
 				}}
@@ -541,10 +546,19 @@ export function NumericRangeField({
 	const updatePart = (part: 'min' | 'max', raw: string) => {
 		if (disabled || readOnly) return;
 		const parsed = parseNumericValue(raw);
-		setRange({
+		const clamped = parsed === null ? null : clampNumber(parsed, min, max);
+		const next: NumericRangeValue = {
 			...range,
-			[part]: parsed,
-		});
+			[part]: clamped,
+		};
+		if (next.min !== null && next.max !== null && next.min > next.max) {
+			if (part === 'min') {
+				next.max = next.min;
+			} else {
+				next.min = next.max;
+			}
+		}
+		setRange(next);
 	};
 
 	return (
