@@ -311,13 +311,28 @@ export function QuantityInput({
 	const canDecrement = !disabled && !readOnly && (min === undefined || current > min);
 	const canIncrement = !disabled && !readOnly && (max === undefined || current < max);
 
+	const [focused, setFocused] = React.useState(false);
+	const [draft, setDraft] = React.useState(value === null || value === undefined ? '' : String(value));
+
+	React.useEffect(() => {
+		if (!focused) {
+			setDraft(value === null || value === undefined ? '' : String(value));
+		}
+	}, [value, focused]);
+
+	const stepBy = (delta: number) => {
+		const next = clamp(current + delta);
+		setDraft(String(next));
+		onChange?.(next);
+	};
+
 	return (
 		<div data-slot="quantity-input" className={fieldBoxClass({ invalid, readOnly, disabled, className })}>
 			<button
 				type="button"
 				aria-label="Decrease quantity"
 				disabled={!canDecrement}
-				onClick={() => onChange?.(clamp(current - step))}
+				onClick={() => stepBy(-step)}
 				className="inline-flex h-full w-10 shrink-0 items-center justify-center rounded-s-[inherit] border-e border-border/70 text-muted-foreground transition-colors hover:bg-accent hover:text-foreground disabled:pointer-events-none disabled:opacity-40"
 			>
 				<Minus className="size-4" />
@@ -327,21 +342,45 @@ export function QuantityInput({
 				name={name}
 				type="text"
 				inputMode="decimal"
-				value={value === null || value === undefined ? '' : String(value)}
+				value={focused ? draft : value === null || value === undefined ? '' : String(value)}
 				placeholder={placeholder}
 				disabled={disabled}
 				readOnly={readOnly}
 				required={required}
 				aria-invalid={invalid || undefined}
-				onChange={(event) => {
-					const raw = event.target.value.trim();
+				onFocus={() => {
+					setFocused(true);
+					setDraft(value === null || value === undefined ? '' : String(value));
+				}}
+				onBlur={() => {
+					setFocused(false);
+					const raw = draft.trim();
 					if (raw === '') {
 						onChange?.(null);
 						return;
 					}
 					const parsed = Number(raw);
 					if (Number.isFinite(parsed)) {
-						onChange?.(clamp(parsed));
+						const clamped = clamp(parsed);
+						setDraft(String(clamped));
+						onChange?.(clamped);
+					} else {
+						setDraft(value === null || value === undefined ? '' : String(value));
+					}
+				}}
+				onChange={(event) => {
+					const raw = event.target.value;
+					setDraft(raw);
+					const trimmed = raw.trim();
+					if (trimmed === '') {
+						onChange?.(null);
+						return;
+					}
+					if (/^-?\d*\.?\d*$/.test(trimmed) && trimmed !== '-' && trimmed !== '.' && trimmed !== '-.') {
+						const parsed = Number(trimmed);
+						if (Number.isFinite(parsed)) {
+							onChange?.(clamp(parsed));
+						}
 					}
 				}}
 				className="h-full w-full min-w-0 flex-1 bg-transparent px-2 text-center text-sm font-medium tabular-nums outline-none placeholder:text-subtle-foreground disabled:cursor-not-allowed"
@@ -350,7 +389,7 @@ export function QuantityInput({
 				type="button"
 				aria-label="Increase quantity"
 				disabled={!canIncrement}
-				onClick={() => onChange?.(clamp(current + step))}
+				onClick={() => stepBy(step)}
 				className="inline-flex h-full w-10 shrink-0 items-center justify-center rounded-e-[inherit] border-s border-border/70 text-muted-foreground transition-colors hover:bg-accent hover:text-foreground disabled:pointer-events-none disabled:opacity-40"
 			>
 				<Plus className="size-4" />
@@ -756,6 +795,20 @@ export function DateFieldInput({
 						setOpen(false);
 					}}
 				/>
+				{value && (
+					<div className="flex justify-end border-t border-border px-2.5 py-1.5">
+						<button
+							type="button"
+							onClick={() => {
+								onChange?.(null);
+								setOpen(false);
+							}}
+							className="rounded-md px-2 py-1 text-xs font-medium text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
+						>
+							Clear
+						</button>
+					</div>
+				)}
 			</PopoverContent>
 		</Popover>
 	);
@@ -888,7 +941,7 @@ export function DateRangeFieldInput({
 	className,
 }: DateRangeFieldInputProps) {
 	const [open, setOpen] = React.useState(false);
-	const [pickingEnd, setPickingEnd] = React.useState(false);
+	const [draftStart, setDraftStart] = React.useState<string | null>(null);
 
 	const startFormatted = formatDisplayDate(value.start, false);
 	const endFormatted = formatDisplayDate(value.end, false);
@@ -898,7 +951,13 @@ export function DateRangeFieldInput({
 			: startFormatted || '';
 
 	return (
-		<Popover open={open && !disabled && !readOnly} onOpenChange={setOpen}>
+		<Popover
+			open={open && !disabled && !readOnly}
+			onOpenChange={(nextOpen) => {
+				setOpen(nextOpen);
+				if (!nextOpen) setDraftStart(null);
+			}}
+		>
 			<PopoverTrigger asChild>
 				<button
 					id={id}
@@ -924,19 +983,34 @@ export function DateRangeFieldInput({
 			</PopoverTrigger>
 			<PopoverContent align="start" className="w-auto p-0">
 				<MiniMonthCalendar
-					selected={value.start}
-					rangeEnd={value.end}
+					selected={draftStart ?? value.start}
+					rangeEnd={draftStart ? null : value.end}
 					onSelect={(iso) => {
-						if (!pickingEnd || !value.start || iso < value.start) {
-							onChange?.({ start: iso, end: null });
-							setPickingEnd(true);
+						if (!draftStart) {
+							setDraftStart(iso);
 						} else {
-							onChange?.({ start: value.start, end: iso });
-							setPickingEnd(false);
+							const [start, end] = iso < draftStart ? [iso, draftStart] : [draftStart, iso];
+							onChange?.({ start, end });
+							setDraftStart(null);
 							setOpen(false);
 						}
 					}}
 				/>
+				{(value.start || value.end) && (
+					<div className="flex justify-end border-t border-border px-2.5 py-1.5">
+						<button
+							type="button"
+							onClick={() => {
+								onChange?.({ start: null, end: null });
+								setDraftStart(null);
+								setOpen(false);
+							}}
+							className="rounded-md px-2 py-1 text-xs font-medium text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
+						>
+							Clear
+						</button>
+					</div>
+				)}
 			</PopoverContent>
 		</Popover>
 	);
@@ -1079,6 +1153,7 @@ export function TagFieldInput({
 					aria-invalid={invalid || undefined}
 					data-slot="tag-field-input"
 					onKeyDown={(event) => {
+						if (event.target !== event.currentTarget) return;
 						if (event.key === 'Enter' || event.key === ' ') {
 							event.preventDefault();
 							if (!disabled && !readOnly) setOpen((prev) => !prev);
@@ -1943,7 +2018,10 @@ export function AttachmentDropzone({
 				disabled={disabled || readOnly}
 				required={required}
 				aria-invalid={invalid || undefined}
-				onChange={(event) => handleFiles(event.target.files)}
+				onChange={(event) => {
+					handleFiles(event.target.files);
+					event.target.value = '';
+				}}
 				className="sr-only"
 			/>
 			<label
@@ -2016,6 +2094,17 @@ export function CompactImageUpload({
 	invalid,
 	className,
 }: CompactImageUploadProps) {
+	const objectUrlRef = React.useRef<string | null>(null);
+
+	const revokeOwnedUrl = React.useCallback(() => {
+		if (objectUrlRef.current && typeof URL !== 'undefined' && URL.revokeObjectURL) {
+			URL.revokeObjectURL(objectUrlRef.current);
+			objectUrlRef.current = null;
+		}
+	}, []);
+
+	React.useEffect(() => revokeOwnedUrl, [revokeOwnedUrl]);
+
 	return (
 		<div
 			data-slot="compact-image-upload"
@@ -2030,8 +2119,11 @@ export function CompactImageUpload({
 				aria-invalid={invalid || undefined}
 				onChange={(event) => {
 					const file = event.target.files?.[0];
+					event.target.value = '';
 					if (!file) return;
+					revokeOwnedUrl();
 					const url = typeof URL !== 'undefined' && URL.createObjectURL ? URL.createObjectURL(file) : undefined;
+					if (url) objectUrlRef.current = url;
 					onChange?.({ name: file.name, url });
 				}}
 				className="sr-only"
@@ -2072,7 +2164,10 @@ export function CompactImageUpload({
 				<button
 					type="button"
 					aria-label={`Clear ${value.name}`}
-					onClick={() => onChange?.(null)}
+					onClick={() => {
+						revokeOwnedUrl();
+						onChange?.(null);
+					}}
 					className="me-1 inline-flex size-7 shrink-0 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
 				>
 					<X className="size-3.5" />
