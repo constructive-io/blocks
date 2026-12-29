@@ -47,7 +47,16 @@ export function hslToHsv(h: number, s: number, l: number): Pick<HsvaColor, 'h' |
 
 const HEX_PATTERN = /^#?([0-9a-f]{3}|[0-9a-f]{4}|[0-9a-f]{6}|[0-9a-f]{8})$/i;
 const FUNCTION_PATTERN =
-	/^(rgb|hsl)a?\(\s*([+-]?[\d.]+)(%|deg)?[\s,]+([+-]?[\d.]+)%?[\s,]+([+-]?[\d.]+)%?(?:\s*[,/]\s*([\d.]+)(%?))?\s*\)$/i;
+	/^(rgb|hsl)a?\(\s*([+-]?[\d.]+(?:%|deg)?)[\s,]+([+-]?[\d.]+%?)[\s,]+([+-]?[\d.]+%?)(?:\s*[,/]\s*([\d.]+)(%?))?\s*\)$/i;
+
+function readNumber(text: string): number {
+	return Number(text.replace(/%|deg/i, ''));
+}
+
+/** An `rgb()` channel as 0-255. Each channel may be a number or a percentage. */
+function readRgbChannel(text: string): number {
+	return clamp(text.endsWith('%') ? (readNumber(text) * 255) / 100 : readNumber(text), 0, 255);
+}
 
 /** Reads hex (3, 4, 6, or 8 digits), `rgb()`, and `hsl()`; anything else is `null`. */
 export function parseHsva(input: string | null | undefined): HsvaColor | null {
@@ -62,19 +71,15 @@ export function parseHsva(input: string | null | undefined): HsvaColor | null {
 
 	const match = FUNCTION_PATTERN.exec(text);
 	if (!match) return null;
-	const channels = [Number(match[2]), Number(match[4]), Number(match[5])] as const;
-	const alpha = match[6] === undefined ? 1 : Number(match[6]) / (match[7] ? 100 : 1);
-	if ([...channels, alpha].some((channel) => !Number.isFinite(channel))) return null;
+	const channels = [match[2]!, match[3]!, match[4]!] as const;
+	const alpha = match[5] === undefined ? 1 : Number(match[5]) / (match[6] ? 100 : 1);
+	const [first, second, third] = channels.map(readNumber) as [number, number, number];
+	if (![first, second, third, alpha].every(Number.isFinite)) return null;
 
-	const rgbScale = match[3] === '%' ? 2.55 : 1;
 	const base =
 		match[1]!.toLowerCase() === 'rgb'
-			? rgbToHsv(
-					clamp(channels[0] * rgbScale, 0, 255),
-					clamp(channels[1] * rgbScale, 0, 255),
-					clamp(channels[2] * rgbScale, 0, 255),
-				)
-			: hslToHsv(((channels[0] % 360) + 360) % 360, clamp(channels[1] / 100), clamp(channels[2] / 100));
+			? rgbToHsv(readRgbChannel(channels[0]), readRgbChannel(channels[1]), readRgbChannel(channels[2]))
+			: hslToHsv(((first % 360) + 360) % 360, clamp(second / 100), clamp(third / 100));
 	return { ...base, a: clamp(alpha) };
 }
 

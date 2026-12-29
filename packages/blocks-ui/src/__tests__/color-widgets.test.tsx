@@ -134,8 +134,8 @@ describe('ColorTokenField', () => {
 
 		fireEvent.change(input, { target: { value: 'rgb(59 130 246)' } });
 		expect(last()).toBe('#3B82F6');
-		fireEvent.change(input, { target: { value: 'rgb(100% 0% 0% / 50%)' } });
-		expect(last()).toBe('#FF0000');
+		fireEvent.change(input, { target: { value: 'rgb(100% 128 0 / 50%)' } });
+		expect(last()).toBe('#FF8000');
 		fireEvent.change(input, { target: { value: 'hsl(-120 100% 50%)' } });
 		expect(last()).toBe('#0000FF');
 	});
