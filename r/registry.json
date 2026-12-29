@@ -5529,6 +5529,16 @@
           "target": "@ui/settings-cards/default-integrations.ts"
         },
         {
+          "path": "registry/constructive/blocks/settings-cards/google-fonts.ts",
+          "type": "registry:lib",
+          "target": "@ui/settings-cards/google-fonts.ts"
+        },
+        {
+          "path": "registry/constructive/blocks/settings-cards/google-fonts-integration-card.tsx",
+          "type": "registry:component",
+          "target": "@ui/settings-cards/google-fonts-integration-card.tsx"
+        },
+        {
           "path": "registry/constructive/blocks/settings-cards/integration-icons.tsx",
           "type": "registry:component",
           "target": "@ui/settings-cards/integration-icons.tsx"
@@ -8230,6 +8240,11 @@
         {
           "path": "registry/constructive/blocks/sheets/utils/use-resize-observer.ts",
           "target": "@ui/sheets/utils/use-resize-observer.ts",
+          "type": "registry:lib"
+        },
+        {
+          "path": "registry/constructive/blocks/sheets/utils/uuid.utils.ts",
+          "target": "@ui/sheets/utils/uuid.utils.ts",
           "type": "registry:lib"
         }
       ]
