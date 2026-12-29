@@ -203,4 +203,120 @@ describe('dynamic documents over a model resolved from an executable schema', ()
 		const empty = buildUploadDocument({ ...operation, payloadFields: [] }, { owner: 'entity-1' });
 		expect(empty.read(await run(empty))).toEqual({ __typename: 'UploadPayload' });
 	});
+
+	it('selects nested multi-hop relations via NestedRelationSelection in buildListDocument', async () => {
+		const nestedSchema = buildSchema(`
+			type UserProfile { id: ID!, displayName: String, avatar: String }
+			type User { id: ID!, email: String, profile: UserProfile }
+			type Membership { id: ID!, role: String, user: User }
+			type MembershipsConnection { nodes: [Membership]!, totalCount: Int }
+			type UsersConnection { nodes: [User]! }
+			type UserProfilesConnection { nodes: [UserProfile]! }
+			type Query {
+				memberships(first: Int): MembershipsConnection
+				users(first: Int): UsersConnection
+				userProfiles(first: Int): UserProfilesConnection
+			}
+		`);
+		const text = { gqlType: 'String', pgType: 'text', isArray: false };
+		const idType = { gqlType: 'ID', pgType: 'uuid', isArray: false };
+		const profileMeta: MetaschemaTable = {
+			name: 'UserProfile',
+			query: { all: 'userProfiles' },
+			fields: [
+				{ name: 'id', isPrimaryKey: true, type: idType },
+				{ name: 'displayName', type: text },
+				{ name: 'avatar', type: text },
+			],
+		};
+		const userMeta: MetaschemaTable = {
+			name: 'User',
+			query: { all: 'users' },
+			fields: [
+				{ name: 'id', isPrimaryKey: true, type: idType },
+				{ name: 'email', type: text },
+			],
+			relations: {
+				hasOne: [{ fieldName: 'profile', isUnique: true, referencedBy: { name: 'UserProfile' }, keys: [{ name: 'userId', type: idType }] }],
+			},
+		};
+		const membershipMeta: MetaschemaTable = {
+			name: 'Membership',
+			query: { all: 'memberships' },
+			fields: [
+				{ name: 'id', isPrimaryKey: true, type: idType },
+				{ name: 'userId', type: idType },
+				{ name: 'role', type: text },
+			],
+			relations: {
+				belongsTo: [{ fieldName: 'user', isUnique: false, references: { name: 'User' }, keys: [{ name: 'userId', type: idType }] }],
+			},
+		};
+		const nestedRoot = {
+			memberships: () => ({
+				nodes: [
+					{
+						id: 'mem-1',
+						role: 'admin',
+						user: {
+							id: 'u-1',
+							email: 'ada@analytical.io',
+							profile: { id: 'p-1', displayName: 'Ada Lovelace', avatar: 'file-1' },
+						},
+					},
+				],
+				totalCount: 1,
+			}),
+		};
+		const nestedExec: GraphQLExecutor = async <T>(source: string, variables?: Record<string, unknown>) => {
+			const res = await graphql({ schema: nestedSchema, source, variableValues: variables, rootValue: nestedRoot });
+			if (res.errors?.length) throw new Error(res.errors.map((e) => e.message).join('\n'));
+			return res.data as T;
+		};
+		const resolver = createTableModelResolver([membershipMeta, userMeta, profileMeta]);
+		const membershipModel = await resolver.resolve(nestedExec, 'Membership');
+		const userModel = await resolver.resolve(nestedExec, 'User');
+		const profileModel = await resolver.resolve(nestedExec, 'UserProfile');
+
+		const doc = buildListDocument(membershipModel, {
+			columns: ['id', 'role'],
+			relations: [
+				{
+					fieldName: 'user',
+					model: userModel,
+					columns: ['id', 'email'],
+					relations: [
+						{
+							fieldName: 'profile',
+							model: profileModel,
+							columns: ['displayName', 'avatar'],
+						},
+					],
+				},
+			],
+		});
+		const result = doc.read(await nestedExec(doc.source, doc.variables));
+		expect(result.rows).toEqual([
+			{
+				id: 'mem-1',
+				role: 'admin',
+				user: {
+					id: 'u-1',
+					email: 'ada@analytical.io',
+					profile: {
+						id: 'p-1',
+						displayName: 'Ada Lovelace',
+						avatar: 'file-1',
+					},
+				},
+			},
+		]);
+
+		expect(() =>
+			buildListDocument(membershipModel, {
+				columns: ['id'],
+				relations: [{ fieldName: 'user', model: profileModel, columns: ['displayName'] }],
+			}),
+		).toThrow(expect.objectContaining({ code: 'UNKNOWN_FIELD' }));
+	});
 });

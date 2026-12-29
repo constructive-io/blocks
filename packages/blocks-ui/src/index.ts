@@ -151,10 +151,14 @@ export {
 	UserDirectoryProvider,
 	UserPicker,
 	UserPickerBlock,
+	UserProfileAvatar,
 	normalizeUserDirectoryItem,
 	normalizeUserDirectoryItems,
+	useResolvedUser,
 	useUserDirectory,
 	type ResolvedUserFieldMapping,
+	type UseResolvedUserOptions,
+	type UseResolvedUserResult,
 	type UserAvatarUrlResolver,
 	type UserDirectoryContextValue,
 	type UserDirectoryFetchHandler,
@@ -168,6 +172,7 @@ export {
 	type UserDirectorySourceConfig,
 	type UserFieldMapping,
 	type UserPickerProps,
+	type UserProfileAvatarProps,
 } from './user-directory';
 export { DividerBlock, FieldGroupBlock, RepeaterGroupBlock } from './group-widgets';
 export { TermsOfServiceFieldBlock } from './terms-widgets';

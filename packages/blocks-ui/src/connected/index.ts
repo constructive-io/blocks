@@ -15,3 +15,10 @@ export {
 	type ConstructiveUserDirectoryAdapter,
 	type ConstructiveUserDirectoryOptions,
 } from './user-directory-adapter';
+export {
+	UserProfileAvatar,
+	useResolvedUser,
+	type UseResolvedUserOptions,
+	type UseResolvedUserResult,
+	type UserProfileAvatarProps,
+} from '../user-directory';

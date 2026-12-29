@@ -423,6 +423,7 @@ export {
 	BreadcrumbEllipsis,
 } from './components/breadcrumb';
 export { Avatar, AvatarImage, AvatarFallback } from './components/avatar';
+export { UserAvatar, type UserAvatarProps, type UserAvatarSize } from './components/user-avatar';
 export {
 	Item,
 	ItemMedia,
