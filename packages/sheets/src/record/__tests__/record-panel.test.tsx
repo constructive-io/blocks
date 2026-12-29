@@ -18,7 +18,7 @@ import { Sheets } from '../../grid/sheets';
 import type { SheetsHandle } from '../../grid/sheets.types';
 import type { SheetsRowIdentifier } from '../../row-identity';
 import type { RecordedMutation } from '../../testing/model-backend';
-import { createTortureBackend, type TortureBackend } from '../../adapter/__tests__/torture-backend';
+import { createTortureBackend } from '../../adapter/__tests__/torture-backend';
 import { createUploadBackends, type UploadBackends } from '../../uploads/__tests__/upload-backends';
 
 const toast = vi.hoisted(() => ({ error: vi.fn(), success: vi.fn(), info: vi.fn(), warning: vi.fn() }));
@@ -128,11 +128,12 @@ describe('record panel', () => {
 		execute?: SheetsExecuteFn;
 		storage?: SheetsConfig['storage'];
 		handle?: React.RefObject<SheetsHandle | null>;
+		infiniteScroll?: boolean;
 		/** The table has no rows: wait for the empty state instead of the first row. */
 		empty?: boolean;
 	}
 
-	async function mount(table: string, backend: TortureBackend, options: MountOptions = {}) {
+	async function mount(table: string, backend: Pick<ReturnType<typeof createTortureBackend>, 'execute'>, options: MountOptions = {}) {
 		const config: SheetsConfig = {
 			endpoint: 'https://data.local/graphql',
 			auth: { mode: 'embedded', getToken: () => null, getIdentityKey: () => 'user-1' },
@@ -148,6 +149,7 @@ describe('record panel', () => {
 							ref={options.handle}
 							tableName={table}
 							recordId={recordId}
+							infiniteScroll={options.infiniteScroll}
 							onRecordOpenChange={options.onRecordOpenChange}
 						/>
 					</SheetsProvider>
@@ -453,6 +455,7 @@ describe('record panel', () => {
 		storage.rows.AppFile.push(...photos.map(({ id, key }) => ({ id, key, downloadUrl: `https://cdn.local/${key}.png` })));
 		Object.assign(record, { avatar: photos[0], gallery: photos });
 		await mount('DomainKind', backend, {
+			infiniteScroll: true,
 			recordId: String(record.id),
 			storage: { endpoint: 'https://storage.local/graphql', execute: storage.execute },
 		});
@@ -503,7 +506,7 @@ describe('record panel', () => {
 		await fire(input, 'change');
 		await fire(buttonIn(gallery, 'Upload & Save'), 'click');
 		await waitUntil(() => backend.refusals > 0, 'the server waiting for confirmation');
-		await pressKey(document.activeElement!, 'Escape');
+		await fire(buttonIn(gallery, 'Close'), 'click');
 		await waitUntil(() => !gallery.querySelector('input[type="file"]'), 'the editor to close');
 		expect(buttonIn(gallery, 'Remove Existing.png').disabled).toBe(true);
 
