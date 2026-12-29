@@ -41,6 +41,7 @@ export {
 	InputBlock,
 	JsonEditorBlock,
 	LocationInputBlock,
+	MarkdownEditorBlock,
 	NumberInputBlock,
 	PhoneInputBlock,
 	QuantityInputBlock,

@@ -500,4 +500,54 @@ describe('defaultBlockRegistry', () => {
 			}),
 		);
 	});
+
+	it('renders MarkdownEditor with full and compact zero-dep presets and formats Markdown blocks', () => {
+		const onChange = vi.fn();
+		const mdDoc = doc({
+			type: 'Page',
+			key: 'md-page',
+			props: { title: 'Docs' },
+			children: [
+				{
+					type: 'Markdown',
+					key: 'intro',
+					props: { content: '## Overview\n\nUse **bold** and `code`.' },
+					children: [],
+				},
+				{
+					type: 'Form',
+					key: 'md-form',
+					props: {},
+					children: [
+						field('MarkdownEditor', { name: 'label_md', label: 'Inline label', variant: 'compact' }),
+						field('MarkdownEditor', { name: 'body_md', label: 'Body markdown' }),
+					],
+				},
+			],
+		});
+
+		const { container } = render(
+			<DocumentRenderer
+				document={mdDoc}
+				registry={defaultBlockRegistry}
+				initialValues={{ label_md: 'Event date', body_md: 'Initial body' }}
+				onChange={onChange}
+			/>,
+		);
+
+		// Markdown display block renders formatted HTML rather than raw markdown tokens
+		expect(container.querySelector('[data-slot="markdown"] h2')?.textContent).toBe('Overview');
+		expect(container.querySelector('[data-slot="markdown"] strong')?.textContent).toBe('bold');
+		expect(container.querySelector('[data-slot="markdown"] code')?.textContent).toBe('code');
+
+		// Both compact and full MarkdownEditor variants render with the zero-dep editor
+		const editors = container.querySelectorAll('[data-slot="markdown-editor"]');
+		expect(editors).toHaveLength(2);
+		expect(editors[0]?.getAttribute('data-variant')).toBe('compact');
+		expect(editors[1]?.getAttribute('data-variant')).toBe('full');
+
+		const compactInput = screen.getByLabelText(/Inline label/) as HTMLTextAreaElement;
+		fireEvent.change(compactInput, { target: { value: '**Event date**' } });
+		expect(onChange).toHaveBeenLastCalledWith({ label_md: '**Event date**', body_md: 'Initial body' });
+	});
 });

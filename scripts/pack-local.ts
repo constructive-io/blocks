@@ -18,7 +18,8 @@ const packages = [
   'json-schema-to-blocks',
   'meta-to-blocks',
   'flow-to-blocks',
-  '@constructive-io/blocks-ui'
+  '@constructive-io/blocks-ui',
+  '@constructive-io/forms-markdown'
 ];
 
 function run(command: string, args: string[], options?: { ignoreLifecycleScripts?: boolean }): Promise<void> {

@@ -15,8 +15,10 @@ import {
 	ListTodo,
 	Minus,
 	Quote,
+	RemoveFormatting,
 	Strikethrough,
 	Table,
+	Underline,
 } from 'lucide-react';
 import { type ComponentType, type KeyboardEvent, type MouseEvent, type ReactNode, type RefObject, useCallback, useRef, useState } from 'react';
 
@@ -26,12 +28,18 @@ import { Button } from './button';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from './tabs';
 import { Tooltip, TooltipContent, TooltipTrigger } from './tooltip';
 
+export type MarkdownEditorVariant = 'compact' | 'full';
+
 export interface MarkdownEditorProps {
 	value: string;
 	onChange: (value: string) => void;
 	onBlur?: () => void;
+	id?: string;
+	name?: string;
 	placeholder?: string;
 	disabled?: boolean;
+	readOnly?: boolean;
+	variant?: MarkdownEditorVariant;
 	minHeight?: number;
 	className?: string;
 	/** Optional custom preview renderer (e.g. marked + DOMPurify for full GFM). */
@@ -112,6 +120,85 @@ function insertBlock(
 		textarea.setSelectionRange(newPos, newPos);
 	});
 }
+
+function clearInlineFormatting(textarea: HTMLTextAreaElement, onChange: (v: string) => void) {
+	const text = textarea.value;
+	const start = textarea.selectionStart;
+	const end = textarea.selectionEnd;
+	const hasSelection = end > start;
+	const rangeStart = hasSelection ? start : 0;
+	const rangeEnd = hasSelection ? end : text.length;
+	const target = text.substring(rangeStart, rangeEnd);
+	const cleaned = target
+		.replace(/\[([^\]]+)\]\(([^)]+)\)/g, '$1')
+		.replace(/<\/?u>/gi, '')
+		.replace(/\*\*\*([^*]+)\*\*\*/g, '$1')
+		.replace(/\*\*([^*]+)\*\*/g, '$1')
+		.replace(/\*([^*]+)\*/g, '$1')
+		.replace(/~~([^~]+)~~/g, '$1')
+		.replace(/`([^`]+)`/g, '$1');
+
+	if (cleaned === target) return;
+	const next = text.substring(0, rangeStart) + cleaned + text.substring(rangeEnd);
+	onChange(next);
+	requestAnimationFrame(() => {
+		textarea.focus();
+		if (hasSelection) {
+			textarea.setSelectionRange(rangeStart, rangeStart + cleaned.length);
+		} else {
+			textarea.setSelectionRange(cleaned.length, cleaned.length);
+		}
+	});
+}
+
+function insertLink(textarea: HTMLTextAreaElement, onChange: (v: string) => void) {
+	const text = textarea.value;
+	const start = textarea.selectionStart;
+	const end = textarea.selectionEnd;
+	const selectedText = text.substring(start, end);
+	if (selectedText) {
+		wrapSelection(textarea, onChange, '[', '](url)');
+	} else {
+		const newText = text.substring(0, start) + '[link text](url)' + text.substring(end);
+		onChange(newText);
+		requestAnimationFrame(() => {
+			textarea.focus();
+			textarea.setSelectionRange(start + 1, start + 10);
+		});
+	}
+}
+
+const COMPACT_TOOLBAR_ACTIONS: ToolbarAction[] = [
+	{
+		icon: Bold,
+		label: 'Bold',
+		shortcut: 'Ctrl+B',
+		action: (t, _v, o) => wrapSelection(t, o, '**', '**'),
+	},
+	{
+		icon: Italic,
+		label: 'Italic',
+		shortcut: 'Ctrl+I',
+		action: (t, _v, o) => wrapSelection(t, o, '*', '*'),
+	},
+	{
+		icon: Underline,
+		label: 'Underline',
+		shortcut: 'Ctrl+U',
+		action: (t, _v, o) => wrapSelection(t, o, '<u>', '</u>'),
+	},
+	{
+		icon: RemoveFormatting,
+		label: 'Clear formatting',
+		action: (t, _v, o) => clearInlineFormatting(t, o),
+	},
+	{
+		icon: Link,
+		label: 'Link',
+		shortcut: 'Ctrl+K',
+		action: (t, _v, o) => insertLink(t, o),
+	},
+];
 
 const TOOLBAR_ACTIONS: ToolbarAction[] = [
 	{
@@ -289,9 +376,13 @@ export function MarkdownEditor({
 	value,
 	onChange,
 	onBlur,
+	id,
+	name,
 	placeholder = 'Write your content here...',
 	disabled = false,
-	minHeight = 200,
+	readOnly = false,
+	variant = 'full',
+	minHeight,
 	className,
 	renderPreview: customRenderPreview,
 	'aria-describedby': ariaDescribedBy,
@@ -299,10 +390,12 @@ export function MarkdownEditor({
 }: MarkdownEditorProps) {
 	const textareaRef = useRef<HTMLTextAreaElement>(null);
 	const [activeTab, setActiveTab] = useState<string>('write');
+	const resolvedMinHeight = minHeight ?? (variant === 'compact' ? 44 : 200);
+	const controlsDisabled = disabled || readOnly;
 
 	const handleKeyDown = useCallback(
 		(e: KeyboardEvent<HTMLTextAreaElement>) => {
-			if (!textareaRef.current) return;
+			if (!textareaRef.current || controlsDisabled) return;
 
 			const isMod = e.ctrlKey || e.metaKey;
 
@@ -312,26 +405,71 @@ export function MarkdownEditor({
 			} else if (isMod && e.key === 'i') {
 				e.preventDefault();
 				wrapSelection(textareaRef.current, onChange, '*', '*');
+			} else if (isMod && e.key === 'u') {
+				e.preventDefault();
+				wrapSelection(textareaRef.current, onChange, '<u>', '</u>');
 			} else if (isMod && e.key === 'k') {
 				e.preventDefault();
-				const text = textareaRef.current.value;
-				const start = textareaRef.current.selectionStart;
-				const end = textareaRef.current.selectionEnd;
-				const selectedText = text.substring(start, end);
-				if (selectedText) {
-					wrapSelection(textareaRef.current, onChange, '[', '](url)');
-				} else {
-					const newText = text.substring(0, start) + '[link text](url)' + text.substring(end);
-					onChange(newText);
-					requestAnimationFrame(() => {
-						textareaRef.current?.focus();
-						textareaRef.current?.setSelectionRange(start + 1, start + 10);
-					});
-				}
+				insertLink(textareaRef.current, onChange);
 			}
 		},
-		[onChange],
+		[controlsDisabled, onChange],
 	);
+
+	if (variant === 'compact') {
+		return (
+			<div
+				data-slot='markdown-editor'
+				data-variant='compact'
+				className={cn(
+					'border-input bg-background focus-within:border-ring focus-within:ring-ring/20 rounded-lg border transition-colors focus-within:ring-2',
+					className,
+				)}
+			>
+				<div className='bg-muted/30 flex flex-wrap items-center gap-0.5 border-b px-1.5 py-1'>
+					{COMPACT_TOOLBAR_ACTIONS.slice(0, 4).map((action) => (
+						<ToolbarButton
+							key={action.label}
+							action={action}
+							textareaRef={textareaRef}
+							value={value}
+							onChange={onChange}
+							disabled={controlsDisabled}
+						/>
+					))}
+					<div className='bg-border mx-1 h-4 w-px' />
+					{COMPACT_TOOLBAR_ACTIONS.slice(4).map((action) => (
+						<ToolbarButton
+							key={action.label}
+							action={action}
+							textareaRef={textareaRef}
+							value={value}
+							onChange={onChange}
+							disabled={controlsDisabled}
+						/>
+					))}
+				</div>
+				<textarea
+					ref={textareaRef}
+					id={id}
+					name={name}
+					data-slot='textarea'
+					value={value}
+					onChange={(e) => onChange(e.target.value)}
+					onBlur={onBlur}
+					onKeyDown={handleKeyDown}
+					placeholder={placeholder}
+					disabled={disabled}
+					readOnly={readOnly}
+					rows={1}
+					className='placeholder:text-muted-foreground/72 flex min-h-0 w-full resize-y rounded-none border-0 bg-transparent px-3 py-2 text-sm outline-none disabled:cursor-not-allowed disabled:opacity-50'
+					style={{ minHeight: resolvedMinHeight }}
+					aria-describedby={ariaDescribedBy}
+					aria-invalid={ariaInvalid}
+				/>
+			</div>
+		);
+	}
 
 	const previewContent = !value ? (
 		<p className='text-muted-foreground italic'>Nothing to preview</p>
@@ -342,7 +480,14 @@ export function MarkdownEditor({
 	);
 
 	return (
-		<div className={cn('@container rounded-md border', className)}>
+		<div
+			data-slot='markdown-editor'
+			data-variant='full'
+			className={cn(
+				'@container border-input bg-background focus-within:border-ring focus-within:ring-ring/20 rounded-lg border transition-colors focus-within:ring-2',
+				className,
+			)}
+		>
 			<Tabs value={activeTab} onValueChange={setActiveTab} className='flex flex-col'>
 				<div className='bg-muted/30 border-b'>
 					<div className='flex flex-wrap items-center px-2 @md:flex-nowrap @md:justify-between'>
@@ -370,7 +515,7 @@ export function MarkdownEditor({
 										textareaRef={textareaRef}
 										value={value}
 										onChange={onChange}
-										disabled={disabled}
+										disabled={controlsDisabled}
 									/>
 								))}
 								<div className='bg-border mx-1 h-4 w-px' />
@@ -381,7 +526,7 @@ export function MarkdownEditor({
 										textareaRef={textareaRef}
 										value={value}
 										onChange={onChange}
-										disabled={disabled}
+										disabled={controlsDisabled}
 									/>
 								))}
 								<div className='bg-border mx-1 h-4 w-px' />
@@ -392,7 +537,7 @@ export function MarkdownEditor({
 										textareaRef={textareaRef}
 										value={value}
 										onChange={onChange}
-										disabled={disabled}
+										disabled={controlsDisabled}
 									/>
 								))}
 								<div className='bg-border mx-1 h-4 w-px' />
@@ -403,7 +548,7 @@ export function MarkdownEditor({
 										textareaRef={textareaRef}
 										value={value}
 										onChange={onChange}
-										disabled={disabled}
+										disabled={controlsDisabled}
 									/>
 								))}
 								<div className='bg-border mx-1 h-4 w-px' />
@@ -414,7 +559,7 @@ export function MarkdownEditor({
 										textareaRef={textareaRef}
 										value={value}
 										onChange={onChange}
-										disabled={disabled}
+										disabled={controlsDisabled}
 									/>
 								))}
 							</div>
@@ -425,6 +570,8 @@ export function MarkdownEditor({
 				<TabsContent value='write' className='mt-0 flex-1'>
 					<textarea
 						ref={textareaRef}
+						id={id}
+						name={name}
 						data-slot='textarea'
 						value={value}
 						onChange={(e) => onChange(e.target.value)}
@@ -432,15 +579,16 @@ export function MarkdownEditor({
 						onKeyDown={handleKeyDown}
 						placeholder={placeholder}
 						disabled={disabled}
+						readOnly={readOnly}
 						className='placeholder:text-muted-foreground/72 flex w-full min-h-0 resize-none rounded-none border-0 bg-transparent px-3 py-2 text-base outline-none disabled:cursor-not-allowed disabled:opacity-50 sm:text-sm'
-						style={{ minHeight }}
+						style={{ minHeight: resolvedMinHeight }}
 						aria-describedby={ariaDescribedBy}
 						aria-invalid={ariaInvalid}
 					/>
 				</TabsContent>
 
 				<TabsContent value='preview' className='mt-0 flex-1'>
-					<div className='overflow-auto p-4' style={{ minHeight }}>
+					<div className='overflow-auto p-4' style={{ minHeight: resolvedMinHeight }}>
 						{previewContent}
 					</div>
 				</TabsContent>

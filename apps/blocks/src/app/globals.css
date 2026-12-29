@@ -20,6 +20,7 @@
 @source '../../../../packages/ui/src/components/auth-pages';
 @source '../../../../packages/ui/src/components/dashboard-tiles';
 @source '../../../../packages/blocks-ui/src';
+@source '../../../../packages/forms-markdown/src';
 
 html {
   scroll-padding-top: 4.5rem;

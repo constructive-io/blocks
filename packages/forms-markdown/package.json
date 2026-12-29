@@ -1,0 +1,96 @@
+{
+  "name": "@constructive-io/forms-markdown",
+  "version": "0.1.0",
+  "description": "Opt-in TipTap WYSIWYG markdown editor form pack and blocks-renderer registry plugin for Constructive Blocks",
+  "keywords": [
+    "react",
+    "tiptap",
+    "markdown",
+    "wysiwyg",
+    "editor",
+    "forms",
+    "blocks",
+    "registry"
+  ],
+  "author": "Constructive",
+  "license": "MIT",
+  "homepage": "https://constructive-io.github.io/blocks/",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/constructive-io/blocks.git",
+    "directory": "packages/forms-markdown"
+  },
+  "bugs": {
+    "url": "https://github.com/constructive-io/blocks/issues"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "type": "module",
+  "sideEffects": false,
+  "exports": {
+    ".": {
+      "import": {
+        "types": "./dist/index.d.ts",
+        "default": "./dist/index.js"
+      },
+      "require": {
+        "types": "./dist/index.d.cts",
+        "default": "./dist/index.cjs"
+      }
+    }
+  },
+  "main": "./dist/index.cjs",
+  "module": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "build": "tsup",
+    "prepack": "pnpm build",
+    "dev": "tsup --watch",
+    "lint:types": "tsrs --noEmit",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "clean": "rm -rf dist"
+  },
+  "dependencies": {
+    "@tiptap/core": "^3.35.3",
+    "@tiptap/extension-list": "^3.35.3",
+    "@tiptap/extension-table": "^3.35.3",
+    "@tiptap/extensions": "^3.35.3",
+    "@tiptap/markdown": "^3.35.3",
+    "@tiptap/pm": "^3.35.3",
+    "@tiptap/react": "^3.35.3",
+    "@tiptap/starter-kit": "^3.35.3",
+    "lucide-react": "^0.525.0"
+  },
+  "peerDependencies": {
+    "@constructive-io/ui": ">=0.17.0",
+    "blocks-renderer": ">=0.5.0",
+    "blocks-schema": ">=0.5.0",
+    "react": "^18.0.0 || ^19.0.0",
+    "react-dom": "^18.0.0 || ^19.0.0"
+  },
+  "devDependencies": {
+    "@base-ui/react": "^1.0.0",
+    "@constructive-io/blocks-ui": "workspace:*",
+    "@constructive-io/ui": "workspace:*",
+    "@testing-library/react": "^16.3.1",
+    "@types/react": "^19.3.0",
+    "@types/react-dom": "^19.2.3",
+    "blocks-renderer": "workspace:^",
+    "blocks-schema": "workspace:^",
+    "jsdom": "^26.1.0",
+    "react": "^19.3.0",
+    "react-dom": "^19.3.0",
+    "tsrs": "7.1.0-beta.tsrs5",
+    "tsup": "^8.5.1",
+    "typescript": "^5.9.3",
+    "vitest": "^5.1.2"
+  },
+  "engines": {
+    "node": ">=24.0.0"
+  }
+}
