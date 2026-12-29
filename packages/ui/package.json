@@ -1046,8 +1046,11 @@
     "@constructive-io/data": "workspace:^",
     "@constructive-io/integration-icons": "workspace:^",
     "@constructive-io/tabular-import": "^0.4.0",
+    "blocks-renderer": "workspace:^",
+    "blocks-schema": "workspace:^",
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
+    "json-schema-to-blocks": "workspace:^",
     "sugar-high": "^1.2.1",
     "tailwind-merge": "^3.4.0"
   },

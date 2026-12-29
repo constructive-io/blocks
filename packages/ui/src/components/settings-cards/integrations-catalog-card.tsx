@@ -16,17 +16,21 @@ import { useOptionalCardStack } from '../stack/stack-context';
 import type { CardInjectedProps } from '../stack/stack.types';
 
 import { DEFAULT_INTEGRATIONS } from './default-integrations';
-import {
-	GoogleFontsIntegrationCard,
-	type GoogleFontsIntegrationCardProps,
-} from './google-fonts-integration-card';
+import type { GoogleFontsIntegrationCardProps } from './google-fonts-integration-card';
 import { IntegrationConfigCard, type IntegrationConfigCardProps } from './integration-config-card';
 import { IntegrationIconBadge } from './integration-icons';
+import { isCustomBlockDocument, resolveIntegrationDocument } from './integration-schemas';
 import type { GoogleFontsValue, IntegrationProvider } from './types';
 
-export interface IntegrationsCatalogCardProps extends Pick<IntegrationConfigCardProps, 'onConnect' | 'onDisconnect'> {
+export interface IntegrationsCatalogCardProps
+	extends Pick<
+		IntegrationConfigCardProps,
+		'onConnect' | 'onOAuthConnect' | 'onDisconnect' | 'blockRegistry' | 'customBlocks'
+	> {
 	providers?: readonly IntegrationProvider[];
 	connectedIds?: readonly string[];
+	/** Optional map of provider ID → connected account identifier (email/handle) for OAuth cards. */
+	connectedAccounts?: Record<string, string>;
 	card?: CardInjectedProps['card'];
 	onConfigure?: (provider: IntegrationProvider) => void;
 	googleFonts?: Omit<GoogleFontsIntegrationCardProps, 'compactHeader' | 'provider'>;
@@ -34,10 +38,6 @@ export interface IntegrationsCatalogCardProps extends Pick<IntegrationConfigCard
 
 function StackedIntegrationConfigCard({ card, ...props }: IntegrationConfigCardProps & CardInjectedProps) {
 	return <IntegrationConfigCard {...props} compactHeader onComplete={card.close} />;
-}
-
-function StackedGoogleFontsCard({ card: _card, ...props }: GoogleFontsIntegrationCardProps & CardInjectedProps) {
-	return <GoogleFontsIntegrationCard {...props} compactHeader />;
 }
 
 const emptyConnectedIds: readonly string[] = [];
@@ -56,10 +56,14 @@ type IntegrationListProps = IntegrationsCatalogCardProps & {
 function IntegrationList({
 	providers = DEFAULT_INTEGRATIONS,
 	connectedIds = emptyConnectedIds,
+	connectedAccounts,
 	card,
 	onConnect,
+	onOAuthConnect,
 	onDisconnect,
 	onConfigure,
+	blockRegistry,
+	customBlocks,
 	googleFonts,
 	connectedOnly = false,
 }: IntegrationListProps) {
@@ -127,32 +131,25 @@ function IntegrationList({
 		if (onConfigure) {
 			onConfigure(provider);
 		} else if (card) {
-			if (provider.id === 'google-fonts') {
-				card.push({
-					id: `integration-${provider.id}`,
-					title: provider.name,
-					description: 'Free fonts library',
-					icon: <IntegrationIconBadge provider={provider} bare />,
-					headerSize: 'lg',
-					Component: StackedGoogleFontsCard,
-					props: {
-						provider,
-						...googleFonts,
-					},
-				});
-				return;
-			}
+			const isCustom = isCustomBlockDocument(resolveIntegrationDocument(provider));
 			card.push({
 				id: `integration-${provider.id}`,
 				title: provider.name,
-				description: provider.category ?? (connected.has(provider.id) ? 'Connected service' : 'Connect integration'),
+				description: isCustom
+					? provider.description
+					: (provider.category ?? (connected.has(provider.id) ? 'Connected service' : 'Connect integration')),
 				icon: <IntegrationIconBadge provider={provider} bare />,
 				headerSize: 'lg',
 				Component: StackedIntegrationConfigCard,
 				props: {
 					provider,
 					connected: connected.has(provider.id),
+					connectedAccount: connectedAccounts?.[provider.id],
+					blockRegistry,
+					customBlocks,
+					googleFonts,
 					onConnect,
+					onOAuthConnect,
 					onDisconnect,
 				},
 			});
@@ -243,10 +240,14 @@ function MyIntegrationsCard({ card, ...props }: IntegrationsCatalogCardProps & C
 export function IntegrationsCatalogCard({
 	providers = DEFAULT_INTEGRATIONS,
 	connectedIds = emptyConnectedIds,
+	connectedAccounts,
 	card,
 	onConnect,
+	onOAuthConnect,
 	onDisconnect,
 	onConfigure,
+	blockRegistry,
+	customBlocks,
 	googleFonts,
 }: IntegrationsCatalogCardProps) {
 	const [showingMine, setShowingMine] = useState(false);
@@ -289,18 +290,35 @@ export function IntegrationsCatalogCard({
 			stack.updateProps<IntegrationsCatalogCardProps>(mineCardId, {
 				providers,
 				connectedIds,
+				connectedAccounts,
 				onConnect,
+				onOAuthConnect,
 				onDisconnect,
 				onConfigure,
+				blockRegistry,
+				customBlocks,
 				googleFonts: resolvedGoogleFonts,
 			});
 		}
-	}, [mineCardId, stack, providers, connectedIds, onConnect, onDisconnect, onConfigure, resolvedGoogleFonts]);
+	}, [
+		mineCardId,
+		stack,
+		providers,
+		connectedIds,
+		connectedAccounts,
+		onConnect,
+		onOAuthConnect,
+		onDisconnect,
+		onConfigure,
+		blockRegistry,
+		customBlocks,
+		resolvedGoogleFonts,
+	]);
 
 	useEffect(() => {
 		if (resolvedGoogleFonts && stack?.has(googleFontsCardId)) {
-			stack.updateProps<GoogleFontsIntegrationCardProps>(googleFontsCardId, {
-				...resolvedGoogleFonts,
+			stack.updateProps<IntegrationConfigCardProps>(googleFontsCardId, {
+				googleFonts: resolvedGoogleFonts,
 			});
 		}
 	}, [stack, resolvedGoogleFonts]);
@@ -317,7 +335,18 @@ export function IntegrationsCatalogCard({
 			icon: <RiPlugLine className="size-5" />,
 			headerSize: 'lg',
 			Component: MyIntegrationsCard,
-			props: { providers, connectedIds, onConnect, onDisconnect, onConfigure, googleFonts: resolvedGoogleFonts },
+			props: {
+				providers,
+				connectedIds,
+				connectedAccounts,
+				onConnect,
+				onOAuthConnect,
+				onDisconnect,
+				onConfigure,
+				blockRegistry,
+				customBlocks,
+				googleFonts: resolvedGoogleFonts,
+			},
 		});
 	}
 
@@ -328,7 +357,19 @@ export function IntegrationsCatalogCard({
 					<RiArrowLeftLine aria-hidden="true" /> Back to all integrations
 				</Button>
 				<IntegrationList
-					{...{ providers, connectedIds, card, onConnect, onDisconnect, onConfigure, googleFonts: resolvedGoogleFonts }}
+					{...{
+						providers,
+						connectedIds,
+						connectedAccounts,
+						card,
+						onConnect,
+						onOAuthConnect,
+						onDisconnect,
+						onConfigure,
+						blockRegistry,
+						customBlocks,
+						googleFonts: resolvedGoogleFonts,
+					}}
 					connectedOnly
 				/>
 			</div>
@@ -356,7 +397,19 @@ export function IntegrationsCatalogCard({
 				</span>
 			</Button>
 			<IntegrationList
-				{...{ providers, connectedIds, card, onConnect, onDisconnect, onConfigure, googleFonts: resolvedGoogleFonts }}
+				{...{
+					providers,
+					connectedIds,
+					connectedAccounts,
+					card,
+					onConnect,
+					onOAuthConnect,
+					onDisconnect,
+					onConfigure,
+					blockRegistry,
+					customBlocks,
+					googleFonts: resolvedGoogleFonts,
+				}}
 			/>
 		</div>
 	);
