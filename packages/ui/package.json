@@ -700,6 +700,16 @@
         "default": "./dist/components/billing-console/index.cjs"
       }
     },
+    "./auth-security": {
+      "import": {
+        "types": "./dist/components/auth-security/index.d.ts",
+        "default": "./dist/components/auth-security/index.js"
+      },
+      "require": {
+        "types": "./dist/components/auth-security/index.d.cts",
+        "default": "./dist/components/auth-security/index.cjs"
+      }
+    },
     "./settings-cards": {
       "import": {
         "types": "./dist/components/settings-cards/index.d.ts",

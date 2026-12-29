@@ -8,6 +8,7 @@ import {
 	collectFieldNames,
 	isContainerNodeType,
 	isKnownNodeType,
+	isWidgetNodeType,
 	type UINode,
 } from '../node';
 import { validateField } from '../validation';
@@ -118,6 +119,43 @@ describe('zod schemas', () => {
 		const parsed = parseDocument(rowDoc);
 		expect(collectFieldNames(parsed.page)).toEqual(['status', 'review_status', 'priority', 'due_on']);
 		expect(toDocumentJsonSchema()).toBeDefined();
+	});
+
+	it('recognizes composable auth and security widget and block nodes', () => {
+		for (const widgetType of ['TurnstileField', 'OtpInput', 'AccessControlField', 'ApiKeyField']) {
+			expect(isWidgetNodeType(widgetType)).toBe(true);
+			expect(isKnownNodeType(widgetType)).toBe(true);
+		}
+		for (const containerType of ['AuthGate', 'SignInPrompt']) {
+			expect(isContainerNodeType(containerType)).toBe(true);
+			expect(isWidgetNodeType(containerType)).toBe(false);
+			expect(isKnownNodeType(containerType)).toBe(true);
+		}
+		for (const blockType of ['MagicLinkCard', 'TotpSetupCard']) {
+			expect(isWidgetNodeType(blockType)).toBe(false);
+			expect(isKnownNodeType(blockType)).toBe(true);
+		}
+
+		const authDoc = createDocument(
+			node({
+				type: 'Form',
+				key: 'security-form',
+				children: [
+					node({ type: 'AccessControlField', key: 'access', props: { name: 'access', label: 'Access' } }),
+					node({ type: 'TurnstileField', key: 'turnstile', props: { name: 'turnstile_token', label: 'Verification' } }),
+					node({ type: 'OtpInput', key: 'otp', props: { name: 'otp_code', channel: 'email' } }),
+					node({ type: 'ApiKeyField', key: 'api-key', props: { name: 'api_key', scopes: ['read:records'] } }),
+					node({ type: 'MagicLinkCard', key: 'magic', props: { title: 'Magic link' } }),
+					node({ type: 'AuthGate', key: 'gate', props: { loginPath: '/login', nextPath: '/forms/intake' } }),
+					node({ type: 'TotpSetupCard', key: 'totp', props: { secret: 'JBSWY3DPEHPK3PXP' } }),
+				],
+			}),
+			{ id: 'auth-doc' },
+		);
+
+		const parsed = parseDocument(authDoc);
+		expect(collectFieldNames(parsed.page)).toEqual(['access', 'turnstile_token', 'otp_code', 'api_key']);
+		expect(() => parseNode({ type: 'TurnstileField', key: 'bad', props: { className: 'p-4' } })).toThrow();
 	});
 
 	it('rejects raw CSS values, style objects, and className strings', () => {

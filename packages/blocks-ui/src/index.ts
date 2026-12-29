@@ -1,6 +1,16 @@
 export { blockRegistry, containerRegistry, defaultBlockRegistry, widgetRegistry } from './registry';
 export { FieldShell, readOptions, textValue, useNodeField } from './field';
 export type { FieldShellProps, WidgetOption } from './field';
+export {
+	AccessControlFieldBlock,
+	ApiKeyFieldBlock,
+	AuthGateBlock,
+	MagicLinkCardBlock,
+	OtpInputBlock,
+	SignInPromptBlock,
+	TotpSetupCardBlock,
+	TurnstileFieldBlock,
+} from './auth-security';
 export { ActionBarBlock, ButtonBlock, MarkdownBlock, StatCardBlock } from './blocks';
 export {
 	FIELD_WIDTH_MIN,
