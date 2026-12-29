@@ -2128,6 +2128,7 @@
       "docs": "Import: `import { Textarea } from '@/components/ui/textarea'`",
       "registryDependencies": [
         "@constructive/cn",
+        "@constructive/input",
         "@constructive/constructive-theme"
       ],
       "files": [
@@ -7488,6 +7489,80 @@
           "path": "registry/constructive/ui/audio-upload-field.tsx",
           "type": "registry:ui",
           "target": "@ui/audio-upload-field.tsx"
+        }
+      ]
+    },
+    {
+      "name": "token-amount-field",
+      "type": "registry:ui",
+      "title": "Token Amount & Swap Pair Field",
+      "description": "Asset/currency amount input with token selector, Max quick-fill, live fiat estimate, wallet balance, slippage presets, and paired FROM/TO swap field.",
+      "categories": [
+        "form"
+      ],
+      "docs": "Import: `import { TokenAmountField, SwapPairField } from '@/components/ui/token-amount-field'`",
+      "dependencies": [
+        "lucide-react"
+      ],
+      "registryDependencies": [
+        "@constructive/cn",
+        "@constructive/use-controllable-state",
+        "@constructive/popover",
+        "@constructive/constructive-theme"
+      ],
+      "files": [
+        {
+          "path": "registry/constructive/ui/token-amount-field.tsx",
+          "type": "registry:ui",
+          "target": "@ui/token-amount-field.tsx"
+        }
+      ]
+    },
+    {
+      "name": "inline-submit-field",
+      "type": "registry:ui",
+      "title": "Inline Submit Field",
+      "description": "Single-line or expandable comment/prompt input with trailing send icon button, live character counter, Enter-to-submit, and loading state.",
+      "categories": [
+        "form"
+      ],
+      "docs": "Import: `import { InlineSubmitField } from '@/components/ui/inline-submit-field'`",
+      "dependencies": [
+        "lucide-react"
+      ],
+      "registryDependencies": [
+        "@constructive/cn",
+        "@constructive/use-controllable-state",
+        "@constructive/input",
+        "@constructive/constructive-theme"
+      ],
+      "files": [
+        {
+          "path": "registry/constructive/ui/inline-submit-field.tsx",
+          "type": "registry:ui",
+          "target": "@ui/inline-submit-field.tsx"
+        }
+      ]
+    },
+    {
+      "name": "slider-input-field",
+      "type": "registry:ui",
+      "title": "Slider Input Field",
+      "description": "Numeric/currency input with an integrated bottom-border range slider and min/max range captions.",
+      "categories": [
+        "form"
+      ],
+      "docs": "Import: `import { SliderInputField } from '@/components/ui/slider-input-field'`",
+      "registryDependencies": [
+        "@constructive/cn",
+        "@constructive/use-controllable-state",
+        "@constructive/constructive-theme"
+      ],
+      "files": [
+        {
+          "path": "registry/constructive/ui/slider-input-field.tsx",
+          "type": "registry:ui",
+          "target": "@ui/slider-input-field.tsx"
         }
       ]
     },
