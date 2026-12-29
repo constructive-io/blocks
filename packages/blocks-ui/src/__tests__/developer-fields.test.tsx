@@ -107,12 +107,13 @@ describe('developer infrastructure fields in defaultBlockRegistry', () => {
 		);
 		expect(screen.getByText('Weekdays at 2 PM')).toBeDefined();
 
-		// 2. EnvVarsField adds a variable row
+		// 2. EnvVarsField adds a variable row and supports Paste .env import
 		fireEvent.click(screen.getByRole('button', { name: /Add variable/i }));
 		const lastEnvCall = onChange.mock.calls.at(-1)?.[0] as { envVars: unknown[] };
 		expect(lastEnvCall.envVars).toHaveLength(3);
+		expect(container.querySelectorAll('[data-slot="env-var-secret-lock"]')).toHaveLength(1);
 
-		// 3. JsonSchemaField toggles required checkbox
+		// 3. JsonSchemaField toggles required checkbox and switches between Builder and JSON modes
 		fireEvent.click(screen.getByLabelText('Required for count'));
 		expect(onChange).toHaveBeenLastCalledWith(
 			expect.objectContaining({
@@ -122,6 +123,17 @@ describe('developer infrastructure fields in defaultBlockRegistry', () => {
 				],
 			}),
 		);
+		fireEvent.click(screen.getByRole('tab', { name: 'JSON' }));
+		const jsonSource = screen.getByLabelText('JSON Schema source') as HTMLTextAreaElement;
+		expect(JSON.parse(jsonSource.value)).toEqual({
+			type: 'object',
+			properties: {
+				title: { type: 'string' },
+				count: { type: 'integer' },
+			},
+			required: ['title', 'count'],
+		});
+		fireEvent.click(screen.getByRole('tab', { name: 'Builder' }));
 
 		// 4. WebhookField removes an event pill and adds a new one
 		fireEvent.click(screen.getByRole('button', { name: 'Remove event order.paid' }));
