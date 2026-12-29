@@ -34,6 +34,12 @@ function toDrawerView(variant?: FilePickerGridVariant): FilePickerDrawerView {
 	return 'gallery';
 }
 
+function toGridVariant(view: FilePickerDrawerView): FilePickerGridVariant | null {
+	if (view === 'gallery') return 'overlay';
+	if (view === 'captioned' || view === 'masonry') return view;
+	return null;
+}
+
 export interface SheetsFilePickerStackCardProps extends Pick<StorageFilePickerProps,
 	'databaseId' | 'initialBucketKey' | 'lockedBucketKey' | 'multiple' | 'accept' | 'title' | 'description' | 'confirmLabel' | 'gridVariant' | 'defaultGridVariant' | 'onGridVariantChange' | 'showGridVariantToggle'> {
 	transport?: StorageTransport;
@@ -134,7 +140,13 @@ export function SheetsFilePickerStackCard({
 							title={title}
 							description={description}
 							hideHeader
+							allowDelete={false}
 							defaultView={resolvedDefaultView}
+							showViewSwitcher={pickerProps.showGridVariantToggle}
+							onViewChange={pickerProps.onGridVariantChange ? (nextView) => {
+								const nextVariant = toGridVariant(nextView);
+								if (nextVariant) pickerProps.onGridVariantChange?.(nextVariant);
+							} : undefined}
 							onObjectDragStart={startDrag}
 							onSelect={(objects) => void commit(() => onCommit(objects))}
 							onSelectLink={onCommitLink && ((link) => void commit(() => onCommitLink(link)))}

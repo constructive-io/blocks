@@ -131,6 +131,10 @@ export interface FilePickerDrawerProps {
 	resolveObjectUrl?: ResolveObjectUrl;
 	/** The view the drawer opens in (`grid` is accepted as an alias for `gallery`). Default: `gallery`. */
 	defaultView?: FilePickerDrawerView | 'grid';
+	/** Called whenever the user switches view mode (gallery, captioned, masonry, list). */
+	onViewChange?: (view: FilePickerDrawerView) => void;
+	/** When false, hides the view mode switcher dropdown. Defaults to true. */
+	showViewSwitcher?: boolean;
 	/** Open the inline URL bar on initial mount (useful for stories or deep-linked flows). */
 	defaultShowLinkBar?: boolean;
 	/** Current object sort. */
@@ -305,6 +309,8 @@ export function FilePickerDrawer({
 	hideHeader = false,
 	resolveObjectUrl,
 	defaultView = 'gallery',
+	onViewChange,
+	showViewSwitcher = true,
 	defaultShowLinkBar = false,
 	sort,
 	onSortChange,
@@ -372,14 +378,14 @@ export function FilePickerDrawer({
 		return objects.filter((obj) => enabledTypes.some((type) => matchesTypeFilter(obj.mimeType, type)));
 	}, [allTypesEnabled, enabledTypes, objects]);
 
-	const visibleSelectedObjects = React.useMemo(() => {
+	const selectedObjects = React.useMemo(() => {
 		const idSet = new Set(selectedIds);
-		return visibleObjects.filter((obj) => idSet.has(obj.id));
-	}, [selectedIds, visibleObjects]);
+		return objects.filter((obj) => idSet.has(obj.id));
+	}, [selectedIds, objects]);
 
 	const inspected =
-		visibleSelectedObjects.find((obj) => obj.id === selectedIds[selectedIds.length - 1]) ??
-		visibleSelectedObjects[0] ??
+		selectedObjects.find((obj) => obj.id === selectedIds[selectedIds.length - 1]) ??
+		selectedObjects[0] ??
 		null;
 
 	const handleToggleObject = React.useCallback(
@@ -498,8 +504,8 @@ export function FilePickerDrawer({
 
 	const resolvedConfirmLabel =
 		confirmLabel ??
-		(visibleSelectedObjects.length > 1
-			? `Select ${visibleSelectedObjects.length} files`
+		(selectedObjects.length > 1
+			? `Select ${selectedObjects.length} files`
 			: 'Select file');
 
 	const emptyLabel = activeBucket
@@ -750,33 +756,39 @@ export function FilePickerDrawer({
 				<ObjectSortMenu sort={sort} onSortChange={onSortChange} />
 
 				{/* View switcher dropdown */}
-				<DropdownMenu>
-					<DropdownMenuTrigger asChild>
-						<button
-							type="button"
-							aria-label={`View mode: ${activeViewMeta.label}`}
-							className={cn(CONTROL_TRIGGER_CLASS, 'px-2', focusRingClass)}
-						>
-							<ActiveViewIcon className="size-3.5 text-foreground" aria-hidden="true" />
-							<ChevronDownIcon className="size-3 text-muted-foreground" aria-hidden="true" />
-						</button>
-					</DropdownMenuTrigger>
-					<DropdownMenuContent align="end" className="min-w-36">
-						<DropdownMenuRadioGroup
-							value={view}
-							onValueChange={(value) => {
-								if (typeof value === 'string') setView(value as FilePickerDrawerView);
-							}}
-						>
-							{VIEW_OPTIONS.map(({ value, label, icon: OptionIcon }) => (
-								<DropdownMenuRadioItem key={value} value={value}>
-									<OptionIcon className="size-3.5 text-muted-foreground" aria-hidden="true" />
-									<span>{label}</span>
-								</DropdownMenuRadioItem>
-							))}
-						</DropdownMenuRadioGroup>
-					</DropdownMenuContent>
-				</DropdownMenu>
+				{showViewSwitcher ? (
+					<DropdownMenu>
+						<DropdownMenuTrigger asChild>
+							<button
+								type="button"
+								aria-label={`View mode: ${activeViewMeta.label}`}
+								className={cn(CONTROL_TRIGGER_CLASS, 'px-2', focusRingClass)}
+							>
+								<ActiveViewIcon className="size-3.5 text-foreground" aria-hidden="true" />
+								<ChevronDownIcon className="size-3 text-muted-foreground" aria-hidden="true" />
+							</button>
+						</DropdownMenuTrigger>
+						<DropdownMenuContent align="end" className="min-w-36">
+							<DropdownMenuRadioGroup
+								value={view}
+								onValueChange={(value) => {
+									if (typeof value === 'string') {
+										const nextView = value as FilePickerDrawerView;
+										setView(nextView);
+										onViewChange?.(nextView);
+									}
+								}}
+							>
+								{VIEW_OPTIONS.map(({ value, label, icon: OptionIcon }) => (
+									<DropdownMenuRadioItem key={value} value={value}>
+										<OptionIcon className="size-3.5 text-muted-foreground" aria-hidden="true" />
+										<span>{label}</span>
+									</DropdownMenuRadioItem>
+								))}
+							</DropdownMenuRadioGroup>
+						</DropdownMenuContent>
+					</DropdownMenu>
+				) : null}
 
 				{hideHeader && canAddAnything ? (
 					<DropdownMenu>
@@ -1300,8 +1312,8 @@ export function FilePickerDrawer({
 									className="max-w-[200px] truncate text-[13px] font-semibold text-foreground"
 									title={objectDisplayName(inspected)}
 								>
-									{visibleSelectedObjects.length > 1
-										? `${visibleSelectedObjects.length} files selected`
+									{selectedObjects.length > 1
+										? `${selectedObjects.length} files selected`
 										: objectDisplayName(inspected)}
 								</span>
 								{inspectedSummary.map((part, idx) => (
@@ -1402,8 +1414,8 @@ export function FilePickerDrawer({
 						<Button
 							type="button"
 							size="sm"
-							disabled={visibleSelectedObjects.length === 0}
-							onClick={() => onConfirm(visibleSelectedObjects)}
+							disabled={selectedObjects.length === 0}
+							onClick={() => onConfirm(selectedObjects)}
 							className={cn('h-9 rounded-lg px-4 text-xs', MONO_PRIMARY_BUTTON_CLASS)}
 						>
 							{resolvedConfirmLabel}
@@ -1432,6 +1444,12 @@ export interface StorageFilePickerDrawerProps {
 	accept?: string;
 	/** Initial view mode. Default: `gallery`. */
 	defaultView?: FilePickerDrawerView | 'grid';
+	/** Called whenever the user switches view mode (gallery, captioned, masonry, list). */
+	onViewChange?: (view: FilePickerDrawerView) => void;
+	/** When false, hides the view mode switcher dropdown. Defaults to true. */
+	showViewSwitcher?: boolean;
+	/** When false, disables destructive delete actions inside the picker. Defaults to true. */
+	allowDelete?: boolean;
 	/** Called when the user confirms their selection. */
 	onSelect: (objects: StorageObject[]) => void;
 	/** Offers adding an external video/file link (Vimeo, YouTube or direct URL). */
@@ -1529,6 +1547,9 @@ export function StorageFilePickerDrawer({
 	multiple = false,
 	accept,
 	defaultView = 'gallery',
+	onViewChange,
+	showViewSwitcher = true,
+	allowDelete = true,
 	onSelect,
 	onSelectLink,
 	onOpenExternalLink,
@@ -1843,6 +1864,8 @@ export function StorageFilePickerDrawer({
 			hideHeader={hideHeader}
 			resolveObjectUrl={resolveObjectUrl}
 			defaultView={defaultView}
+			onViewChange={onViewChange}
+			showViewSwitcher={showViewSwitcher}
 			sort={sort}
 			onSortChange={setSort}
 			query={query}
@@ -1854,7 +1877,7 @@ export function StorageFilePickerDrawer({
 			onCancelUpload={handleCancelUpload}
 			onDismissUpload={handleDismissUpload}
 			onDownload={handleDownload}
-			onDelete={handleDelete}
+			onDelete={allowDelete ? handleDelete : undefined}
 			onConfirm={onSelect}
 			onClose={onClose}
 			onCancel={onCancel}
