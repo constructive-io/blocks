@@ -99,7 +99,7 @@ export const ImageEditor: React.FC<ImageEditorProps> = ({
 	table: tableProp,
 	readOnlyReason,
 }) => {
-	const { maxHeight: overlayMaxHeight } = useContext(OverlayMeasureContext);
+	const { maxHeight: overlayMaxHeight, dismissesOnOutsidePress } = useContext(OverlayMeasureContext);
 	const sheetsContext = useContext(SheetsContext);
 	const openFilePickerCard = useOpenFilePickerCard();
 	const inputRef = useRef<HTMLInputElement>(null);
@@ -186,7 +186,7 @@ export const ImageEditor: React.FC<ImageEditorProps> = ({
 	}, [addStoredFiles, canBrowseStorage, kind]);
 
 	const browseStorage = () => {
-		if (!openFilePickerCard) return setStoragePickerOpen(true);
+		if (!openFilePickerCard || dismissesOnOutsidePress) return setStoragePickerOpen(true);
 		openFilePickerCard({
 			transport: storageTransport,
 			initialBucketKey: fileModel?.bucketKey,

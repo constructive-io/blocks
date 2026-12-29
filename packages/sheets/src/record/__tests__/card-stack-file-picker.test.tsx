@@ -177,6 +177,27 @@ it('writes a picked file from the record field and leaves the record open', asyn
 	expect(row.document).toMatchObject({ id: object.id, key: object.key });
 });
 
+it('keeps staged files in the grid editor when cancelling its storage picker', async () => {
+	const { cell } = await mountGrid();
+	await act(async () => {
+		cell('gallery')!.dispatchEvent(new MouseEvent('dblclick', { bubbles: true }));
+	});
+	const overlay = await waitFor(() => document.querySelector<HTMLElement>('[data-slot="sheets-editor-overlay"]'));
+	const input = await waitFor(() => overlay.querySelector<HTMLInputElement>('input[type="file"]'));
+	Object.defineProperty(input, 'files', { value: [new File(['image'], 'staged.png', { type: 'image/png' })] });
+	await act(async () => { input.dispatchEvent(new Event('change', { bubbles: true })); });
+	await waitFor(() => overlay.textContent?.includes('staged.png'));
+	await click(await waitFor(() => button('Choose from storage', overlay)));
+	const modal = await waitFor(() => document.querySelector<HTMLElement>('[role="dialog"]'));
+	expect(pickerCard()).toBeNull();
+	const cancel = await waitFor(() => button('Cancel', modal));
+	await act(async () => { cancel.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true })); });
+	await click(cancel);
+	await waitFor(() => !document.querySelector('[role="dialog"]'));
+	expect(overlay.isConnected).toBe(true);
+	expect(overlay.textContent).toContain('staged.png');
+});
+
 it('opens the picker from a grid cell and accepts local and stored drops without writing malformed data', async () => {
 	const { backends, cell, object, row } = await mountGrid();
 	const avatar = cell('avatar')!;
