@@ -68,7 +68,15 @@ export function createSheetsContainerHarness({ cellTypes, ...config }: SheetsCon
 			if (!transport) {
 				throw new Error('Sheets container uploads require storage; standalone uploads need an explicit storage executor.');
 			}
-			return uploadToFilesTable({ ...options, adapter, storage: transport });
+			return uploadToFilesTable({
+				bucketKey: config.upload?.bucketKey,
+				isPublic: config.upload?.isPublic,
+				ownerId: config.upload?.ownerId,
+				databaseId: config.databaseId,
+				...options,
+				adapter,
+				storage: transport,
+			});
 		},
 	};
 }
