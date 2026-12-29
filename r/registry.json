@@ -3914,8 +3914,11 @@
         "@constructive/cn",
         "@constructive/button",
         "@constructive/badge",
+        "@constructive/checkbox",
         "@constructive/dialog",
+        "@constructive/dropdown-menu",
         "@constructive/input",
+        "@constructive/popover",
         "@constructive/workspace-kit",
         "@constructive/constructive-theme"
       ],
@@ -3934,6 +3937,11 @@
           "path": "registry/constructive/blocks/storage/file-picker.tsx",
           "type": "registry:component",
           "target": "@ui/storage/file-picker.tsx"
+        },
+        {
+          "path": "registry/constructive/blocks/storage/file-picker-drawer.tsx",
+          "type": "registry:component",
+          "target": "@ui/storage/file-picker-drawer.tsx"
         },
         {
           "path": "registry/constructive/blocks/storage/external-link.ts",
