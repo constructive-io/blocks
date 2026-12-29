@@ -1,5 +1,6 @@
 'use client';
 
+import { pageContext } from '@constructive-io/data/page-context';
 import { ArrowDownIcon, ArrowUpIcon, CopyIcon, DownloadIcon, MoreHorizontalIcon, PencilIcon, Trash2Icon } from 'lucide-react';
 import * as React from 'react';
 
@@ -71,10 +72,10 @@ function SortableHeader({ column, label, className, align, sort, onSortChange }:
 	);
 }
 
-function Frame({ className, children }: { className?: string; children: React.ReactNode }) {
+function Frame({ className, children, ...props }: React.ComponentPropsWithoutRef<'div'> & { className?: string; children: React.ReactNode }) {
 	return (
 		// Below this width the card scrolls sideways rather than squeezing the name column to a character or two.
-		<TableSurface minWidth="18rem" className={cn('@container/table', className)}>
+		<TableSurface {...props} minWidth="18rem" className={cn('@container/table', className)}>
 			{children}
 		</TableSurface>
 	);
@@ -119,7 +120,7 @@ export function ObjectTable({
 	};
 
 	return (
-		<Frame className={className}>
+		<Frame {...pageContext.collection({ entity: 'storage-object', count: objects.length })} className={className}>
 			<thead className={tableHeadClass}>
 				<tr>
 					{selectable ? (
@@ -175,6 +176,14 @@ export function ObjectTable({
 						return (
 							<tr
 								key={object.id}
+								{...(object.id
+									? pageContext.record({
+											id: object.id,
+											label: name,
+											state: isSelected ? ['selected'] : [],
+											extra: { kind: isFolder ? 'folder' : 'file' },
+										})
+									: {})}
 								data-state={isSelected ? 'selected' : undefined}
 								onClick={open ? () => open(object) : undefined}
 								draggable={!isFolder && Boolean(onObjectDragStart)}

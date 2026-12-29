@@ -3831,7 +3831,8 @@
       ],
       "docs": "Import: `import { BucketRail } from '@/components/ui/storage/bucket-rail'`",
       "dependencies": [
-        "lucide-react"
+        "lucide-react",
+        "@constructive-io/data@^0.11.1"
       ],
       "registryDependencies": [
         "storage",
@@ -3856,7 +3857,8 @@
       ],
       "docs": "Import: `import { ObjectTable } from '@/components/ui/storage/object-table'`",
       "dependencies": [
-        "lucide-react"
+        "lucide-react",
+        "@constructive-io/data@^0.11.1"
       ],
       "registryDependencies": [
         "storage",
@@ -3909,7 +3911,8 @@
       ],
       "docs": "Import: `import { ObjectDetailSheet } from '@/components/ui/storage/object-detail-sheet'`",
       "dependencies": [
-        "lucide-react"
+        "lucide-react",
+        "@constructive-io/data@^0.11.1"
       ],
       "registryDependencies": [
         "storage",
@@ -5219,7 +5222,8 @@
       ],
       "docs": "Import: `import { DashboardGrid, ResourceCountTile, RecentRecords, StatTile } from '@/components/ui/dashboard-tiles'`. Render inside `ResourceKitProvider`: `<DashboardGrid><ResourceCountTile resource=\"deals\" label=\"Open deals\" filters={{ status: 'open' }} /><StatTile label=\"Revenue\" value=\"$48,210\" hint=\"This month\" href=\"/invoices\" /><RecentRecords resource=\"contacts\" limit={5} /></DashboardGrid>`. Count tiles read `totalCount` from one-row `list` calls; `RecentRecords` follows the resource's `defaultSort` (or `createdAt` descending when there is none); pass `sort` to choose. `StatTile` also works without the provider.",
       "dependencies": [
-        "lucide-react"
+        "lucide-react",
+        "@constructive-io/data@^0.11.1"
       ],
       "registryDependencies": [
         "cn",

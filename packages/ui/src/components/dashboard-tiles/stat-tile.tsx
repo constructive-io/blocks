@@ -21,10 +21,12 @@ export type StatTileProps = {
 	/** Draws a placeholder figure while the value loads. */
 	loading?: boolean;
 	className?: string;
+	/** Extra data attributes for the tile, e.g. page-context pointers. */
+	dataAttributes?: Record<`data-${string}`, string | undefined>;
 };
 
 /** A figure on its own card: a label, a large tabular value, and a hint. Links to where the number comes from. */
-export function StatTile({ label, value, hint, href, icon, loading = false, className }: StatTileProps) {
+export function StatTile({ label, value, hint, href, icon, loading = false, className, dataAttributes }: StatTileProps) {
 	const kit = useOptionalResourceKit();
 	const figure = (
 		<StatFigure
@@ -36,7 +38,7 @@ export function StatTile({ label, value, hint, href, icon, loading = false, clas
 			className="min-w-0 flex-1"
 		/>
 	);
-	if (!href) return <div className={cn(tileClass, 'flex items-start p-4', className)} aria-busy={loading || undefined}>{figure}</div>;
+	if (!href) return <div {...dataAttributes} className={cn(tileClass, 'flex items-start p-4', className)} aria-busy={loading || undefined}>{figure}</div>;
 	const linkClass = cn(
 		tileClass,
 		'group/tile flex items-start gap-2 p-4 no-underline transition-colors duration-(--duration-fast) hover:bg-muted/40',
@@ -53,11 +55,11 @@ export function StatTile({ label, value, hint, href, icon, loading = false, clas
 		</>
 	);
 	return kit ? (
-		<kit.router.Link href={href} className={linkClass}>
+		<kit.router.Link href={href} className={linkClass} {...dataAttributes}>
 			{content}
 		</kit.router.Link>
 	) : (
-		<a href={href} className={linkClass}>
+		<a href={href} className={linkClass} {...dataAttributes}>
 			{content}
 		</a>
 	);

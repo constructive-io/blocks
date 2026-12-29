@@ -1,5 +1,6 @@
 'use client';
 
+import { pageContext } from '@constructive-io/data/page-context';
 import * as React from 'react';
 
 import { cn } from '../../lib/utils';
@@ -47,10 +48,15 @@ export function RecentRecords({ resource: resourceRef, limit = 5, sort, filters,
 	const relationLabel = useRelationLabels(detail ? [detail] : [], rows);
 	const titleOf = useRowTitles(resource, rows);
 	const label = inSentence(resource.label);
+	const heading = title ?? `Recent ${label}`;
+	const collection = !list.isPending && !failure && list.data
+		? pageContext.collection({ entity: resource.name, count: list.data.totalCount })
+		: undefined;
 
 	return (
 		<Panel
-			title={title ?? `Recent ${label}`}
+			{...pageContext.view({ view: `dashboard/recent-${resource.name}`, label: typeof heading === 'string' ? heading : undefined })}
+			title={heading}
 			actions={
 				<router.Link href={router.listHref(resource.name)} className={cn(linkClass, 'text-xs text-muted-foreground hover:text-foreground')}>
 					View all
@@ -73,15 +79,22 @@ export function RecentRecords({ resource: resourceRef, limit = 5, sort, filters,
 					{errorMessage(failure)}
 				</p>
 			) : rows.length === 0 ? (
-				<EmptyState icon={icon} title={`No ${label} yet`} className="py-6" />
+				<div {...collection}>
+					<EmptyState icon={icon} title={`No ${label} yet`} className="py-6" />
+				</div>
 			) : (
-				<ul className="flex flex-col text-[0.8125rem]">
+				<ul {...collection} className="flex flex-col text-[0.8125rem]">
 					{rows.map((row, index) => {
 						const id = recordId(resource, row);
-						const name = titleOf(row) ?? '…';
+						const resolvedName = titleOf(row);
+						const name = resolvedName ?? '…';
 						const time = timeField ? formatFieldText({ ...timeField, format: 'relative' }, row[timeField.name], { locale, currency, now }) : null;
 						return (
-							<li key={id || index} className={cn('flex min-w-0 items-center gap-3 px-4 py-2', index > 0 && cn('border-t', dashedRule))}>
+							<li
+								key={id || index}
+								{...(id ? pageContext.record({ id, label: resolvedName ?? undefined }) : {})}
+								className={cn('flex min-w-0 items-center gap-3 px-4 py-2', index > 0 && cn('border-t', dashedRule))}
+							>
 								<span className="flex min-w-0 flex-1 flex-col">
 									<router.Link href={router.detailHref(resource.name, id)} className={cn(linkClass, 'block min-w-0 font-medium')}>
 										<span dir="auto" title={name} className="block truncate">

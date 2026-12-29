@@ -1,5 +1,6 @@
 'use client';
 
+import { pageContext } from '@constructive-io/data/page-context';
 import { CheckIcon, MoreHorizontalIcon } from 'lucide-react';
 import * as React from 'react';
 
@@ -87,10 +88,18 @@ function Tile({ object, index, selected, variant, onToggle, onObjectDragStart, r
 	const name = objectDisplayName(object);
 	const url = useObjectUrl(object, resolveUrl);
 	const isImage = fileCategory(object.mimeType) === 'image';
+	const record = object.id
+		? pageContext.record({
+				id: object.id,
+				label: name,
+				state: selected ? ['selected'] : [],
+				extra: { kind: object.kind === 'folder' ? 'folder' : 'file' },
+			})
+		: {};
 
 	if (variant === 'overlay') {
 		return (
-			<li>
+			<li {...record}>
 				<button
 					type="button"
 					aria-label={`Select ${name}`}
@@ -130,7 +139,7 @@ function Tile({ object, index, selected, variant, onToggle, onObjectDragStart, r
 	if (variant === 'masonry') {
 		const slotClass = MASONRY_PATTERN[index % MASONRY_PATTERN.length]!;
 		return (
-			<li className={slotClass}>
+			<li {...record} className={slotClass}>
 				<button
 					type="button"
 					aria-label={`Select ${name}`}
@@ -171,7 +180,7 @@ function Tile({ object, index, selected, variant, onToggle, onObjectDragStart, r
 
 	// Default: `'captioned'` (3-column grid with filename + type/size caption below)
 	return (
-		<li>
+		<li {...record}>
 			<button
 				type="button"
 				aria-label={`Select ${name}`}
@@ -228,9 +237,15 @@ export function ObjectGrid({ objects, selectedIds, variant = 'captioned', isLoad
 			</div>
 		);
 	}
-	if (objects.length === 0) return <p className="py-10 text-center text-xs text-muted-foreground">{emptyLabel}</p>;
+	if (objects.length === 0) {
+		return (
+			<p {...pageContext.collection({ entity: 'storage-object', count: 0 })} className="py-10 text-center text-xs text-muted-foreground">
+				{emptyLabel}
+			</p>
+		);
+	}
 	return (
-		<ul className={gridClass} data-grid-variant={variant} aria-label="Files">
+		<ul {...pageContext.collection({ entity: 'storage-object', count: objects.length })} className={gridClass} data-grid-variant={variant} aria-label="Files">
 			{objects.map((object, index) => (
 				<Tile
 					key={object.id}

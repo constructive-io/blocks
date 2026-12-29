@@ -67,6 +67,8 @@ function RailTip({ label, collapsed, tip, children }: { label: string; collapsed
 type NavRowProps = {
 	label: string;
 	collapsed: boolean;
+	/** Extra data attributes for the row control, e.g. page-context pointers. */
+	dataAttributes?: Record<`data-${string}`, string | undefined>;
 	active?: boolean;
 	/** Leading glyph: an icon, or any node such as a monogram. */
 	leading: React.ReactNode;
@@ -98,7 +100,7 @@ type NavRowLinkProps = Omit<React.ComponentProps<'a'>, 'href'> & { href: string 
  * One sidebar row. Focus reads through weight and a tinted fill, never a
  * coloured dot; hover is instant because rows are clicked constantly.
  */
-function NavRow({ label, collapsed, active, leading, labelNode, trailing, tip, railBadge, muted, disabled, busy, onClick, href, renderLink }: NavRowProps) {
+function NavRow({ label, collapsed, dataAttributes, active, leading, labelNode, trailing, tip, railBadge, muted, disabled, busy, onClick, href, renderLink }: NavRowProps) {
 	const badge = collapsed ? railBadge : null;
 	const content = (
 		<>
@@ -120,6 +122,7 @@ function NavRow({ label, collapsed, active, leading, labelNode, trailing, tip, r
 			? 'text-muted-foreground'
 			: 'text-sidebar-foreground';
 	const shared = {
+		...dataAttributes,
 		'aria-label': collapsed ? label : undefined,
 		'aria-current': active ? ('page' as const) : undefined,
 		'aria-busy': busy || undefined,
@@ -202,11 +205,13 @@ type NavSectionProps = {
 	collapsed: boolean;
 	/** Optional control beside the heading, such as an add button. */
 	action?: React.ReactNode;
+	/** Extra data attributes for the row list, e.g. a page-context collection pointer. */
+	listAttributes?: Record<`data-${string}`, string | undefined>;
 	children: React.ReactNode;
 };
 
 /** A group of rows with an optional small heading. */
-function NavSection({ title, collapsed, action, children }: NavSectionProps) {
+function NavSection({ title, collapsed, action, listAttributes, children }: NavSectionProps) {
 	const headingId = React.useId();
 	return (
 		<div className="flex w-full flex-col gap-1">
@@ -222,6 +227,7 @@ function NavSection({ title, collapsed, action, children }: NavSectionProps) {
 				</div>
 			) : null}
 			<ul
+				{...listAttributes}
 				aria-labelledby={title && !collapsed ? headingId : undefined}
 				aria-label={title && collapsed ? title : undefined}
 				className="flex flex-col gap-0.5"

@@ -1,3 +1,4 @@
+import { scanPageContext } from '@constructive-io/data/page-context';
 import * as React from 'react';
 import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
@@ -20,7 +21,17 @@ const BUCKETS: StorageBucket[] = [
 ];
 
 const OBJECTS: StorageObject[] = [
-	{ id: 'cover', bucketId: 'assets', key: 'launch/cover.png', filename: 'cover.png', mimeType: 'image/png', size: 2048, isPublic: true, createdAt: '2026-07-25T08:30:00.000Z' },
+	{
+		id: 'cover',
+		bucketId: 'assets',
+		key: 'launch/cover.png',
+		filename: 'cover.png',
+		mimeType: 'image/png',
+		size: 2048,
+		isPublic: true,
+		createdAt: '2026-07-25T08:30:00.000Z',
+		downloadUrl: 'https://storage.example.test/cover.png?token=signed-secret',
+	},
 	{ id: 'guide', bucketId: 'assets', key: 'brand/guide.pdf', filename: 'guide.pdf', mimeType: 'application/pdf', size: 4096, isPublic: true, createdAt: '2026-07-22T08:30:00.000Z' },
 ];
 
@@ -98,5 +109,40 @@ describe('StorageBrowser', () => {
 		await act(async () => button(/^customer-exports/)!.click());
 		expect(onSelectBucket).toHaveBeenCalledWith('exports');
 		expect(within().textContent).toContain('This bucket is empty');
+	});
+
+	it('marks the bucket rail and file table as page context without leaking signed URLs', async () => {
+		const onBulkDelete = vi.fn();
+		const onSelectBucket = vi.fn();
+		container = document.createElement('div');
+		document.body.appendChild(container);
+		root = createRoot(container);
+		await act(async () => root!.render(<Host onBulkDelete={onBulkDelete} onSelectBucket={onSelectBucket} />));
+
+		let snapshot = scanPageContext(container);
+		expect(snapshot.views).toEqual(expect.arrayContaining([
+			expect.objectContaining({ view: 'storage/buckets', label: 'Buckets' }),
+			expect.objectContaining({ view: 'storage/files', label: 'Product assets', extra: { bucket: 'assets' } }),
+		]));
+		expect(snapshot.collections).toEqual(expect.arrayContaining([
+			expect.objectContaining({ entity: 'storage-bucket', count: 2, visibleIds: ['assets', 'exports'] }),
+			expect.objectContaining({ entity: 'storage-object', count: 2, visibleIds: ['cover', 'guide'] }),
+		]));
+		expect(snapshot.focus).toEqual(expect.arrayContaining([
+			expect.objectContaining({ entity: 'storage-bucket', id: 'assets', label: 'Product assets', state: ['active'] }),
+		]));
+		expect(JSON.stringify(snapshot)).not.toContain('signed-secret');
+
+		await act(async () => button('Select cover.png')!.click());
+		snapshot = scanPageContext(container);
+		expect(snapshot.focus).toEqual(expect.arrayContaining([
+			expect.objectContaining({ entity: 'storage-object', id: 'cover', label: 'cover.png', state: ['selected'], extra: { kind: 'file' } }),
+		]));
+
+		await act(async () => button(/^customer-exports/)!.click());
+		snapshot = scanPageContext(container);
+		expect(snapshot.views).toEqual(expect.arrayContaining([expect.objectContaining({ view: 'storage/files', label: 'customer-exports', extra: { bucket: 'exports' } })]));
+		expect(snapshot.collections.map((collection) => collection.entity)).not.toContain('storage-object');
+		expect(snapshot.collections).toContainEqual(expect.objectContaining({ entity: 'storage-bucket', count: 2 }));
 	});
 });

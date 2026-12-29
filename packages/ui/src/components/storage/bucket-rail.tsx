@@ -1,5 +1,6 @@
 'use client';
 
+import { pageContext } from '@constructive-io/data/page-context';
 import { PlusIcon } from 'lucide-react';
 
 import { cn } from '../../lib/utils';
@@ -46,10 +47,11 @@ export function BucketRail({
 	className,
 }: BucketRailProps) {
 	return (
-		<div className={cn('flex min-h-0 flex-col', className)}>
+		<div {...pageContext.view({ view: 'storage/buckets', label: title })} className={cn('flex min-h-0 flex-col', className)}>
 			<NavSection
 				title={title}
 				collapsed={collapsed}
+				listAttributes={pageContext.collection({ entity: 'storage-bucket', count: buckets.length })}
 				action={
 					onNewBucket ? (
 						<TooltipIconButton label="New bucket" size="sm" side={collapsed ? 'right' : 'top'} onClick={onNewBucket}>
@@ -74,6 +76,7 @@ export function BucketRail({
 					return (
 						<NavRow
 							key={bucket.id}
+							dataAttributes={pageContext.record({ id: bucket.id, label: name, state: active ? ['active'] : [] })}
 							label={`${name}, ${details}`}
 							labelNode={
 								<>

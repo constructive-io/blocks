@@ -1,5 +1,6 @@
 'use client';
 
+import { pageContext } from '@constructive-io/data/page-context';
 import { HardDriveIcon, Loader2Icon, UploadCloudIcon, UploadIcon } from 'lucide-react';
 import * as React from 'react';
 
@@ -239,7 +240,7 @@ export function StorageBrowser({
 	if (!selectedBucket || paneTakeover) {
 		const prompt = !paneTakeover && buckets.length > 0;
 		view = (
-			<section aria-label={title} className="flex min-w-0 flex-1 flex-col">
+			<section {...pageContext.view({ view: 'storage/files', label: title })} aria-label={title} className="flex min-w-0 flex-1 flex-col">
 				<ViewHeader icon={HardDriveIcon} title={title} />
 				<div className="grid min-h-0 flex-1 place-items-center p-6">
 					{prompt ? (
@@ -258,7 +259,12 @@ export function StorageBrowser({
 		const name = bucketDisplayName(selectedBucket);
 		const visibility = VISIBILITY[selectedBucket.visibility] ?? VISIBILITY.private;
 		view = (
-			<section aria-label={name} className="relative flex min-w-0 flex-1 flex-col" {...drop.handlers}>
+			<section
+				{...pageContext.view({ view: 'storage/files', label: name, extra: { bucket: selectedBucket.id } })}
+				aria-label={name}
+				className="relative flex min-w-0 flex-1 flex-col"
+				{...drop.handlers}
+			>
 				<ViewHeader
 					icon={visibility.icon}
 					title={

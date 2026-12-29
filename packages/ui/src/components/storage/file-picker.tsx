@@ -5,6 +5,7 @@ import {
 	type StorageObjectSummary,
 	type StorageTransport,
 } from '@constructive-io/data';
+import { pageContext } from '@constructive-io/data/page-context';
 import { FilmIcon, FolderOpenIcon, Grid2x2Icon, Grid3x3Icon, LayoutDashboardIcon, LayoutGridIcon, Link2Icon, ListIcon, SearchIcon, UploadIcon } from 'lucide-react';
 import * as React from 'react';
 
@@ -27,7 +28,7 @@ import { ObjectTable } from './object-table';
 import { ObjectSortMenu } from './object-toolbar';
 import type { ObjectSort, StorageBucket, StorageObject, UploadItem } from './types';
 import { UploadDropzone } from './upload-dropzone';
-import { matchesTypeFilter, type FileTypeFilter } from './utils';
+import { bucketDisplayName, matchesTypeFilter, type FileTypeFilter } from './utils';
 
 export type FilePickerView = 'grid' | 'list';
 
@@ -233,7 +234,15 @@ export function FilePicker({
 			};
 
 	const body = (
-		<div className={cn('@container/picker flex min-h-0 flex-1 flex-col gap-3', className)} data-slot="file-picker">
+		<div
+			{...pageContext.view({
+				view: 'storage/files',
+				label: activeBucket ? bucketDisplayName(activeBucket) : title,
+				...(activeBucket ? { extra: { bucket: activeBucket.id } } : {}),
+			})}
+			className={cn('@container/picker flex min-h-0 flex-1 flex-col gap-3', className)}
+			data-slot="file-picker"
+		>
 			{error ? (
 				<div
 					role="alert"

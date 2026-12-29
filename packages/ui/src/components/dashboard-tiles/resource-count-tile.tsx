@@ -1,5 +1,6 @@
 'use client';
 
+import { pageContext } from '@constructive-io/data/page-context';
 import * as React from 'react';
 
 import { formatCount } from '../../lib/intl';
@@ -37,6 +38,7 @@ export function ResourceCountTile({ resource: resourceRef, label, filters, hint,
 			loading={list.isPending}
 			href={router.listHref(resource.name)}
 			className={className}
+			dataAttributes={!list.isError && list.data ? pageContext.collection({ entity: resource.name, count: list.data.totalCount }) : undefined}
 		/>
 	);
 }

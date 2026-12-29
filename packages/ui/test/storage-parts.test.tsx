@@ -1,9 +1,22 @@
+import { scanPageContext } from '@constructive-io/data/page-context';
 import * as React from 'react';
 import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { BucketRail, MiddleTruncate, ObjectSelectionBar, UploadProgressList, type StorageBucket, type UploadItem } from '../src/components/storage';
+import {
+	BucketRail,
+	MiddleTruncate,
+	ObjectDetailSheet,
+	ObjectSelectionBar,
+	ObjectTable,
+	UploadProgressList,
+	type ObjectSort,
+	type StorageBucket,
+	type StorageObject,
+	type UploadItem,
+} from '../src/components/storage';
+import { ObjectGrid } from '../src/components/storage/object-grid';
 
 globalThis.IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -131,6 +144,75 @@ describe('BucketRail', () => {
 		await render(<BucketRail buckets={[bucket]} selectedBucketId="b1" onSelectBucket={() => {}} />);
 		const titles = [...container!.querySelectorAll('[title]')].map((element) => element.getAttribute('title'));
 		expect(titles).toEqual([`${bucket.key}, Public, 1,284,000 files`]);
+	});
+});
+
+const SORT: ObjectSort = { column: 'filename', direction: 'asc' };
+const OBJECTS: StorageObject[] = [
+	{ id: 'cover', bucketId: 'b1', key: 'images/cover.png', filename: 'cover.png', mimeType: 'image/png', size: 2048, isPublic: true, createdAt: '2026-07-25T08:30:00.000Z' },
+	{ id: 'folder', bucketId: 'b1', key: 'archive/', filename: null, mimeType: 'application/x-directory', size: 0, kind: 'folder', isPublic: false, createdAt: '2026-07-20T08:30:00.000Z' },
+];
+
+describe('Storage page context', () => {
+	it('marks the bucket rail as a view, collection, and active record', async () => {
+		const bucket: StorageBucket = { id: 'b1', key: 'product-assets', name: 'Product assets', visibility: 'public', isPublic: true, allowCustomKeys: true, objectCount: 2 };
+		await render(<BucketRail buckets={[bucket]} selectedBucketId="b1" onSelectBucket={() => {}} />);
+		expect(scanPageContext(container)).toMatchObject({
+			views: [{ view: 'storage/buckets', label: 'Buckets' }],
+			collections: [{ entity: 'storage-bucket', count: 1, visibleIds: ['b1'] }],
+			focus: [{ entity: 'storage-bucket', id: 'b1', label: 'Product assets', state: ['active'] }],
+		});
+	});
+
+	it('marks table rows with stable IDs, selection, and folder kind', async () => {
+		await render(
+			<ObjectTable
+				objects={OBJECTS}
+				selectedIds={['cover']}
+				onSelectionChange={() => {}}
+				sort={SORT}
+				onSortChange={() => {}}
+			/>,
+		);
+		const snapshot = scanPageContext(container);
+		expect(snapshot.collections).toEqual([expect.objectContaining({ entity: 'storage-object', count: 2, visibleIds: ['cover', 'folder'] })]);
+		expect(snapshot.focus).toContainEqual(expect.objectContaining({ entity: 'storage-object', id: 'cover', label: 'cover.png', state: ['selected'], extra: { kind: 'file' } }));
+		expect(snapshot.records).not.toContainEqual(expect.objectContaining({ id: 'folder' }));
+
+		const capped = scanPageContext(container, { maxRecords: 1 });
+		expect(capped.truncated).toBe(true);
+		expect(capped.collections[0]?.visibleIds).toHaveLength(1);
+
+		await act(async () =>
+			root!.render(
+				<ObjectTable objects={[]} selectedIds={[]} onSelectionChange={() => {}} sort={SORT} onSortChange={() => {}} />,
+			),
+		);
+		expect(scanPageContext(container)).toMatchObject({ collections: [{ entity: 'storage-object', count: 0, visibleIds: [] }], records: [] });
+
+		await act(async () =>
+			root!.render(
+				<ObjectTable objects={[]} selectedIds={[]} onSelectionChange={() => {}} sort={SORT} onSortChange={() => {}} isLoading />,
+			),
+		);
+		expect(container!.querySelectorAll('[data-page-context]')).toHaveLength(0);
+	});
+
+	it('marks grid tiles like table rows and an empty grid as a zero-count collection', async () => {
+		await render(<ObjectGrid objects={OBJECTS} selectedIds={['cover']} onToggle={() => {}} emptyLabel="No files" variant="captioned" />);
+		const snapshot = scanPageContext(container);
+		expect(snapshot.collections).toEqual([expect.objectContaining({ entity: 'storage-object', count: 2, visibleIds: ['cover', 'folder'] })]);
+		expect(snapshot.focus).toContainEqual(expect.objectContaining({ entity: 'storage-object', id: 'cover', label: 'cover.png', state: ['selected'], extra: { kind: 'file' } }));
+
+		await act(async () => root!.render(<ObjectGrid objects={[]} selectedIds={[]} onToggle={() => {}} emptyLabel="No files" />));
+		expect(scanPageContext(container)).toMatchObject({ collections: [{ entity: 'storage-object', count: 0, visibleIds: [] }], records: [] });
+	});
+
+	it('marks an open object detail sheet as the open record', async () => {
+		await render(<ObjectDetailSheet object={OBJECTS[0]!} open onOpenChange={() => {}} />);
+		expect(scanPageContext(document.body).focus).toContainEqual(
+			expect.objectContaining({ entity: 'storage-object', id: 'cover', label: 'cover.png', state: ['open'] }),
+		);
 	});
 });
 
