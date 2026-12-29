@@ -341,7 +341,7 @@ function IntegrationInputBlock({ props }: BlockProps) {
 	}
 
 	return (
-		<div className="grid min-w-0 gap-1.5">
+		<div className="grid min-w-0 gap-1">
 			<FieldHeader id={id} label={label} hint={hint} />
 			<div className="relative">
 				<Input
@@ -431,7 +431,7 @@ function IntegrationNumberInputBlock({ props }: BlockProps) {
 	const disabled = Boolean(props.disabled) || mode === 'edit' || card.pending || !card.canConnect;
 
 	return (
-		<div className="grid min-w-0 gap-1.5">
+		<div className="grid min-w-0 gap-1">
 			<FieldHeader id={id} label={label} hint={required ? 'Required' : 'Optional'} />
 			<Input
 				id={id}
@@ -469,7 +469,7 @@ function IntegrationTextareaBlock({ props }: BlockProps) {
 	const disabled = Boolean(props.disabled) || mode === 'edit' || card.pending || !card.canConnect;
 
 	return (
-		<div className="grid min-w-0 gap-1.5">
+		<div className="grid min-w-0 gap-1">
 			<FieldHeader id={id} label={label} hint={required ? 'Required' : 'Optional'} />
 			<Textarea
 				id={id}
@@ -509,7 +509,7 @@ function IntegrationSelectBlock({ props }: BlockProps) {
 	const current = textValue(value);
 
 	return (
-		<div className="grid min-w-0 gap-1.5">
+		<div className="grid min-w-0 gap-1">
 			<FieldHeader id={id} label={label} hint={required ? 'Required' : 'Optional'} />
 			<Select
 				value={current || null}
@@ -782,7 +782,16 @@ function IntegrationGridBlock({ props, children }: BlockProps) {
 
 function IntegrationGridColumnBlock({ props, children }: BlockProps) {
 	const span = typeof props.span === 'number' ? Math.min(Math.max(props.span, 1), 4) : 1;
-	return <div className={['min-w-0 space-y-4', GRID_SPANS[span - 1]].filter(Boolean).join(' ')}>{children}</div>;
+	return <div className={['min-w-0 space-y-3', GRID_SPANS[span - 1]].filter(Boolean).join(' ')}>{children}</div>;
+}
+
+function IntegrationRowBlock({ props, children }: BlockProps) {
+	const wrap = props.wrap !== false;
+	return (
+		<div className={['flex min-w-0 items-start gap-3', wrap ? 'flex-wrap' : 'flex-nowrap'].join(' ')}>
+			{children}
+		</div>
+	);
 }
 
 function IntegrationSectionBlock({ props, children }: BlockProps) {
@@ -797,7 +806,7 @@ function IntegrationSectionBlock({ props, children }: BlockProps) {
 					{description && <p className="text-xs text-muted-foreground">{description}</p>}
 				</div>
 			)}
-			<div className="space-y-4">{children}</div>
+			<div className="space-y-3">{children}</div>
 		</section>
 	);
 }
@@ -852,7 +861,7 @@ function IntegrationPageBlock({ node, children }: BlockProps) {
 	return (
 		<div className="flex min-h-full flex-col">
 			<IntegrationCardHeader />
-			<div className="flex-1 space-y-4 px-5 py-5 sm:px-6">
+			<div className="flex-1 space-y-3 px-5 py-5 sm:px-6">
 				{children}
 				<SettingsError message={card.error} />
 				{card.saved && !card.onComplete && (
@@ -923,6 +932,7 @@ export const integrationBlockRegistry: BlockRegistry = {
 	Section: IntegrationSectionBlock,
 	Grid: IntegrationGridBlock,
 	GridColumn: IntegrationGridColumnBlock,
+	Row: IntegrationRowBlock,
 	Input: IntegrationInputBlock,
 	NumberInput: IntegrationNumberInputBlock,
 	Textarea: IntegrationTextareaBlock,
