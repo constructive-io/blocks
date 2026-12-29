@@ -116,17 +116,18 @@ interface FlattenedRow {
 function flattenProperties(
 	list: JsonSchemaProperty[],
 	expandedMap: Record<string, boolean>,
+	defaultExpanded: boolean,
 	depth = 0,
 	parentPath: string[] = [],
 ): FlattenedRow[] {
 	const rows: FlattenedRow[] = [];
 	for (const prop of list) {
 		const isContainer = prop.type === 'object' || prop.type === 'array';
-		const isExpanded = expandedMap[prop.id] ?? true;
+		const isExpanded = expandedMap[prop.id] ?? defaultExpanded;
 		const path = [...parentPath, prop.id];
 		rows.push({ prop, depth, path, isContainer, isExpanded });
 		if (isContainer && isExpanded && depth < 3 && prop.properties?.length) {
-			rows.push(...flattenProperties(prop.properties, expandedMap, depth + 1, path));
+			rows.push(...flattenProperties(prop.properties, expandedMap, defaultExpanded, depth + 1, path));
 		}
 	}
 	return rows;
@@ -160,6 +161,26 @@ function removeByPath(list: JsonSchemaProperty[], path: string[]): JsonSchemaPro
 	);
 }
 
+function uniqueCopyName(baseName: string, siblings: JsonSchemaProperty[]): string {
+	if (!baseName) return '';
+	const used = new Set(siblings.map((item) => item.name));
+	let candidate = `${baseName}_copy`;
+	let suffix = 2;
+	while (used.has(candidate)) {
+		candidate = `${baseName}_copy_${suffix}`;
+		suffix += 1;
+	}
+	return candidate;
+}
+
+function cloneWithFreshIds(prop: JsonSchemaProperty): JsonSchemaProperty {
+	return {
+		...prop,
+		id: nextPropId(),
+		...(prop.properties ? { properties: prop.properties.map(cloneWithFreshIds) } : {}),
+	};
+}
+
 function duplicateByPath(list: JsonSchemaProperty[], path: string[]): JsonSchemaProperty[] {
 	const [head, ...rest] = path;
 	if (rest.length === 0) {
@@ -167,10 +188,8 @@ function duplicateByPath(list: JsonSchemaProperty[], path: string[]): JsonSchema
 		if (idx < 0) return list;
 		const original = list[idx]!;
 		const copy: JsonSchemaProperty = {
-			...original,
-			id: nextPropId(),
-			name: original.name ? `${original.name}_copy` : '',
-			properties: original.properties?.map((child) => ({ ...child, id: nextPropId() })),
+			...cloneWithFreshIds(original),
+			name: uniqueCopyName(original.name, list),
 		};
 		const next = [...list];
 		next.splice(idx + 1, 0, copy);
@@ -194,10 +213,10 @@ function nextFieldName(siblings: JsonSchemaProperty[]): string {
 
 function toJsonSchemaObject(list: JsonSchemaProperty[]): Record<string, unknown> {
 	const propsObj: Record<string, unknown> = {};
-	const required: string[] = [];
+	const requiredSet = new Set<string>();
 	for (const item of list) {
 		if (!item.name) continue;
-		if (item.required) required.push(item.name);
+		if (item.required) requiredSet.add(item.name);
 		if (item.type === 'object') {
 			propsObj[item.name] = toJsonSchemaObject(item.properties ?? []);
 		} else if (item.type === 'array') {
@@ -211,6 +230,7 @@ function toJsonSchemaObject(list: JsonSchemaProperty[]): Record<string, unknown>
 			propsObj[item.name] = { type: item.type };
 		}
 	}
+	const required = Array.from(requiredSet);
 	return {
 		type: 'object',
 		properties: propsObj,
@@ -218,11 +238,29 @@ function toJsonSchemaObject(list: JsonSchemaProperty[]): Record<string, unknown>
 	};
 }
 
-function fromJsonSchemaObject(schema: unknown): JsonSchemaProperty[] | null {
-	if (!schema || typeof schema !== 'object') return null;
+const SUPPORTED_OBJECT_KEYS = new Set(['type', 'properties', 'required']);
+const SUPPORTED_ARRAY_KEYS = new Set(['type', 'items']);
+const SUPPORTED_LEAF_KEYS = new Set(['type']);
+
+function fromJsonSchemaObject(
+	schema: unknown,
+): { properties: JsonSchemaProperty[]; error: null } | { properties: null; error: string } {
+	if (!schema || typeof schema !== 'object' || Array.isArray(schema)) {
+		return { properties: null, error: 'Schema must be a JSON object.' };
+	}
 	const record = schema as Record<string, unknown>;
+	for (const key of Object.keys(record)) {
+		if (!SUPPORTED_OBJECT_KEYS.has(key)) {
+			return {
+				properties: null,
+				error: `Unsupported schema keyword "${key}". Only type, properties, items, and required are supported.`,
+			};
+		}
+	}
 	const rawProps = record.properties;
-	if (!rawProps || typeof rawProps !== 'object' || Array.isArray(rawProps)) return null;
+	if (!rawProps || typeof rawProps !== 'object' || Array.isArray(rawProps)) {
+		return { properties: null, error: 'Schema must be an object with a "properties" map.' };
+	}
 	const requiredSet = new Set(
 		Array.isArray(record.required)
 			? record.required.filter((entry): entry is string => typeof entry === 'string')
@@ -230,19 +268,49 @@ function fromJsonSchemaObject(schema: unknown): JsonSchemaProperty[] | null {
 	);
 	const result: JsonSchemaProperty[] = [];
 	for (const [name, def] of Object.entries(rawProps as Record<string, unknown>)) {
-		const defObj = def && typeof def === 'object' ? (def as Record<string, unknown>) : {};
+		if (!def || typeof def !== 'object' || Array.isArray(def)) {
+			return { properties: null, error: `Property "${name}" must be a schema object.` };
+		}
+		const defObj = def as Record<string, unknown>;
 		const rawType = typeof defObj.type === 'string' ? defObj.type : 'string';
-		const type: JsonSchemaPropertyType = (
-			JSON_SCHEMA_PROPERTY_TYPES as readonly string[]
-		).includes(rawType)
-			? (rawType as JsonSchemaPropertyType)
-			: 'string';
-		const nested =
+		if (!(JSON_SCHEMA_PROPERTY_TYPES as readonly string[]).includes(rawType)) {
+			return { properties: null, error: `Unsupported type "${rawType}" on property "${name}".` };
+		}
+		const type = rawType as JsonSchemaPropertyType;
+		const allowedKeys =
 			type === 'object'
-				? fromJsonSchemaObject(defObj) ?? []
-				: type === 'array' && defObj.items
-					? fromJsonSchemaObject(defObj.items) ?? []
-					: undefined;
+				? SUPPORTED_OBJECT_KEYS
+				: type === 'array'
+					? SUPPORTED_ARRAY_KEYS
+					: SUPPORTED_LEAF_KEYS;
+		for (const key of Object.keys(defObj)) {
+			if (!allowedKeys.has(key)) {
+				return {
+					properties: null,
+					error: `Unsupported keyword "${key}" on property "${name}". Only type, properties, items, and required are supported.`,
+				};
+			}
+		}
+
+		let nested: JsonSchemaProperty[] | undefined;
+		if (type === 'object') {
+			if (defObj.properties !== undefined) {
+				const child = fromJsonSchemaObject(defObj);
+				if (child.error) return child;
+				nested = child.properties;
+			} else {
+				nested = [];
+			}
+		} else if (type === 'array' && defObj.items !== undefined) {
+			const child = fromJsonSchemaObject(defObj.items);
+			if (child.error) {
+				return {
+					properties: null,
+					error: `Array property "${name}" items must be an object schema with "properties".`,
+				};
+			}
+			nested = child.properties;
+		}
 		result.push({
 			id: nextPropId(),
 			name,
@@ -251,7 +319,7 @@ function fromJsonSchemaObject(schema: unknown): JsonSchemaProperty[] | null {
 			...(nested ? { properties: nested } : {}),
 		});
 	}
-	return result;
+	return { properties: result, error: null };
 }
 
 export function JsonSchemaField({
@@ -275,15 +343,14 @@ export function JsonSchemaField({
 	const [jsonError, setJsonError] = React.useState<string | null>(null);
 
 	const rows = React.useMemo(
-		() => (defaultExpanded ? flattenProperties(properties, expandedContainers) : []),
+		() => flattenProperties(properties, expandedContainers, defaultExpanded),
 		[defaultExpanded, properties, expandedContainers],
 	);
 
 	const switchMode = (nextMode: 'builder' | 'json') => {
 		if (nextMode === mode) return;
-		if (nextMode === 'json') {
+		if (nextMode === 'json' && !jsonError) {
 			setJsonDraft(JSON.stringify(toJsonSchemaObject(properties), null, 2));
-			setJsonError(null);
 		}
 		setMode(nextMode);
 	};
@@ -293,12 +360,12 @@ export function JsonSchemaField({
 		try {
 			const parsed = JSON.parse(nextText);
 			const converted = fromJsonSchemaObject(parsed);
-			if (!converted) {
-				setJsonError('Schema must be an object with a "properties" map.');
+			if (converted.error) {
+				setJsonError(converted.error);
 				return;
 			}
 			setJsonError(null);
-			setProperties(converted);
+			setProperties(converted.properties);
 		} catch {
 			setJsonError('Invalid JSON syntax.');
 		}
@@ -397,6 +464,7 @@ export function JsonSchemaField({
 				<div data-slot="json-schema-json-editor" className="grid gap-2">
 					<textarea
 						aria-label="JSON Schema source"
+						aria-invalid={Boolean(jsonError) || undefined}
 						spellCheck={false}
 						rows={8}
 						disabled={disabled}
