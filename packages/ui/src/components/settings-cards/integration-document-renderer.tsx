@@ -138,11 +138,17 @@ function readOptions(props: UINodeProps): Array<{ label: string; value: string; 
 	});
 }
 
+const MONOCHROME_SWITCH_CLASS =
+	'data-[checked]:before:bg-foreground! data-[checked]:[&_[data-slot=switch-thumb]]:bg-background!';
+
+const MONOCHROME_CHECKBOX_CLASS =
+	'mt-0.5 [&_[data-slot=checkbox-indicator]]:data-checked:bg-foreground! [&_[data-slot=checkbox-indicator]]:text-background!';
+
 function IntegrationCardHeader() {
 	const { provider, connected, compactHeader } = useIntegrationCardContext();
 
 	return (
-		<div className="border-b border-border bg-muted/40 px-6 py-4 dark:bg-muted/20">
+		<div className="border-b border-border bg-muted/40 px-6 py-4 dark:border-white/10 dark:bg-white/[0.03]">
 			{compactHeader ? (
 				<div className="space-y-2.5">
 					<div className="flex flex-wrap items-center justify-between gap-2">
@@ -220,7 +226,7 @@ function IntegrationCardFooter({ showSubmit }: { showSubmit: boolean }) {
 	const { provider, connected, pending, canConnect, onDisconnect, onCancel } = useIntegrationCardContext();
 
 	return (
-		<div className="mt-auto flex items-center justify-between gap-2 border-t border-border bg-muted/20 px-5 py-3.5">
+		<div className="mt-auto flex items-center justify-between gap-2 border-t border-border bg-muted/20 px-5 py-3.5 dark:border-white/10 dark:bg-white/[0.02]">
 			{connected && onDisconnect ? (
 				<Button
 					type="button"
@@ -343,7 +349,7 @@ function IntegrationInputBlock({ props }: BlockProps) {
 	}
 
 	return (
-		<div className="grid min-w-0 gap-1">
+		<div className="grid min-w-0 gap-1.5">
 			<FieldHeader id={id} label={label} hint={hint} />
 			<div className="relative">
 				<Input
@@ -362,7 +368,9 @@ function IntegrationInputBlock({ props }: BlockProps) {
 					aria-invalid={error ? true : undefined}
 					className={[
 						isPassword || isCopyable ? '[&_input]:pe-10' : '',
-						isReadOnly ? 'bg-muted/40 font-mono text-xs text-muted-foreground' : '',
+						isReadOnly
+							? 'bg-muted/40 font-mono text-xs text-foreground/80 dark:bg-white/[0.04] dark:text-foreground/85'
+							: '',
 					]
 						.filter(Boolean)
 						.join(' ') || undefined}
@@ -433,7 +441,7 @@ function IntegrationNumberInputBlock({ props }: BlockProps) {
 	const disabled = Boolean(props.disabled) || mode === 'edit' || card.pending || !card.canConnect;
 
 	return (
-		<div className="grid min-w-0 gap-1">
+		<div className="grid min-w-0 gap-1.5">
 			<FieldHeader id={id} label={label} hint={required ? 'Required' : 'Optional'} />
 			<Input
 				id={id}
@@ -471,7 +479,7 @@ function IntegrationTextareaBlock({ props }: BlockProps) {
 	const disabled = Boolean(props.disabled) || mode === 'edit' || card.pending || !card.canConnect;
 
 	return (
-		<div className="grid min-w-0 gap-1">
+		<div className="grid min-w-0 gap-1.5">
 			<FieldHeader id={id} label={label} hint={required ? 'Required' : 'Optional'} />
 			<Textarea
 				id={id}
@@ -532,7 +540,7 @@ function IntegrationRadioGroupBlock({ props }: BlockProps) {
 								onChange={() => setValue(option.rawValue)}
 								required={required}
 								disabled={disabled}
-								className="size-4 accent-primary"
+								className="size-4 accent-foreground"
 							/>
 							<span>{option.label}</span>
 						</label>
@@ -565,7 +573,7 @@ function IntegrationSelectBlock({ props }: BlockProps) {
 	const current = textValue(value);
 
 	return (
-		<div className="grid min-w-0 gap-1">
+		<div className="grid min-w-0 gap-1.5">
 			<FieldHeader id={id} label={label} hint={required ? 'Required' : 'Optional'} />
 			<Select
 				value={current || null}
@@ -615,7 +623,7 @@ function IntegrationSwitchBlock({ props }: BlockProps) {
 
 	return (
 		<div className="grid gap-1.5">
-			<div className="flex items-center justify-between gap-3 rounded-lg border border-border/80 bg-muted/20 px-3.5 py-2.5">
+			<div className="flex items-center justify-between gap-3 rounded-xl border border-border bg-muted/25 px-3.5 py-3 dark:border-white/10 dark:bg-white/[0.03]">
 				<div className="min-w-0 space-y-0.5">
 					<Label htmlFor={id} className="text-xs font-medium leading-4 text-foreground">
 						{label}
@@ -628,6 +636,7 @@ function IntegrationSwitchBlock({ props }: BlockProps) {
 					checked={checked}
 					onCheckedChange={(next) => setValue(Boolean(next))}
 					disabled={disabled}
+					className={MONOCHROME_SWITCH_CLASS}
 				/>
 			</div>
 			{error && (
@@ -660,7 +669,7 @@ function IntegrationCheckboxBlock({ props }: BlockProps) {
 					checked={checked}
 					onCheckedChange={(next) => setValue(Boolean(next))}
 					disabled={disabled}
-					className="mt-0.5"
+					className={MONOCHROME_CHECKBOX_CLASS}
 				/>
 				<div className="min-w-0 space-y-0.5">
 					<Label htmlFor={id} className="text-xs font-medium leading-4 text-foreground">
@@ -694,7 +703,7 @@ function IntegrationOAuthBlock({ node, props }: BlockProps) {
 	return (
 		<div className="space-y-4">
 			{card.connected && (
-				<div className="flex items-center justify-between gap-3 rounded-xl border border-border bg-muted/30 px-3.5 py-3">
+				<div className="flex items-center justify-between gap-3 rounded-xl border border-border bg-muted/30 px-3.5 py-3 dark:border-white/10 dark:bg-white/[0.03]">
 					<div className="min-w-0 space-y-0.5">
 						<div className="flex items-center gap-2">
 							<span aria-hidden="true" className="size-2 shrink-0 rounded-full bg-emerald-500" />
@@ -722,7 +731,7 @@ function IntegrationOAuthBlock({ node, props }: BlockProps) {
 					</div>
 					<ul
 						aria-label="Requested OAuth scopes"
-						className="divide-y divide-border overflow-hidden rounded-xl border border-border bg-card"
+						className="divide-y divide-border overflow-hidden rounded-xl border border-border bg-card dark:divide-white/10 dark:border-white/10 dark:bg-white/[0.025]"
 					>
 						{rawScopes.map((scope) => (
 							<li key={scope.id} className="flex items-start justify-between gap-3 px-3.5 py-2.5">
@@ -817,7 +826,7 @@ function IntegrationWebhookEventsBlock({ props }: BlockProps) {
 			)}
 			<ul
 				aria-label={label}
-				className="divide-y divide-border overflow-hidden rounded-xl border border-border bg-card"
+				className="divide-y divide-border overflow-hidden rounded-xl border border-border bg-card dark:divide-white/10 dark:border-white/10 dark:bg-white/[0.025]"
 			>
 				{events.map((event) => {
 					const checked = selectedSet.has(event.id);
@@ -836,6 +845,7 @@ function IntegrationWebhookEventsBlock({ props }: BlockProps) {
 								checked={checked}
 								onCheckedChange={(next) => toggleEvent(event.id, Boolean(next))}
 								disabled={disabled}
+								className={MONOCHROME_SWITCH_CLASS}
 							/>
 						</li>
 					);
@@ -855,7 +865,11 @@ function IntegrationGridBlock({ props, children }: BlockProps) {
 
 function IntegrationGridColumnBlock({ props, children }: BlockProps) {
 	const span = typeof props.span === 'number' ? Math.min(Math.max(props.span, 1), 4) : 1;
-	return <div className={['min-w-0 space-y-3', GRID_SPANS[span - 1]].filter(Boolean).join(' ')}>{children}</div>;
+	return (
+		<div className={['flex min-w-0 flex-col gap-3', GRID_SPANS[span - 1]].filter(Boolean).join(' ')}>
+			{children}
+		</div>
+	);
 }
 
 function IntegrationRowBlock({ props, children }: BlockProps) {
@@ -872,14 +886,14 @@ function IntegrationSectionBlock({ props, children }: BlockProps) {
 	const description = typeof props.description === 'string' ? props.description : undefined;
 
 	return (
-		<section className="space-y-3">
+		<section className="flex flex-col gap-3">
 			{(title || description) && (
 				<div className="space-y-0.5">
 					{title && <h4 className="text-xs font-semibold text-foreground">{title}</h4>}
 					{description && <p className="text-xs text-muted-foreground">{description}</p>}
 				</div>
 			)}
-			<div className="space-y-3">{children}</div>
+			<div className="flex flex-col gap-3">{children}</div>
 		</section>
 	);
 }
@@ -945,7 +959,7 @@ function IntegrationFormBlock({ node, children }: BlockProps) {
 			}}
 		>
 			<IntegrationCardHeader />
-			<div className="flex-1 space-y-4 px-5 py-5 sm:px-6">
+			<div className="flex flex-1 flex-col gap-4 px-5 py-5 sm:px-6">
 				{hasFields ? (
 					children
 				) : (
@@ -979,7 +993,7 @@ function IntegrationPageBlock({ node, children }: BlockProps) {
 	return (
 		<div className="flex min-h-full flex-col">
 			<IntegrationCardHeader />
-			<div className="flex-1 space-y-3 px-5 py-5 sm:px-6">
+			<div className="flex flex-1 flex-col gap-4 px-5 py-5 sm:px-6">
 				{children}
 				<SettingsError message={card.error} />
 				{card.saved && !card.onComplete && (

@@ -165,7 +165,7 @@ function GoogleFontsStandaloneDemo({ dark = false }: { dark?: boolean }) {
 	const [googleFonts, setGoogleFonts] = useState<GoogleFontsValue>(initialGoogleFonts);
 	return (
 		<div className={dark ? 'dark min-h-dvh bg-background p-8 text-foreground' : 'min-h-dvh bg-muted/30 p-8 text-foreground'}>
-			<div className="mx-auto w-[440px] overflow-hidden rounded-2xl border border-border bg-card shadow-lg">
+			<div className="mx-auto w-[440px] overflow-hidden rounded-2xl border border-border bg-card shadow-lg dark:border-white/10">
 				<GoogleFontsIntegrationCard
 					value={googleFonts}
 					onChange={setGoogleFonts}
@@ -203,7 +203,7 @@ function IntegrationCardShapesDemo({ dark = false }: { dark?: boolean }) {
 				{providers.map((provider) => (
 					<div
 						key={provider.id}
-						className="flex flex-col overflow-hidden rounded-2xl border border-border bg-card shadow-sm"
+						className="flex flex-col overflow-hidden rounded-2xl border border-border bg-card shadow-sm dark:border-white/10 dark:shadow-md"
 					>
 						<IntegrationConfigCard
 							provider={provider}

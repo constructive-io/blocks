@@ -233,6 +233,7 @@ it('renders schema-backed integration card shapes, JSON Schema providers, OAuth,
 			root.render(<IntegrationConfigCard provider={pg} onConnect={onConnect} />),
 		);
 		await fill('Host', 'db.internal');
+		await fill('Port', '5432');
 		await fill('Database', 'app_production');
 		await fill('Username', 'postgres');
 		await fill('Password', 's3cr3t');
