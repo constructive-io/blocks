@@ -720,10 +720,11 @@ export function createConstructiveUserDirectoryAdapter({
 				const baseModel = chain[0]!.model;
 				const fields = resolveChainFields(chain, context.fieldMapping ?? defaultMapping);
 				const selection = buildSelectionForChain(chain, fields, context.queryParams?.selectFields);
-				const idColumn = fields.idRef.step === chain[0] ? fields.idRef.column : requireColumn(baseModel, context.fieldMapping.idField);
+				const idColumn = fields.idRef.column;
 				const filter = idColumn.filter;
+				const idFilterPath = fields.idRef.step.filterPath;
 				const operator = ['in', 'equalTo'].flatMap((name) => filter?.operators.find((entry) => entry.name === name) ?? [])[0];
-				if (!filter || !operator) {
+				if (!filter || !operator || idFilterPath === null) {
 					throw unavailableFilter(baseModel, 'Users cannot be looked up by id on this table.');
 				}
 				const batched = operator.name === 'in';
@@ -735,7 +736,7 @@ export function createConstructiveUserDirectoryAdapter({
 							first: batch.length,
 							columns: selection.columns,
 							relations: selection.relations,
-							where: { [filter.field]: batched ? { in: batch } : { equalTo: batch[0] } },
+							where: wrapAtPath(idFilterPath, { [filter.field]: batched ? { in: batch } : { equalTo: batch[0] } }),
 							totalCount: false,
 							pageInfo: false,
 						}),
