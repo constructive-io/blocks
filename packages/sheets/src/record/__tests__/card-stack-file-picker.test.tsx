@@ -198,6 +198,28 @@ it('keeps staged files in the grid editor when cancelling its storage picker', a
 	expect(overlay.textContent).toContain('staged.png');
 });
 
+it('keeps a file dropped on the grid while the same record field picker is open', async () => {
+	const { bucket, cell, handle, object, row } = await mountGrid();
+	const before = (row.gallery as unknown[]).slice();
+	await act(async () => { handle.current!.openRecord(String(row.id)); });
+	const record = await waitFor(() => document.querySelector<HTMLElement>('[data-slot="sheets-record-stack-card"]'));
+	await click(await waitFor(() => record.querySelector<HTMLElement>('[aria-label="Choose file for Gallery"]')));
+	const card = await waitFor(pickerCard);
+	const dropped = { ...object, id: '00000000-0000-4000-8000-0000000000fb', key: 'photos/dropped.png', filename: 'dropped.png' };
+	await drag(cell('gallery')!, 'drop', { types: [CONSTRUCTIVE_STORAGE_OBJECT_MIME], getData: () => JSON.stringify(dropped) });
+	await waitFor(() => record.querySelector('[data-field="gallery"]')?.textContent?.includes(`${before.length + 1} files`));
+	await click(await waitFor(() => Array.from(card.querySelectorAll<HTMLButtonElement>('aside button')).find((item) =>
+		item.textContent?.includes(String(bucket.name ?? bucket.key)))));
+	await click(await waitFor(() => card.querySelector<HTMLElement>('[aria-label="Select sunset.png"]')));
+	await click(await waitFor(() => button('Select files', card)));
+	await waitFor(() => !pickerCard());
+	expect(row.gallery).toEqual([
+		...before,
+		expect.objectContaining({ id: dropped.id }),
+		expect.objectContaining({ id: object.id }),
+	]);
+});
+
 it('opens the picker from a grid cell and accepts local and stored drops without writing malformed data', async () => {
 	const { backends, cell, object, row } = await mountGrid();
 	const avatar = cell('avatar')!;

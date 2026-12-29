@@ -287,7 +287,9 @@ function RecordFilePickerButton({
 	const context = useContext(SheetsContext);
 	const resolveUpload = useResolveColumnUpload();
 	const write = useFileCellWriter();
-	const { column, table, label, cell, value, rowIdentifier, recordId } = field;
+	const latestField = useRef(field);
+	latestField.current = field;
+	const { column, table, label, cell } = field;
 	const model = column.value.file;
 	return (
 		<Button
@@ -304,10 +306,11 @@ function RecordFilePickerButton({
 				onCommit: async (objects) => {
 					if (!objects.length) return false;
 					const elements = await storedFileElements(column, objects, () => resolveUpload(table, column));
+					const { value, rowIdentifier, recordId, onSave, onInvalidate } = latestField.current;
 					const next = appendFileElements(column, value, elements);
-					if (rowIdentifier == null) return field.onSave(next, false);
+					if (rowIdentifier == null) return onSave(next, false);
 					await write({ table, column, rowId: recordId, rowKey: rowIdentifier, value: next });
-					field.onInvalidate();
+					onInvalidate();
 					return true;
 				},
 			})}
