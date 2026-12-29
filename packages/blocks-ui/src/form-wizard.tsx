@@ -29,7 +29,7 @@ import {
 	type UINode,
 	type UINodeProps,
 } from 'blocks-schema';
-import { useCallback, useMemo } from 'react';
+import { useCallback, useMemo, useRef, useState } from 'react';
 
 type BindingScope = RendererContextValue['scope'];
 
@@ -216,6 +216,34 @@ export function FormWizardBlock({ node, props }: BlockProps) {
 		};
 	}, [props, visibleStepNodes, scope, values]);
 
+	const [activeStepId, setActiveStepId] = useState<string | null>(null);
+	const lastIndexRef = useRef(0);
+
+	const totalStepSlots = steps.length + (reviewStep ? 1 : 0);
+	const activeStepIndex = useMemo(() => {
+		if (totalStepSlots === 0) return 0;
+		if (activeStepId === '__review__' && reviewStep) {
+			return steps.length;
+		}
+		if (activeStepId !== null) {
+			const idx = steps.findIndex((s) => s.id === activeStepId);
+			if (idx !== -1) return idx;
+		}
+		return Math.min(Math.max(0, lastIndexRef.current), totalStepSlots - 1);
+	}, [activeStepId, reviewStep, steps, totalStepSlots]);
+	lastIndexRef.current = activeStepIndex;
+
+	const handleStepChange = useCallback(
+		(nextIndex: number) => {
+			if (reviewStep && nextIndex >= steps.length) {
+				setActiveStepId('__review__');
+			} else {
+				setActiveStepId(steps[nextIndex]?.id ?? null);
+			}
+		},
+		[reviewStep, steps],
+	);
+
 	const handleSubmit = useCallback(() => {
 		onAction?.(node.actions?.submit ?? { type: 'handler', handler: 'submit' }, 'submit');
 	}, [node.actions?.submit, onAction]);
@@ -227,6 +255,8 @@ export function FormWizardBlock({ node, props }: BlockProps) {
 			title={text(props, 'title')}
 			subtitle={text(props, 'subtitle')}
 			steps={steps}
+			step={activeStepIndex}
+			onStepChange={handleStepChange}
 			progressVariant={progressVariant(props.progressVariant)}
 			allowStepJump={props.allowStepJump === true}
 			submitLabel={text(props, 'submitLabel') ?? (props.mode === 'update' ? 'Save' : 'Submit')}
