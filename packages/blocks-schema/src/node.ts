@@ -119,7 +119,7 @@ export type FieldOrientation = (typeof FIELD_ORIENTATIONS)[number];
 
 /** Named option entry for choice, tag, relation, person, and segmented controls. */
 export interface UIFieldOption {
-	value: string;
+	value: string | number | boolean;
 	label?: string;
 	tone?: UITone;
 	icon?: string;
@@ -152,7 +152,7 @@ export interface UINodePropsBase {
 	error?: string;
 	defaultValue?: string | number | boolean | null | unknown[] | Record<string, unknown>;
 	constraints?: UINodeConstraints;
-	options?: Array<string | UIFieldOption>;
+	options?: Array<string | number | boolean | UIFieldOption>;
 	orientation?: FieldOrientation;
 	width?: FieldWidth;
 	gap?: RowGap;

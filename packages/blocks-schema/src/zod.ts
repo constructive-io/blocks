@@ -36,10 +36,12 @@ export const rowAlignSchema = z.enum(ROW_ALIGNS);
 export const sectionSpacingSchema = z.enum(SECTION_SPACINGS);
 export const uiToneSchema = z.enum(UI_TONES);
 
+const primitiveOptionSchema = z.union([z.string(), z.number(), z.boolean()]);
+
 export const uiFieldOptionSchema = z.union([
-	z.string(),
+	primitiveOptionSchema,
 	z.object({
-		value: z.string(),
+		value: primitiveOptionSchema,
 		label: z.string().optional(),
 		tone: uiToneSchema.optional(),
 		icon: z.string().optional(),
