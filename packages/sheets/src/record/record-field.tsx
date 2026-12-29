@@ -600,11 +600,11 @@ export function RecordField(props: RecordFieldProps) {
 				type='button'
 				aria-label={actionLabel}
 				title={actionLabel}
-				aria-describedby={notes}
+				aria-describedby={[`${inputId}-value`, notes].filter(Boolean).join(' ')}
 				onClick={openEditor}
 				className='bg-background border-input hover:border-foreground/25 focus-visible:border-ring focus-visible:ring-ring/25 dark:bg-input/32 flex min-h-9 w-full cursor-pointer items-center justify-between gap-2 rounded-lg border px-3 py-1.5 text-left shadow-2xs outline-none transition-[border-color,box-shadow] focus-visible:ring-2'
 			>
-				<span className='flex min-w-0 flex-1 flex-wrap items-center gap-1'>
+				<span id={`${inputId}-value`} className='flex min-w-0 flex-1 flex-wrap items-center gap-1'>
 					{choiceValues.length > 0 ? (
 						choiceValues.map((entry) => (
 							<StatusPill key={entry} value={entry} label={choiceLabel(column, entry)} />
