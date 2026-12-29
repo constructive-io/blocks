@@ -54,6 +54,14 @@ describe('3D scene field', () => {
 		expect(registry.matchColumn({ ...metadata, pgType: 'text', jsonSchema: { type: 'object' } })).toBeUndefined();
 	});
 
+	it('does not auto-match a string-backed attachment or a property without a compatible type', () => {
+		const registry = createThreeDFormFieldRegistry();
+		expect(registry.matchColumn({ columnName: 'scene_model', pgType: 'attachment', gqlType: 'String' })).toBeUndefined();
+		expect(registry.matchColumn({ columnName: 'scene_model', pgType: 'upload', gqlType: 'String!' })).toBeUndefined();
+		expect(registry.matchColumn({ columnName: 'scene_model', pgType: 'attachment', gqlType: 'JSON' })?.definition.type).toBe(node.type);
+		expect(registry.matchColumn({ columnName: 'scene_model' })).toBeUndefined();
+	});
+
 	it.each(['application/octet-stream', 'binary/octet-stream'])('uses the filename for Storage files served as %s', (mimeType) => {
 		const registry = createThreeDFormFieldRegistry();
 		const context = { node, values: {}, required: true };
