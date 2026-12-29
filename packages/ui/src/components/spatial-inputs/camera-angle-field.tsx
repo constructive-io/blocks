@@ -30,6 +30,11 @@ const ORIGIN_X = 76;
 const ORIGIN_Y = 104;
 const CONE_R = 216;
 const DEG = Math.PI / 180;
+const HANDLE_OFFSET_RATIO = 0.42;
+
+function normalizeAngleDelta(deg: number): number {
+	return ((((deg + 180) % 360) + 360) % 360) - 180;
+}
 
 function CameraAngleField({
 	value: controlledValue,
@@ -73,9 +78,9 @@ function CameraAngleField({
 				return;
 			}
 
-			const pointerDeg = Math.atan2(dy, Math.max(8, dx)) / DEG;
-			const relAngle = Math.abs(pointerDeg - heading);
-			const nextFov = Math.round(clamp(relAngle * 2, minFov, maxFov));
+			const pointerDeg = Math.atan2(dy, dx) / DEG;
+			const relAngle = Math.abs(normalizeAngleDelta(pointerDeg - heading));
+			const nextFov = Math.round(clamp((relAngle * 2) / HANDLE_OFFSET_RATIO, minFov, maxFov));
 			setValue({ fov: nextFov, ...(value.heading !== undefined ? { heading } : {}) });
 		},
 		[allowHeading, disabled, fov, heading, maxFov, minFov, setValue, value.heading],
@@ -92,7 +97,7 @@ function CameraAngleField({
 	const y2 = ORIGIN_Y + Math.sin(endRad) * CONE_R;
 
 	// Draggable handle on the upper-middle portion of the outer arc
-	const handleRad = headRad - halfRad * 0.42;
+	const handleRad = headRad - halfRad * HANDLE_OFFSET_RATIO;
 	const handleX = ORIGIN_X + Math.cos(handleRad) * CONE_R;
 	const handleY = ORIGIN_Y + Math.sin(handleRad) * CONE_R;
 
