@@ -16,8 +16,8 @@ export function SettingsField({
 }) {
 	const id = useId();
 	return (
-		<div className="grid min-w-0 gap-2">
-			<Label htmlFor={id}>{label}</Label>
+		<div className="grid min-w-0 gap-1.5">
+			<Label htmlFor={id} className="text-xs font-medium leading-4 text-foreground/85">{label}</Label>
 			{children(id)}
 		</div>
 	);
@@ -40,7 +40,7 @@ export function SettingsSelect({
 }) {
 	return (
 		<Select value={value || null} onValueChange={onChange} disabled={disabled}>
-			<SelectTrigger id={id} aria-label={label} size="lg">
+			<SelectTrigger id={id} aria-label={label}>
 				<SelectValue placeholder="Select an option" />
 			</SelectTrigger>
 			<SelectContent>

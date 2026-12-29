@@ -147,7 +147,7 @@ export function RecordCreateView({ entry, registry, typeOverrides, mediaReason, 
 					))}
 				</div>
 			) : (
-				<div className='flex flex-col gap-3.5'>
+				<div className='flex flex-col gap-4'>
 					{layout.map((item) =>
 						item.kind === 'field' ? (
 							<RecordField
@@ -202,7 +202,7 @@ export function RecordCreateView({ entry, registry, typeOverrides, mediaReason, 
 					<Button size='sm' variant='outline' onClick={onCancel} disabled={creating}>
 						Cancel
 					</Button>
-					<Button size='sm' onClick={() => void submit()} disabled={creating || Boolean(createReason) || !model} title={createReason ?? undefined}>
+					<Button size='sm' className='border-transparent bg-foreground text-background shadow-none hover:bg-foreground/90' onClick={() => void submit()} disabled={creating || Boolean(createReason) || !model} title={createReason ?? undefined}>
 						{creating ? 'Creating…' : 'Create record'}
 					</Button>
 				</SheetFooter>
@@ -216,7 +216,7 @@ export function RecordCreateView({ entry, registry, typeOverrides, mediaReason, 
 					<Button size='sm' variant='outline' onClick={onCancel} disabled={creating}>
 						Cancel
 					</Button>
-					<Button size='sm' onClick={() => void submit()} disabled={creating || Boolean(createReason) || !model} title={createReason ?? undefined}>
+					<Button size='sm' className='border-transparent bg-foreground text-background shadow-none hover:bg-foreground/90' onClick={() => void submit()} disabled={creating || Boolean(createReason) || !model} title={createReason ?? undefined}>
 						{creating ? 'Creating…' : 'Create record'}
 					</Button>
 				</footer>

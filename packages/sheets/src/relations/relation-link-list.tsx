@@ -5,7 +5,7 @@
  * user removed (struck through, with Undo) and records the user added.
  */
 import { useMemo } from 'react';
-import { ExternalLink, Loader2, RotateCcw, X } from 'lucide-react';
+import { ExternalLink, Folder, Link2, Loader2, RotateCcw, X } from 'lucide-react';
 
 import type { RelationModel } from '@constructive-io/data';
 import { Badge } from '@constructive-io/ui/badge';
@@ -18,6 +18,49 @@ import type { PendingLink } from './use-relation-selection';
 
 /** The list shows about five rows before it scrolls; more placeholders would only overflow. */
 const MAX_PLACEHOLDER_ROWS = 5;
+
+const AVATAR_TONES = [
+	'bg-emerald-500/15 text-emerald-700 dark:bg-emerald-500/25 dark:text-emerald-300',
+	'bg-blue-500/15 text-blue-700 dark:bg-blue-500/25 dark:text-blue-300',
+	'bg-violet-500/15 text-violet-700 dark:bg-violet-500/25 dark:text-violet-300',
+	'bg-amber-500/15 text-amber-700 dark:bg-amber-500/25 dark:text-amber-300',
+	'bg-rose-500/15 text-rose-700 dark:bg-rose-500/25 dark:text-rose-300',
+	'bg-teal-500/15 text-teal-700 dark:bg-teal-500/25 dark:text-teal-300',
+] as const;
+
+const PERSON_RELATION_RE = /(user|member|person|owner|assignee|author|reviewer|creator|manager|contact|profile|account)/i;
+const FOLDER_RELATION_RE = /(project|folder|workspace|collection|group|space|site|board|team)/i;
+
+function avatarToneFor(label: string): string {
+	let hash = 0;
+	for (let i = 0; i < label.length; i++) {
+		hash = (hash * 31 + label.charCodeAt(i)) >>> 0;
+	}
+	return AVATAR_TONES[hash % AVATAR_TONES.length]!;
+}
+
+/** Leading icon or monogram avatar for a linked record row. */
+export function RelationLeadingGlyph({ relation, label }: { relation: RelationModel; label: string }) {
+	const context = `${relation.fieldName} ${relation.targetName}`;
+	if (label.includes('@') || PERSON_RELATION_RE.test(context)) {
+		const initial = (label.trim()[0] ?? '?').toUpperCase();
+		return (
+			<span
+				aria-hidden
+				className={cn(
+					'inline-flex size-5.5 shrink-0 items-center justify-center rounded-full text-xs font-semibold',
+					avatarToneFor(label),
+				)}
+			>
+				{initial}
+			</span>
+		);
+	}
+	if (FOLDER_RELATION_RE.test(context)) {
+		return <Folder aria-hidden className='size-4 shrink-0 text-violet-600 dark:text-violet-400' />;
+	}
+	return <Link2 aria-hidden className='text-muted-foreground size-4 shrink-0' />;
+}
 
 export interface RelationLinkListProps {
 	relation: RelationModel;
@@ -81,7 +124,7 @@ export function RelationLinkList({
 					</Badge>
 				</div>
 			) : null}
-			<div className='border-border/70 bg-background max-h-44 overflow-y-auto rounded-lg border shadow-2xs' data-testid='relation-links'>
+			<div className='border-input bg-background dark:bg-input/32 max-h-44 overflow-y-auto rounded-lg border shadow-2xs' data-testid='relation-links'>
 				{isLoading && placeholderCount > 0 ? (
 					<ul className='space-y-1 p-1' role='status' aria-label='Loading links'>
 						{Array.from({ length: Math.min(placeholderCount, MAX_PLACEHOLDER_ROWS) }, (_, index) => (
@@ -116,10 +159,11 @@ export function RelationLinkList({
 									key={`${link.state}:${link.key}`}
 									data-state={link.state}
 									className={cn(
-										'bg-muted/50 flex min-h-7 items-center gap-2 rounded-md px-2.5 py-1',
+										'bg-muted/45 flex min-h-8 items-center gap-2 rounded-md px-2.5 py-1',
 										removing && 'opacity-64',
 									)}
 								>
+									<RelationLeadingGlyph relation={relation} label={label} />
 									<div className='min-w-0 flex-1'>
 										<div className={cn('truncate text-sm', removing && 'line-through')} title={label}>
 											{label}

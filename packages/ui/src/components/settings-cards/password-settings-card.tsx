@@ -26,7 +26,7 @@ export function PasswordSettingsCard({ value, onChange, onSave, passwordConfigur
 
 	return (
 		<form
-			className="grid gap-6 p-5 sm:p-6"
+			className="grid gap-4 p-5 sm:p-6"
 			onSubmit={async (event) => {
 				event.preventDefault();
 				if (!onSave || pending) return;
@@ -56,7 +56,6 @@ export function PasswordSettingsCard({ value, onChange, onSave, passwordConfigur
 						<div className="flex gap-2">
 							<Input
 								id={id}
-								size="lg"
 								type={visible ? 'text' : 'password'}
 								value={password}
 								autoComplete="new-password"
@@ -65,7 +64,7 @@ export function PasswordSettingsCard({ value, onChange, onSave, passwordConfigur
 								disabled={pending || !onSave}
 								onChange={(event) => setPassword(event.currentTarget.value)}
 							/>
-							<Button size="icon-lg" variant="outline" aria-label={visible ? 'Hide password' : 'Show password'} onClick={() => setVisible(!visible)} disabled={pending || !onSave}>
+							<Button size="icon" variant="outline" aria-label={visible ? 'Hide password' : 'Show password'} onClick={() => setVisible(!visible)} disabled={pending || !onSave}>
 								{visible ? <RiEyeOffLine aria-hidden="true" /> : <RiEyeLine aria-hidden="true" />}
 							</Button>
 						</div>
@@ -77,7 +76,7 @@ export function PasswordSettingsCard({ value, onChange, onSave, passwordConfigur
 			</SettingsField>
 			<SettingsError message={error} />
 			{saved && <p role="status" className="text-sm text-muted-foreground">Password settings saved.</p>}
-			<Button size="lg" type="submit" className="justify-self-start border-transparent bg-foreground text-background shadow-none hover:bg-foreground/90" disabled={pending || !onSave}>Save</Button>
+			<Button type="submit" className="justify-self-start border-transparent bg-foreground text-background shadow-none hover:bg-foreground/90" disabled={pending || !onSave}>Save</Button>
 		</form>
 	);
 }

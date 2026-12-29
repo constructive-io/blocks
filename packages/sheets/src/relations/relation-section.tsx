@@ -118,6 +118,7 @@ export function RelationSection({
 	);
 
 	const Heading = `h${headingLevel}` as 'h2' | 'h3' | 'h4';
+	const isList = relation.kind === 'hasMany' || relation.kind === 'manyToMany';
 	const count = editor.links.total ?? editor.current.length;
 
 	return (
@@ -128,19 +129,21 @@ export function RelationSection({
 			className='flex flex-col gap-1.5'
 			onKeyDown={handleKeyDown}
 		>
-			<div className='flex min-h-5 items-center justify-between gap-2'>
-				<Heading id={headingId} className='text-muted-foreground flex items-center gap-1 truncate text-xs font-medium' title={relation.fieldName}>
+			<div className='flex min-h-4 items-center justify-between gap-2'>
+				<Heading id={headingId} className='text-foreground/85 flex items-center gap-1 truncate text-xs font-medium leading-4' title={relation.fieldName}>
 					{relationLabelIn(table, relation)}
-					{required ? <span aria-hidden> *</span> : null}
+					{required ? <span aria-hidden className='text-muted-foreground'> *</span> : null}
 				</Heading>
-				<div className='flex shrink-0 items-center gap-1.5'>
-					<span className='text-muted-foreground/80 truncate text-[11px]' title={relation.targetName}>
-						{relation.targetName}
-					</span>
-					<Badge variant='outline' size='sm' className='h-4.5 px-1.5 text-[11px] tabular-nums' data-testid='relation-linked-count'>
-						{count}
-					</Badge>
-				</div>
+				{isList ? (
+					<div className='flex shrink-0 items-center gap-1.5'>
+						<span className='text-muted-foreground truncate text-xs' title={relation.targetName}>
+							{relation.targetName}
+						</span>
+						<Badge variant='outline' size='sm' className='h-5 px-1.5 text-xs tabular-nums' data-testid='relation-linked-count'>
+							{count}
+						</Badge>
+					</div>
+				) : null}
 			</div>
 
 			<RelationEditorBody editor={editor} layout='section' picker={picker} />
@@ -148,11 +151,11 @@ export function RelationSection({
 			{editable && selection.dirty ? (
 				<div className='flex justify-end gap-2'>
 					<Button type='button' variant='outline' size='sm' onClick={handleDiscard} disabled={saving}>
-						<RotateCcw className='mr-1 h-3 w-3' aria-hidden />
+						<RotateCcw className='mr-1 size-3' aria-hidden />
 						Discard
 					</Button>
-					<Button type='button' size='sm' onClick={() => void handleSave()} disabled={saving}>
-						<Check className='mr-1 h-3 w-3' aria-hidden />
+					<Button type='button' size='sm' className='border-transparent bg-foreground text-background shadow-none hover:bg-foreground/90' onClick={() => void handleSave()} disabled={saving}>
+						<Check className='mr-1 size-3' aria-hidden />
 						{saving ? 'Saving…' : isDraft && relation.kind === 'belongsTo' ? 'Apply' : 'Save links'}
 					</Button>
 				</div>

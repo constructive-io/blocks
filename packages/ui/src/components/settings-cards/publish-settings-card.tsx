@@ -31,7 +31,7 @@ export function PublishSettingsCard({
 	const invalidSubdomain = value.subdomain.length > 0 && value.subdomain.length < 3;
 
 	return (
-		<div className="grid gap-6 p-5 sm:p-6">
+		<div className="grid gap-4 p-5 sm:p-6">
 			<div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border bg-muted/30 p-4">
 				<Label className="flex cursor-pointer items-center gap-3">
 					<Switch
@@ -48,11 +48,11 @@ export function PublishSettingsCard({
 					</span>
 				</Label>
 				{value.published && siteUrl ? (
-					<Button asChild size="lg" variant="outline">
+					<Button asChild variant="outline">
 						<a href={siteUrl} target="_blank" rel="noopener noreferrer">View Site <RiExternalLinkLine aria-hidden="true" /></a>
 					</Button>
 				) : (
-					<Button size="lg" variant="outline" disabled>View Site <RiExternalLinkLine aria-hidden="true" /></Button>
+					<Button variant="outline" disabled>View Site <RiExternalLinkLine aria-hidden="true" /></Button>
 				)}
 			</div>
 			<SettingsField label="Subdomain">
@@ -61,7 +61,6 @@ export function PublishSettingsCard({
 						<div className="flex flex-wrap items-center gap-2">
 							<Input
 								id={id}
-								size="lg"
 								className="min-w-28 flex-1"
 								value={value.subdomain}
 								minLength={3}
@@ -82,7 +81,6 @@ export function PublishSettingsCard({
 				{(id) => (
 					<Input
 						id={id}
-						size="lg"
 						value={value.customDomain}
 						placeholder="www.example.com"
 						disabled={!onChange}

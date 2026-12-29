@@ -41,7 +41,7 @@ function FieldGroup({ className, ...props }: React.ComponentProps<'div'>) {
 		<div
 			data-slot='field-group'
 			className={cn(
-				`group/field-group @container/field-group flex w-full flex-col gap-5
+				`group/field-group @container/field-group flex w-full flex-col gap-4
 				data-[slot=checkbox-group]:gap-3 *:data-[slot=field-group]:gap-4`,
 				className,
 			)}
@@ -50,7 +50,7 @@ function FieldGroup({ className, ...props }: React.ComponentProps<'div'>) {
 	);
 }
 
-const fieldVariants = cva('group/field flex w-full gap-2 data-[invalid=true]:text-destructive', {
+const fieldVariants = cva('group/field flex w-full gap-1.5 data-[invalid=true]:text-destructive', {
 	variants: {
 		orientation: {
 			vertical: 'flex-col *:w-full [&>.sr-only]:w-auto',
@@ -150,9 +150,9 @@ function FieldLabel({ className, ...props }: React.ComponentProps<typeof Label>)
 		<Label
 			data-slot='field-label'
 			className={cn(
-				`group/field-label peer/field-label flex w-fit min-w-0 gap-2 leading-snug [overflow-wrap:anywhere]
+				`group/field-label peer/field-label flex w-fit min-w-0 gap-1.5 text-xs font-medium leading-4 text-foreground/85 [overflow-wrap:anywhere]
 				group-data-[disabled=true]/field:opacity-64 has-data-checked:border-primary/30 has-data-checked:bg-primary/5
-				has-[>[data-slot=field]]:rounded-md has-[>[data-slot=field]]:border
+				has-[>[data-slot=field]]:rounded-lg has-[>[data-slot=field]]:border
 				*:data-[slot=field]:p-2.5 has-[>[data-slot=field]]:w-full has-[>[data-slot=field]]:flex-col`,
 				className,
 			)}

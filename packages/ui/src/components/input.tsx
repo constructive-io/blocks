@@ -23,21 +23,19 @@ function Input({ className, size = 'default', unstyled = false, ...props }: Inpu
 				cn(
 					!unstyled && [
 						// Base layout
-						'relative inline-flex w-full rounded-md border border-input bg-background bg-clip-padding text-base transition-shadow',
-						// Inner shadow highlight
-						'before:pointer-events-none before:absolute before:inset-0 before:rounded-[calc(var(--radius-md)-1px)]',
-						'not-has-disabled:not-has-focus-visible:not-has-aria-invalid:before:shadow-[0_1px_--theme(--color-black/4%)]',
-						// Focus state - use primary brand color
-						'has-focus-visible:border-ring/60 has-focus-visible:ring-[3px] has-focus-visible:ring-ring/35',
+						'relative inline-flex w-full rounded-lg border border-input bg-background bg-clip-padding text-sm shadow-2xs transition-[border-color,box-shadow]',
+						// Hover state
+						'not-has-disabled:not-has-focus-visible:not-has-aria-invalid:hover:border-foreground/25',
+						// Focus state
+						'has-focus-visible:border-ring has-focus-visible:ring-2 has-focus-visible:ring-ring/25',
 						// Invalid state
-						'has-aria-invalid:border-destructive/36',
-						'has-focus-visible:has-aria-invalid:border-destructive/64 has-focus-visible:has-aria-invalid:ring-destructive/16',
+						'has-aria-invalid:border-destructive/50',
+						'has-focus-visible:has-aria-invalid:border-destructive has-focus-visible:has-aria-invalid:ring-destructive/20',
 						// Disabled state
 						'has-disabled:opacity-64 has-[:disabled,:focus-visible,[aria-invalid]]:shadow-none',
 						// Dark mode
-						'sm:text-sm dark:bg-input/32 dark:not-in-data-[slot=group]:bg-clip-border',
+						'dark:bg-input/32 dark:not-in-data-[slot=group]:bg-clip-border',
 						'dark:has-aria-invalid:ring-destructive/24',
-						'dark:not-has-disabled:not-has-focus-visible:not-has-aria-invalid:before:shadow-[0_-1px_--theme(--color-white/8%)]',
 					],
 					className,
 				) || undefined
@@ -47,16 +45,16 @@ function Input({ className, size = 'default', unstyled = false, ...props }: Inpu
 		>
 			<InputPrimitive
 				className={cn(
-					'w-full min-w-0 text-ellipsis rounded-[inherit] bg-transparent px-[calc(--spacing(3)-1px)] outline-none pointer-coarse:min-h-11',
+					'w-full min-w-0 text-ellipsis rounded-[inherit] bg-transparent px-3 outline-none pointer-coarse:min-h-11',
 					isFloating
 						? 'h-11 pt-4.5 pb-1 leading-none placeholder:text-transparent sm:h-10'
-						: 'h-8.5 leading-8.5 placeholder:text-subtle-foreground sm:h-7.5 sm:leading-7.5',
+						: 'h-9 leading-9 placeholder:text-subtle-foreground',
 					size === 'sm' &&
 						(isFloating
-							? 'h-10 px-[calc(--spacing(2.5)-1px)] pt-4 pb-1 sm:h-9'
-							: 'h-7.5 px-[calc(--spacing(2.5)-1px)] leading-7.5 sm:h-6.5 sm:leading-6.5'),
+							? 'h-10 px-2.5 pt-4 pb-1 sm:h-9'
+							: 'h-8 px-2.5 leading-8'),
 					size === 'lg' &&
-						(isFloating ? 'h-12 pt-5 pb-1.5 sm:h-11' : 'h-9.5 leading-9.5 sm:h-8.5 sm:leading-8.5'),
+						(isFloating ? 'h-12 pt-5 pb-1.5 sm:h-11' : 'h-10 leading-10'),
 					props.type === 'search' &&
 						'[&::-webkit-search-cancel-button]:appearance-none [&::-webkit-search-decoration]:appearance-none [&::-webkit-search-results-button]:appearance-none [&::-webkit-search-results-decoration]:appearance-none',
 					props.type === 'file' &&
