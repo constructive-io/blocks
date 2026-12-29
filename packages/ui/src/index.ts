@@ -419,6 +419,7 @@ export { MfaCodeForm, type MfaCodeFormProps, type MfaCodeMode, type MfaDeliveryM
 
 // Complex subsystems
 export * from './components/stack';
+export * from './components/settings-cards';
 export * from './components/toast';
 
 // AI / agentic surfaces
