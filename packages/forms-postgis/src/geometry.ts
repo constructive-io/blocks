@@ -62,7 +62,7 @@ export function parseSrid(value: unknown): number | undefined {
 	return typeof srid === 'number' && Number.isSafeInteger(srid) && srid >= 0 ? srid : undefined;
 }
 
-function geojsonSrid(value: unknown): number | undefined {
+export function geojsonSrid(value: unknown): number | undefined {
 	if (!isRecord(value) || !isRecord(value.crs) || !isRecord(value.crs.properties)) return undefined;
 	const name = value.crs.properties.name;
 	return typeof name === 'string' ? parseSrid(/^(?:urn:ogc:def:crs:)?EPSG:(?:[^:]*:)?(\d+)$/i.exec(name)?.[1]) : undefined;

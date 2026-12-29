@@ -5,24 +5,36 @@ import { useBlockField, type BlockProps } from 'blocks-renderer';
 import { getFieldBindings } from 'blocks-schema';
 import { useId, useState } from 'react';
 
-import { isRecord, parseGeometryValue, type Position } from './geometry';
+import { geojsonSrid, isRecord, parseGeometryValue, parseSrid, type Position } from './geometry';
 import { checkWgs84, parseGeometryPickerConfig } from './geometry-field';
 import { CoordinatePreview, geometryBounds } from './coordinate-preview';
 
 const inputClass = 'w-full rounded-md border border-input bg-background px-3 py-2 text-sm text-foreground aria-invalid:border-destructive';
 
+function withSpatialMetadata<T extends object>(geometry: T, metadata: { crs?: unknown; srid?: number; wrapped?: boolean }) {
+	const geojson = metadata.crs === undefined ? geometry : { ...geometry, crs: metadata.crs };
+	return metadata.wrapped || (metadata.srid !== undefined && metadata.srid !== geojsonSrid(geojson))
+		? { geojson, ...(metadata.srid === undefined ? {} : { srid: metadata.srid }) }
+		: geojson;
+}
+
 export function GeometryPickerBlock({ props }: BlockProps) {
 	const bindings = getFieldBindings(props);
 	const { value, error: fieldError, setValue, mode } = useBlockField(props.name, bindings);
 	const id = useId();
-	const [draft, setDraft] = useState<{ text: string; value: unknown }>();
+	const [draft, setDraft] = useState<{ text: string; value: unknown; srid?: number; wrapped: boolean }>();
 	const [editor, setEditor] = useState<'point' | 'geojson'>();
 	const config = parseGeometryPickerConfig(props);
 
 	if (props.hidden) return null;
 
 	const parsed = bindings ? undefined : parseGeometryValue(value);
-	const rawPoint = isRecord(value) && value.type === 'Point' && Array.isArray(value.coordinates) ? value.coordinates : undefined;
+	const wrapper = isRecord(value) && 'geojson' in value ? value : undefined;
+	const rawGeometry = parsed?.geojson ?? (wrapper ? wrapper.geojson : value);
+	const crs = isRecord(rawGeometry) ? rawGeometry.crs : undefined;
+	const rawPoint = isRecord(rawGeometry) && rawGeometry.type === 'Point' && Array.isArray(rawGeometry.coordinates) ? rawGeometry.coordinates : undefined;
+	const activeDraft = draft && Object.is(draft.value, value) ? draft : undefined;
+	const srid = parsed?.srid ?? parseSrid(wrapper?.srid) ?? geojsonSrid(rawGeometry) ?? activeDraft?.srid;
 	const generic = !bindings && config.geometryType === 'Geometry';
 	const pointMode = !!bindings || config.geometryType === 'Point' ||
 		(generic && (editor === 'point' || (!editor && (parsed?.geojson.type === 'Point' || !!rawPoint))));
@@ -52,7 +64,9 @@ export function GeometryPickerBlock({ props }: BlockProps) {
 
 	function setPoint(lng: number | null, lat: number | null) {
 		if (bindings) setValue({ ...parts, lng, lat });
-		else setValue(lng === null && lat === null ? null : { type: 'Point', coordinates: [lng, lat, ...elevation] });
+		else setValue(lng === null && lat === null ? null : withSpatialMetadata(
+			{ type: 'Point', coordinates: [lng, lat, ...elevation] }, { crs, srid, wrapped: !!wrapper },
+		));
 	}
 
 	return (
@@ -106,14 +120,19 @@ export function GeometryPickerBlock({ props }: BlockProps) {
 						id={id}
 						onChange={(event) => {
 							const text = event.currentTarget.value;
-							const next = text.trim() ? parseGeometryValue(text)?.geojson ?? text : null;
+							const geometry = parseGeometryValue(text);
+							const nextSrid = geometry?.srid ?? srid;
+							const wrapped = !!wrapper || !!activeDraft?.wrapped;
+							const next = geometry ? (nextSrid !== undefined || wrapped
+								? { geojson: geometry.geojson, ...(nextSrid === undefined ? {} : { srid: nextSrid }) }
+								: geometry.geojson) : text.trim() ? text : null;
 							if (generic) setEditor('geojson');
-							setDraft({ text, value: next });
+							setDraft({ text, value: next, srid: nextSrid, wrapped });
 							setValue(next);
 						}}
 						placeholder="Enter GeoJSON geometry"
 						spellCheck={false}
-						value={draft && Object.is(draft.value, value) ? draft.text : parsed ? JSON.stringify(parsed.geojson, null, 2) : typeof value === 'string' ? value : value == null ? '' : JSON.stringify(value, null, 2)}
+						value={activeDraft ? activeDraft.text : parsed ? JSON.stringify(parsed.geojson, null, 2) : typeof value === 'string' ? value : value == null ? '' : JSON.stringify(value, null, 2)}
 					/>
 				)}
 				<div className="overflow-hidden rounded-lg border border-border">
