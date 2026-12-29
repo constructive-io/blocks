@@ -43,7 +43,6 @@ export {
 	CheckboxBlock,
 	CheckboxGroupBlock,
 	CodeBlock,
-	ColorPickerBlock,
 	CurrencyInputBlock,
 	DatePickerBlock,
 	DateRangePickerBlock,
@@ -108,3 +107,4 @@ export {
 	TimeZoneOverlapBlock,
 	WeeklyScheduleBlock,
 } from './logic-widgets';
+export { ColorPickerBlock, ColorTokenFieldBlock } from './color-widgets';

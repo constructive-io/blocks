@@ -14,7 +14,6 @@ import {
 	AssigneeFieldInput,
 	AttachmentDropzone,
 	Checkbox,
-	ColorFieldInput,
 	CompactImageUpload,
 	CurrencyInput,
 	DateFieldInput,
@@ -659,25 +658,6 @@ export function RatingInputBlock({ props }: BlockProps) {
 				value={numeric}
 				onChange={(next) => field.setValue(next)}
 				max={max}
-				disabled={field.disabled}
-				readOnly={field.readOnly}
-				invalid={Boolean(field.error)}
-			/>
-		</FieldShell>
-	);
-}
-
-export function ColorPickerBlock({ props }: BlockProps) {
-	const field = useNodeField(props);
-	const swatches = Array.isArray(props.swatches) ? props.swatches.map(String) : undefined;
-
-	return (
-		<FieldShell props={props} id={field.id} error={field.error}>
-			<ColorFieldInput
-				id={field.id}
-				value={textValue(field.value)}
-				onChange={(next) => field.setValue(next)}
-				{...(swatches ? { swatches } : {})}
 				disabled={field.disabled}
 				readOnly={field.readOnly}
 				invalid={Boolean(field.error)}
