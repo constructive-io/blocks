@@ -86,10 +86,15 @@ export function toHex(color: HsvaColor): string {
 	return `#${bytes.map((byte) => byte.toString(16).padStart(2, '0')).join('')}`.toUpperCase();
 }
 
+/** One decimal is enough for the text to parse back to the same hex. */
+function tenths(value: number): number {
+	return Math.round(value * 10) / 10;
+}
+
 export function formatColor(color: HsvaColor, format: ColorFormat): string {
 	if (format === 'hex') return toHex(color);
-	const alpha = color.a < 1 ? ` / ${Math.round(color.a * 100)}%` : '';
+	const alpha = color.a < 1 ? ` / ${tenths(color.a * 100)}%` : '';
 	if (format === 'rgb') return `rgb(${hsvToRgb(color).join(' ')}${alpha})`;
 	const [h, s, l] = hsvToHsl(color);
-	return `hsl(${Math.round(h) % 360} ${Math.round(s * 100)}% ${Math.round(l * 100)}%${alpha})`;
+	return `hsl(${tenths(h) % 360} ${tenths(s * 100)}% ${tenths(l * 100)}%${alpha})`;
 }

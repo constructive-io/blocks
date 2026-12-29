@@ -414,7 +414,7 @@ export function ColorPanel({
 						</button>
 					))}
 				</div>
-				<CopyColorButton text={empty ? '' : formatColor(color, format)} disabled={empty} />
+				<CopyColorButton text={valueColor ? formatColor(valueColor, format) : ''} disabled={empty} />
 			</div>
 
 			<div className="flex gap-1.5">
