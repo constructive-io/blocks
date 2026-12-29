@@ -122,3 +122,17 @@ export {
 	NumberRangeInputBlock,
 	PasswordStrengthInputBlock,
 } from './form-field-variants';
+export {
+	FormDividerBlock,
+	FormSpacerBlock,
+	FormTitleBlock,
+	StaticImageBlock,
+	StaticTextBlock,
+	StaticVideoBlock,
+} from './decorative-blocks';
+export {
+	AudioUploadFieldBlock,
+	DrawFieldBlock,
+	MatrixFieldBlock,
+	VideoUploadFieldBlock,
+} from './media-matrix-widgets';

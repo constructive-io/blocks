@@ -780,4 +780,129 @@ describe('defaultBlockRegistry', () => {
 			}),
 		);
 	});
+
+	it('renders decorative blocks without emitting form values and supports Matrix, Draw, Video, and Audio fields including external links', async () => {
+		const onChange = vi.fn();
+		const onVideoUpload = vi.fn(async (file: File) => `https://storage.example.com/videos/${file.name}`);
+		const onAudioUpload = vi.fn(async (file: File) => `https://storage.example.com/audio/${file.name}`);
+
+		render(
+			<DocumentRenderer
+				document={form(
+					{
+						type: 'FormTitle',
+						key: 'heading',
+						props: { title: 'Ergonomic Check', subtitle: 'Workstation setup', size: 'lg', align: 'left' },
+						children: [],
+					},
+					{
+						type: 'StaticText',
+						key: 'callout',
+						props: { title: 'Before you begin', content: 'Measure chair and desk height.', tone: 'info' },
+						children: [],
+					},
+					{
+						type: 'StaticImage',
+						key: 'guide-img',
+						props: { alt: 'Posture diagram', caption: 'Keep wrists neutral', aspectRatio: '16:9', variant: 'framed' },
+						children: [],
+					},
+					{
+						type: 'StaticVideo',
+						key: 'guide-video',
+						props: { title: 'Adjustment guide', caption: '2 minute overview' },
+						children: [],
+					},
+					{ type: 'FormDivider', key: 'div', props: { label: 'Questions' }, children: [] },
+					{ type: 'FormSpacer', key: 'sp', props: { size: 'md' }, children: [] },
+					field('MatrixField', {
+						name: 'comfort',
+						label: 'Workstation comfort',
+						mode: 'single',
+						rows: [{ id: 'chair', label: 'Chair height' }],
+						columns: [
+							{ id: 'agree', label: 'Agree' },
+							{ id: 'disagree', label: 'Disagree' },
+						],
+					}),
+					field('MatrixField', {
+						name: 'features',
+						label: 'Available adjustments',
+						mode: 'multiple',
+						rows: [{ id: 'desk', label: 'Desk' }],
+						columns: [
+							{ id: 'height', label: 'Height' },
+							{ id: 'tilt', label: 'Tilt' },
+						],
+					}),
+					field('DrawField', {
+						name: 'sketch',
+						label: 'Desk layout',
+					}),
+					field('VideoUploadField', {
+						name: 'walkthrough',
+						label: 'Walkthrough video',
+						onUpload: onVideoUpload,
+					}),
+					field('AudioUploadField', {
+						name: 'voice_note',
+						label: 'Voice note',
+						onUpload: onAudioUpload,
+					}),
+				)}
+				registry={defaultBlockRegistry}
+				onChange={onChange}
+			/>,
+		);
+
+		expect(screen.getByRole('heading', { name: 'Ergonomic Check' })).toBeDefined();
+		expect(screen.getByText('Before you begin')).toBeDefined();
+		expect(screen.getByText('Keep wrists neutral')).toBeDefined();
+		expect(screen.getByText('2 minute overview')).toBeDefined();
+		expect(screen.getByRole('separator', { name: 'Questions' })).toBeDefined();
+
+		// MatrixField single-choice
+		fireEvent.click(screen.getByRole('radio', { name: 'Chair height: Agree' }));
+		expect(onChange).toHaveBeenLastCalledWith(expect.objectContaining({ comfort: { chair: 'agree' } }));
+
+		// MatrixField multi-choice
+		fireEvent.click(screen.getByRole('checkbox', { name: 'Desk: Height' }));
+		fireEvent.click(screen.getByRole('checkbox', { name: 'Desk: Tilt' }));
+		expect(onChange).toHaveBeenLastCalledWith(
+			expect.objectContaining({ features: { desk: ['height', 'tilt'] } }),
+		);
+
+		// VideoUploadField via onUpload hook
+		const videoFile = new File(['video-bytes'], 'setup.mp4', { type: 'video/mp4' });
+		const videoInput = screen.getByLabelText(/Walkthrough video/) as HTMLInputElement;
+		fireEvent.change(videoInput, { target: { files: [videoFile] } });
+		await waitFor(() => {
+			expect(onVideoUpload).toHaveBeenCalledWith(videoFile);
+			expect(onChange).toHaveBeenLastCalledWith(
+				expect.objectContaining({
+					walkthrough: expect.objectContaining({
+						name: 'setup.mp4',
+						url: 'https://storage.example.com/videos/setup.mp4',
+					}),
+				}),
+			);
+		});
+
+		// AudioUploadField via external link option
+		const externalButtons = screen.getAllByRole('button', { name: /Use External Link/i });
+		fireEvent.click(externalButtons[externalButtons.length - 1]);
+		fireEvent.change(screen.getByLabelText('External audio URL'), {
+			target: { value: 'https://cdn.example.com/clips/note.mp3' },
+		});
+		fireEvent.click(screen.getByRole('button', { name: 'Add Link' }));
+		expect(onChange).toHaveBeenLastCalledWith(
+			expect.objectContaining({
+				voice_note: {
+					name: 'note.mp3',
+					url: 'https://cdn.example.com/clips/note.mp3',
+					source: 'external',
+				},
+			}),
+		);
+	});
 });
