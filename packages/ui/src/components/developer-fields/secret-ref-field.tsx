@@ -101,52 +101,54 @@ export function SecretRefField({
 		>
 			<Popover open={open} onOpenChange={(next) => !readOnly && setOpen(next)}>
 				<CompoundInputGroup size="md" disabled={disabled} invalid={invalid}>
-					<InputAddon tone="info" divider="end" className="w-11" aria-hidden="true">
-						<KeyRound className="size-4" strokeWidth={1.75} />
-					</InputAddon>
-
 					<PopoverTrigger
 						id={id}
 						disabled={disabled || readOnly}
 						aria-label="Select secret reference"
 						className={cn(
-							'flex h-full min-w-0 flex-1 cursor-pointer items-center justify-between gap-2 bg-transparent px-3 text-left text-sm outline-none',
+							'flex h-full min-w-0 flex-1 cursor-pointer items-stretch bg-transparent text-left text-sm outline-none',
 							'disabled:cursor-not-allowed',
 						)}
 					>
-						<span className="flex min-w-0 flex-1 items-center gap-1.5 overflow-hidden">
-							{current.path.length === 0 ? (
-								<span className="truncate leading-none text-muted-foreground">Select secret…</span>
-							) : (
-								current.path.map((segment, index) => (
-									<React.Fragment key={`${segment}-${index}`}>
-										{index > 0 && (
-											<ChevronRight
-												className="size-3.5 shrink-0 text-muted-foreground"
-												strokeWidth={1.75}
-												aria-hidden="true"
-											/>
-										)}
-										<span
-											className={cn(
-												'truncate leading-none',
-												index === current.path.length - 1
-													? 'font-medium text-foreground'
-													: 'text-foreground/85',
-											)}
-										>
-											{segment}
-										</span>
-									</React.Fragment>
-								))
-							)}
-						</span>
+						<InputAddon tone="info" divider="end" className="w-11" aria-hidden="true">
+							<KeyRound className="size-4" strokeWidth={1.75} />
+						</InputAddon>
 
-						<ChevronDown
-							className="size-4 shrink-0 text-muted-foreground opacity-75"
-							strokeWidth={1.75}
-							aria-hidden="true"
-						/>
+						<span className="flex min-w-0 flex-1 items-center justify-between gap-2 px-3">
+							<span className="flex min-w-0 flex-1 items-center gap-1.5 overflow-hidden">
+								{current.path.length === 0 ? (
+									<span className="truncate leading-none text-muted-foreground">Select secret…</span>
+								) : (
+									current.path.map((segment, index) => (
+										<React.Fragment key={`${segment}-${index}`}>
+											{index > 0 && (
+												<ChevronRight
+													className="size-3.5 shrink-0 text-muted-foreground"
+													strokeWidth={1.75}
+													aria-hidden="true"
+												/>
+											)}
+											<span
+												className={cn(
+													'truncate leading-none',
+													index === current.path.length - 1
+														? 'font-medium text-foreground'
+														: 'text-foreground/85',
+												)}
+											>
+												{segment}
+											</span>
+										</React.Fragment>
+									))
+								)}
+							</span>
+
+							<ChevronDown
+								className="size-4 shrink-0 text-muted-foreground opacity-75"
+								strokeWidth={1.75}
+								aria-hidden="true"
+							/>
+						</span>
 					</PopoverTrigger>
 				</CompoundInputGroup>
 
