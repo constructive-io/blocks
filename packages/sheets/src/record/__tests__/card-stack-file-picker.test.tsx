@@ -124,7 +124,7 @@ it('keeps the parent and selection when saving is refused, then pops just the pi
 	expect(save).toHaveBeenLastCalledWith([OBJECT]);
 });
 
-async function mountGrid() {
+async function mountGrid({ failFirstFileWrite = false } = {}) {
 	const backends = createUploadBackends();
 	backends.data.rows.AppFile!.find((file) => file.key === 'gallery/1.jpg')!.status = 'uploaded';
 	vi.stubGlobal('XMLHttpRequest', backends.FakeXhr);
@@ -141,7 +141,13 @@ async function mountGrid() {
 			<SheetsProvider config={{
 				endpoint: 'mock://files',
 				auth: { mode: 'embedded', getToken: () => 'test' },
-				execute: backends.data.execute,
+				execute: (document, variables) => {
+					if (failFirstFileWrite && /\bupdateDomainKind\(/.test(String(document))) {
+						failFirstFileWrite = false;
+						throw new Error('The first file write failed.');
+					}
+					return backends.data.execute(document, variables);
+				},
 				storage: { endpoint: 'mock://storage', execute: backends.storage.execute },
 				queryClient,
 			}}>
@@ -152,10 +158,10 @@ async function mountGrid() {
 			<CardStackViewport />
 		</CardStackProvider>,
 	));
-	function cell(key: string) {
+	function cell(key: string, rowIndex = 0) {
 		const headers = Array.from(container.querySelectorAll<HTMLElement>('[role="columnheader"][data-col-key]'));
 		const index = headers.findIndex((header) => header.dataset.colKey === key);
-		return container.querySelector<HTMLElement>(`#sheets-cell-0-${index}`);
+		return container.querySelector<HTMLElement>(`#sheets-cell-${rowIndex}-${index}`);
 	}
 	const row = backends.data.rows.DomainKind![0]!;
 	await waitFor(() => cell('id')?.textContent?.trim() === row.id);
@@ -188,12 +194,13 @@ it('keeps staged files in the grid editor when cancelling its storage picker', a
 	await act(async () => { input.dispatchEvent(new Event('change', { bubbles: true })); });
 	await waitFor(() => overlay.textContent?.includes('staged.png'));
 	await click(await waitFor(() => button('Choose from storage', overlay)));
-	const modal = await waitFor(() => document.querySelector<HTMLElement>('[role="dialog"]'));
+	const modal = await waitFor(() => Array.from(document.querySelectorAll<HTMLElement>('[role="dialog"]')).find((dialog) =>
+		!overlay.contains(dialog) && dialog.textContent?.includes('Choose file from storage')));
 	expect(pickerCard()).toBeNull();
 	const cancel = await waitFor(() => button('Cancel', modal));
 	await act(async () => { cancel.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true })); });
 	await click(cancel);
-	await waitFor(() => !document.querySelector('[role="dialog"]'));
+	await waitFor(() => !modal.isConnected);
 	expect(overlay.isConnected).toBe(true);
 	expect(overlay.textContent).toContain('staged.png');
 });
@@ -211,13 +218,32 @@ it('keeps a file dropped on the grid while the same record field picker is open'
 	await click(await waitFor(() => Array.from(card.querySelectorAll<HTMLButtonElement>('aside button')).find((item) =>
 		item.textContent?.includes(String(bucket.name ?? bucket.key)))));
 	await click(await waitFor(() => card.querySelector<HTMLElement>('[aria-label="Select sunset.png"]')));
-	await click(await waitFor(() => button('Select files', card)));
+	await click(await waitFor(() => button('Select file', card)));
 	await waitFor(() => !pickerCard());
 	expect(row.gallery).toEqual([
 		...before,
 		expect.objectContaining({ id: dropped.id }),
 		expect.objectContaining({ id: object.id }),
 	]);
+});
+
+it('retries a file write to the row already created by a draft picker', async () => {
+	const { backends, bucket, cell, object } = await mountGrid({ failFirstFileWrite: true });
+	const initialCount = backends.data.rows.DomainKind!.length;
+	await click(await waitFor(() => button('Add row')));
+	await click(await waitFor(() => cell('avatar', initialCount)?.querySelector<HTMLButtonElement>('[aria-label="Choose file"]')));
+	const card = await waitFor(pickerCard);
+	await click(await waitFor(() => Array.from(card.querySelectorAll<HTMLButtonElement>('aside button')).find((item) =>
+		item.textContent?.includes(String(bucket.name ?? bucket.key)))));
+	await click(await waitFor(() => card.querySelector<HTMLElement>('[aria-label="Select sunset.png"]')));
+	const confirm = await waitFor(() => button('Select file', card));
+	await click(confirm);
+	await waitFor(() => card.querySelector('[role="alert"]')?.textContent?.includes('The first file write failed.'));
+	expect(backends.data.rows.DomainKind).toHaveLength(initialCount + 1);
+	await click(confirm);
+	await waitFor(() => !pickerCard());
+	expect(backends.data.rows.DomainKind).toHaveLength(initialCount + 1);
+	expect(backends.data.rows.DomainKind!.at(-1)?.avatar).toMatchObject({ id: object.id, key: object.key });
 });
 
 it('opens the picker from a grid cell and accepts local and stored drops without writing malformed data', async () => {

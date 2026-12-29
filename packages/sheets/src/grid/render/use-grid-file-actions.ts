@@ -61,18 +61,18 @@ export function useGridFileActions(input: GridFileActionsInput) {
 		try {
 			const run = async () => {
 				const current = inputRef.current;
-				let row: Readonly<Record<string, unknown>> = current.rows.find((candidate, index) =>
-					current.getRowId(candidate, index) === rowId) ?? target.row;
-				let rowKey = target.rowIdentifier;
-				let writeRowId = rowId;
 				if (target.draft) {
 					const result = await target.submitDraft(target.draft.draftRowId);
 					if (result.missing?.length) throw new Error(incompleteDraftMessage(result.missing));
 					if (!result.createdRow) throw new Error('Save the row before adding a file.');
-					row = result.createdRow;
-					rowKey = rowKeyOfRow(table, row);
-					writeRowId = current.getRowId(result.createdRow as SheetsRow, target.rowIndex);
+					target.row = result.createdRow as SheetsRow;
+					target.rowIdentifier = rowKeyOfRow(table, target.row);
+					target.rowId = current.getRowId(target.row, target.rowIndex);
+					target.draft = undefined;
 				}
+				const row = inputRef.current.rows.find((candidate, index) =>
+					inputRef.current.getRowId(candidate, index) === target.rowId) ?? target.row;
+				const { rowIdentifier: rowKey, rowId: writeRowId } = target;
 				if (rowKey == null) throw new Error('The row could not be identified.');
 				const elements = await prepare(row, rowKey, writeRowId);
 				const value = appendFileElements(column, row[colKey], elements);
