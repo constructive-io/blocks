@@ -6,7 +6,7 @@
  * lowering rules.
  */
 
-import type { UINode, UINodeType } from 'blocks-schema';
+import type { FormFieldColumnMeta, FormFieldRegistry, UINode, UINodeType } from 'blocks-schema';
 import type { FieldDescriptor, FieldHints, PartialNode as CorePartialNode, WidgetRule as CoreWidgetRule } from 'json-renderer';
 
 export type JSONSchemaType = 'string' | 'number' | 'integer' | 'boolean' | 'object' | 'array' | 'null';
@@ -86,6 +86,9 @@ export interface ConvertOptions {
 	rules?: WidgetRule[];
 	/** Replace the default rule set entirely instead of prepending to it. */
 	replaceDefaultRules?: boolean;
+	fieldRegistry?: FormFieldRegistry;
+	/** Source column metadata by field path. A match takes precedence over generated widget hints. */
+	columnMetadata?: Readonly<Record<string, FormFieldColumnMeta>>;
 	/** Wrap the fields in a `Form` node (default `true`). */
 	form?: boolean;
 	/** Value for the form's `submit` label prop. */

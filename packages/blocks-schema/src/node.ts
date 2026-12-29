@@ -30,6 +30,7 @@ import type {
 } from './rules';
 
 import { getFieldKeys, writeFieldValue, type FieldBindings } from './field-bindings';
+import type { FormFieldRegistry } from './field-plugins';
 
 export type { FieldConstraintEntry } from 'json-renderer';
 
@@ -166,6 +167,7 @@ export const CONTAINER_NODE_TYPES = [
 export const BLOCK_NODE_TYPES = [
 	'DataTable',
 	'DetailPanel',
+	'FilePreview',
 	'RelationList',
 	'StatCard',
 	'Chart',
@@ -519,8 +521,10 @@ const widgetTypes = new Set<string>(WIDGET_NODE_TYPES);
 const containerTypes = new Set<string>(CONTAINER_NODE_TYPES);
 const blockTypes = new Set<string>(BLOCK_NODE_TYPES);
 
-export function isWidgetNodeType(type: string): type is WidgetNodeType {
-	return widgetTypes.has(type);
+export function isWidgetNodeType(type: string): type is WidgetNodeType;
+export function isWidgetNodeType(type: string, fieldRegistry?: FormFieldRegistry): boolean;
+export function isWidgetNodeType(type: string, fieldRegistry?: FormFieldRegistry): boolean {
+	return widgetTypes.has(type) || fieldRegistry?.isFieldType(type) === true;
 }
 
 export function isContainerNodeType(type: string): type is ContainerNodeType {
@@ -531,8 +535,8 @@ export function isKnownNodeType(type: string): type is KnownNodeType {
 	return widgetTypes.has(type) || containerTypes.has(type) || blockTypes.has(type);
 }
 
-export function isWidgetNode(node: UINode): boolean {
-	return isWidgetNodeType(node.type);
+export function isWidgetNode(node: UINode, fieldRegistry?: FormFieldRegistry): boolean {
+	return isWidgetNodeType(node.type, fieldRegistry);
 }
 
 export function isContainerNode(node: UINode): boolean {
@@ -556,9 +560,9 @@ export function* walkFormNodes(node: UINode): Generator<UINode> {
 }
 
 /** Field nodes in document order, without the fields inside a repeater's items. */
-export function* walkFieldNodes(node: UINode): Generator<UINode> {
+export function* walkFieldNodes(node: UINode, fieldRegistry?: FormFieldRegistry): Generator<UINode> {
 	for (const current of walkFormNodes(node)) {
-		if (isWidgetNode(current)) yield current;
+		if (isWidgetNode(current, fieldRegistry)) yield current;
 	}
 }
 
@@ -568,23 +572,24 @@ export function repeaterItemRoot(node: UINode): UINode {
 }
 
 /** Form keys in document order, one per bound column; widget nodes bound to nothing are skipped. */
-export function collectFieldNames(node: UINode): string[] {
-	return [...walkFieldNodes(node)].flatMap((field) => getFieldKeys(field.props));
+export function collectFieldNames(node: UINode, fieldRegistry?: FormFieldRegistry): string[] {
+	return [...walkFieldNodes(node, fieldRegistry)].flatMap((field) => getFieldKeys(field.props));
 }
 
 /** Default values declared by widget nodes, keyed by form key. */
-export function collectDefaultValues(node: UINode): Record<string, unknown> {
+export function collectDefaultValues(node: UINode, fieldRegistry?: FormFieldRegistry): Record<string, unknown> {
 	const values: Record<string, unknown> = {};
-	for (const { props } of walkFieldNodes(node)) {
-		if (props.defaultValue !== undefined) Object.assign(values, writeFieldValue(props, props.defaultValue));
+	for (const { type, props } of walkFieldNodes(node, fieldRegistry)) {
+		const value = props.defaultValue !== undefined ? props.defaultValue : fieldRegistry?.get(type)?.defaultValue?.();
+		if (value !== undefined) Object.assign(values, writeFieldValue(props, value));
 	}
 	return values;
 }
 
 /** Validation metadata declared by widget nodes, keyed by form key. */
-export function collectFieldConstraints(node: UINode): Record<string, FieldConstraintEntry> {
+export function collectFieldConstraints(node: UINode, fieldRegistry?: FormFieldRegistry): Record<string, FieldConstraintEntry> {
 	const result: Record<string, FieldConstraintEntry> = {};
-	for (const { props } of walkFieldNodes(node)) {
+	for (const { props } of walkFieldNodes(node, fieldRegistry)) {
 		for (const key of getFieldKeys(props)) {
 			result[key] = { constraints: props.constraints, required: props.required };
 		}

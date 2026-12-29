@@ -47,8 +47,8 @@ function headingProps(props: UINodeProps) {
 
 /** Whether any field in the subtree, or in an item of a repeater there, has an error. */
 function useHasError(node: UINode): boolean {
-	const { errors } = useRenderer();
-	const names = useMemo(() => collectFieldNames(node), [node]);
+	const { errors, fieldRegistry } = useRenderer();
+	const names = useMemo(() => collectFieldNames(node, fieldRegistry), [node, fieldRegistry]);
 	return Object.keys(errors).some((key) => names.some((name) => key === name || key.startsWith(`${name}.`)));
 }
 
@@ -73,7 +73,7 @@ export function FieldGroupBlock({ node, props, children }: BlockProps) {
 
 export function RepeaterGroupBlock({ node, props }: BlockProps) {
 	const field = useNodeField(props);
-	const { setValues, scope } = useRenderer();
+	const { setValues, scope, fieldRegistry } = useRenderer();
 	const itemRoot = repeaterItemRoot(node);
 	const rows = readRepeaterRows(field.value);
 	const { name } = field;
@@ -90,7 +90,9 @@ export function RepeaterGroupBlock({ node, props }: BlockProps) {
 				renderItem={(index) => (
 					<ItemRenderer name={name} index={index} node={node} disabled={field.disabled} readOnly={field.readOnly} />
 				)}
-				onAdd={() => update((items) => [...items, computeInitialValues(itemRoot, collectDefaultValues(itemRoot), scope)])}
+				onAdd={() => update((items) => [
+					...items, computeInitialValues(itemRoot, collectDefaultValues(itemRoot, fieldRegistry), scope, fieldRegistry),
+				])}
 				onRemove={(index) => update((items) => items.filter((_, position) => position !== index))}
 				onMove={(from, to) =>
 					update((items) => {

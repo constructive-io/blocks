@@ -2,6 +2,7 @@ export { reactAdapter } from './adapter';
 export { composeScope, readPath, resolveBinding, resolveNodeProps } from './bindings';
 export type { BindingScope } from './bindings';
 export { RendererProvider, useBlockField, useRenderer } from './context';
+export * from './field-plugins';
 export { ItemRenderer } from './item-renderer';
 export type { ItemRendererProps } from './item-renderer';
 export { composeRegistry, missingTypes, registeredTypes, resolveBlock } from './registry';

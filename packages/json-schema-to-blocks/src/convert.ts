@@ -18,6 +18,8 @@ interface Lowering {
 	rules: WidgetRule[];
 	resolve: (schema: JSONSchema) => JSONSchema;
 	includeReadOnly: boolean;
+	fieldRegistry?: ConvertOptions['fieldRegistry'];
+	columnMetadata?: ConvertOptions['columnMetadata'];
 	/** Local `$ref`s currently being lowered on this path, to break recursion. */
 	visiting: Set<string>;
 }
@@ -69,6 +71,39 @@ function context(
 		type: primaryType(schema),
 		ui,
 		resolve: lowering.resolve,
+	};
+}
+
+function preferredWidget(
+	ctx: FieldContext,
+	{ fieldRegistry }: Lowering,
+	column?: NonNullable<ConvertOptions['columnMetadata']>[string]
+): UINode | undefined {
+	const { ui, schema } = ctx;
+	const explicit = ui.widget && fieldRegistry?.get(ui.widget);
+	const meta = {
+		columnName: ctx.name,
+		format: ctx.format,
+		jsonSchema: schema,
+		isArray: ctx.type === 'array',
+		nullable: ctx.nullable,
+	};
+	const match = column || !ui.widget ? fieldRegistry?.matchColumn({ ...meta, ...column }) : undefined;
+	const def = match?.definition ?? (explicit || undefined);
+	const type = def?.type ?? (ctx.type === 'object' || ctx.type === 'array' ? ui.widget : undefined);
+	if (!type) return undefined;
+
+	return {
+		type,
+		key: ctx.path || 'field',
+		props: {
+			...def?.defaultProps?.(),
+			...match?.props,
+			...fieldNodeProps(ctx),
+			...(ctx.constraints ? { constraints: ctx.constraints } : {}),
+			...ui.props,
+		},
+		children: [],
 	};
 }
 
@@ -163,7 +198,7 @@ function variantNode(ctx: FieldContext, variants: JSONSchema[], lowering: Loweri
 					() => [cycleNode(variantCtx)],
 					// A primitive branch has no properties, so it becomes the tab's
 					// single widget rather than an empty tab.
-					() => (hasFields(variant) ? childNodes(variant, ctx.path, lowering) : [nodeFor(variantCtx, lowering)])
+					() => nodesForGroup(variantCtx, lowering, ctx.path)
 				),
 			};
 		}),
@@ -191,12 +226,16 @@ function arrayNode(ctx: FieldContext, lowering: Lowering): UINode {
 			localRef(rawItems),
 			lowering,
 			() => [cycleNode(itemCtx)],
-			() => (hasFields(items) ? childNodes(items, ctx.path, lowering) : [widgetNode(itemCtx, lowering)])
+			() => {
+				const widget = preferredWidget(itemCtx, lowering);
+				if (widget) return [widget];
+				return hasFields(items) ? childNodes(items, ctx.path, lowering) : [widgetNode(itemCtx, lowering)];
+			}
 		),
 	};
 }
 
-function nodeFor(ctx: FieldContext, lowering: Lowering): UINode {
+function defaultNode(ctx: FieldContext, lowering: Lowering): UINode {
 	const schema = ctx.schema;
 	const variants = schema.oneOf ?? schema.anyOf;
 
@@ -212,6 +251,12 @@ function nodeFor(ctx: FieldContext, lowering: Lowering): UINode {
 	if (ctx.type === 'array' && !ctx.ui.widget) return arrayNode(ctx, lowering);
 
 	return widgetNode(ctx, lowering);
+}
+
+function nodesForGroup(ctx: FieldContext, lowering: Lowering, parentPath: string): UINode[] {
+	const widget = preferredWidget(ctx, lowering);
+	if (widget) return [widget];
+	return hasFields(ctx.schema) ? childNodes(ctx.schema, parentPath, lowering) : [defaultNode(ctx, lowering)];
 }
 
 /** Lower an object schema's `properties`, honouring `x-ui.order`. */
@@ -230,11 +275,13 @@ function childNodes(schema: JSONSchema, parentPath: string, lowering: Lowering):
 	return entries.map(({ name, child, ref }) => {
 		const path = parentPath ? `${parentPath}.${name}` : name;
 		const ctx = context(child, name, path, required.has(name), lowering);
+		const { columnMetadata } = lowering;
+		const column = columnMetadata && Object.hasOwn(columnMetadata, path) ? columnMetadata[path] : undefined;
 		return guarded(
 			ref,
 			lowering,
 			() => cycleNode(ctx),
-			() => nodeFor(ctx, lowering)
+			() => preferredWidget(ctx, lowering, column) ?? defaultNode(ctx, lowering)
 		);
 	});
 }
@@ -246,15 +293,18 @@ export function schemaToNodes(schema: JSONSchema, options: ConvertOptions = {}):
 		rules: resolveRules(options.rules, options.replaceDefaultRules),
 		resolve,
 		includeReadOnly: options.includeReadOnly ?? true,
+		fieldRegistry: options.fieldRegistry,
+		columnMetadata: options.columnMetadata,
 		visiting: new Set(),
 	};
 
 	const root = mergeAllOf(resolve(schema), resolve);
+	const rootContext = context(root, root.title ?? 'value', 'value', true, lowering);
 	if (primaryType(root) === 'object' && hasFields(root) && !root.oneOf && !root.anyOf) {
-		return childNodes(root, '', lowering);
+		return nodesForGroup(rootContext, lowering, '');
 	}
 	// A non-object root is a single value, so it lowers to one node.
-	return [nodeFor(context(root, root.title ?? 'value', 'value', true, lowering), lowering)];
+	return [preferredWidget(rootContext, lowering) ?? defaultNode(rootContext, lowering)];
 }
 
 /**

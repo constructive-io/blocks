@@ -1,6 +1,6 @@
 'use client';
 
-import type { UIDocument, UINode } from 'blocks-schema';
+import { isNodeVisible, type UIDocument, type UINode, type UINodeProps } from 'blocks-schema';
 import { resolveNodeProps, type NodeProps, type NodeResolution, type RendererAdapter } from 'json-renderer';
 import type { ReactNode } from 'react';
 
@@ -35,8 +35,12 @@ export const reactAdapter: RendererAdapter<BlockComponent, ReactNode, UIDocument
 		return <RendererProvider value={context}>{<BlockRenderer node={node as UINode} />}</RendererProvider>;
 	},
 
-	renderUnknown(node) {
-		return <UnknownBlock node={node as UINode} />;
+	renderUnknown(node, { scope, values, fieldRegistry }) {
+		const uiNode = node as UINode;
+		const props = resolveNodeProps<UINodeProps>(uiNode, scope);
+		return isNodeVisible(uiNode, values, props, scope)
+			? <UnknownBlock node={uiNode} props={props} fieldRegistry={fieldRegistry} />
+			: null;
 	},
 
 	renderDocument(document, context) {

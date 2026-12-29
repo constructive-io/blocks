@@ -26,7 +26,7 @@ export interface ItemRendererProps {
  */
 export function ItemRenderer({ name, index, node, disabled, readOnly }: ItemRendererProps) {
 	const parent = useRenderer();
-	const { setValues: setParentValues, setError: setParentError, scope: parentScope } = parent;
+	const { setValues: setParentValues, setError: setParentError, scope: parentScope, fieldRegistry } = parent;
 	const prefix = `${name}.${index}.`;
 	const item = readRepeaterRows(parent.values[name])[index] ?? {};
 
@@ -37,12 +37,13 @@ export function ItemRenderer({ name, index, node, disabled, readOnly }: ItemRend
 				const current = rows[index] ?? {};
 				const changes = typeof patch === 'function' ? patch(current) : patch;
 				const next = applyReactiveChanges(repeaterItemRoot(node), current, changes, {
-					fallbackScope: (values) => repeaterItemScope(node, previous, values, index, parentScope),
+					fallbackScope: (values) => repeaterItemScope(node, previous, values, index, parentScope, fieldRegistry),
+					fieldRegistry,
 				});
 				return { [name]: rows.map((row, position) => (position === index ? next : row)) };
 			});
 		},
-		[setParentValues, parentScope, name, index, node],
+		[setParentValues, parentScope, fieldRegistry, name, index, node],
 	);
 
 	const errors = useMemo(
@@ -62,7 +63,7 @@ export function ItemRenderer({ name, index, node, disabled, readOnly }: ItemRend
 		setValues,
 		setValue: (key, value) => setValues({ [key]: value }),
 		setError: (key, error) => setParentError(prefix + key, error),
-		scope: repeaterItemScope(node, parent.values, item, index, parentScope),
+		scope: repeaterItemScope(node, parent.values, item, index, parentScope, fieldRegistry),
 		disabled: parent.disabled || disabled,
 		readOnly: parent.readOnly || readOnly,
 	};

@@ -8,7 +8,7 @@
  * depending on a GraphQL client.
  */
 
-import type { FieldWidth, UINodeType } from 'blocks-schema';
+import type { FieldWidth, FormFieldRegistry, UINodeType } from 'blocks-schema';
 import type { JSONSchema, WidgetRule } from 'json-schema-to-blocks';
 
 export interface MetaEnum {
@@ -24,6 +24,8 @@ export interface MetaEncoding {
 export interface MetaType {
 	gqlType?: string | null;
 	pgType?: string | null;
+	udtName?: string | null;
+	nodeType?: string | null;
 	isArray?: boolean | null;
 	subtype?: string | null;
 	encoding?: MetaEncoding | null;
@@ -39,6 +41,7 @@ export interface MetaFile {
 
 export interface MetaField {
 	name: string;
+	columnName?: string | null;
 	type?: MetaType | null;
 	isNotNull?: boolean | null;
 	hasDefault?: boolean | null;
@@ -149,6 +152,7 @@ export interface MetaOptions {
 	/** Widget rules tried before `json-schema-to-blocks`' defaults. */
 	rules?: WidgetRule[];
 	replaceDefaultRules?: boolean;
+	fieldRegistry?: FormFieldRegistry;
 	/** Per-column presentation overrides, keyed by column name. */
 	fields?: Record<string, FieldOverride>;
 	/** Columns to leave out. */
