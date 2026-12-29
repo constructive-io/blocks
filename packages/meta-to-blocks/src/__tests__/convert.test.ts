@@ -314,7 +314,7 @@ describe('tableToSchema', () => {
 			isPublic: true,
 		});
 
-		expect(byName.get('gallery')?.type).toBe('ImageUpload');
+		expect(byName.get('gallery')?.type).toBe('FileUpload');
 		expect(byName.get('gallery')?.props.accept).toBe('image/*');
 		expect(byName.get('gallery')?.props.multiple).toBe(true);
 
