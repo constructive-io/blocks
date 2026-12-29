@@ -5914,6 +5914,71 @@
       ]
     },
     {
+      "name": "form-field-variants",
+      "type": "registry:block",
+      "title": "Essential Form Field Variants",
+      "description": "Zero-dependency form field variants for text adornments, masked input, credit card input (Visa/Mastercard/Amex/Discover/Diners/JCB/UnionPay), password strength, search, URL, email, auto-grow textarea, number stepper, formatted number, numeric range, card/pill radio & checkbox groups, tri-state checkbox, and searchable multi-select.",
+      "categories": [
+        "form",
+        "block"
+      ],
+      "docs": "Import: `import { EnhancedTextField, MaskedInputField, CreditCardInputField, CreditCardBrandBadge, PasswordStrengthField, SearchInputField, UrlInputField, EmailInputField, AutoGrowTextareaField, NumberStepperField, FormattedNumberField, NumericRangeField, RadioGroupField, TriStateCheckbox, CheckboxGroupField, MultiSelectField } from '@/components/ui/form-field-variants'`",
+      "dependencies": [
+        "lucide-react"
+      ],
+      "registryDependencies": [
+        "@constructive/checkbox",
+        "@constructive/popover",
+        "@constructive/radio-group",
+        "@constructive/slider",
+        "@constructive/use-controllable-state",
+        "@constructive/cn",
+        "@constructive/constructive-theme"
+      ],
+      "files": [
+        {
+          "path": "registry/constructive/blocks/form-field-variants/index.ts",
+          "type": "registry:component",
+          "target": "@ui/form-field-variants/index.ts"
+        },
+        {
+          "path": "registry/constructive/blocks/form-field-variants/shared.ts",
+          "type": "registry:component",
+          "target": "@ui/form-field-variants/shared.ts"
+        },
+        {
+          "path": "registry/constructive/blocks/form-field-variants/text-fields.tsx",
+          "type": "registry:component",
+          "target": "@ui/form-field-variants/text-fields.tsx"
+        },
+        {
+          "path": "registry/constructive/blocks/form-field-variants/textarea-fields.tsx",
+          "type": "registry:component",
+          "target": "@ui/form-field-variants/textarea-fields.tsx"
+        },
+        {
+          "path": "registry/constructive/blocks/form-field-variants/number-fields.tsx",
+          "type": "registry:component",
+          "target": "@ui/form-field-variants/number-fields.tsx"
+        },
+        {
+          "path": "registry/constructive/blocks/form-field-variants/credit-card-field.tsx",
+          "type": "registry:component",
+          "target": "@ui/form-field-variants/credit-card-field.tsx"
+        },
+        {
+          "path": "registry/constructive/blocks/form-field-variants/delivery-fields.tsx",
+          "type": "registry:component",
+          "target": "@ui/form-field-variants/delivery-fields.tsx"
+        },
+        {
+          "path": "registry/constructive/blocks/form-field-variants/choice-fields.tsx",
+          "type": "registry:component",
+          "target": "@ui/form-field-variants/choice-fields.tsx"
+        }
+      ]
+    },
+    {
       "name": "toast",
       "type": "registry:block",
       "title": "Toast Notifications",
