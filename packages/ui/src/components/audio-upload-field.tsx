@@ -36,6 +36,28 @@ export interface AudioUploadFieldProps
 	invalid?: boolean;
 }
 
+function matchesAccept(file: File, accept: string | undefined): boolean {
+	if (!accept || !accept.trim()) return true;
+	const tokens = accept
+		.split(',')
+		.map((token) => token.trim().toLowerCase())
+		.filter(Boolean);
+	if (tokens.length === 0) return true;
+	const mime = (file.type || '').toLowerCase();
+	const name = file.name.toLowerCase();
+	return tokens.some((token) => {
+		if (token === '*/*') return true;
+		if (token.startsWith('.')) return name.endsWith(token);
+		if (token.endsWith('/*')) {
+			const prefix = token.slice(0, -1);
+			if (mime) return mime.startsWith(prefix);
+			if (prefix === 'audio/') return /\.(mp3|wav|m4a|ogg|oga|webm|flac|aac)$/.test(name);
+			return false;
+		}
+		return mime === token;
+	});
+}
+
 function parseExternalUrl(raw: string): { url: string; name: string } | null {
 	const trimmed = raw.trim();
 	if (!trimmed) return null;
@@ -144,6 +166,11 @@ export function AudioUploadField({
 			if (!file || locked) return;
 			setErrorMessage(null);
 
+			if (source === 'upload' && !matchesAccept(file, accept)) {
+				setErrorMessage('Please select a valid audio file.');
+				return;
+			}
+
 			if (maxSizeBytes && file.size > maxSizeBytes) {
 				setErrorMessage(`Audio exceeds maximum size of ${formatBytes(maxSizeBytes)}.`);
 				return;
@@ -194,7 +221,7 @@ export function AudioUploadField({
 				source,
 			});
 		},
-		[locked, maxSizeBytes, onUpload, revokeOwnedUrl, setCurrent],
+		[accept, locked, maxSizeBytes, onUpload, revokeOwnedUrl, setCurrent],
 	);
 
 	const startRecording = async () => {

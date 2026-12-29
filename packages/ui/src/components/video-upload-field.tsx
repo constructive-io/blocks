@@ -34,6 +34,28 @@ export interface VideoUploadFieldProps
 	invalid?: boolean;
 }
 
+function matchesAccept(file: File, accept: string | undefined): boolean {
+	if (!accept || !accept.trim()) return true;
+	const tokens = accept
+		.split(',')
+		.map((token) => token.trim().toLowerCase())
+		.filter(Boolean);
+	if (tokens.length === 0) return true;
+	const mime = (file.type || '').toLowerCase();
+	const name = file.name.toLowerCase();
+	return tokens.some((token) => {
+		if (token === '*/*') return true;
+		if (token.startsWith('.')) return name.endsWith(token);
+		if (token.endsWith('/*')) {
+			const prefix = token.slice(0, -1);
+			if (mime) return mime.startsWith(prefix);
+			if (prefix === 'video/') return /\.(mp4|webm|mov|m4v|ogv|ogg|mkv|avi)$/.test(name);
+			return false;
+		}
+		return mime === token;
+	});
+}
+
 function parseExternalUrl(raw: string): { url: string; name: string } | null {
 	const trimmed = raw.trim();
 	if (!trimmed) return null;
@@ -110,6 +132,11 @@ export function VideoUploadField({
 	const processFile = async (file: File | undefined) => {
 		if (!file || locked) return;
 		setUploadError(null);
+
+		if (!matchesAccept(file, accept)) {
+			setUploadError('Please select a valid video file.');
+			return;
+		}
 
 		if (maxSizeBytes && file.size > maxSizeBytes) {
 			setUploadError(`Video exceeds maximum size of ${formatBytes(maxSizeBytes)}.`);
