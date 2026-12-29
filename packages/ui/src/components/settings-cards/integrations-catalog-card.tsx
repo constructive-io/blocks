@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useId, useState } from 'react';
+import { useCallback, useEffect, useId, useMemo, useState } from 'react';
 import {
 	RiAddLine,
 	RiArrowLeftLine,
@@ -22,7 +22,7 @@ import {
 } from './google-fonts-integration-card';
 import { IntegrationConfigCard, type IntegrationConfigCardProps } from './integration-config-card';
 import { IntegrationIconBadge } from './integration-icons';
-import type { IntegrationProvider } from './types';
+import type { GoogleFontsValue, IntegrationProvider } from './types';
 
 export interface IntegrationsCatalogCardProps extends Pick<IntegrationConfigCardProps, 'onConnect' | 'onDisconnect'> {
 	providers?: readonly IntegrationProvider[];
@@ -203,6 +203,32 @@ export function IntegrationsCatalogCard({
 	googleFonts,
 }: IntegrationsCatalogCardProps) {
 	const [showingMine, setShowingMine] = useState(false);
+	const [uncontrolledGoogleFonts, setUncontrolledGoogleFonts] = useState<GoogleFontsValue>(
+		() => googleFonts?.defaultValue ?? { enabled: true, fonts: [] },
+	);
+	const isGoogleFontsControlled = googleFonts?.value !== undefined;
+	const googleFontsValue = isGoogleFontsControlled ? googleFonts.value : uncontrolledGoogleFonts;
+	const externalOnGoogleFontsChange = googleFonts?.onChange;
+	const handleGoogleFontsChange = useCallback(
+		(next: GoogleFontsValue) => {
+			if (!isGoogleFontsControlled) {
+				setUncontrolledGoogleFonts(next);
+			}
+			externalOnGoogleFontsChange?.(next);
+		},
+		[isGoogleFontsControlled, externalOnGoogleFontsChange],
+	);
+	const googleFontsStylesheetKey = googleFonts?.stylesheetKey;
+	const googleFontsDefaultValue = googleFonts?.defaultValue;
+	const resolvedGoogleFonts = useMemo<IntegrationsCatalogCardProps['googleFonts']>(
+		() => ({
+			defaultValue: googleFontsDefaultValue,
+			stylesheetKey: googleFontsStylesheetKey,
+			value: googleFontsValue,
+			onChange: handleGoogleFontsChange,
+		}),
+		[googleFontsDefaultValue, googleFontsStylesheetKey, googleFontsValue, handleGoogleFontsChange],
+	);
 	const stack = useOptionalCardStack();
 	const mineCardId = card ? `${card.id}-mine` : undefined;
 	const googleFontsCardId = 'integration-google-fonts';
@@ -216,18 +242,18 @@ export function IntegrationsCatalogCard({
 				onConnect,
 				onDisconnect,
 				onConfigure,
-				googleFonts,
+				googleFonts: resolvedGoogleFonts,
 			});
 		}
-	}, [mineCardId, stack, providers, connectedIds, onConnect, onDisconnect, onConfigure, googleFonts]);
+	}, [mineCardId, stack, providers, connectedIds, onConnect, onDisconnect, onConfigure, resolvedGoogleFonts]);
 
 	useEffect(() => {
-		if (googleFonts && stack?.has(googleFontsCardId)) {
+		if (resolvedGoogleFonts && stack?.has(googleFontsCardId)) {
 			stack.updateProps<GoogleFontsIntegrationCardProps>(googleFontsCardId, {
-				...googleFonts,
+				...resolvedGoogleFonts,
 			});
 		}
-	}, [stack, googleFonts]);
+	}, [stack, resolvedGoogleFonts]);
 
 	function openMyIntegrations() {
 		if (!card) {
@@ -241,7 +267,7 @@ export function IntegrationsCatalogCard({
 			icon: <RiPlugLine className="size-5" />,
 			headerSize: 'lg',
 			Component: MyIntegrationsCard,
-			props: { providers, connectedIds, onConnect, onDisconnect, onConfigure, googleFonts },
+			props: { providers, connectedIds, onConnect, onDisconnect, onConfigure, googleFonts: resolvedGoogleFonts },
 		});
 	}
 
@@ -252,7 +278,7 @@ export function IntegrationsCatalogCard({
 					<RiArrowLeftLine aria-hidden="true" /> Back to all integrations
 				</Button>
 				<IntegrationList
-					{...{ providers, connectedIds, card, onConnect, onDisconnect, onConfigure, googleFonts }}
+					{...{ providers, connectedIds, card, onConnect, onDisconnect, onConfigure, googleFonts: resolvedGoogleFonts }}
 					connectedOnly
 				/>
 			</div>
@@ -280,7 +306,7 @@ export function IntegrationsCatalogCard({
 				</span>
 			</Button>
 			<IntegrationList
-				{...{ providers, connectedIds, card, onConnect, onDisconnect, onConfigure, googleFonts }}
+				{...{ providers, connectedIds, card, onConnect, onDisconnect, onConfigure, googleFonts: resolvedGoogleFonts }}
 			/>
 		</div>
 	);

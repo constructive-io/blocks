@@ -262,4 +262,48 @@ describe('GoogleFontsIntegrationCard', () => {
 			container.remove();
 		}
 	});
+
+	it('preserves uncontrolled Google Fonts edits when closing and reopening the card in SettingsStack', async () => {
+		const container = document.body.appendChild(document.createElement('div'));
+		const root = createRoot(container);
+		try {
+			await act(async () => root.render(<SettingsStack initialSection="integrations" />));
+
+			const addGoogleFonts = document.querySelector<HTMLButtonElement>('button[aria-label="Add Google Fonts"]')!;
+			await click(addGoogleFonts);
+
+			const getGoogleFontsCard = () =>
+				Array.from(document.querySelectorAll('h2'))
+					.find((heading) => heading.textContent === 'Google Fonts')
+					?.closest('[data-slot="stack-card"]');
+
+			const card = getGoogleFontsCard()!;
+			const textarea = card.querySelector<HTMLTextAreaElement>('textarea')!;
+			const submitBtn = Array.from(card.querySelectorAll('button')).find(
+				(btn) => btn.textContent?.trim() === 'Submit',
+			)!;
+			await fillTextarea(textarea, 'Lora');
+			await click(submitBtn);
+			expect(card.textContent).toContain('Lora');
+
+			// Close the Google Fonts card and wait for its exit transition to unmount it
+			const closeBtn = card.querySelector<HTMLButtonElement>('button[aria-label="Close Google Fonts"], button[aria-label="Close"]')!;
+			await click(closeBtn);
+			for (let i = 0; i < 20 && getGoogleFontsCard(); i += 1) {
+				await act(async () => new Promise((resolve) => setTimeout(resolve, 25)));
+			}
+			expect(getGoogleFontsCard()).toBeUndefined();
+
+			// Reopen Google Fonts from the catalog and verify Lora is still installed
+			await click(document.querySelector<HTMLButtonElement>('button[aria-label="Add Google Fonts"]')!);
+			const reopenedCard = getGoogleFontsCard()!;
+			expect(reopenedCard.textContent).toContain('Lora');
+			expect(
+				document.head.querySelector<HTMLLinkElement>('link[data-constructive-google-fonts="active"]')?.getAttribute('href'),
+			).toBe('https://fonts.googleapis.com/css2?family=Lora&display=swap');
+		} finally {
+			await act(async () => root.unmount());
+			container.remove();
+		}
+	});
 });
