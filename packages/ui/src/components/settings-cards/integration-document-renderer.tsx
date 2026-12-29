@@ -122,17 +122,19 @@ function numericConstraints(props: UINodeProps) {
 	};
 }
 
-function readOptions(props: UINodeProps): Array<{ label: string; value: string }> {
+function readOptions(props: UINodeProps): Array<{ label: string; value: string; rawValue: unknown }> {
 	const options = props.options;
 	if (!Array.isArray(options)) return [];
 	return options.map((option) => {
 		if (option !== null && typeof option === 'object') {
 			const entry = option as { label?: unknown; value?: unknown };
-			const value = String(entry.value ?? '');
-			return { label: String(entry.label ?? value), value };
+			const rawValue = entry.value ?? '';
+			const value = String(rawValue);
+			return { label: String(entry.label ?? value), value, rawValue };
 		}
-		const value = String(option ?? '');
-		return { label: value, value };
+		const rawValue = option ?? '';
+		const value = String(rawValue);
+		return { label: value, value, rawValue };
 	});
 }
 
@@ -527,7 +529,7 @@ function IntegrationRadioGroupBlock({ props }: BlockProps) {
 								name={groupName}
 								value={option.value}
 								checked={current === option.value}
-								onChange={() => setValue(option.value)}
+								onChange={() => setValue(option.rawValue)}
 								required={required}
 								disabled={disabled}
 								className="size-4 accent-primary"
@@ -567,7 +569,14 @@ function IntegrationSelectBlock({ props }: BlockProps) {
 			<FieldHeader id={id} label={label} hint={required ? 'Required' : 'Optional'} />
 			<Select
 				value={current || null}
-				onValueChange={(next) => setValue(next ?? '')}
+				onValueChange={(next) => {
+					if (next == null) {
+						setValue('');
+						return;
+					}
+					const match = options.find((option) => option.value === next);
+					setValue(match ? match.rawValue : next);
+				}}
 				disabled={disabled}
 			>
 				<SelectTrigger id={id} aria-label={label}>
@@ -769,13 +778,16 @@ function IntegrationWebhookEventsBlock({ props }: BlockProps) {
 	const label = typeof props.label === 'string' ? props.label : 'Subscribed events';
 	const disabled = Boolean(props.disabled) || mode === 'edit' || card.pending || !card.canConnect;
 
+	const hasExplicitValue = Array.isArray(value);
 	const defaultSelected = events
 		.filter((event) => event.defaultEnabled !== false)
 		.map((event) => event.id);
 
-	const selected = Array.isArray(value)
+	const selected = hasExplicitValue
 		? value.filter((item): item is string => typeof item === 'string')
-		: defaultSelected;
+		: card.connected
+			? []
+			: defaultSelected;
 
 	const selectedSet = new Set(selected);
 
@@ -793,9 +805,16 @@ function IntegrationWebhookEventsBlock({ props }: BlockProps) {
 			<div className="flex items-center justify-between gap-2">
 				<span className="text-xs font-medium leading-4 text-foreground/85">{label}</span>
 				<span className="text-xs text-muted-foreground tabular-nums">
-					{selected.length}/{events.length} enabled
+					{card.connected && !hasExplicitValue
+						? 'Saved in workspace'
+						: `${selected.length}/${events.length} enabled`}
 				</span>
 			</div>
+			{card.connected && !hasExplicitValue && (
+				<p className="text-xs leading-relaxed text-muted-foreground">
+					Leave untouched to keep existing subscriptions, or toggle events below to replace them.
+				</p>
+			)}
 			<ul
 				aria-label={label}
 				className="divide-y divide-border overflow-hidden rounded-xl border border-border bg-card"
@@ -881,12 +900,12 @@ function validateExtraFormConstraints(
 			let urlOk = false;
 			try {
 				const parsed = new URL(raw);
-				urlOk = parsed.protocol === 'http:' || parsed.protocol === 'https:';
+				urlOk = Boolean(parsed.protocol);
 			} catch {
 				urlOk = false;
 			}
 			if (!urlOk) {
-				setError(name, 'Enter a valid http:// or https:// URL.');
+				setError(name, 'Enter a valid URL.');
 				valid = false;
 			}
 		}
