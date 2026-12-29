@@ -28,7 +28,7 @@ import {
 	type BlockProps,
 	type BlockRegistry,
 } from 'blocks-renderer';
-import type { UINode, UINodeConstraints, UINodeProps } from 'blocks-schema';
+import { walkNodes, type UINode, type UINodeConstraints, type UINodeProps } from 'blocks-schema';
 
 import { Badge } from '../badge';
 import { Button } from '../button';
@@ -493,6 +493,60 @@ function IntegrationTextareaBlock({ props }: BlockProps) {
 	);
 }
 
+function IntegrationRadioGroupBlock({ props }: BlockProps) {
+	const id = useId();
+	const card = useIntegrationCardContext();
+	const name = typeof props.name === 'string' ? props.name : undefined;
+	const { value, error, setValue, mode } = useBlockField(name);
+
+	if (props.hidden) return null;
+
+	const label = typeof props.label === 'string' ? props.label : (name ?? '');
+	const description = typeof props.description === 'string' ? props.description : undefined;
+	const required = Boolean(props.required);
+	const disabled = Boolean(props.disabled) || mode === 'edit' || card.pending || !card.canConnect;
+	const options = readOptions(props);
+	const current = textValue(value);
+	const groupName = name ? `${id}-${name}` : id;
+
+	return (
+		<fieldset className="grid min-w-0 gap-1.5" disabled={disabled} aria-invalid={error ? true : undefined}>
+			<FieldHeader id={id} label={label} hint={required ? 'Required' : 'Optional'} />
+			<div className="grid gap-1.5" role="radiogroup" aria-label={label}>
+				{options.map((option) => {
+					const optionId = `${groupName}-${option.value}`;
+					return (
+						<label
+							key={option.value}
+							htmlFor={optionId}
+							className="flex cursor-pointer items-center gap-2.5 rounded-lg border border-border/80 bg-muted/20 px-3 py-2 text-sm text-foreground transition-colors hover:bg-muted/40 has-disabled:cursor-not-allowed has-disabled:opacity-60"
+						>
+							<input
+								id={optionId}
+								type="radio"
+								name={groupName}
+								value={option.value}
+								checked={current === option.value}
+								onChange={() => setValue(option.value)}
+								required={required}
+								disabled={disabled}
+								className="size-4 accent-primary"
+							/>
+							<span>{option.label}</span>
+						</label>
+					);
+				})}
+			</div>
+			{description && <p className="text-xs leading-relaxed text-muted-foreground">{description}</p>}
+			{error && (
+				<p role="alert" className="text-xs text-destructive">
+					{error}
+				</p>
+			)}
+		</fieldset>
+	);
+}
+
 function IntegrationSelectBlock({ props }: BlockProps) {
 	const id = useId();
 	const card = useIntegrationCardContext();
@@ -811,9 +865,53 @@ function IntegrationSectionBlock({ props, children }: BlockProps) {
 	);
 }
 
+function validateExtraFormConstraints(
+	root: UINode,
+	values: Record<string, unknown>,
+	setError: (name: string, error: string | null) => void,
+): boolean {
+	let valid = true;
+	for (const child of walkNodes(root)) {
+		const name = typeof child.props.name === 'string' ? child.props.name : undefined;
+		if (!name || child.props.hidden || child.props.readOnly) continue;
+		const raw = values[name];
+		if (raw === undefined || raw === null || raw === '') continue;
+
+		if (child.type === 'Input' && child.props.inputType === 'url' && typeof raw === 'string') {
+			let urlOk = false;
+			try {
+				const parsed = new URL(raw);
+				urlOk = parsed.protocol === 'http:' || parsed.protocol === 'https:';
+			} catch {
+				urlOk = false;
+			}
+			if (!urlOk) {
+				setError(name, 'Enter a valid http:// or https:// URL.');
+				valid = false;
+			}
+		}
+
+		if (child.type === 'NumberInput') {
+			const num = typeof raw === 'number' ? raw : Number(raw);
+			const step = typeof child.props.step === 'number' && child.props.step > 0 ? child.props.step : undefined;
+			if (Number.isNaN(num)) {
+				setError(name, 'Enter a valid number.');
+				valid = false;
+			} else if (step !== undefined) {
+				const remainder = Math.abs(Math.round(num / step) * step - num);
+				if (remainder > 1e-9) {
+					setError(name, step === 1 ? 'Enter a whole number.' : `Enter a multiple of ${step}.`);
+					valid = false;
+				}
+			}
+		}
+	}
+	return valid;
+}
+
 function IntegrationFormBlock({ node, children }: BlockProps) {
 	const card = useIntegrationCardContext();
-	const { onAction } = useRenderer();
+	const { values, setError, onAction } = useRenderer();
 	const hasFields = node.children.length > 0;
 
 	return (
@@ -823,6 +921,7 @@ function IntegrationFormBlock({ node, children }: BlockProps) {
 			onSubmit={(event) => {
 				event.preventDefault();
 				if (!card.canConnect || card.pending) return;
+				if (!validateExtraFormConstraints(node, values, setError)) return;
 				onAction?.(node.actions?.submit ?? { type: 'handler', handler: 'submit' }, 'submit');
 			}}
 		>
@@ -937,6 +1036,7 @@ export const integrationBlockRegistry: BlockRegistry = {
 	NumberInput: IntegrationNumberInputBlock,
 	Textarea: IntegrationTextareaBlock,
 	Select: IntegrationSelectBlock,
+	RadioGroup: IntegrationRadioGroupBlock,
 	Switch: IntegrationSwitchBlock,
 	Checkbox: IntegrationCheckboxBlock,
 	Markdown: IntegrationMarkdownBlock,
