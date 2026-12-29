@@ -209,6 +209,11 @@ function IntegrationCardShapesDemo({ dark = false }: { dark?: boolean }) {
 							provider={provider}
 							connected={connectedIds.includes(provider.id)}
 							connectedAccount={provider.id === 'github' ? '@studio-north (ops@studio-north.example)' : undefined}
+							initialValues={
+								provider.id === 'slack'
+									? { callbackUrl: 'https://hooks.example.com/webhooks/slack' }
+									: undefined
+							}
 							onConnect={(id) => setConnectedIds((current) => (current.includes(id) ? current : [...current, id]))}
 							onOAuthConnect={(id) => setConnectedIds((current) => (current.includes(id) ? current : [...current, id]))}
 							onDisconnect={(id) => setConnectedIds((current) => current.filter((item) => item !== id))}

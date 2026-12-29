@@ -401,7 +401,6 @@ const CURATED_OVERRIDES: Record<string, CuratedOverride> = {
 			id: 'slack',
 			title: 'Slack',
 			icon: 'slack',
-			callbackUrl: 'https://api.constructive.io/webhooks/slack',
 			webhookUrlField: {
 				label: 'Incoming webhook URL',
 				placeholder: 'https://hooks.slack.com/services/...',
@@ -410,7 +409,7 @@ const CURATED_OVERRIDES: Record<string, CuratedOverride> = {
 			signingSecret: {
 				label: 'Signing secret',
 				placeholder: 'Enter Slack signing secret',
-				required: true,
+				required: false,
 			},
 			events: DEFAULT_WEBHOOK_EVENTS,
 		}),
@@ -422,7 +421,6 @@ const CURATED_OVERRIDES: Record<string, CuratedOverride> = {
 			id: 'discord',
 			title: 'Discord',
 			icon: 'discord',
-			callbackUrl: 'https://api.constructive.io/webhooks/discord',
 			webhookUrlField: {
 				label: 'Channel webhook URL',
 				placeholder: 'https://discord.com/api/webhooks/...',
@@ -430,7 +428,7 @@ const CURATED_OVERRIDES: Record<string, CuratedOverride> = {
 			},
 			signingSecret: {
 				label: 'Public key / signing secret',
-				required: true,
+				required: false,
 			},
 			events: DEFAULT_WEBHOOK_EVENTS,
 		}),

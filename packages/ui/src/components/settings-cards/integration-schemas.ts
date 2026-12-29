@@ -70,7 +70,8 @@ export interface HostCredentialsIntegrationDocumentOptions extends IntegrationDo
 }
 
 export interface WebhookIntegrationDocumentOptions extends IntegrationDocumentBaseOptions {
-	callbackUrl?: string;
+	/** Host-supplied callback URL, or `false` to omit the callback URL field. */
+	callbackUrl?: string | false;
 	callbackUrlLabel?: string;
 	callbackUrlDescription?: string;
 	webhookUrlField?: boolean | IntegrationInputFieldOptions;
@@ -421,13 +422,15 @@ export function createHostCredentialsIntegrationDocument(
 export function createWebhookIntegrationDocument(options: WebhookIntegrationDocumentOptions): UIDocument {
 	const children: UINode[] = [];
 
-	if (options.callbackUrl) {
+	if (options.callbackUrl !== false) {
 		children.push(
 			inputNode('callbackUrl', 'callbackUrl', options.callbackUrlLabel ?? 'Callback URL', {
 				inputType: 'url',
 				readOnly: true,
 				copyable: true,
-				defaultValue: options.callbackUrl,
+				...(typeof options.callbackUrl === 'string'
+					? { defaultValue: options.callbackUrl }
+					: { placeholder: 'Supplied by your workspace host' }),
 				description:
 					options.callbackUrlDescription ??
 					'Paste this endpoint into the provider dashboard to receive events.',
@@ -440,7 +443,7 @@ export function createWebhookIntegrationDocument(options: WebhookIntegrationDocu
 		const urlName = url.name ?? 'webhookUrl';
 		children.push(
 			inputNode(urlName, urlName, url.label ?? 'Webhook URL', {
-				inputType: 'url',
+				inputType: 'password',
 				required: url.required ?? false,
 				...(url.placeholder ? { placeholder: url.placeholder } : {}),
 				...(url.description ? { description: url.description } : {}),
