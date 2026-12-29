@@ -130,6 +130,22 @@ describe('form field registry', () => {
 		expect(buildSubmissionValues(page, locked, { omitWhenHidden: true, fieldRegistry })).toEqual(locked);
 	});
 
+	it('requires explicit array support from plugins for array columns', () => {
+		const registry = createFormFieldRegistry([
+			{ type: 'demo:Scalar', supportedColumnTypes: ['text'] },
+			{ type: 'demo:AnyArray', supportedColumnTypes: ['array'] },
+			{ type: 'demo:TextArray', supportedColumnTypes: ['text[]'] },
+			{ type: 'demo:PostgresArray', supportedColumnTypes: ['_text'] },
+			{ type: 'demo:NumericArray', supportedColumnTypes: ['numeric[]'] },
+			{ type: 'demo:Predicate', match: ({ isArray }) => isArray === true },
+		]);
+		expect(registry.compatibleWithColumn({ pgType: 'text', isArray: true }).map(({ type }) => type))
+			.toEqual(['demo:AnyArray', 'demo:TextArray', 'demo:PostgresArray', 'demo:Predicate']);
+		expect(registry.compatibleWithColumn({ udtName: '_text' }).map(({ type }) => type))
+			.toEqual(['demo:AnyArray', 'demo:TextArray', 'demo:PostgresArray']);
+		expect(registry.compatibleWithColumn({ pgType: 'text' }).map(({ type }) => type)).toEqual(['demo:Scalar']);
+	});
+
 	it('honors hidden submission overrides for unregistered named and bound fields, including repeater items', () => {
 		const form = node('Form', 'form', {}, [
 			node('demo:Point', 'point', { hidden: true, fieldBindings: { lat: 'lat', lng: 'lng' }, omitWhenHidden: true }),

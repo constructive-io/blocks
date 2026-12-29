@@ -117,10 +117,7 @@ export function getCompatibleFieldVariants(
 	const isArray = meta.isArray ?? (meta.jsonSchema?.type === 'array' || [...concrete, meta.gqlType].some(isArrayType));
 	const builtins = new Set(isArray ? group?.arrayFields : group?.fields);
 	const compatiblePlugins = new Set(pluginRegistry?.compatibleWithColumn(meta).map(({ type }) => type));
-	return getFormBuilderPalette(pluginRegistry).fields.filter((item) => {
-		if (!item.isPlugin) return builtins.has(item.type);
-		return compatiblePlugins.has(item.type) || item.supportedColumnTypes?.some((type) =>
-			(!isArray || isArrayType(type)) && (isArray || !isArrayType(type)) && types.includes(columnType(type)),
-		);
-	});
+	return getFormBuilderPalette(pluginRegistry).fields.filter((item) =>
+		item.isPlugin ? compatiblePlugins.has(item.type) : builtins.has(item.type),
+	);
 }

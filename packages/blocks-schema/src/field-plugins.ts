@@ -79,6 +79,13 @@ function columnMatch(definition: AnyFormField, meta: FormFieldColumnMeta) {
 	return typeof match === 'boolean' ? { matched: match } : match;
 }
 
+function columnType(type: string) {
+	const normalized = type.trim().toLowerCase().replace(/^.*\./, '').replace(/\([^)]*\)/, '');
+	const isArray = /^_|\[|array!?$/.test(normalized);
+	const base = normalized.replace(/^_/, '').replace(/[\[\]!]/g, '').replace(/array$/, '').trim();
+	return { base, isArray };
+}
+
 export function createFormFieldRegistry(input: Array<AnyFormField | FormFieldPlugin> = []): FormFieldRegistry {
 	const byType = new Map<string, AnyFormField>();
 	for (const entry of input) {
@@ -102,9 +109,14 @@ export function createFormFieldRegistry(input: Array<AnyFormField | FormFieldPlu
 		compatibleWithColumn(meta) {
 			const types = [meta.pgType, meta.udtName, meta.gqlType, meta.subtype, meta.nodeType]
 				.filter((type): type is string => typeof type === 'string')
-				.map((type) => type.toLowerCase());
+				.map(columnType);
+			const isArray = meta.isArray ?? (meta.jsonSchema?.type === 'array' || types.some((type) => type.isArray));
 			return definitions.filter((definition) => categoryOf(definition) === 'field' && (
-				definition.supportedColumnTypes?.some((type) => types.includes(type.toLowerCase())) ||
+				definition.supportedColumnTypes?.some((type) => {
+					if (type.trim().toLowerCase() === 'array') return isArray;
+					const supported = columnType(type);
+					return supported.isArray === isArray && !!supported.base && types.some(({ base }) => base === supported.base);
+				}) ||
 				columnMatch(definition, meta)?.matched
 			));
 		},

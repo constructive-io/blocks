@@ -40,6 +40,17 @@ const fieldRegistry = createReactFormFieldRegistry([
 ]);
 
 describe('form field plugins in Blocks UI', () => {
+	it('offers only array-capable plugins for array column variants', () => {
+		const registry = createReactFormFieldRegistry([
+			{ type: 'demo:Scalar', component: GeometryPicker, supportedColumnTypes: ['text'] },
+			{ type: 'demo:TextArray', component: GeometryPicker, supportedColumnTypes: ['_text'] },
+			{ type: 'demo:AnyArray', component: GeometryPicker, supportedColumnTypes: ['array'] },
+		]);
+		const variants = getCompatibleFieldVariants({ pgType: 'text', isArray: true }, registry);
+		expect(variants.filter(({ isPlugin }) => isPlugin).map(({ type }) => type)).toEqual(['demo:TextArray', 'demo:AnyArray']);
+		expect(variants.some(({ type }) => type === 'TagInput')).toBe(true);
+	});
+
 	it('validates a plugin field before advancing and includes the value in review and submission', async () => {
 		const onSubmit = vi.fn();
 		render(<DocumentRenderer
