@@ -120,6 +120,9 @@ const PROSE_CLASSES = [
 	'[&_.ProseMirror_h1]:mt-3 [&_.ProseMirror_h1]:mb-1.5 [&_.ProseMirror_h1]:text-xl [&_.ProseMirror_h1]:font-semibold [&_.ProseMirror_h1]:tracking-tight [&_.ProseMirror_h1:first-child]:mt-0',
 	'[&_.ProseMirror_h2]:mt-2.5 [&_.ProseMirror_h2]:mb-1 [&_.ProseMirror_h2]:text-lg [&_.ProseMirror_h2]:font-semibold [&_.ProseMirror_h2]:tracking-tight [&_.ProseMirror_h2:first-child]:mt-0',
 	'[&_.ProseMirror_h3]:mt-2 [&_.ProseMirror_h3]:mb-1 [&_.ProseMirror_h3]:text-base [&_.ProseMirror_h3]:font-semibold [&_.ProseMirror_h3:first-child]:mt-0',
+	'[&_.ProseMirror_h4]:mt-2 [&_.ProseMirror_h4]:mb-1 [&_.ProseMirror_h4]:text-sm [&_.ProseMirror_h4]:font-semibold [&_.ProseMirror_h4:first-child]:mt-0',
+	'[&_.ProseMirror_h5]:mt-1.5 [&_.ProseMirror_h5]:mb-1 [&_.ProseMirror_h5]:text-xs [&_.ProseMirror_h5]:font-semibold [&_.ProseMirror_h5:first-child]:mt-0',
+	'[&_.ProseMirror_h6]:mt-1.5 [&_.ProseMirror_h6]:mb-1 [&_.ProseMirror_h6]:text-xs [&_.ProseMirror_h6]:font-medium [&_.ProseMirror_h6]:text-muted-foreground [&_.ProseMirror_h6:first-child]:mt-0',
 	'[&_.ProseMirror_strong]:font-semibold',
 	'[&_.ProseMirror_em]:italic',
 	'[&_.ProseMirror_u]:underline [&_.ProseMirror_u]:underline-offset-2',
@@ -206,7 +209,7 @@ export function TipTapMarkdownEditor({
 
 		return [
 			StarterKit.configure({
-				heading: { levels: [1, 2, 3] },
+				heading: { levels: [1, 2, 3, 4, 5, 6] },
 				link: linkConfig,
 			}),
 			TaskList,
