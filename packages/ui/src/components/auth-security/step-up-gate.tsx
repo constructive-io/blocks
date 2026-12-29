@@ -145,7 +145,7 @@ export function StepUpGate({
 				</div>
 			</CardHeader>
 
-			<CardContent className="grid gap-4">
+			<CardContent className="grid grid-cols-1 gap-4">
 				{methods.length > 1 ? (
 					<div role="radiogroup" aria-label="Verification method" className="flex flex-wrap gap-1.5">
 						{methods.map((option) => (
