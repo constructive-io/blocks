@@ -246,17 +246,23 @@ export function PhoneNumberField({
 	};
 
 	const handleNumberChange = (nextNumber: string) => {
-		if (nextNumber.trim().startsWith('+')) {
-			const parsed = normalizePhoneNumberValue(nextNumber, selectedCountry.code, availableCountries);
-			emit(parsed);
-			return;
-		}
 		emit({
 			countryCode: selectedCountry.code,
 			dialCode: current.dialCode,
 			number: nextNumber,
 			e164: buildE164(current.dialCode, nextNumber),
 		});
+	};
+
+	const handleNumberPaste = (event: React.ClipboardEvent<HTMLInputElement>) => {
+		const pasted = event.clipboardData.getData('text').trim();
+		if (!pasted.startsWith('+')) return;
+		const input = event.currentTarget;
+		const replacesAll =
+			input.selectionStart === 0 && input.selectionEnd === input.value.length;
+		if (input.value && !replacesAll) return;
+		event.preventDefault();
+		emit(normalizePhoneNumberValue(pasted, selectedCountry.code, availableCountries));
 	};
 
 	const pickerPopover = (triggerClassName: string) => (
@@ -368,6 +374,7 @@ export function PhoneNumberField({
 						required={required}
 						aria-invalid={invalid || undefined}
 						onChange={(event) => handleNumberChange(event.target.value)}
+						onPaste={handleNumberPaste}
 						className="h-full w-full min-w-0 flex-1 rounded-[inherit] bg-transparent px-3 text-sm tabular-nums outline-none placeholder:text-subtle-foreground disabled:cursor-not-allowed"
 					/>
 					{clearable && current.number && !disabled && !readOnly && (
@@ -407,6 +414,7 @@ export function PhoneNumberField({
 				required={required}
 				aria-invalid={invalid || undefined}
 				onChange={(event) => handleNumberChange(event.target.value)}
+				onPaste={handleNumberPaste}
 				className="h-full w-full min-w-0 flex-1 rounded-e-[inherit] bg-transparent px-3 text-sm tabular-nums outline-none placeholder:text-subtle-foreground disabled:cursor-not-allowed"
 			/>
 			{clearable && current.number && !disabled && !readOnly && (
