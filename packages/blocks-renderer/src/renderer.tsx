@@ -164,18 +164,30 @@ export function DocumentRenderer({
 	const [errors, setErrors] = useState<Record<string, string>>({});
 	const valuesRef = useRef(values);
 	valuesRef.current = values;
+	const clearedFieldsRef = useRef<Set<string>>(new Set());
+	const prevSeedRef = useRef({ document, initialValues });
 
 	useEffect(() => {
+		if (prevSeedRef.current.document !== document || prevSeedRef.current.initialValues !== initialValues) {
+			prevSeedRef.current = { document, initialValues };
+			clearedFieldsRef.current.clear();
+		}
 		setValues((previous) => {
+			const seeded: Record<string, unknown> = {};
+			for (const [key, val] of Object.entries({ ...defaults, ...initialValues })) {
+				if (!clearedFieldsRef.current.has(key)) {
+					seeded[key] = val;
+				}
+			}
 			const merged = computeInitialValues(
 				document.page,
-				{ ...defaults, ...initialValues, ...previous },
+				{ ...seeded, ...previous },
 				externalScope,
 			);
 			valuesRef.current = merged;
 			return merged;
 		});
-	}, [document.page, defaults, initialValues, externalScope]);
+	}, [document, defaults, initialValues, externalScope]);
 
 	const setError = useCallback((name: string, error: string | null) => {
 		setErrors((previous) => {
@@ -189,9 +201,20 @@ export function DocumentRenderer({
 
 	const setValue = useCallback(
 		(name: string, value: unknown) => {
-			const next = applyReactiveRules(document.page, valuesRef.current, name, value, {
+			const prev = valuesRef.current;
+			const next = applyReactiveRules(document.page, prev, name, value, {
 				fallbackScope: externalScope,
 			});
+			for (const key of Object.keys(prev)) {
+				if (!(key in next) || next[key] === undefined) {
+					clearedFieldsRef.current.add(key);
+				}
+			}
+			for (const key of Object.keys(next)) {
+				if (next[key] !== undefined) {
+					clearedFieldsRef.current.delete(key);
+				}
+			}
 			valuesRef.current = next;
 			setValues(next);
 			onChange?.(next);
