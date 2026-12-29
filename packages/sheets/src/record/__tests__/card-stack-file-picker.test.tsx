@@ -77,6 +77,7 @@ async function waitFor<T>(read: () => T | null | undefined | false): Promise<T> 
 }
 
 const pickerCard = () => document.querySelector<HTMLElement>('[data-slot="sheets-file-picker-stack-card"]');
+const linkCard = () => document.querySelector<HTMLElement>('[data-slot="sheets-external-link-stack-card"]');
 const button = (label: string, within: ParentNode = document) =>
 	Array.from(within.querySelectorAll('button')).find((item) => item.textContent?.trim() === label);
 const click = async (element: HTMLElement) => act(async () => { element.click(); });
@@ -185,6 +186,33 @@ it('writes a picked file from the record field and leaves the record open', asyn
 	expect(row.document).toMatchObject({ id: object.id, key: object.key });
 });
 
+it('drops a picker thumbnail on the Record image field and previews the saved image', async () => {
+	const grid = await mountGrid();
+	const picker = await openRecordPicker(grid, 'avatar');
+	const avatar = await waitFor(() => document.querySelector<HTMLElement>('[data-slot="sheets-record-stack-card"] [data-field="avatar"]'));
+	await click(await waitFor(() => Array.from(picker.querySelectorAll<HTMLButtonElement>('aside button')).find((item) =>
+		item.textContent?.includes(String(grid.bucket.name ?? grid.bucket.key)))));
+	const tile = await waitFor(() => picker.querySelector<HTMLElement>('[aria-label="Select sunset.png"]'));
+	const transfer = {
+		types: [CONSTRUCTIVE_STORAGE_OBJECT_MIME],
+		getData: vi.fn().mockReturnValueOnce('{"id":true}'),
+		setData: vi.fn((_key: string, value: string) => transfer.getData.mockReturnValue(value)),
+	};
+	const before = grid.row.avatar;
+	await drag(avatar, 'drop', transfer);
+	expect(toast.error).toHaveBeenCalledWith({ message: 'The dropped storage file could not be read.' });
+	expect(grid.row.avatar).toEqual(before);
+
+	await drag(tile, 'dragstart', transfer);
+	await drag(avatar, 'dragover', transfer);
+	expect(avatar.dataset.dropTarget).toBe('true');
+	await drag(avatar, 'drop', transfer);
+	await drag(tile, 'dragend', transfer);
+	expect(avatar.dataset.dropTarget).toBeUndefined();
+	await waitFor(() => avatar.querySelector('img[src="https://storage.mock/download/photos/sunset.png"]'));
+	expect(grid.row.avatar).toMatchObject({ id: grid.object.id, key: grid.object.key });
+});
+
 it('keeps staged files in the grid editor when cancelling its storage picker', async () => {
 	const { cell } = await mountGrid();
 	await act(async () => {
@@ -253,7 +281,7 @@ it('keeps a new row unsaved when its image column refuses the link', async () =>
 	const initialCount = backends.data.rows.DomainKind!.length;
 	await click(await waitFor(() => button('Add row')));
 	await click(await waitFor(() => cell('avatar', initialCount)?.querySelector<HTMLButtonElement>('[aria-label="Choose file"]')));
-	const card = await waitFor(pickerCard);
+	const card = await openExternalLink(await waitFor(pickerCard));
 	await pasteLink(card, 'https://example.com/report.pdf');
 	await waitFor(() => card.querySelector('[role="alert"]')?.textContent?.includes('This column takes images.'));
 	expect(backends.data.rows.DomainKind).toHaveLength(initialCount);
@@ -315,6 +343,13 @@ async function pasteLink(within: ParentNode, url: string) {
 	await click(await waitFor(() => button('Use link', within)));
 }
 
+async function openExternalLink(picker: HTMLElement) {
+	await click(await waitFor(() => button('Use external link', picker)));
+	const card = await waitFor(linkCard);
+	expect(picker.querySelector('[aria-label="External link URL"]')).toBeNull();
+	return card;
+}
+
 async function openRecordPicker(grid: Awaited<ReturnType<typeof mountGrid>>, field: string) {
 	await act(async () => { grid.handle.current!.openRecord(String(grid.row.id)); });
 	const record = await waitFor(() => document.querySelector<HTMLElement>('[data-slot="sheets-record-stack-card"]'));
@@ -327,30 +362,38 @@ it.each([
 	['attachmentLink', VIMEO],
 ])('writes an external link to the %s column', async (field, stored) => {
 	const grid = await mountGrid();
-	const card = await openRecordPicker(grid, field);
+	const picker = await openRecordPicker(grid, field);
+	const card = await openExternalLink(picker);
+	expect(button('Use link', card)?.disabled).toBe(true);
 	await pasteLink(card, VIMEO);
-	await waitFor(() => !pickerCard());
+	await waitFor(() => !pickerCard() && !linkCard());
+	expect(document.querySelector('[data-slot="sheets-record-stack-card"]')).not.toBeNull();
 	expect(grid.row[field]).toEqual(stored);
 });
 
 it('appends an external link to a list and leaves the files already there', async () => {
 	const grid = await mountGrid();
 	const before = (grid.row.gallery as unknown[] | null) ?? [];
-	const card = await openRecordPicker(grid, 'gallery');
+	const card = await openExternalLink(await openRecordPicker(grid, 'gallery'));
 	await pasteLink(card, 'https://youtu.be/dQw4w9WgXcQ');
-	await waitFor(() => !pickerCard());
+	await waitFor(() => !pickerCard() && !linkCard());
 	expect(grid.row.gallery).toEqual([...before, { url: 'https://youtu.be/dQw4w9WgXcQ', provider: 'youtube', mime: 'video/youtube' }]);
 });
 
 it('refuses a document link on an image column and accepts an image link', async () => {
 	const grid = await mountGrid();
 	const before = grid.row.avatar;
-	const card = await openRecordPicker(grid, 'avatar');
+	const picker = await openRecordPicker(grid, 'avatar');
+	const card = await openExternalLink(picker);
 	await pasteLink(card, 'https://example.com/report.pdf');
 	await waitFor(() => card.querySelector('[role="alert"]'));
+	expect(card.querySelector<HTMLInputElement>('[aria-label="External link URL"]')?.value).toBe('https://example.com/report.pdf');
 	expect(grid.row.avatar).toEqual(before);
-	await pasteLink(card, 'https://example.com/photo.png');
-	await waitFor(() => !pickerCard());
+	await click(button('Cancel', card)!);
+	await waitFor(() => !linkCard());
+	expect(pickerCard()).toBe(picker);
+	await pasteLink(await openExternalLink(picker), 'https://example.com/photo.png');
+	await waitFor(() => !pickerCard() && !linkCard());
 	expect(grid.row.avatar).toEqual({ url: 'https://example.com/photo.png', provider: 'external', mime: 'image/png' });
 });
 

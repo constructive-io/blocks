@@ -7,12 +7,14 @@
 // booleans); every other kind opens the same editor the grid opens, inline below the
 // field. A field that cannot be changed shows why.
 
-import { useContext, useEffect, useId, useMemo, useRef, useState } from 'react';
-import { Lock, Maximize2 } from 'lucide-react';
+import { useContext, useEffect, useId, useMemo, useRef, useState, type DragEvent } from 'react';
+import { Eye, FolderOpen, Lock, Maximize2, Pencil } from 'lucide-react';
 
 import type { ColumnModel, TableModel } from '@constructive-io/data';
 import { pageContext } from '@constructive-io/data/page-context';
 import { Button } from '@constructive-io/ui/button';
+import type { StorageObject } from '@constructive-io/ui/storage';
+import { toast } from '@constructive-io/ui/toast';
 
 import type { CellTypeRegistry } from '../cell-types/cell-type-registry';
 import { TABULAR_TEXT_TYPES } from '../cell-types/cell-type-groups';
@@ -28,7 +30,7 @@ import { OverlayMeasureContext } from '../grid/editors/overlay-viewport-guard';
 import { resolveEditIntent } from '../grid-dom/editors/edit-intent';
 import { useFileCellWriter, useResolveColumnUpload } from '../hooks/use-sheets-upload';
 import type { SheetsRowIdentifier } from '../row-identity';
-import { appendFileElements, storedFileElements } from '../uploads/storage-object';
+import { appendFileElements, CONSTRUCTIVE_STORAGE_OBJECT_MIME, readStorageObject, storedFileElements } from '../uploads/storage-object';
 import { cn } from '../utils/cn';
 import { filePickerTransport, useOpenFilePickerCard } from './card-stack-file-picker-card';
 import { externalLinkElement } from '../uploads/external-link-value';
@@ -279,20 +281,16 @@ function BooleanValue({ name, column, value, describedBy, onSave }: {
 	);
 }
 
-function RecordFilePickerButton({
-	field,
-	open,
-}: {
-	field: RecordFieldProps;
-	open: NonNullable<ReturnType<typeof useOpenFilePickerCard>>;
-}) {
+function useRecordFileActions(field: RecordFieldProps) {
 	const context = useContext(SheetsContext);
+	const open = useOpenFilePickerCard();
 	const resolveUpload = useResolveColumnUpload();
 	const write = useFileCellWriter();
 	const latestField = useRef(field);
 	latestField.current = field;
-	const { column, table, label, cell } = field;
+	const { column, table, cell, readOnlyReason } = field;
 	const model = column.value.file;
+	const canChoose = open && context?.storage && !readOnlyReason && !cell.readonly && (cell.kind === 'image' || model);
 	const save = async (elements: unknown[]) => {
 		const { value, rowIdentifier, recordId, onSave, onInvalidate } = latestField.current;
 		const next = appendFileElements(column, value, elements);
@@ -301,35 +299,50 @@ function RecordFilePickerButton({
 		onInvalidate();
 		return true;
 	};
-	return (
-		<Button
-			size='xs'
-			variant='outline'
-			aria-label={`Choose file for ${label}`}
-			data-slot='record-field-open-file-picker-card'
-			onClick={() => open({
-				transport: filePickerTransport(context, model),
-				initialBucketKey: model?.bucketKey,
-				lockedBucketKey: model?.bucketKey,
-				multiple: model?.multiple,
-				accept: (model?.kind === 'image' || !model && cell.meta?.cellType === 'image') ? 'image/*' : undefined,
-				onCommit: async (objects) => {
-					if (!objects.length) return false;
-					return save(await storedFileElements(column, objects, () => resolveUpload(table, column)));
-				},
-				onCommitLink: (link) => save([externalLinkElement(column, link)]),
-			})}
-		>
-			Choose file
-		</Button>
-	);
+	const saveObjects = async (objects: StorageObject[]) => objects.length
+		? save(await storedFileElements(column, objects, () => resolveUpload(table, column)))
+		: false;
+	if (!canChoose) return null;
+	return {
+		choose: () => open({
+			transport: filePickerTransport(context, model),
+			initialBucketKey: model?.bucketKey,
+			lockedBucketKey: model?.bucketKey,
+			multiple: model?.multiple,
+			accept: (model?.kind === 'image' || !model && cell.meta?.cellType === 'image') ? 'image/*' : undefined,
+			onCommit: saveObjects,
+			onCommitLink: (link) => save([externalLinkElement(column, link)]),
+		}),
+		drop: async (payload: string) => {
+			try {
+				const object = readStorageObject(payload);
+				if (!object) throw new Error('The dropped storage file could not be read.');
+				if (model?.bucketKey && object.bucketId !== model.bucketKey) {
+					const buckets = await filePickerTransport(context, model)?.listBuckets();
+					if (!buckets?.some((bucket) => bucket.id === object.bucketId && bucket.key === model.bucketKey)) {
+						throw new Error('This column keeps its files in a different bucket.');
+					}
+				}
+				await saveObjects([object]);
+			} catch (error) {
+				toast.error({ message: error instanceof Error ? error.message : 'Could not save the dropped file.' });
+			}
+		},
+	};
 }
 
 export function RecordField(props: RecordFieldProps) {
 	const { name, label, description, column, cellType, readOnlyReason, required, value, cell, saving, error, registry } = props;
 	const openMapCard = useOpenGeometryMapCard();
-	const openFilePicker = useOpenFilePickerCard();
-	const context = useContext(SheetsContext);
+	const fileActions = useRecordFileActions(props);
+	const [dropTarget, setDropTarget] = useState(false);
+	const dropping = useRef(false);
+	const hoverDrop = (event: DragEvent<HTMLDivElement>) => {
+		if (saving || dropping.current || !event.dataTransfer.types.includes(CONSTRUCTIVE_STORAGE_OBJECT_MIME)) return;
+		event.preventDefault();
+		event.dataTransfer.dropEffect = 'copy';
+		setDropTarget(true);
+	};
 	const emptyText = props.emptyText ?? 'Empty';
 	const inputId = useId();
 	const noteId = useId();
@@ -363,7 +376,7 @@ export function RecordField(props: RecordFieldProps) {
 	const notes = readOnlyReason || error || description ? noteId : undefined;
 	const multipleFiles = column.value.isArray || Boolean(column.value.file?.multiple);
 	const showMedia = cell.kind === 'image' && !cell.styleHint?.unreadable && column.value.kind === 'file'
-		&& (multipleFiles || column.value.file?.kind === 'image');
+		&& column.value.file?.kind !== 'attachment';
 	const nativePoint = column.value.kind === 'point' && !column.value.isArray;
 	const mapCardButton = (cell.kind === 'geometry' || nativePoint) && openMapCard ? (
 		<Button
@@ -386,10 +399,11 @@ export function RecordField(props: RecordFieldProps) {
 			<Maximize2 aria-hidden />
 		</Button>
 	) : null;
-	const cardButton = openFilePicker && context?.storage && !readOnlyReason && !cell.readonly &&
-		(cell.kind === 'image' || column.value.file)
-		? <RecordFilePickerButton field={props} open={openFilePicker} />
-		: mapCardButton;
+	const cardButton = fileActions ? (
+		<Button type='button' size='icon-sm' variant='outline' aria-label={`Choose file for ${label}`} title={`Choose file for ${label}`} data-slot='record-field-open-file-picker-card' onClick={fileActions.choose}>
+			<FolderOpen aria-hidden />
+		</Button>
+	) : mapCardButton;
 
 	let control: React.ReactNode;
 	if (intent.mode === 'inline-edit') {
@@ -409,6 +423,7 @@ export function RecordField(props: RecordFieldProps) {
 	} else if (intent.mode === 'overlay') {
 		const Editor = intent.editor;
 		const viewing = Boolean(readOnlyReason);
+		const actionLabel = `${viewing ? 'View' : 'Edit'} ${label}`;
 		control = editing ? (
 			<EditorFocusTrap onEscape={closeEditor} className='relative'>
 				<OverlayMeasureContext.Provider value={EDITOR_MEASURE}>
@@ -459,20 +474,22 @@ export function RecordField(props: RecordFieldProps) {
 				}}
 			/>
 		) : (
-			<div className='flex items-start justify-between gap-2'>
+			<div className='bg-muted/25 border-border/60 flex items-start justify-between gap-2 rounded-lg border px-2.5 py-1.5'>
 				{/* A one-line value shares the Edit button's center line; a taller value keeps the button at its top. */}
 				<div className='flex min-h-7 min-w-0 flex-1 flex-col justify-center'>
 					<FieldValue cell={cell} value={value} name={name} recordId={props.recordId} readOnlyReason={readOnlyReason} emptyText={emptyText} />
 				</div>
 				<Button
 					ref={editButtonRef}
-					size='xs'
+					type='button'
+					size='icon-sm'
 					variant='outline'
-					aria-label={`${viewing ? 'View' : 'Edit'} ${label}`}
+					aria-label={actionLabel}
+					title={actionLabel}
 					aria-describedby={notes}
 					onClick={openEditor}
 				>
-					{viewing ? 'View' : 'Edit'}
+					{viewing ? <Eye aria-hidden /> : <Pencil aria-hidden />}
 				</Button>
 				{cardButton}
 			</div>
@@ -492,7 +509,21 @@ export function RecordField(props: RecordFieldProps) {
 			data-slot='record-field'
 			data-field={name}
 			{...(props.rowIdentifier !== null && pageContext.field({ field: name }))}
-			className='flex flex-col gap-1.5'
+			className={cn('flex flex-col gap-1.5', fileActions && dropTarget && 'rounded-lg ring-2 ring-primary ring-offset-2')}
+			data-drop-target={fileActions && dropTarget ? 'true' : undefined}
+			onDragEnter={fileActions ? hoverDrop : undefined}
+			onDragOver={fileActions ? hoverDrop : undefined}
+			onDragLeave={fileActions ? (event) => {
+				if (!(event.relatedTarget instanceof Node) || !event.currentTarget.contains(event.relatedTarget)) setDropTarget(false);
+			} : undefined}
+			onDrop={fileActions ? (event) => {
+				setDropTarget(false);
+				if (saving || dropping.current || !event.dataTransfer.types.includes(CONSTRUCTIVE_STORAGE_OBJECT_MIME)) return;
+				event.preventDefault();
+				event.stopPropagation();
+				dropping.current = true;
+				void fileActions.drop(event.dataTransfer.getData(CONSTRUCTIVE_STORAGE_OBJECT_MIME)).finally(() => { dropping.current = false; });
+			} : undefined}
 		>
 			<label htmlFor={intent.mode === 'inline-edit' ? inputId : undefined} className='text-muted-foreground flex items-center gap-1 text-xs font-medium'>
 				{label}

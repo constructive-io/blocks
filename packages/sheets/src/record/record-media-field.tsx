@@ -1,7 +1,7 @@
 'use client';
 
 import { useRef } from 'react';
-import { ChevronLeft, ChevronRight, Plus, Upload, X } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Eye, Image, Plus, Upload, X } from 'lucide-react';
 
 import type { ColumnModel, TableModel } from '@constructive-io/data';
 import { Button } from '@constructive-io/ui/button';
@@ -48,21 +48,18 @@ export function RecordMediaField({
 		if (readOnly) return null;
 		const name = fileLabel(file);
 		const remove = () => onRemove(multiple ? raw.filter((_, i) => i !== index) : null);
-		return multiple ? (
+		return (
 			<Button
 				type='button'
 				variant='outline'
-				size='icon-xs'
-				className='absolute end-1 top-1'
+				size={multiple ? 'icon-xs' : 'icon-sm'}
+				className={multiple ? 'absolute end-1 top-1' : undefined}
 				aria-label={`Remove ${name}`}
+				title={`Remove ${name}`}
 				disabled={busy}
 				onClick={remove}
 			>
 				<X aria-hidden />
-			</Button>
-		) : (
-			<Button type='button' variant='ghost' size='xs' aria-label={`Remove ${name}`} disabled={busy} onClick={remove}>
-				Remove
 			</Button>
 		);
 	}
@@ -73,23 +70,24 @@ export function RecordMediaField({
 			ref={actionRef}
 			type='button'
 			variant='outline'
-			size='xs'
+			size='icon-sm'
 			aria-label={actionLabel}
+			title={actionLabel}
 			aria-describedby={describedBy}
 			disabled={busy}
 			onClick={onOpen}
 		>
-			{readOnly ? 'View' : multiple ? <><Plus aria-hidden /> Add</> : <><Upload aria-hidden /> Upload</>}
+			{readOnly ? <Eye aria-hidden /> : multiple ? <Plus aria-hidden /> : <Upload aria-hidden />}
 		</Button>
 	);
 
 	if (!multiple) {
 		const entry = entries[0];
 		return (
-			<div className='flex min-w-0 flex-wrap items-center gap-3 rounded-lg border p-2.5'>
+			<div className='bg-muted/25 border-border/60 flex min-w-0 flex-wrap items-center gap-3 rounded-lg border p-2.5'>
 				{entry ? (
 					<>
-						<FileThumbnail file={entry.file} kind={kind} media={media} className='size-14 rounded-md' />
+						<FileThumbnail file={entry.file} kind={kind} media={media} className='size-20 rounded-md border' alt={fileLabel(entry.file)} />
 						<div className='min-w-0 flex-1'>
 							<p className='truncate text-sm font-medium' title={fileLabel(entry.file)}>{fileLabel(entry.file)}</p>
 							{entry.file.size !== null ? (
@@ -97,7 +95,12 @@ export function RecordMediaField({
 							) : null}
 						</div>
 					</>
-				) : <p className='text-muted-foreground flex-1 text-sm'>{emptyText}</p>}
+				) : (
+					<p className='text-muted-foreground flex flex-1 items-center gap-2 text-sm'>
+						{kind === 'image' ? <Image aria-hidden className='size-4' /> : null}
+						{emptyText}
+					</p>
+				)}
 				<div className='flex shrink-0 items-center gap-1'>
 					{action}
 					{pickerAction}
@@ -108,7 +111,7 @@ export function RecordMediaField({
 	}
 
 	return (
-		<div className='flex min-w-0 flex-col gap-2'>
+		<div className='bg-muted/25 border-border/60 flex min-w-0 flex-col gap-2 rounded-lg border p-2.5'>
 			<div className='flex items-center justify-between gap-2'>
 				<span className='text-muted-foreground text-xs tabular-nums'>
 					{entries.length ? `${entries.length} ${entries.length === 1 ? 'file' : 'files'}` : emptyText}

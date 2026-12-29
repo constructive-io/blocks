@@ -2,7 +2,7 @@
 
 import { useContext, useRef, useState } from 'react';
 import { QueryClientContext, QueryClientProvider, type QueryClient } from '@tanstack/react-query';
-import { parseWidthToPixels, useOptionalCardStack, type CardStackApi } from '@constructive-io/ui/stack';
+import { useOptionalCardStack, type CardStackApi } from '@constructive-io/ui/stack';
 
 import { SheetsContext, type SheetsContextValue } from '../context/sheets-context';
 import { SheetsReadOnlyProvider, useSheetsReadOnlyReason } from '../context/sheets-read-only';
@@ -90,7 +90,7 @@ export function SheetsMapStackCard({
 }
 
 export interface OpenGeometryMapCardOptions extends Omit<SheetsMapStackCardProps, 'onCancel'> {
-	/** Preferred width in pixels. Defaults to 640, capped at the parent card width when known. */
+	/** Preferred width in pixels. Default: 480. */
 	width?: number;
 }
 
@@ -99,12 +99,11 @@ let nextMapCardId = 0;
 /** Push a geometry editor without replacing any cards already on the stack. */
 export function openGeometryMapCard(stack: CardStackApi, { width, onCommit, ...options }: OpenGeometryMapCardOptions) {
 	const id = `sheets-map:${++nextMapCardId}`;
-	const parentWidth = parseWidthToPixels(stack.top()?.width);
 	const close = () => stack.dismiss(id, { cascade: false });
 	return stack.push({
 		id,
 		title: options.title,
-		width: width ?? Math.min(640, parentWidth ?? 640),
+		width: width ?? 480,
 		Component: SheetsMapStackCard,
 		props: {
 			...options,

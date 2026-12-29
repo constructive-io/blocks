@@ -18,6 +18,7 @@ import { QueryClient } from '@tanstack/react-query';
 import { CardStackProvider, CardStackViewport } from '@constructive-io/ui/stack';
 
 import type { SheetsConfig } from '../context/sheets-context';
+import type { SheetsExecuteFn } from '../context/sheets-execute';
 import { SheetsProvider } from '../context/sheets-provider';
 import { Sheets } from '../grid/sheets';
 import type { SheetsColumnLayout } from '../grid/view-state/view-state.types';
@@ -35,12 +36,37 @@ const PALE_SKY = svgImage('#e0f2fe', '#ffffff', '#fef9c3');
 const NIGHT = svgImage('#020617', '#0f172a', '#e2e8f0');
 const DUSK = svgImage('#fb923c', '#7c3aed', '#fde68a');
 const FIELD = svgImage('#bbf7d0', '#15803d', '#ffffff');
+const storyImages = new Map([
+	['avatars/a.png', PALE_SKY],
+	['avatars/night.png', NIGHT],
+	['gallery/1.jpg', PALE_SKY],
+	['gallery/2.jpg', NIGHT],
+	['gallery/3.jpg', DUSK],
+	['gallery/4.jpg', FIELD],
+	['photos/spring-sky.png', FIELD],
+	['photos/night-sky.jpg', NIGHT],
+]);
+
+function withStoryImages(execute: SheetsExecuteFn): SheetsExecuteFn {
+	return async <T,>(document: unknown, variables?: Record<string, unknown>, options?: Parameters<SheetsExecuteFn>[2]) => {
+		const result = await execute<T>(document, variables, options);
+		if (!String(document).includes('downloadUrl')) return result;
+		return JSON.parse(JSON.stringify(result), (_key, value) => {
+			if (typeof value !== 'string') return value;
+			const match = /^https:\/\/storage\.mock\/download\/([^?]+)/.exec(value);
+			return match ? storyImages.get(match[1]!) ?? value : value;
+		}) as T;
+	};
+}
 
 const F1 = '00000000-0000-4000-8000-0000000000f1';
 const F2 = '00000000-0000-4000-8000-0000000000f2';
 const F3 = '00000000-0000-4000-8000-0000000000f3';
+const F4 = '00000000-0000-4000-8000-0000000000f9';
+const F5 = '00000000-0000-4000-8000-0000000000fa';
+const F6 = '00000000-0000-4000-8000-0000000000fb';
 const FIRST_RECORD = '00000000-0000-4000-8000-0000000000d1';
-const renderRecordDrawer = renderCardStackRecordDrawer({ width: 680 });
+const renderRecordDrawer = renderCardStackRecordDrawer();
 const pickerColumns: SheetsColumnLayout = {
 	order: ['avatar', 'document', 'gallery', 'attachmentLink'],
 	hidden: [],
@@ -54,12 +80,12 @@ function prepareRows(backends: UploadBackends) {
 	const rows = backends.data.rows.DomainKind ?? [];
 	const first = rows.find((row) => row.id === FIRST_RECORD);
 	if (first) {
-		first.avatar = { id: F1, key: 'avatars/a.png', mime: 'image/png', size: 2048, filename: 'a.png', url: PALE_SKY };
+		first.avatar = { id: F1, key: 'avatars/a.png', mime: 'image/png', size: 2048, filename: 'a.png' };
 		first.gallery = [
-			{ id: F2, key: 'gallery/1.jpg', mime: 'image/jpeg', size: 4096, filename: 'sky.jpg', url: PALE_SKY },
-			{ id: F3, key: 'gallery/2.jpg', mime: 'image/jpeg', size: 1_048_576, filename: 'night.jpg', url: NIGHT },
-			{ key: 'gallery/3.jpg', mime: 'image/jpeg', size: 734_003, filename: 'dusk.jpg', url: DUSK },
-			{ key: 'gallery/4.jpg', mime: 'image/jpeg', size: 12_582_912, filename: 'field.jpg', url: FIELD },
+			{ id: F2, key: 'gallery/1.jpg', mime: 'image/jpeg', size: 4096, filename: 'sky.jpg' },
+			{ id: F3, key: 'gallery/2.jpg', mime: 'image/jpeg', size: 1_048_576, filename: 'night.jpg' },
+			{ id: F4, key: 'gallery/3.jpg', mime: 'image/jpeg', size: 734_003, filename: 'dusk.jpg' },
+			{ id: F5, key: 'gallery/4.jpg', mime: 'image/jpeg', size: 12_582_912, filename: 'field.jpg' },
 		];
 	}
 	rows.push({
@@ -68,16 +94,33 @@ function prepareRows(backends: UploadBackends) {
 		homepage: null,
 		host: null,
 		allowedOrigin: 'https://files.example.com',
-		avatar: { key: 'avatars/night.png', mime: 'image/png', size: 18_431, filename: 'night.png', url: NIGHT },
+		avatar: { id: F6, key: 'avatars/night.png', mime: 'image/png', size: 18_431, filename: 'night.png' },
 		document: {
 			url: 'https://cdn.example.com/quarterly-report-with-a-very-long-file-name-final-version.pdf',
 			mime: 'application/pdf',
 			size: 2_621_440,
 			filename: 'quarterly-report-with-a-very-long-file-name-final-version.pdf',
 		},
-		gallery: [{ key: 'gallery/5.jpg', mime: 'image/jpeg', size: 98_304, filename: 'dusk.jpg', url: DUSK }],
+		gallery: [{ id: F4, key: 'gallery/3.jpg', mime: 'image/jpeg', size: 734_003, filename: 'dusk.jpg' }],
 		attachmentLink: 'https://example.com/files/2026/contracts/signed-contract-with-a-long-name.pdf',
 	});
+	const files = backends.storage.rows.AppFile;
+	const template = files?.[0];
+	if (files && template) {
+		for (const [id, key] of [
+			[F1, 'avatars/a.png'],
+			[F2, 'gallery/1.jpg'],
+			[F3, 'gallery/2.jpg'],
+			[F4, 'gallery/3.jpg'],
+			[F5, 'gallery/4.jpg'],
+			[F6, 'avatars/night.png'],
+		] as const) {
+			const projection = { id, key, status: 'uploaded' };
+			const existing = files.find((file) => file.id === id || file.key === key);
+			if (existing) Object.assign(existing, projection);
+			else files.push({ ...template, ...projection, filename: key.split('/').at(-1), mimeType: key.endsWith('.png') ? 'image/png' : 'image/jpeg' });
+		}
+	}
 }
 
 interface FilesGridProps {
@@ -133,7 +176,7 @@ function FilesGrid({ table, uploads, stackPicker }: FilesGridProps) {
 			endpoint: 'mock://files',
 			auth: { mode: 'embedded', getToken: () => 'story', getIdentityKey: () => 'story-user' },
 			execute: backends.data.execute,
-			storage: { endpoint: 'mock://storage', execute: backends.storage.execute },
+			storage: { endpoint: 'mock://storage', execute: withStoryImages(backends.storage.execute) },
 			// Short waits, so an unconfirmed file reaches "Not saved" in a few seconds.
 			upload: { processing: { timeoutMs: 6000, initialDelayMs: 500, maxDelayMs: 1000 } },
 			queryClient: new QueryClient({
@@ -159,7 +202,7 @@ function FilesGrid({ table, uploads, stackPicker }: FilesGridProps) {
 			</SheetsProvider>
 		</div>
 	);
-	return stackPicker ? <CardStackProvider layoutMode="side-by-side" defaultPeekOffset={48}>{grid}<CardStackViewport peekDepth={3} /></CardStackProvider> : grid;
+	return stackPicker ? <CardStackProvider layoutMode="side-by-side" defaultWidth={480} defaultPeekOffset={48}>{grid}<CardStackViewport peekDepth={3} /></CardStackProvider> : grid;
 }
 
 const meta: Meta<typeof FilesGrid> = {
@@ -189,5 +232,5 @@ export const FileNotConfirmed: Story = { args: { uploads: 'unconfirmed' } };
 /** The storage files table: each row gets a preview column with the file and a download link. */
 export const FilesTable: Story = { args: { table: 'AppFile' } };
 
-/** Pick from the open record or grid; drag a storage row back onto a file cell. */
+/** Pick a file, drag it to a Record field, or open the stacked External Link editor. */
 export const FilePickerCardStack: Story = { args: { stackPicker: true } };

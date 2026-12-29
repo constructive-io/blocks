@@ -48,7 +48,7 @@ export function ExternalLinkForm({ onSubmit, disabled = false }: ExternalLinkFor
 			</div>
 			{link ? (
 				<div className="flex items-start gap-3">
-					<MediaPreview mimeType={link.mime} url={link.url} playable={link.provider !== 'external'} className="aspect-video w-44 shrink-0 rounded-lg" />
+					<MediaPreview mimeType={link.mime} url={link.url} playable className="aspect-video w-44 shrink-0 rounded-lg" />
 					<div className="flex min-w-0 flex-col items-start gap-1">
 						<Badge variant="secondary">{PROVIDER_LABEL[link.provider]}</Badge>
 						<span className="w-full truncate text-xs text-muted-foreground" title={link.url}>
