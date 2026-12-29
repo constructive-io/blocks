@@ -35,6 +35,7 @@ export interface FilePickerProps {
 	/** Selected object ids. */
 	selectedIds: string[];
 	onSelectionChange: (selectedIds: string[]) => void;
+	onObjectDragStart?: (object: StorageObject, event: React.DragEvent<HTMLTableRowElement>) => void;
 	/** Current object sort. */
 	sort: ObjectSort;
 	onSortChange: (sort: ObjectSort) => void;
@@ -84,6 +85,7 @@ export function FilePicker({
 	objects,
 	selectedIds,
 	onSelectionChange,
+	onObjectDragStart,
 	sort,
 	onSortChange,
 	query,
@@ -231,6 +233,7 @@ export function FilePicker({
 							objects={objects}
 							selectedIds={selectedIds}
 							onSelectionChange={handleSelectionChange}
+							onObjectDragStart={onObjectDragStart}
 							sort={sort}
 							onSortChange={onSortChange}
 							onOpenObject={handleOpenObject}
@@ -329,6 +332,11 @@ export interface StorageFilePickerProps {
 	onOpenChange: (open: boolean) => void;
 	/** Called with the chosen storage objects (existing or newly uploaded). */
 	onSelect: (objects: StorageObject[]) => void;
+	onObjectDragStart?: FilePickerProps['onObjectDragStart'];
+	/** Cancel an inline picker. */
+	onCancel?: () => void;
+	/** Keep the selection when the host owns dismissal (e.g. while saving). */
+	keepSelectionOnConfirm?: boolean;
 	/** Optional error callback. */
 	onError?: (error: Error) => void;
 	/** Render inline instead of inside a modal Dialog. Default: false. */
@@ -391,6 +399,9 @@ export function StorageFilePicker({
 	open,
 	onOpenChange,
 	onSelect,
+	onObjectDragStart,
+	onCancel,
+	keepSelectionOnConfirm = false,
 	onError,
 	inline = false,
 	title,
@@ -600,10 +611,12 @@ export function StorageFilePicker({
 	const handleConfirm = React.useCallback(
 		(chosen: StorageObject[]) => {
 			onSelect(chosen);
-			setSelectedIds([]);
-			onOpenChange?.(false);
+			if (!keepSelectionOnConfirm) {
+				setSelectedIds([]);
+				onOpenChange?.(false);
+			}
 		},
-		[onSelect, onOpenChange],
+		[onSelect, onOpenChange, keepSelectionOnConfirm],
 	);
 
 	return (
@@ -614,6 +627,7 @@ export function StorageFilePicker({
 			objects={objects}
 			selectedIds={selectedIds}
 			onSelectionChange={setSelectedIds}
+			onObjectDragStart={onObjectDragStart}
 			sort={sort}
 			onSortChange={setSort}
 			query={query}
@@ -625,6 +639,7 @@ export function StorageFilePicker({
 			onCancelUpload={handleCancelUpload}
 			onDismissUpload={(id) => setUploads((prev) => prev.filter((item) => item.id !== id))}
 			onConfirm={handleConfirm}
+			onCancel={onCancel}
 			isLoading={loadingBuckets || loadingObjects}
 			busyBucketId={loadingObjects ? selectedBucketId : null}
 			error={error}

@@ -1,0 +1,174 @@
+'use client';
+
+import { useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
+import { QueryClientContext, QueryClientProvider, type QueryClient } from '@tanstack/react-query';
+import type { ColumnModel, StorageTransport } from '@constructive-io/data';
+import { parseWidthToPixels, useOptionalCardStack, type CardStackApi } from '@constructive-io/ui/stack';
+import { StorageFilePicker, type StorageFilePickerProps, type StorageObject } from '@constructive-io/ui/storage';
+
+import { createPostGraphileAdapter } from '../adapter/postgraphile-adapter';
+import { SheetsContext, type SheetsContextValue } from '../context/sheets-context';
+import { SheetsReadOnlyProvider, useSheetsReadOnlyReason } from '../context/sheets-read-only';
+import { CONSTRUCTIVE_STORAGE_OBJECT_MIME } from '../uploads/storage-object';
+import { createSheetsStorageTransport } from '../uploads/storage-transport';
+
+export { CONSTRUCTIVE_STORAGE_OBJECT_MIME } from '../uploads/storage-object';
+
+const defaultSheetsAdapter = createPostGraphileAdapter();
+
+export interface SheetsFilePickerStackCardProps extends Pick<StorageFilePickerProps,
+	'databaseId' | 'initialBucketKey' | 'lockedBucketKey' | 'multiple' | 'accept' | 'title' | 'description' | 'confirmLabel'> {
+	transport?: StorageTransport;
+	readOnlyReason?: string | null;
+	sheetsContext?: SheetsContextValue | null;
+	queryClient?: QueryClient;
+	/** Return or resolve false to keep the card open with the current selection. */
+	onCommit: (objects: StorageObject[]) => boolean | Promise<boolean> | void;
+	onCancel: () => void;
+}
+
+export function filePickerTransport(
+	context: SheetsContextValue | null | undefined,
+	file?: ColumnModel['value']['file'],
+): StorageTransport | undefined {
+	if (!context?.storage) return undefined;
+	return createSheetsStorageTransport({
+		storage: context.storage,
+		adapter: context.config.adapter ?? defaultSheetsAdapter,
+		databaseId: context.config.databaseId,
+		filesType: file?.filesType ?? undefined,
+		defaultBucketKey: file?.bucketKey ?? undefined,
+	});
+}
+
+export function SheetsFilePickerStackCard({
+	transport,
+	sheetsContext,
+	queryClient,
+	readOnlyReason,
+	onCommit,
+	onCancel,
+	title = 'File Picker',
+	description = 'Select a file, or drag a file onto a sheet cell.',
+	...pickerProps
+}: SheetsFilePickerStackCardProps) {
+	const resolvedTransport = useMemo(() => transport ?? filePickerTransport(sheetsContext), [transport, sheetsContext]);
+	const [saveError, setSaveError] = useState<string | null>(null);
+	const saving = useRef(false);
+	const restoreDropSurface = useRef<(() => void) | null>(null);
+	const finishDrag = useCallback(() => {
+		restoreDropSurface.current?.();
+		restoreDropSurface.current = null;
+	}, []);
+	useEffect(() => finishDrag, [finishDrag]);
+
+	const startDrag: NonNullable<StorageFilePickerProps['onObjectDragStart']> = (object, event) => {
+		event.dataTransfer.setData(CONSTRUCTIVE_STORAGE_OBJECT_MIME, JSON.stringify(object));
+		event.dataTransfer.effectAllowed = 'copy';
+		// Keep the dimmed backdrop visible, but let the grid receive this drag.
+		const viewport = event.currentTarget.closest<HTMLElement>('[data-slot="stack-viewport"]');
+		if (viewport) {
+			finishDrag();
+			const surfaces = [viewport, ...viewport.querySelectorAll<HTMLElement>('[data-slot="stack-backdrop"]')];
+			const original = surfaces.map((surface) => surface.style.pointerEvents);
+			surfaces.forEach((surface) => { surface.style.pointerEvents = 'none'; });
+			restoreDropSurface.current = () => {
+				surfaces.forEach((surface, index) => { surface.style.pointerEvents = original[index]!; });
+			};
+		}
+	};
+
+	const commit = async (objects: StorageObject[]) => {
+		if (saving.current) return;
+		saving.current = true;
+		setSaveError(null);
+		try {
+			if (await onCommit(objects) !== false) return;
+			setSaveError('Could not save the selected files. Check the field requirements or try again.');
+		} catch (error) {
+			setSaveError(error instanceof Error ? error.message : 'Could not save the selected files.');
+		} finally {
+			saving.current = false;
+		}
+	};
+
+	const content = (
+		<SheetsReadOnlyProvider readOnly={readOnlyReason}>
+			<SheetsContext.Provider value={sheetsContext ?? null}>
+				<div data-slot='sheets-file-picker-stack-card' className='flex h-full min-h-0 flex-col' onDragEnd={finishDrag}>
+					{resolvedTransport && !readOnlyReason ? (
+						<>
+							{description && <p className='text-muted-foreground shrink-0 px-3 pt-3 text-sm'>{description}</p>}
+							<StorageFilePicker
+								{...pickerProps}
+								title={title}
+								transport={resolvedTransport}
+								inline
+								open
+								onOpenChange={() => {}}
+								keepSelectionOnConfirm
+								onObjectDragStart={startDrag}
+								onSelect={(objects) => void commit(objects)}
+								onCancel={onCancel}
+								className='p-3'
+							/>
+						</>
+					) : (
+						<p role='status' className='text-muted-foreground p-3 text-sm'>
+							{readOnlyReason ?? 'Storage is not available.'}
+						</p>
+					)}
+					{saveError && <p role='alert' className='text-destructive shrink-0 px-3 pb-2 text-xs'>{saveError}</p>}
+				</div>
+			</SheetsContext.Provider>
+		</SheetsReadOnlyProvider>
+	);
+	return queryClient ? <QueryClientProvider client={queryClient}>{content}</QueryClientProvider> : content;
+}
+
+export interface OpenFilePickerCardOptions extends Omit<SheetsFilePickerStackCardProps, 'onCancel'> {
+	/** Preferred width in pixels. Defaults to 720, capped at the parent card width when known. */
+	width?: number;
+}
+
+let nextId = 0;
+
+export function openFilePickerCard(stack: CardStackApi, { width, onCommit, ...options }: OpenFilePickerCardOptions) {
+	const id = `sheets-file-picker:${++nextId}`;
+	const parentWidth = parseWidthToPixels(stack.top()?.width);
+	const close = () => stack.dismiss(id, { cascade: false });
+	return stack.push({
+		id,
+		title: options.title ?? 'File Picker',
+		width: width ?? Math.min(720, parentWidth ?? 720),
+		Component: SheetsFilePickerStackCard,
+		props: {
+			...options,
+			onCommit: async (objects: StorageObject[]) => {
+				const result = await onCommit(objects);
+				if (result !== false) close();
+				return result !== false;
+			},
+			onCancel: close,
+		},
+	});
+}
+
+type ContextualFilePickerOptions = Omit<OpenFilePickerCardOptions, 'sheetsContext' | 'queryClient'>;
+
+export function useOpenFilePickerCard() {
+	const stack = useOptionalCardStack();
+	const sheetsContext = useContext(SheetsContext);
+	const queryClient = useContext(QueryClientContext);
+	const readOnlyReason = useSheetsReadOnlyReason();
+	const open = useCallback((options: ContextualFilePickerOptions) => {
+		if (!stack) return;
+		return openFilePickerCard(stack, {
+			...options,
+			sheetsContext,
+			queryClient,
+			readOnlyReason: options.readOnlyReason ?? readOnlyReason,
+		});
+	}, [stack, sheetsContext, queryClient, readOnlyReason]);
+	return stack ? open : null;
+}

@@ -16,8 +16,9 @@
 // alongside the grid-internal kinds (loading/draft-action/custom); their dedicated
 // DateTimeCellView/IntervalCellView stay exported for per-typeKey use later.
 // Dependency-light: local `cn` only, with no shared primitive dependency.
-import { memo, useCallback, useRef } from 'react';
+import { memo, useCallback, useRef, useState } from 'react';
 import type React from 'react';
+import { FolderOpenIcon } from 'lucide-react';
 
 import { cn } from '../utils/cn';
 import { getDraftMeta, type SheetsRow } from '../grid/row-model';
@@ -36,6 +37,7 @@ import { RelationCellView } from '../cell-model/views/relation-view';
 import { TextCellView } from '../cell-model/views/text-view';
 import { UriCellView } from '../cell-model/views/uri-view';
 import { reportRejectedWrites } from '../grid/write-feedback';
+import { CONSTRUCTIVE_STORAGE_OBJECT_MIME } from '../uploads/storage-object';
 import { InlineCellEditor, type InlineEditMove } from './inline-cell-editor';
 import type { SheetsCellResolution } from './use-sheets-content';
 
@@ -48,6 +50,13 @@ export type GetSheetsCellContent = (rowIndex: number, colKey: string) => SheetsC
  * rect off `getBoundingClientRect`). Phase-4 additive — the canvas path is untouched.
  */
 export type OpenEditor = (rowIndex: number, colKey: string, anchorRect: DOMRect, initialText?: string) => void;
+
+type PickCellFile = (rowIndex: number, colKey: string, rowId: string) => void;
+type DropCellFile = (rowIndex: number, colKey: string, rowId: string, transfer: DataTransfer) => Promise<void>;
+
+function hasFileDrag(transfer: DataTransfer) {
+	return transfer.types.includes(CONSTRUCTIVE_STORAGE_OBJECT_MIME) || transfer.types.includes('Files') || transfer.files?.length > 0;
+}
 
 /**
  * Submit a client-side draft row by its draft id. Threaded from `SheetsDomInner` (the
@@ -126,6 +135,8 @@ interface SheetsCellHostInnerProps {
 	isSelected: boolean;
 	/** Open the overlay editor for this cell; undefined on render paths without editing (e.g. tests). */
 	openEditor?: OpenEditor;
+	onPickFile?: PickCellFile;
+	onDropFile?: DropCellFile;
 	/** Type-to-edit seed for the inline editor (only meaningful when `isEditing`). */
 	inlineInitialText?: string;
 	/** Commit an inline (in-cell) edit. Set on the inline-edit render path; reuses the host's
@@ -171,6 +182,16 @@ function toCellProps(props: SheetsCellHostInnerProps, onStartEdit: () => void): 
 const SheetsCellHostInner = memo(
 	function SheetsCellHostInner(props: SheetsCellHostInnerProps) {
 		const wrapperRef = useRef<HTMLDivElement | null>(null);
+		const [dropTarget, setDropTarget] = useState(false);
+		const fileCell = Boolean(props.resolution.column?.value.file && !props.resolution.cell.readonly && !props.resolution.readOnlyReason);
+		const pickFile = fileCell ? props.onPickFile : undefined;
+		const dropFile = fileCell ? props.onDropFile : undefined;
+		const hoverDrop = (event: React.DragEvent) => {
+			if (!hasFileDrag(event.dataTransfer)) return;
+			event.preventDefault();
+			event.dataTransfer.dropEffect = 'copy';
+			setDropTarget(true);
+		};
 
 		// Start editing anchored to THIS cell's DOM node — the host is the only place
 		// that knows the cell's rect (read off getBoundingClientRect, viewport coords,
@@ -239,13 +260,48 @@ const SheetsCellHostInner = memo(
 				onClick={activate}
 				onDoubleClick={startEdit}
 				onContextMenu={contextMenu}
+				data-drop-target={dropFile && dropTarget ? 'true' : undefined}
+				onDragEnter={dropFile ? hoverDrop : undefined}
+				onDragOver={dropFile ? hoverDrop : undefined}
+				onDragLeave={dropFile ? (event) => {
+					if (!(event.relatedTarget instanceof Node) || !event.currentTarget.contains(event.relatedTarget)) setDropTarget(false);
+				} : undefined}
+				onDrop={dropFile ? (event) => {
+					setDropTarget(false);
+					if (!hasFileDrag(event.dataTransfer)) return;
+					event.preventDefault();
+					event.stopPropagation();
+					void dropFile(props.rowIndex, props.colKey, props.rowId, event.dataTransfer);
+				} : undefined}
 				className={cn(
 					'relative h-full w-full overflow-hidden outline-none',
 					props.isActive && 'z-20 ring-2 ring-inset ring-primary',
 					draftClasses,
+					pickFile && 'pe-7',
+					dropFile && dropTarget && 'bg-primary/15 ring-2 ring-inset ring-primary',
 					props.className,
 				)}
 			>
+				{pickFile ? (
+					<button
+						type='button'
+						tabIndex={props.isActive ? 0 : -1}
+						aria-label='Choose file'
+						title='Choose file'
+						className='text-muted-foreground hover:bg-muted hover:text-foreground absolute end-1 top-1/2 flex size-6 -translate-y-1/2 items-center justify-center rounded-sm focus-visible:ring-2 focus-visible:ring-ring'
+						onClick={(event) => {
+							event.stopPropagation();
+							activate(event);
+							pickFile(props.rowIndex, props.colKey, props.rowId);
+						}}
+						onDoubleClick={(event) => event.stopPropagation()}
+						onKeyDown={(event) => {
+							if (event.key === 'Enter' || event.key === ' ') event.stopPropagation();
+						}}
+					>
+						<FolderOpenIcon className='size-3.5' aria-hidden='true' />
+					</button>
+				) : null}
 				{isDraftActionCell ? (
 					draftAction ? (
 						<DraftActionCellView
@@ -297,6 +353,9 @@ const SheetsCellHostInner = memo(
 		prev.isDraftRow === next.isDraftRow &&
 		prev.isSelected === next.isSelected &&
 		prev.openEditor === next.openEditor &&
+		prev.onPickFile === next.onPickFile &&
+		prev.onDropFile === next.onDropFile &&
+		prev.resolution.column?.value.file === next.resolution.column?.value.file &&
 		prev.onActivateCell === next.onActivateCell &&
 		prev.onContextMenu === next.onContextMenu &&
 		prev.onSubmitDraftRow === next.onSubmitDraftRow &&
@@ -330,6 +389,8 @@ export interface SheetsCellHostProps {
 	getSheetsCellContent: GetSheetsCellContent;
 	/** Open the overlay editor for the activated cell (double-click; grid root owns Enter / F2). */
 	openEditor?: OpenEditor;
+	onPickFile?: PickCellFile;
+	onDropFile?: DropCellFile;
 	/** Commit an inline (in-cell) edit — reuses the host value-commit pipeline. */
 	onInlineCommit?: (rowIndex: number, colKey: string, value: unknown, move?: InlineEditMove) => void;
 	/** Cancel an inline (in-cell) edit. */
@@ -348,7 +409,7 @@ export interface SheetsCellHostProps {
  * which injects the shell's resolver: `(ctx) => <SheetsCellHost ctx={ctx}
  * getSheetsCellContent={getSheetsCellContent} openEditor={openEditor} />`.
  */
-export function SheetsCellHost({ ctx, getSheetsCellContent, openEditor, onInlineCommit, onInlineCancel, onActivateCell, onContextMenu, onSubmitDraftRow, className }: SheetsCellHostProps) {
+export function SheetsCellHost({ ctx, getSheetsCellContent, openEditor, onPickFile, onDropFile, onInlineCommit, onInlineCancel, onActivateCell, onContextMenu, onSubmitDraftRow, className }: SheetsCellHostProps) {
 	const { rowIndex, columnId: colKey, row } = ctx;
 	const value = row?.[colKey];
 	const resolution = getSheetsCellContent(rowIndex, colKey);
@@ -372,6 +433,8 @@ export function SheetsCellHost({ ctx, getSheetsCellContent, openEditor, onInline
 			isActive={ctx.isActive}
 			isSelected={ctx.isSelected}
 			openEditor={openEditor}
+			onPickFile={onPickFile}
+			onDropFile={onDropFile}
 			onActivateCell={onActivateCell}
 			onContextMenu={onContextMenu}
 			onSubmitDraftRow={onSubmitDraftRow}

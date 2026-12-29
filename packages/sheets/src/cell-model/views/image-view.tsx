@@ -151,11 +151,13 @@ const PENDING_ACTION =
 	'flex size-6 shrink-0 items-center justify-center rounded-sm text-muted-foreground outline-hidden hover:bg-muted hover:text-foreground focus-visible:ring-[3px] focus-visible:ring-ring/50';
 
 function PendingWrite({ pending }: { pending: PendingFileWrite }) {
-	if (pending.status === 'processing') {
+	if (pending.status === 'processing' || pending.status === 'uploading') {
 		return (
 			<div data-slot="file-cell-pending" className="flex h-full w-full items-center gap-1.5 overflow-hidden px-3">
 				<Loader2 className="size-3.5 shrink-0 animate-spin text-muted-foreground" aria-hidden="true" />
-				<span role="status" className="truncate text-sm text-muted-foreground">Processing file…</span>
+				<span role="status" className="truncate text-sm text-muted-foreground">
+					{pending.status === 'uploading' ? `Uploading… ${pending.percentage}%` : 'Processing file…'}
+				</span>
 			</div>
 		);
 	}

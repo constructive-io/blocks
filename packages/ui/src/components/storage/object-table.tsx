@@ -22,6 +22,7 @@ interface ObjectTableProps {
 	onSortChange: (sort: ObjectSort) => void;
 	/** Row click (outside the checkbox/menu) opens the object. */
 	onOpenObject?: (object: StorageObject) => void;
+	onObjectDragStart?: (object: StorageObject, event: React.DragEvent<HTMLTableRowElement>) => void;
 	/** Opens a folder row. Without it folder names are plain text. */
 	onOpenFolder?: (object: StorageObject) => void;
 	/** Show the selection checkboxes. Default: true. */
@@ -92,6 +93,7 @@ export function ObjectTable({
 	sort,
 	onSortChange,
 	onOpenObject,
+	onObjectDragStart,
 	onOpenFolder,
 	selectable = true,
 	onDownload,
@@ -175,6 +177,8 @@ export function ObjectTable({
 								key={object.id}
 								data-state={isSelected ? 'selected' : undefined}
 								onClick={open ? () => open(object) : undefined}
+								draggable={!isFolder && Boolean(onObjectDragStart)}
+								onDragStart={!isFolder && onObjectDragStart ? (event) => onObjectDragStart(object, event) : undefined}
 								className={cn(
 									tableRowClass,
 									'group/row transition-colors duration-(--duration-fast)',

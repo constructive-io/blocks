@@ -43,11 +43,12 @@ interface TortureGridProps {
 	table: TortureTable;
 	server: TortureServer;
 	stackedCards?: boolean;
+	map?: SheetsConfig['map'];
 	/** Change the in-memory rows before the grid loads (for example, a value the server cannot send). */
 	prepare?: (backend: TortureBackend) => void;
 }
 
-function TortureGrid({ table, server, prepare, stackedCards }: TortureGridProps) {
+function TortureGrid({ table, server, prepare, stackedCards, map }: TortureGridProps) {
 	const config = useMemo<SheetsConfig>(() => {
 		const backend = createTortureBackend({ server });
 		prepare?.(backend);
@@ -55,11 +56,12 @@ function TortureGrid({ table, server, prepare, stackedCards }: TortureGridProps)
 			endpoint: 'mock://torture',
 			auth: { mode: 'embedded', getToken: () => 'story' },
 			execute: backend.execute,
+			map,
 			queryClient: new QueryClient({
 				defaultOptions: { queries: { retry: false, gcTime: 0, staleTime: 0 }, mutations: { retry: false } },
 			}),
 		};
-	}, [server, table, prepare]);
+	}, [server, table, prepare, map]);
 
 	const grid = (
 		<div style={{ height: 640, width: '100%', display: 'flex', flexDirection: 'column', minHeight: 0 }}>
@@ -109,7 +111,37 @@ export const Lists: Story = { args: { table: 'ArrayKind' } };
 /** Records, ranges (closed, open-ended, any value), points, geometry and vectors. */
 export const StructuredValues: Story = { args: { table: 'StructuredKind' } };
 
-export const StackedMapCards: Story = { args: { table: 'StructuredKind', stackedCards: true } };
+export const StackedMapCards: Story = {
+	args: {
+		table: 'StructuredKind',
+		stackedCards: true,
+		map: {
+			tiles: {
+				url: 'https://basemap.nationalmap.gov/arcgis/rest/services/USGSTopo/MapServer/tile/{z}/{y}/{x}',
+				attribution: 'U.S. Geological Survey, <a href="https://www.usgs.gov/programs/national-geospatial-program/national-map">The National Map</a>',
+			},
+		},
+		prepare: (backend) => {
+			const row = backend.rows.StructuredKind?.[0];
+			if (!row) return;
+			row.anyShape = {
+				__typename: 'GeometryMultiPolygon',
+				srid: 4326,
+				geojson: {
+					type: 'MultiPolygon',
+					coordinates: [
+						[[[-122.516, 37.779], [-122.475, 37.776], [-122.453, 37.789], [-122.476, 37.809], [-122.501, 37.806], [-122.516, 37.779]]],
+						[
+							[[-122.341, 37.818], [-122.319, 37.792], [-122.272, 37.789], [-122.249, 37.813], [-122.276, 37.837], [-122.314, 37.840], [-122.341, 37.818]],
+							[[-122.310, 37.809], [-122.306, 37.822], [-122.284, 37.824], [-122.279, 37.809], [-122.310, 37.809]],
+						],
+						[[[-122.489, 37.881], [-122.474, 37.856], [-122.435, 37.860], [-122.419, 37.887], [-122.448, 37.905], [-122.482, 37.903], [-122.489, 37.881]]],
+					],
+				},
+			};
+		},
+	},
+};
 
 /** Email, URL, host and origin text, and image, upload and attachment file columns. */
 export const DomainValues: Story = { args: { table: 'DomainKind' } };

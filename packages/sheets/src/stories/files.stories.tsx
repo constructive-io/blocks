@@ -15,10 +15,13 @@
 import { useEffect, useMemo } from 'react';
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { QueryClient } from '@tanstack/react-query';
+import { CardStackProvider, CardStackViewport } from '@constructive-io/ui/stack';
 
 import type { SheetsConfig } from '../context/sheets-context';
 import { SheetsProvider } from '../context/sheets-provider';
 import { Sheets } from '../grid/sheets';
+import type { SheetsColumnLayout } from '../grid/view-state/view-state.types';
+import { renderCardStackRecordDrawer } from '../record/card-stack-record-drawer';
 import { createUploadBackends, type UploadBackends } from '../uploads/__tests__/upload-backends';
 
 function svgImage(from: string, to: string, mark: string): string {
@@ -36,11 +39,20 @@ const FIELD = svgImage('#bbf7d0', '#15803d', '#ffffff');
 const F1 = '00000000-0000-4000-8000-0000000000f1';
 const F2 = '00000000-0000-4000-8000-0000000000f2';
 const F3 = '00000000-0000-4000-8000-0000000000f3';
+const FIRST_RECORD = '00000000-0000-4000-8000-0000000000d1';
+const renderRecordDrawer = renderCardStackRecordDrawer({ width: 680 });
+const pickerColumns: SheetsColumnLayout = {
+	order: ['avatar', 'document', 'gallery', 'attachmentLink'],
+	hidden: [],
+	frozenCount: 0,
+	widths: {},
+	rowHeight: 'medium',
+};
 
 /** Stored images with public URLs, a long file name and a large size, on top of the captured rows. */
 function prepareRows(backends: UploadBackends) {
 	const rows = backends.data.rows.DomainKind ?? [];
-	const first = rows.find((row) => row.id === '00000000-0000-4000-8000-0000000000d1');
+	const first = rows.find((row) => row.id === FIRST_RECORD);
 	if (first) {
 		first.avatar = { id: F1, key: 'avatars/a.png', mime: 'image/png', size: 2048, filename: 'a.png', url: PALE_SKY };
 		first.gallery = [
@@ -70,6 +82,7 @@ function prepareRows(backends: UploadBackends) {
 
 interface FilesGridProps {
 	table: 'DomainKind' | 'AppFile';
+	stackPicker?: boolean;
 	/**
 	 * `hang` keeps every PUT at half way, so the progress bar stays on screen.
 	 * `unconfirmed` uploads, but the server refuses the cell write until the file is
@@ -78,7 +91,7 @@ interface FilesGridProps {
 	uploads: 'complete' | 'hang' | 'unconfirmed';
 }
 
-function FilesGrid({ table, uploads }: FilesGridProps) {
+function FilesGrid({ table, uploads, stackPicker }: FilesGridProps) {
 	const backends = useMemo(() => {
 		const created = createUploadBackends(
 			uploads === 'hang'
@@ -88,8 +101,21 @@ function FilesGrid({ table, uploads }: FilesGridProps) {
 					: {},
 		);
 		prepareRows(created);
+		if (stackPicker) {
+			const galleryImage = created.data.rows.AppFile?.find((file) => file.key === 'gallery/1.jpg');
+			if (galleryImage) galleryImage.status = 'uploaded';
+			const files = created.storage.rows.AppFile;
+			const image = files?.[0];
+			if (files && image) {
+				files.push(
+					{ ...image, id: '00000000-0000-4000-8000-0000000000f4', key: 'photos/spring-sky.png', filename: 'spring-sky.png', isPublic: true },
+					{ ...image, id: '00000000-0000-4000-8000-0000000000f5', key: 'photos/night-sky.jpg', filename: 'night-sky.jpg', mimeType: 'image/jpeg', size: '4096', isPublic: true },
+					{ ...image, id: '00000000-0000-4000-8000-0000000000f6', key: 'documents/field-notes.pdf', filename: 'field-notes.pdf', mimeType: 'application/pdf', size: '18431', isPublic: true },
+				);
+			}
+		}
 		return created;
-	}, [uploads]);
+	}, [stackPicker, uploads]);
 
 	// The presigned PUT goes through XMLHttpRequest; the stand-in plays it while the story is mounted.
 	useEffect(() => {
@@ -115,13 +141,23 @@ function FilesGrid({ table, uploads }: FilesGridProps) {
 		[backends],
 	);
 
-	return (
+	const grid = (
 		<div style={{ height: 520, width: '100%', display: 'flex', flexDirection: 'column', minHeight: 0 }}>
 			<SheetsProvider key={`${table}:${uploads}`} config={config}>
-				<Sheets tableName={table} __impl='dom' showSelection showPagination pageSize={25} />
+				<Sheets
+					tableName={table}
+					__impl='dom'
+					showSelection
+					showPagination
+					pageSize={25}
+					columns={stackPicker && table === 'DomainKind' ? pickerColumns : undefined}
+					recordId={stackPicker && table === 'DomainKind' ? FIRST_RECORD : undefined}
+					renderRecordDrawer={stackPicker ? renderRecordDrawer : undefined}
+				/>
 			</SheetsProvider>
 		</div>
 	);
+	return stackPicker ? <CardStackProvider>{grid}<CardStackViewport /></CardStackProvider> : grid;
 }
 
 const meta: Meta<typeof FilesGrid> = {
@@ -150,3 +186,6 @@ export const FileNotConfirmed: Story = { args: { uploads: 'unconfirmed' } };
 
 /** The storage files table: each row gets a preview column with the file and a download link. */
 export const FilesTable: Story = { args: { table: 'AppFile' } };
+
+/** Pick from the open record or grid; drag a storage row back onto a file cell. */
+export const FilePickerCardStack: Story = { args: { stackPicker: true } };

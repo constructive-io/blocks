@@ -7,7 +7,7 @@
 // booleans); every other kind opens the same editor the grid opens, inline below the
 // field. A field that cannot be changed shows why.
 
-import { useEffect, useId, useMemo, useRef, useState } from 'react';
+import { useContext, useEffect, useId, useMemo, useRef, useState } from 'react';
 import { Lock, Maximize2 } from 'lucide-react';
 
 import type { ColumnModel, TableModel } from '@constructive-io/data';
@@ -22,11 +22,15 @@ import type { CellProps } from '../cell-model/cell-props';
 import type { SheetsCell } from '../cell-model/sheets-cell';
 import { uriCellHref } from '../cell-model/uri-link';
 import type { CellType } from '../cell-types/types';
+import { SheetsContext } from '../context/sheets-context';
 import { EditorFocusTrap } from '../grid/editors/editor-focus-trap';
 import { OverlayMeasureContext } from '../grid/editors/overlay-viewport-guard';
 import { resolveEditIntent } from '../grid-dom/editors/edit-intent';
+import { useFileCellWriter, useResolveColumnUpload } from '../hooks/use-sheets-upload';
 import type { SheetsRowIdentifier } from '../row-identity';
+import { appendFileElements, storedFileElements } from '../uploads/storage-object';
 import { cn } from '../utils/cn';
+import { filePickerTransport, useOpenFilePickerCard } from './card-stack-file-picker-card';
 import { useOpenGeometryMapCard } from './card-stack-map-card';
 import { RecordMediaField } from './record-media-field';
 
@@ -274,9 +278,54 @@ function BooleanValue({ name, column, value, describedBy, onSave }: {
 	);
 }
 
+function RecordFilePickerButton({
+	field,
+	open,
+}: {
+	field: RecordFieldProps;
+	open: NonNullable<ReturnType<typeof useOpenFilePickerCard>>;
+}) {
+	const context = useContext(SheetsContext);
+	const resolveUpload = useResolveColumnUpload();
+	const write = useFileCellWriter();
+	const latestField = useRef(field);
+	latestField.current = field;
+	const { column, table, label, cell } = field;
+	const model = column.value.file;
+	return (
+		<Button
+			size='xs'
+			variant='outline'
+			aria-label={`Choose file for ${label}`}
+			data-slot='record-field-open-file-picker-card'
+			onClick={() => open({
+				transport: filePickerTransport(context, model),
+				initialBucketKey: model?.bucketKey,
+				lockedBucketKey: model?.bucketKey,
+				multiple: model?.multiple,
+				accept: (model?.kind === 'image' || !model && cell.meta?.cellType === 'image') ? 'image/*' : undefined,
+				onCommit: async (objects) => {
+					if (!objects.length) return false;
+					const elements = await storedFileElements(column, objects, () => resolveUpload(table, column));
+					const { value, rowIdentifier, recordId, onSave, onInvalidate } = latestField.current;
+					const next = appendFileElements(column, value, elements);
+					if (rowIdentifier == null) return onSave(next, false);
+					await write({ table, column, rowId: recordId, rowKey: rowIdentifier, value: next });
+					onInvalidate();
+					return true;
+				},
+			})}
+		>
+			Choose file
+		</Button>
+	);
+}
+
 export function RecordField(props: RecordFieldProps) {
 	const { name, label, description, column, cellType, readOnlyReason, required, value, cell, saving, error, registry } = props;
 	const openMapCard = useOpenGeometryMapCard();
+	const openFilePicker = useOpenFilePickerCard();
+	const context = useContext(SheetsContext);
 	const emptyText = props.emptyText ?? 'Empty';
 	const inputId = useId();
 	const noteId = useId();
@@ -333,6 +382,10 @@ export function RecordField(props: RecordFieldProps) {
 			<Maximize2 aria-hidden />
 		</Button>
 	) : null;
+	const cardButton = openFilePicker && context?.storage && !readOnlyReason && !cell.readonly &&
+		(cell.kind === 'image' || column.value.file)
+		? <RecordFilePickerButton field={props} open={openFilePicker} />
+		: mapCardButton;
 
 	let control: React.ReactNode;
 	if (intent.mode === 'inline-edit') {
@@ -416,15 +469,15 @@ export function RecordField(props: RecordFieldProps) {
 				>
 					{viewing ? 'View' : 'Edit'}
 				</Button>
-				{mapCardButton}
+				{cardButton}
 			</div>
 		);
 	} else {
 		const field = <FieldValue cell={cell} value={value} name={name} recordId={props.recordId} readOnlyReason={readOnlyReason} emptyText={emptyText} />;
-		control = mapCardButton ? (
+		control = cardButton ? (
 			<div className='flex items-start justify-between gap-2'>
 				<div className='flex min-h-7 min-w-0 flex-1 flex-col justify-center'>{field}</div>
-				{mapCardButton}
+				{cardButton}
 			</div>
 		) : field;
 	}

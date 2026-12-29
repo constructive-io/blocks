@@ -29,7 +29,8 @@ export const buttonDocs = definePrimitiveDocs({
     },
     {
       title: 'Sizes and icons',
-      description: 'Use text sizes for density changes and icon sizes for controls whose visible content is only an icon.',
+      description:
+        'On desktop, text buttons are 28 px (xs), 36 px (sm), 42 px (default), 44 px (lg), or 48 px (xl) tall. Use icon sizes for controls with no visible label.',
       demo: 'ButtonSizesDemo',
     },
     {

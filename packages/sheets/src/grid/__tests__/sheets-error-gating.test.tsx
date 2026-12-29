@@ -13,6 +13,7 @@
 
 import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type { SheetsRow } from '../row-model';
@@ -24,7 +25,8 @@ import { createSheetsViewState } from '../view-state/view-state';
 
 // SheetsDomInner reads `config` from context (config.onError) before/around the
 // load-state branches; a bare stub avoids needing a real <SheetsProvider>.
-vi.mock('../../context/sheets-context', () => ({
+vi.mock('../../context/sheets-context', async (importOriginal) => ({
+	...await importOriginal<typeof import('../../context/sheets-context')>(),
 	useSheetsContext: () => ({ config: {} }),
 }));
 
@@ -210,7 +212,7 @@ describe('Sheets full-screen error gating', () => {
 
 	function render(node: React.ReactElement) {
 		act(() => {
-			root.render(node);
+			root.render(<QueryClientProvider client={new QueryClient()}>{node}</QueryClientProvider>);
 		});
 	}
 
