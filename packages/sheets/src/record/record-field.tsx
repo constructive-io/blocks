@@ -154,7 +154,7 @@ function FieldValue({
 					href={href}
 					target={href.startsWith('mailto:') ? undefined : '_blank'}
 					rel='noreferrer'
-					className='text-link text-sm break-all underline-offset-2 hover:underline'
+					className='text-foreground text-sm break-all underline decoration-muted-foreground/45 underline-offset-3 transition-colors hover:decoration-foreground'
 				>
 					{cell.displayData}
 				</a>
@@ -188,7 +188,7 @@ function FieldValue({
 	}
 }
 
-function CopyValueButton({ text, label, className }: { text: string; label: string; className?: string }) {
+export function CopyValueButton({ text, label, className }: { text: string; label: string; className?: string }) {
 	const [copied, setCopied] = useState(false);
 	const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
 	useEffect(() => () => { if (timer.current) clearTimeout(timer.current); }, []);
@@ -272,7 +272,7 @@ function TextValue({ id, label, column, value, numeric, describedBy, placeholder
 		onKeyDown: handleKeyDown,
 		spellCheck: false,
 		className: cn(
-			'placeholder:text-muted-foreground bg-background/70 border-border/60 hover:border-border focus-visible:border-ring/60 focus-visible:ring-ring/35 w-full rounded-lg border px-2.5 py-1.5 text-sm outline-none transition-colors focus-visible:ring-[3px]',
+			'placeholder:text-muted-foreground bg-background border-border/70 hover:border-border focus-visible:border-ring focus-visible:ring-ring/30 min-h-9 w-full rounded-lg border px-3 py-1.5 text-sm leading-5 shadow-2xs outline-none transition-colors focus-visible:ring-[3px]',
 			numeric && 'tabular-nums',
 			canCopy && 'pe-8',
 		),
@@ -280,6 +280,7 @@ function TextValue({ id, label, column, value, numeric, describedBy, placeholder
 	return multiline ? (
 		<textarea
 			{...shared}
+			className={cn(shared.className, 'block resize-none')}
 			rows={Math.min(8, Math.max(1, text.split('\n').length))}
 			onChange={(e) => {
 				setDirty(true);
@@ -323,18 +324,35 @@ function BooleanValue({ name, column, value, describedBy, onSave }: {
 	];
 	const current = value === true || value === false ? value : null;
 	return (
-		<div role='radiogroup' aria-label={name} aria-describedby={describedBy} className='flex flex-wrap gap-3'>
-			{choices.map((choice) => (
-				<label key={choice.label} className='flex items-center gap-1.5 text-sm'>
-					<input
-						type='radio'
-						name={groupName}
-						checked={current === choice.value}
-						onChange={() => void onSave(choice.value, false)}
-					/>
-					{choice.label}
-				</label>
-			))}
+		<div
+			role='radiogroup'
+			aria-label={name}
+			aria-describedby={describedBy}
+			className='border-border/70 bg-muted/40 inline-flex min-h-9 w-fit items-center gap-0.5 rounded-lg border p-0.5'
+		>
+			{choices.map((choice) => {
+				const selected = current === choice.value;
+				return (
+					<label
+						key={choice.label}
+						className={cn(
+							'flex h-7.5 cursor-pointer items-center justify-center rounded-md px-3 text-xs font-medium transition-colors select-none focus-within:ring-2 focus-within:ring-ring/40 has-[:focus-visible]:forced-colors:outline-2 has-[:focus-visible]:forced-colors:outline-offset-1 has-[:focus-visible]:forced-colors:outline-[Highlight]',
+							selected
+								? 'bg-background text-foreground ring-border/60 shadow-xs ring-1 forced-colors:border forced-colors:border-[Highlight] forced-colors:bg-[Highlight] forced-colors:text-[HighlightText]'
+								: 'text-muted-foreground hover:text-foreground',
+						)}
+					>
+						<input
+							type='radio'
+							name={groupName}
+							checked={selected}
+							onChange={() => void onSave(choice.value, false)}
+							className='sr-only'
+						/>
+						{choice.label}
+					</label>
+				);
+			})}
 		</div>
 	);
 }
@@ -568,40 +586,53 @@ export function RecordField(props: RecordFieldProps) {
 				}}
 			/>
 		) : (
-			<div className='bg-background/70 border-border/60 hover:border-border flex items-start justify-between gap-2 rounded-lg border px-2.5 py-1.5 transition-colors'>
+			<div className='bg-background border-border/70 hover:border-border flex min-h-9 items-start justify-between gap-2 rounded-lg border py-1 ps-3 pe-1.5 shadow-2xs transition-colors'>
 				{/* A one-line value shares the Edit button's center line; a taller value keeps the button at its top. */}
 				<div className='flex min-h-7 min-w-0 flex-1 flex-col justify-center'>
 					<FieldValue cell={cell} value={value} name={name} recordId={props.recordId} readOnlyReason={readOnlyReason} emptyText={emptyText} />
 				</div>
-				<Button
-					ref={editButtonRef}
-					type='button'
-					size='icon-sm'
-					variant='ghost'
-					className='text-muted-foreground hover:text-foreground'
-					aria-label={actionLabel}
-					title={actionLabel}
-					aria-describedby={notes}
-					onClick={openEditor}
-				>
-					{viewing ? <Eye aria-hidden /> : <Pencil aria-hidden />}
-				</Button>
-				{cardButton}
+				<div className='flex min-h-7 shrink-0 items-center gap-0.5'>
+					<Button
+						ref={editButtonRef}
+						type='button'
+						size='icon-xs'
+						variant='ghost'
+						className='text-muted-foreground hover:text-foreground'
+						aria-label={actionLabel}
+						title={actionLabel}
+						aria-describedby={notes}
+						onClick={openEditor}
+					>
+						{viewing ? <Eye aria-hidden className='size-3.5' /> : <Pencil aria-hidden className='size-3.5' />}
+					</Button>
+					{cardButton}
+				</div>
 			</div>
 		);
 	} else {
 		const field = <FieldValue cell={cell} value={value} name={name} recordId={props.recordId} readOnlyReason={readOnlyReason} emptyText={emptyText} />;
 		const copyableText = readOnlyReason && cell.displayData && cell.kind !== 'image' && cell.kind !== 'geometry' ? cell.displayData : null;
-		control = cardButton || copyableText ? (
-			<div className='group/readonly flex items-center justify-between gap-2'>
-				<div className='flex min-h-7 min-w-0 flex-1 flex-col justify-center'>{field}</div>
+		const boxedReadOnly = cell.kind !== 'image' && cell.kind !== 'geometry';
+		control = boxedReadOnly ? (
+			<div
+				className={cn(
+					'group/readonly border-border/50 bg-muted/35 flex min-h-9 items-center justify-between gap-2 rounded-lg border py-1.5 ps-3',
+					copyableText || cardButton ? 'pe-1.5' : 'pe-3',
+				)}
+			>
+				<div className='flex min-w-0 flex-1 flex-col justify-center'>{field}</div>
 				{copyableText ? (
 					<CopyValueButton
 						text={copyableText}
 						label={label}
-						className='opacity-60 group-hover/readonly:opacity-100 focus-visible:opacity-100'
+						className='opacity-65 group-hover/readonly:opacity-100 focus-visible:opacity-100'
 					/>
 				) : null}
+				{cardButton}
+			</div>
+		) : cardButton ? (
+			<div className='group/readonly flex items-center justify-between gap-2'>
+				<div className='flex min-h-7 min-w-0 flex-1 flex-col justify-center'>{field}</div>
 				{cardButton}
 			</div>
 		) : field;
@@ -667,20 +698,22 @@ export function RecordField(props: RecordFieldProps) {
 				) : null}
 			</div>
 			{control}
-			<div id={noteId} className='flex flex-col gap-0.5'>
-				{description ? <p className='text-muted-foreground text-xs'>{description}</p> : null}
-				{readOnlyReason ? (
-					<p data-slot='record-field-reason' className='text-muted-foreground flex items-start gap-1 text-xs'>
-						<Lock aria-hidden className='mt-0.5 size-3 shrink-0' />
-						{readOnlyReason}
-					</p>
-				) : null}
-				{error ? (
-					<p role='alert' className='text-destructive text-xs whitespace-pre-wrap'>
-						{error}
-					</p>
-				) : null}
-			</div>
+			{notes ? (
+				<div id={noteId} className='flex flex-col gap-0.5'>
+					{description ? <p className='text-muted-foreground/85 text-[11px] leading-4'>{description}</p> : null}
+					{readOnlyReason ? (
+						<p data-slot='record-field-reason' className='text-muted-foreground/85 flex items-start gap-1 text-[11px] leading-4'>
+							<Lock aria-hidden className='mt-0.5 size-3 shrink-0' />
+							{readOnlyReason}
+						</p>
+					) : null}
+					{error ? (
+						<p role='alert' className='text-destructive text-xs whitespace-pre-wrap'>
+							{error}
+						</p>
+					) : null}
+				</div>
+			) : null}
 		</div>
 	);
 }

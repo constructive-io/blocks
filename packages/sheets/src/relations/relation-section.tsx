@@ -125,20 +125,22 @@ export function RelationSection({
 			aria-labelledby={headingId}
 			data-slot='relation-section'
 			data-relation={relation.fieldName}
-			className='flex flex-col gap-2'
+			className='flex flex-col gap-1.5'
 			onKeyDown={handleKeyDown}
 		>
-			<div className='flex items-center gap-2'>
-				<Heading id={headingId} className='truncate text-sm font-medium' title={relation.fieldName}>
+			<div className='flex min-h-5 items-center justify-between gap-2'>
+				<Heading id={headingId} className='text-muted-foreground flex items-center gap-1 truncate text-xs font-medium' title={relation.fieldName}>
 					{relationLabelIn(table, relation)}
 					{required ? <span aria-hidden> *</span> : null}
 				</Heading>
-				<Badge variant='outline' size='sm' className='tabular-nums' data-testid='relation-linked-count'>
-					{count}
-				</Badge>
-				<span className='text-muted-foreground truncate text-xs' title={relation.targetName}>
-					{relation.targetName}
-				</span>
+				<div className='flex shrink-0 items-center gap-1.5'>
+					<span className='text-muted-foreground/80 truncate text-[11px]' title={relation.targetName}>
+						{relation.targetName}
+					</span>
+					<Badge variant='outline' size='sm' className='h-4.5 px-1.5 text-[11px] tabular-nums' data-testid='relation-linked-count'>
+						{count}
+					</Badge>
+				</div>
 			</div>
 
 			<RelationEditorBody editor={editor} layout='section' picker={picker} />

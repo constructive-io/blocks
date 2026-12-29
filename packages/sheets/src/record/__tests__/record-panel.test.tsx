@@ -547,7 +547,7 @@ describe('record panel', () => {
 		await waitUntil(() => document.activeElement?.getAttribute('role') === 'grid', 'focus back on the grid');
 	});
 
-	it('renders UUID id fields with compact middle-ellipsis while keeping full title and full-UUID copy', async () => {
+	it('tucks read-only ID fields into a compact header info popover with one-click full-UUID copy', async () => {
 		const fullId = '00000000-0000-4000-8000-0000000000d1';
 		const writeText = vi.fn().mockResolvedValue(undefined);
 		Object.defineProperty(navigator, 'clipboard', { value: { writeText }, configurable: true });
@@ -556,12 +556,20 @@ describe('record panel', () => {
 		await mount('DomainKind', backend, { recordId: fullId });
 		await waitUntil(() => title() === 'Someone@Example.com', 'the record');
 
-		const idField = field('id');
-		const valueEl = idField.querySelector('p[title]');
-		expect(valueEl?.textContent).toBe('00000000…00d1');
-		expect(valueEl?.getAttribute('title')).toBe(fullId);
+		// ID field should no longer occupy a vertical form-field row in the Record card.
+		expect(panel()?.querySelector('[data-slot="record-field"][data-field="id"]')).toBeNull();
 
-		await fire(buttonIn(idField, 'Copy Id'), 'click');
+		const trigger = panel()?.querySelector<HTMLButtonElement>('[data-slot="record-id-info-trigger"]');
+		expect(trigger).not.toBeNull();
+		await fire(trigger!, 'click');
+
+		const popover = await waitUntil(
+			() => document.querySelector<HTMLElement>('[data-slot="record-id-info-popover"]'),
+			'the record ID info popover',
+		);
+		expect(popover.textContent).toContain(fullId);
+
+		await fire(buttonIn(popover, 'Copy Id'), 'click');
 		expect(writeText).toHaveBeenCalledWith(fullId);
 	});
 });

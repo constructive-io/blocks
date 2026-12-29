@@ -81,7 +81,7 @@ export function RelationLinkList({
 					</Badge>
 				</div>
 			) : null}
-			<div className='max-h-44 overflow-y-auto rounded-md border' data-testid='relation-links'>
+			<div className='border-border/70 bg-background max-h-44 overflow-y-auto rounded-lg border shadow-2xs' data-testid='relation-links'>
 				{isLoading && placeholderCount > 0 ? (
 					<ul className='space-y-1 p-1' role='status' aria-label='Loading links'>
 						{Array.from({ length: Math.min(placeholderCount, MAX_PLACEHOLDER_ROWS) }, (_, index) => (
@@ -116,7 +116,7 @@ export function RelationLinkList({
 									key={`${link.state}:${link.key}`}
 									data-state={link.state}
 									className={cn(
-										'bg-muted/60 flex items-center gap-2 rounded-[calc(var(--radius-md)-5px)] px-2 py-1',
+										'bg-muted/50 flex min-h-7 items-center gap-2 rounded-md px-2.5 py-1',
 										removing && 'opacity-64',
 									)}
 								>
