@@ -764,7 +764,7 @@ export function DateRangePickerBlock({ props }: BlockProps) {
 			<DateRangeFieldInput
 				id={field.id}
 				value={dateRangeValue(field.value)}
-				onChange={(next) => field.setValue(next)}
+				onChange={(next) => field.setValue(next.start || next.end ? next : null)}
 				disabled={field.disabled}
 				readOnly={field.readOnly}
 				invalid={Boolean(field.error)}
