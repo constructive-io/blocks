@@ -529,8 +529,16 @@ export function evaluateComputed(
 				typeof expression.decimals === 'number' && Number.isInteger(expression.decimals) && expression.decimals >= 0
 					? Math.min(expression.decimals, 10)
 					: 0;
+			if (decimals === 0) return Math.round(num);
+			const raw = String(num);
+			if (!raw.includes('e') && !raw.includes('E')) {
+				const scaled = Number(`${raw}e${decimals}`);
+				if (Number.isFinite(scaled)) {
+					return Number(`${Math.round(scaled)}e-${decimals}`);
+				}
+			}
 			const factor = 10 ** decimals;
-			return Math.round((num + Number.EPSILON) * factor) / factor;
+			return Math.round(num * factor * (1 + Number.EPSILON)) / factor;
 		}
 		case 'concat': {
 			const sep = typeof expression.separator === 'string' ? expression.separator : '';
