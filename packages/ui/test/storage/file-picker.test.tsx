@@ -129,6 +129,31 @@ describe('StorageFilePicker', () => {
 		]);
 	});
 
+	it('asks again for a preview that storage could not give yet', async () => {
+		const url = 'https://cdn.example.test/ada.png';
+		const transport: StorageTransport = {
+			endpoint: 'https://storage.example.test/graphql',
+			listBuckets: vi.fn().mockResolvedValue([{ id: 'b', key: 'public', name: 'Public', visibility: 'public', isPublic: true }]),
+			listObjects: vi.fn().mockResolvedValue([
+				{ id: 'f', bucketId: 'b', key: 'ada.png', filename: 'ada.png', mimeType: 'image/png', size: 4096 },
+			]),
+			uploadObject: vi.fn(),
+			getDownloadUrl: vi.fn().mockResolvedValueOnce(null).mockResolvedValue(url),
+			deleteObject: vi.fn(),
+		};
+
+		await act(async () => {
+			root.render(<StorageFilePicker transport={transport} inline open onOpenChange={() => {}} onSelect={() => {}} defaultView="grid" />);
+		});
+		const tile = await waitUntil(() => container.querySelector<HTMLElement>('[aria-label="Select ada.png"]'), 'the object tile');
+		expect(container.querySelector('img')).toBeNull();
+
+		await act(async () => {
+			tile.click();
+		});
+		await waitUntil(() => container.querySelector(`[aria-label="File details"] img[src="${url}"]`), 'the preview after confirmation');
+	});
+
 	it('uploads a new file through StorageTransport with progress and auto-selects it', async () => {
 		const objects = [
 			{

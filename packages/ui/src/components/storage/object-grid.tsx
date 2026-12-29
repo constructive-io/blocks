@@ -30,7 +30,7 @@ export function useObjectUrl(object: StorageObject | null, resolveUrl?: ResolveO
 		return () => {
 			active = false;
 		};
-	}, [id, resolveUrl]);
+	}, [id, needed?.status, needed?.updatedAt, resolveUrl]);
 	return object?.downloadUrl ?? (resolved && resolved.id === object?.id ? resolved.url : null);
 }
 

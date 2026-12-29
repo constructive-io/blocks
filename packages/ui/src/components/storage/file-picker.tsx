@@ -706,8 +706,10 @@ export function StorageFilePicker({
 			let url = cache.get(object.id);
 			if (!url) {
 				url = Promise.resolve(transport.getDownloadUrl(object.id));
-				url.catch(() => cache.delete(object.id));
 				cache.set(object.id, url);
+				// Only a real URL is kept: an unconfirmed upload has none yet.
+				const forget = () => cache.delete(object.id);
+				url.then((value) => value || forget(), forget);
 			}
 			return url;
 		};
