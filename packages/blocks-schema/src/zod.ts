@@ -337,7 +337,7 @@ export const uiActionSchema = z.object({
 
 export const uiActionsSchema = z.record(z.string(), uiActionSchema);
 
-const extensionPropsSchema = uiNodePropsSchema.pick({ style: true, className: true });
+const extensionPropsSchema = uiNodePropsSchema.pick({ fieldBindings: true, style: true, className: true });
 const knownNodeTypes = [...new Set([...WIDGET_NODE_TYPES, ...CONTAINER_NODE_TYPES, ...BLOCK_NODE_TYPES])];
 const knownNodePattern = knownNodeTypes.map((type) => type.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|');
 const extensionNodeTypeSchema = z.string().min(1).regex(new RegExp(`^(?!(?:${knownNodePattern})(?![\\s\\S]))`));

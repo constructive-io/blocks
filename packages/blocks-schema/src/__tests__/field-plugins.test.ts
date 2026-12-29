@@ -130,6 +130,18 @@ describe('form field registry', () => {
 		expect(buildSubmissionValues(page, locked, { omitWhenHidden: true, fieldRegistry })).toEqual(locked);
 	});
 
+	it('rejects duplicate binding targets on an unknown field plugin', () => {
+		const document = createDocument(node('demo:Point', 'point', {
+			fieldBindings: { lat: 'point_lat', lng: 'point_lng' },
+			precision: 3,
+		}));
+		expect(parseDocument(document)).toEqual(document);
+		expect(() => parseDocument({
+			...document,
+			page: { ...document.page, props: { fieldBindings: { lat: 'location', lng: 'location' } } },
+		})).toThrow('fieldBindings must bind each part to a different field');
+	});
+
 	it('round-trips unknown plugin props and recognizes FilePreview as a block', () => {
 		const geometry = node('postgis:GeometryPicker', 'geometry', {
 			name: 'shape',
