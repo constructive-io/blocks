@@ -5498,12 +5498,16 @@
       "docs": "Import: `import { SettingsStack } from '@/components/ui/settings-cards'`",
       "dependencies": [
         "@constructive-io/integration-icons",
-        "@remixicon/react"
+        "@remixicon/react",
+        "blocks-renderer",
+        "blocks-schema",
+        "json-schema-to-blocks"
       ],
       "registryDependencies": [
         "@constructive/avatar",
         "@constructive/badge",
         "@constructive/button",
+        "@constructive/checkbox",
         "@constructive/initials",
         "@constructive/input",
         "@constructive/label",
@@ -5543,6 +5547,16 @@
           "path": "registry/constructive/blocks/settings-cards/integration-icons.tsx",
           "type": "registry:component",
           "target": "@ui/settings-cards/integration-icons.tsx"
+        },
+        {
+          "path": "registry/constructive/blocks/settings-cards/integration-schemas.ts",
+          "type": "registry:lib",
+          "target": "@ui/settings-cards/integration-schemas.ts"
+        },
+        {
+          "path": "registry/constructive/blocks/settings-cards/integration-document-renderer.tsx",
+          "type": "registry:component",
+          "target": "@ui/settings-cards/integration-document-renderer.tsx"
         },
         {
           "path": "registry/constructive/blocks/settings-cards/integration-config-card.tsx",
