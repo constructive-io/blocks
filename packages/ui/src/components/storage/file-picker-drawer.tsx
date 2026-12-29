@@ -820,7 +820,7 @@ export function FilePickerDrawer({
 			{uploads.length > 0 ? (
 				<ul
 					aria-label="Uploads"
-					className="flex shrink-0 flex-col gap-1.5 border-b border-border bg-muted/20 px-4 py-2"
+					className="flex max-h-28 shrink-0 flex-col gap-1.5 overflow-y-auto border-b border-border bg-muted/20 px-4 py-2"
 				>
 					{uploads.map((item) => (
 						<li key={item.id} className="flex items-center gap-3 text-xs">
