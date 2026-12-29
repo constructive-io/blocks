@@ -105,6 +105,7 @@ export function AudioUploadField({
 	const chunksRef = React.useRef<Blob[]>([]);
 	const timerRef = React.useRef<ReturnType<typeof setInterval> | null>(null);
 	const recordStartRef = React.useRef<number>(0);
+	const mountedRef = React.useRef(true);
 
 	const locked = disabled || readOnly;
 
@@ -130,7 +131,9 @@ export function AudioUploadField({
 	}, []);
 
 	React.useEffect(() => {
+		mountedRef.current = true;
 		return () => {
+			mountedRef.current = false;
 			stopStreamAndTimer();
 			revokeOwnedUrl();
 		};
@@ -209,6 +212,12 @@ export function AudioUploadField({
 
 		try {
 			const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+			if (!mountedRef.current) {
+				for (const track of stream.getTracks()) {
+					track.stop();
+				}
+				return;
+			}
 			mediaStreamRef.current = stream;
 			chunksRef.current = [];
 			const recorder = new MediaRecorder(stream);
