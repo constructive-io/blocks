@@ -1,8 +1,8 @@
-import * as React from 'react';
 import type { Meta, StoryObj } from '@storybook/react-vite';
-
+import * as React from 'react';
 import {
 	FilePickerDrawer,
+	type FilePickerDrawerView,
 	type ObjectSort,
 	type StorageBucket,
 	type StorageObject,
@@ -12,256 +12,208 @@ const meta: Meta<typeof FilePickerDrawer> = {
 	title: 'UI/FilePickerDrawer',
 	component: FilePickerDrawer,
 	parameters: {
-		layout: 'padded',
+		layout: 'fullscreen',
 	},
-	tags: ['autodocs'],
 };
 
 export default meta;
-type Story = StoryObj<typeof meta>;
+type Story = StoryObj<typeof FilePickerDrawer>;
 
-const svgData = (svg: string) => `data:image/svg+xml;utf8,${encodeURIComponent(svg)}`;
+function svgDataUrl(svg: string): string {
+	return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
+}
 
-const TRANSPARENT_AMP = svgData(
-	'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 90"><rect x="18" y="14" width="84" height="62" rx="6" fill="#18181b" stroke="#a1a1aa" stroke-width="3"/><rect x="28" y="24" width="64" height="36" rx="2" fill="#27272a" stroke="#71717a" stroke-width="1.5"/><circle cx="38" cy="68" r="3" fill="#e4e4e7"/><circle cx="50" cy="68" r="3" fill="#e4e4e7"/><circle cx="62" cy="68" r="3" fill="#e4e4e7"/><rect x="74" y="65" width="16" height="6" rx="2" fill="#a1a1aa"/></svg>',
-);
+function landscapeSvg(skyTop: string, skyBot: string, sun: string, hillBack: string, hillFront: string): string {
+	return svgDataUrl(
+		`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 200">
+			<defs><linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="${skyTop}"/><stop offset="100%" stop-color="${skyBot}"/></linearGradient></defs>
+			<rect width="320" height="200" fill="url(#g)"/>
+			<circle cx="240" cy="56" r="24" fill="${sun}"/>
+			<path d="M0 142 Q90 94 185 132 T320 124 L320 200 L0 200 Z" fill="${hillBack}"/>
+			<path d="M0 162 Q105 130 215 162 T320 152 L320 200 L0 200 Z" fill="${hillFront}"/>
+		</svg>`,
+	);
+}
 
-const TRANSPARENT_LOGO = svgData(
-	'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 90"><rect x="14" y="28" width="28" height="28" rx="4" fill="#18181b"/><text x="28" y="47" text-anchor="middle" font-family="system-ui,sans-serif" font-weight="700" font-size="14" fill="#fafafa">LO</text><text x="52" y="48" font-family="system-ui,sans-serif" font-weight="600" font-size="17" letter-spacing="2" fill="#71717a">FIDELITY</text></svg>',
-);
-
-const TRANSPARENT_MARK = svgData(
-	'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 90"><path d="M36 22 L84 68 M84 22 L36 68" stroke="#71717a" stroke-width="6" stroke-linecap="round"/></svg>',
-);
-
-const TRANSPARENT_GUITAR = svgData(
-	'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 90"><rect x="57" y="10" width="6" height="34" rx="2" fill="#52525b"/><ellipse cx="60" cy="60" rx="18" ry="20" fill="#27272a" stroke="#a1a1aa" stroke-width="2.5"/><circle cx="60" cy="57" r="5" fill="#71717a"/></svg>',
-);
-
-const PHOTO_STAGE = svgData(
-	'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 240"><defs><linearGradient id="s1" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#18181b"/><stop offset="1" stop-color="#3f3f46"/></linearGradient><radialGradient id="l1" cx="50%" cy="22%" r="60%"><stop offset="0" stop-color="#fafafa" stop-opacity="0.75"/><stop offset="1" stop-color="#18181b" stop-opacity="0"/></radialGradient></defs><rect width="320" height="240" fill="url(#s1)"/><rect width="320" height="240" fill="url(#l1)"/><path d="M0 190 Q80 155 160 185 T320 170 L320 240 L0 240Z" fill="#09090b" fill-opacity="0.8"/></svg>',
-);
-
-const PHOTO_SUNSET = svgData(
-	'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 240"><defs><linearGradient id="s2" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f59e0b"/><stop offset="0.55" stop-color="#ea580c"/><stop offset="1" stop-color="#292524"/></linearGradient></defs><rect width="320" height="240" fill="url(#s2)"/><circle cx="230" cy="84" r="34" fill="#fef3c7" fill-opacity="0.85"/><path d="M0 175 L105 120 L195 165 L265 130 L320 165 L320 240 L0 240Z" fill="#1c1917" fill-opacity="0.75"/></svg>',
-);
-
-const PHOTO_COAST = svgData(
-	'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 240"><defs><linearGradient id="s3" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#0f766e"/><stop offset="1" stop-color="#134e4a"/></linearGradient></defs><rect width="320" height="240" fill="url(#s3)"/><circle cx="95" cy="70" r="28" fill="#ccfbf1" fill-opacity="0.4"/><path d="M0 160 Q110 130 210 165 T320 155 L320 240 L0 240Z" fill="#042f2e" fill-opacity="0.7"/></svg>',
-);
-
-const PHOTO_STUDIO = svgData(
-	'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 240"><defs><linearGradient id="s4" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#52525b"/><stop offset="1" stop-color="#18181b"/></linearGradient></defs><rect width="320" height="240" fill="url(#s4)"/><circle cx="160" cy="98" r="42" fill="#e4e4e7" fill-opacity="0.22"/><rect x="112" y="150" width="96" height="54" rx="8" fill="#fafafa" fill-opacity="0.16"/></svg>',
-);
-
-const BUCKETS: StorageBucket[] = [
+const SAMPLE_BUCKETS: StorageBucket[] = [
 	{
-		id: 'media',
-		key: 'brand-media',
-		name: 'Brand media',
+		id: 'b-public',
+		key: 'Public',
 		visibility: 'public',
 		isPublic: true,
-		allowCustomKeys: true,
+		allowCustomKeys: false,
+		objectCount: 8,
+	},
+	{
+		id: 'b-brand',
+		key: 'Brand media',
+		visibility: 'public',
+		isPublic: true,
+		allowCustomKeys: false,
 		objectCount: 12,
 	},
 	{
-		id: 'docs',
-		key: 'press-kit',
-		name: 'Press kit',
-		visibility: 'public',
-		isPublic: true,
+		id: 'b-private',
+		key: 'Private',
+		visibility: 'private',
+		isPublic: false,
 		allowCustomKeys: true,
 		objectCount: 3,
 	},
 ];
 
-const INITIAL_OBJECTS: StorageObject[] = [
+const SAMPLE_OBJECTS: StorageObject[] = [
 	{
-		id: 'v-1',
-		bucketId: 'media',
-		key: 'videos/17A059_453.mp4',
-		filename: '17A059_453.mp4',
-		mimeType: 'video/mp4',
-		size: 18_420_000,
-		isPublic: true,
-		createdAt: '2026-07-27T11:40:00.000Z',
-	},
-	{
-		id: 'i-1',
-		bucketId: 'media',
-		key: 'logos/lo-fi-logo.png',
-		filename: 'lo-fi-logo.png',
-		mimeType: 'image/png',
-		size: 42_180,
-		isPublic: true,
-		createdAt: '2026-07-26T16:20:00.000Z',
-		downloadUrl: TRANSPARENT_LOGO,
-	},
-	{
-		id: 'i-2',
-		bucketId: 'media',
-		key: 'icons/amp.png',
-		filename: 'amp.png',
-		mimeType: 'image/png',
-		size: 28_400,
-		isPublic: true,
-		createdAt: '2026-07-26T14:10:00.000Z',
-		downloadUrl: TRANSPARENT_AMP,
-	},
-	{
-		id: 'i-3',
-		bucketId: 'media',
-		key: 'photos/stage-crowd.jpg',
-		filename: 'stage-crowd.jpg',
+		id: 'o-1',
+		bucketId: 'b-public',
+		key: 'a.png',
+		filename: 'a.png',
 		mimeType: 'image/jpeg',
-		size: 2_482_132,
+		size: 2048,
 		isPublic: true,
-		createdAt: '2026-07-25T08:30:00.000Z',
-		downloadUrl: PHOTO_STAGE,
+		createdAt: '2026-11-13T09:10:00Z',
+		downloadUrl: landscapeSvg('#f59e0b', '#fcd34d', '#fef9c3', '#334155', '#0f766e'),
 	},
 	{
-		id: 'vec-1',
-		bucketId: 'media',
-		key: 'vectors/drum-sticks.svg',
-		filename: 'drum-sticks.svg',
-		mimeType: 'image/svg+xml',
-		size: 6_240,
-		isPublic: true,
-		createdAt: '2026-07-24T19:00:00.000Z',
-		downloadUrl: TRANSPARENT_MARK,
-	},
-	{
-		id: 'i-4',
-		bucketId: 'media',
-		key: 'photos/sunset-tour.jpg',
-		filename: 'sunset-tour.jpg',
+		id: 'o-2',
+		bucketId: 'b-public',
+		key: '2.jpg',
+		filename: '2.jpg',
 		mimeType: 'image/jpeg',
-		size: 3_190_440,
+		size: 2048,
 		isPublic: true,
-		createdAt: '2026-07-24T12:15:00.000Z',
-		downloadUrl: PHOTO_SUNSET,
+		createdAt: '2026-11-13T09:10:00Z',
+		downloadUrl: landscapeSvg('#0f172a', '#1e1b4b', '#e2e8f0', '#1e293b', '#020617'),
 	},
 	{
-		id: 'i-5',
-		bucketId: 'media',
-		key: 'icons/guitar.png',
-		filename: 'guitar.png',
-		mimeType: 'image/png',
-		size: 19_850,
-		isPublic: true,
-		createdAt: '2026-07-23T09:45:00.000Z',
-		downloadUrl: TRANSPARENT_GUITAR,
-	},
-	{
-		id: 'i-6',
-		bucketId: 'media',
-		key: 'photos/coast-session.jpg',
-		filename: 'coast-session.jpg',
+		id: 'o-3',
+		bucketId: 'b-public',
+		key: '3.jpg',
+		filename: '3.jpg',
 		mimeType: 'image/jpeg',
-		size: 1_940_210,
+		size: 2048,
 		isPublic: true,
-		createdAt: '2026-07-22T15:30:00.000Z',
-		downloadUrl: PHOTO_COAST,
+		createdAt: '2026-11-13T09:10:00Z',
+		downloadUrl: landscapeSvg('#fb923c', '#c084fc', '#fde68a', '#3b0764', '#1e1b4b'),
 	},
 	{
-		id: 'i-7',
-		bucketId: 'media',
-		key: 'photos/studio-portrait.jpg',
-		filename: 'studio-portrait.jpg',
+		id: 'o-4',
+		bucketId: 'b-public',
+		key: '4.jpg',
+		filename: '4.jpg',
 		mimeType: 'image/jpeg',
-		size: 1_620_000,
+		size: 2048,
 		isPublic: true,
-		createdAt: '2026-07-21T10:05:00.000Z',
-		downloadUrl: PHOTO_STUDIO,
+		createdAt: '2026-11-13T09:10:00Z',
+		downloadUrl: landscapeSvg('#38bdf8', '#bae6fd', '#fef9c3', '#15803d', '#064e3b'),
 	},
 	{
-		id: 'd-1',
-		bucketId: 'media',
-		key: 'docs/tour-poster.pdf',
-		filename: 'tour-poster.pdf',
+		id: 'o-5',
+		bucketId: 'b-public',
+		key: 'night.png',
+		filename: 'night.png',
+		mimeType: 'image/jpeg',
+		size: 2048,
+		isPublic: true,
+		createdAt: '2026-11-13T09:10:00Z',
+		downloadUrl: landscapeSvg('#0f172a', '#172554', '#e2e8f0', '#1e293b', '#020617'),
+	},
+	{
+		id: 'o-6',
+		bucketId: 'b-public',
+		key: 'spring-sky.png',
+		filename: 'spring-sky.png',
+		mimeType: 'image/jpeg',
+		size: 2048,
+		isPublic: true,
+		createdAt: '2026-11-13T09:10:00Z',
+		downloadUrl: landscapeSvg('#60a5fa', '#e0f2fe', '#ffffff', '#16a34a', '#14532d'),
+	},
+	{
+		id: 'o-7',
+		bucketId: 'b-public',
+		key: 'night-sky.jpg',
+		filename: 'night-sky.jpg',
+		mimeType: 'image/jpeg',
+		size: 2048,
+		isPublic: true,
+		createdAt: '2026-11-13T09:10:00Z',
+		downloadUrl: landscapeSvg('#1e293b', '#334155', '#e2e8f0', '#064e3b', '#020617'),
+	},
+	{
+		id: 'o-8',
+		bucketId: 'b-public',
+		key: 'field-notes.pdf',
+		filename: 'field-notes.pdf',
 		mimeType: 'application/pdf',
-		size: 5_410_200,
+		size: 2048,
 		isPublic: true,
-		createdAt: '2026-07-20T09:00:00.000Z',
-	},
-	{
-		id: 'd-2',
-		bucketId: 'docs',
-		key: 'press/brand-guide.pdf',
-		filename: 'brand-guide.pdf',
-		mimeType: 'application/pdf',
-		size: 8_220_100,
-		isPublic: true,
-		createdAt: '2026-07-19T14:20:00.000Z',
-	},
-	{
-		id: 'd-3',
-		bucketId: 'docs',
-		key: 'press/release-notes.md',
-		filename: 'release-notes.md',
-		mimeType: 'text/markdown',
-		size: 14_300,
-		isPublic: true,
-		createdAt: '2026-07-18T11:10:00.000Z',
+		createdAt: '2026-11-13T09:10:00Z',
 	},
 ];
 
-function compareObjects(left: StorageObject, right: StorageObject, sort: ObjectSort) {
-	let comparison = 0;
-	if (sort.column === 'filename') comparison = (left.filename ?? left.key).localeCompare(right.filename ?? right.key);
-	else if (sort.column === 'mimeType') comparison = left.mimeType.localeCompare(right.mimeType);
-	else if (sort.column === 'size') comparison = left.size - right.size;
-	else comparison = Date.parse(left.createdAt) - Date.parse(right.createdAt);
-	return sort.direction === 'asc' ? comparison : -comparison;
-}
-
 function DrawerDemo({
-	dark = false,
-	defaultView = 'grid',
-	initialSelected = ['i-2'],
+	dark,
+	defaultView = 'gallery',
+	defaultShowLinkBar = false,
 }: {
-	dark?: boolean;
-	defaultView?: 'grid' | 'list';
-	initialSelected?: string[];
+	dark: boolean;
+	defaultView?: FilePickerDrawerView;
+	defaultShowLinkBar?: boolean;
 }) {
-	const [bucketId, setBucketId] = React.useState<string | null>('media');
-	const [objects, setObjects] = React.useState<StorageObject[]>(INITIAL_OBJECTS);
-	const [selectedIds, setSelectedIds] = React.useState<string[]>(initialSelected);
-	const [sort, setSort] = React.useState<ObjectSort>({ column: 'createdAt', direction: 'desc' });
+	const [bucketId, setBucketId] = React.useState<string | null>('b-public');
+	const [objects, setObjects] = React.useState<StorageObject[]>(SAMPLE_OBJECTS);
+	const [selectedIds, setSelectedIds] = React.useState<string[]>(['o-1']);
 	const [query, setQuery] = React.useState('');
+	const [sort, setSort] = React.useState<ObjectSort>({ column: 'createdAt', direction: 'desc' });
 
-	const bucketObjects = React.useMemo(() => {
-		const trimmed = query.trim().toLowerCase();
-		return objects
-			.filter((obj) => obj.bucketId === bucketId)
-			.filter((obj) => !trimmed || (obj.filename ?? obj.key).toLowerCase().includes(trimmed))
-			.sort((a, b) => compareObjects(a, b, sort));
+	const filtered = React.useMemo(() => {
+		const q = query.trim().toLowerCase();
+		const list = objects.filter((obj) => {
+			if (bucketId && obj.bucketId !== bucketId) return false;
+			if (q && !(obj.filename ?? obj.key).toLowerCase().includes(q)) return false;
+			return true;
+		});
+		const dir = sort.direction === 'asc' ? 1 : -1;
+		return [...list].sort((a, b) => {
+			if (sort.column === 'filename') return (a.filename ?? a.key).localeCompare(b.filename ?? b.key) * dir;
+			if (sort.column === 'size') return ((a.size ?? 0) - (b.size ?? 0)) * dir;
+			if (sort.column === 'mimeType') return (a.mimeType ?? '').localeCompare(b.mimeType ?? '') * dir;
+			return (a.createdAt ?? '').localeCompare(b.createdAt ?? '') * dir;
+		});
 	}, [bucketId, objects, query, sort]);
 
 	return (
-		<div className={dark ? 'dark bg-background p-6' : 'bg-background p-6'}>
-			<div className="mx-auto h-[680px] max-w-[960px] overflow-hidden rounded-xl border border-border shadow-lg">
+		<div
+			className={dark ? 'dark' : ''}
+			style={{
+				minHeight: '100vh',
+				padding: '32px',
+				background: dark ? '#0a0a0a' : '#f4f4f5',
+			}}
+		>
+			<div className="mx-auto h-[620px] max-w-[960px] overflow-hidden rounded-2xl border border-border bg-card shadow-lg">
 				<FilePickerDrawer
-					buckets={BUCKETS}
+					buckets={SAMPLE_BUCKETS}
 					selectedBucketId={bucketId}
 					onSelectBucket={(next) => {
 						setBucketId(next);
 						setSelectedIds([]);
 					}}
-					objects={bucketObjects}
+					objects={filtered}
 					selectedIds={selectedIds}
 					onSelectionChange={setSelectedIds}
 					defaultView={defaultView}
+					defaultShowLinkBar={defaultShowLinkBar}
 					sort={sort}
 					onSortChange={setSort}
 					query={query}
 					onQueryChange={setQuery}
-					multiple
 					onUploadFiles={(files) => {
 						const added: StorageObject[] = Array.from(files).map((file, idx) => ({
-							id: `upload-${Date.now()}-${idx}`,
-							bucketId: bucketId ?? 'media',
-							key: `uploads/${file.name}`,
+							id: `uploaded-${Date.now()}-${idx}`,
+							bucketId: bucketId ?? 'b-public',
+							key: file.name,
 							filename: file.name,
 							mimeType: file.type || 'application/octet-stream',
 							size: file.size,
@@ -271,12 +223,26 @@ function DrawerDemo({
 						setObjects((prev) => [...added, ...prev]);
 						if (added[0]) setSelectedIds([added[0].id]);
 					}}
-					onSelectLink={() => true}
+					onSelectLink={(link) => {
+						const added: StorageObject = {
+							id: `link-${Date.now()}`,
+							bucketId: bucketId ?? 'b-public',
+							key: link.url,
+							filename: link.url,
+							mimeType: link.provider === 'external' ? 'application/octet-stream' : 'video/mp4',
+							size: 0,
+							isPublic: true,
+							createdAt: new Date().toISOString(),
+							downloadUrl: link.url,
+						};
+						setObjects((prev) => [added, ...prev]);
+						setSelectedIds([added.id]);
+					}}
 					onDownload={() => {}}
 					onDelete={(chosen) => {
-						const ids = new Set(chosen.map((item) => item.id));
-						setObjects((prev) => prev.filter((item) => !ids.has(item.id)));
-						setSelectedIds([]);
+						const removed = new Set(chosen.map((o) => o.id));
+						setObjects((prev) => prev.filter((o) => !removed.has(o.id)));
+						setSelectedIds((prev) => prev.filter((id) => !removed.has(id)));
 					}}
 					onConfirm={() => {}}
 					onClose={() => {}}
@@ -294,6 +260,18 @@ export const Dark: Story = {
 	render: () => <DrawerDemo dark={true} />,
 };
 
-export const ListView: Story = {
+export const InlineUrlBarLight: Story = {
+	render: () => <DrawerDemo dark={false} defaultShowLinkBar={true} />,
+};
+
+export const InlineUrlBarDark: Story = {
+	render: () => <DrawerDemo dark={true} defaultShowLinkBar={true} />,
+};
+
+export const ListViewLight: Story = {
 	render: () => <DrawerDemo dark={false} defaultView="list" />,
+};
+
+export const ListViewDark: Story = {
+	render: () => <DrawerDemo dark={true} defaultView="list" />,
 };

@@ -58,6 +58,7 @@ export {
 	FilePickerDrawer,
 	StorageFilePickerDrawer,
 	type FilePickerDrawerProps,
+	type FilePickerDrawerView,
 	type StorageFilePickerDrawerProps,
 } from './file-picker-drawer';
 export {

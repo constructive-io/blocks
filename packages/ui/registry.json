@@ -3723,7 +3723,9 @@
         "badge",
         "checkbox",
         "dialog",
+        "dropdown-menu",
         "input",
+        "popover",
         "workspace-kit"
       ],
       "files": [

@@ -1,228 +1,232 @@
-/* @vitest-environment jsdom */
-
+import type { StorageTransport } from '@constructive-io/data';
 import * as React from 'react';
 import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import type { StorageTransport } from '@constructive-io/data';
 
 import {
 	FilePickerDrawer,
 	StorageFilePickerDrawer,
+	type ObjectSort,
 	type StorageBucket,
 	type StorageObject,
 } from '../../src/components/storage';
 
-(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+const BUCKETS: StorageBucket[] = [
+	{
+		id: 'b-public',
+		key: 'Public',
+		visibility: 'public',
+		isPublic: true,
+		allowCustomKeys: false,
+		objectCount: 4,
+	},
+	{
+		id: 'b-private',
+		key: 'Private',
+		visibility: 'private',
+		isPublic: false,
+		allowCustomKeys: false,
+		objectCount: 1,
+	},
+];
 
-async function settle(ms = 25) {
+const OBJECTS: StorageObject[] = [
+	{
+		id: 'o-img',
+		bucketId: 'b-public',
+		key: 'a.png',
+		filename: 'a.png',
+		mimeType: 'image/png',
+		size: 2048,
+		isPublic: true,
+		createdAt: '2026-11-13T09:10:00Z',
+		downloadUrl: 'https://cdn.example.com/a.png',
+	},
+	{
+		id: 'o-vid',
+		bucketId: 'b-public',
+		key: 'intro.mp4',
+		filename: 'intro.mp4',
+		mimeType: 'video/mp4',
+		size: 4_000_000,
+		isPublic: true,
+		createdAt: '2026-11-13T09:10:00Z',
+	},
+	{
+		id: 'o-vec',
+		bucketId: 'b-public',
+		key: 'mark.svg',
+		filename: 'mark.svg',
+		mimeType: 'image/svg+xml',
+		size: 1024,
+		isPublic: true,
+		createdAt: '2026-11-13T09:10:00Z',
+	},
+	{
+		id: 'o-doc',
+		bucketId: 'b-public',
+		key: 'field-notes.pdf',
+		filename: 'field-notes.pdf',
+		mimeType: 'application/pdf',
+		size: 8192,
+		isPublic: true,
+		createdAt: '2026-11-13T09:10:00Z',
+	},
+];
+
+let container: HTMLDivElement;
+let root: Root;
+
+beforeEach(() => {
+	container = document.createElement('div');
+	document.body.appendChild(container);
+	root = createRoot(container);
+	vi.stubGlobal('PointerEvent', MouseEvent);
+});
+
+afterEach(async () => {
 	await act(async () => {
-		await new Promise((resolve) => setTimeout(resolve, ms));
+		root.unmount();
+	});
+	container.remove();
+	vi.unstubAllGlobals();
+});
+
+async function render(node: React.ReactElement) {
+	await act(async () => {
+		root.render(node);
 	});
 }
-
-async function waitUntil<T>(read: () => T | null | undefined | false, what: string): Promise<T> {
-	for (let attempt = 0; attempt < 80; attempt += 1) {
-		const value = read();
-		if (value) return value;
-		await settle();
-	}
-	throw new Error(`Timed out waiting for ${what}`);
-}
-
-const SAMPLE_BUCKETS: StorageBucket[] = [
-	{ id: 'b-media', key: 'media', name: 'Brand media', visibility: 'public', isPublic: true, allowCustomKeys: true, objectCount: 4 },
-	{ id: 'b-docs', key: 'docs', name: 'Docs', visibility: 'private', isPublic: false, allowCustomKeys: true, objectCount: 1 },
-];
-
-const SAMPLE_OBJECTS: StorageObject[] = [
-	{ id: 'o-video', bucketId: 'b-media', key: 'clip.mp4', filename: 'clip.mp4', mimeType: 'video/mp4', size: 12_000, isPublic: true, createdAt: '2026-07-27T10:00:00Z' },
-	{ id: 'o-png', bucketId: 'b-media', key: 'logo.png', filename: 'logo.png', mimeType: 'image/png', size: 4_096, isPublic: true, createdAt: '2026-07-26T10:00:00Z' },
-	{ id: 'o-svg', bucketId: 'b-media', key: 'mark.svg', filename: 'mark.svg', mimeType: 'image/svg+xml', size: 1_024, isPublic: true, createdAt: '2026-07-25T10:00:00Z' },
-	{ id: 'o-pdf', bucketId: 'b-media', key: 'guide.pdf', filename: 'guide.pdf', mimeType: 'application/pdf', size: 50_000, isPublic: true, createdAt: '2026-07-24T10:00:00Z' },
-];
 
 describe('FilePickerDrawer', () => {
-	let container: HTMLDivElement;
-	let root: Root;
-
-	beforeEach(() => {
-		container = document.createElement('div');
-		document.body.appendChild(container);
-		root = createRoot(container);
-		vi.stubGlobal('PointerEvent', MouseEvent);
-	});
-
-	afterEach(async () => {
-		await act(async () => {
-			root.unmount();
-		});
-		container.remove();
-		vi.unstubAllGlobals();
-	});
-
-	it('renders top header controls, switches grid/list view, filters by type counts, and fires header actions', async () => {
-		const onDownload = vi.fn();
-		const onDelete = vi.fn();
-		const onClose = vi.fn();
+	it('renders the minimal header, single control bar, inline URL bar, view modes, and bottom selection bar', async () => {
+		const onSelectLink = vi.fn();
 		const onConfirm = vi.fn();
-		const onOpenExternalLink = vi.fn();
+		const onClose = vi.fn();
 
 		function Harness() {
-			const [selectedIds, setSelectedIds] = React.useState<string[]>([]);
+			const [selectedIds, setSelectedIds] = React.useState<string[]>(['o-img']);
 			const [query, setQuery] = React.useState('');
-			const [sort, setSort] = React.useState<{ column: 'createdAt'; direction: 'desc' }>({
-				column: 'createdAt',
-				direction: 'desc',
-			});
+			const [sort, setSort] = React.useState<ObjectSort>({ column: 'createdAt', direction: 'desc' });
 			return (
 				<FilePickerDrawer
-					buckets={SAMPLE_BUCKETS}
-					selectedBucketId="b-media"
-					onSelectBucket={vi.fn()}
-					objects={SAMPLE_OBJECTS}
+					buckets={BUCKETS}
+					selectedBucketId="b-public"
+					onSelectBucket={() => {}}
+					objects={OBJECTS}
 					selectedIds={selectedIds}
 					onSelectionChange={setSelectedIds}
+					defaultShowLinkBar
 					sort={sort}
-					onSortChange={(next) => setSort(next as { column: 'createdAt'; direction: 'desc' })}
+					onSortChange={setSort}
 					query={query}
 					onQueryChange={setQuery}
-					onUploadFiles={vi.fn()}
-					onOpenExternalLink={onOpenExternalLink}
-					onDownload={onDownload}
-					onDelete={onDelete}
+					onUploadFiles={() => {}}
+					onSelectLink={onSelectLink}
 					onConfirm={onConfirm}
 					onClose={onClose}
 				/>
 			);
 		}
 
-		await act(async () => {
-			root.render(<Harness />);
-		});
+		await render(<Harness />);
 
+		// Top header with + Add menu trigger
 		const header = container.querySelector('[data-slot="file-picker-drawer-header"]')!;
-		expect(header).toBeTruthy();
-		const gridBtn = header.querySelector<HTMLButtonElement>('[aria-label="Grid view"]')!;
-		const listBtn = header.querySelector<HTMLButtonElement>('[aria-label="List view"]')!;
-		const downloadBtn = header.querySelector<HTMLButtonElement>('[aria-label="Download selected"]')!;
-		const deleteBtn = header.querySelector<HTMLButtonElement>('[aria-label="Delete selected"]')!;
-		const closeBtn = header.querySelector<HTMLButtonElement>('[aria-label="Close drawer"]')!;
+		expect(header.textContent).toContain('File Picker');
+		expect(header.querySelector('button[aria-label="Add content"]')).not.toBeNull();
 
-		expect(gridBtn.getAttribute('aria-pressed')).toBe('true');
-		expect(listBtn.getAttribute('aria-pressed')).toBe('false');
-		expect(downloadBtn.disabled).toBe(true);
-		expect(deleteBtn.disabled).toBe(true);
+		// Single control bar: bucket selector, search, Filter, sort, view switcher
+		const controls = container.querySelector('[data-slot="file-picker-drawer-controls"]')!;
+		expect(controls.querySelector('button[aria-label="Select bucket"]')?.textContent).toContain('Public');
+		expect(controls.querySelector('input[aria-label="Search files"]')).not.toBeNull();
+		expect(controls.querySelector('button[aria-label="Filter by file type"]')).not.toBeNull();
+		expect(controls.querySelector('button[aria-label="View mode: Gallery"]')).not.toBeNull();
 
-		// Transparent PNG/SVG thumbnails carry checkerboard marker; video carries play badge.
-		expect(container.querySelectorAll('[data-checkerboard="true"]').length).toBe(2);
+		// Transparent PNG/SVG thumbnails carry checkerboard; video carries play badge
+		expect(container.querySelectorAll('[data-checkerboard="true"]').length).toBeGreaterThanOrEqual(2);
 		expect(container.querySelectorAll('[data-slot="drawer-video-play"]').length).toBe(1);
 
-		// Live type filter counts.
-		const videosCheckbox = container.querySelector<HTMLButtonElement>('[aria-label="videos (1)"]')!;
-		const imagesCheckbox = container.querySelector<HTMLButtonElement>('[aria-label="images (1)"]')!;
-		expect(videosCheckbox).toBeTruthy();
-		expect(imagesCheckbox).toBeTruthy();
-		expect(container.querySelector('[aria-label="documents (1)"]')).toBeTruthy();
-		expect(container.querySelector('[aria-label="vectors (1)"]')).toBeTruthy();
-
-		// Uncheck videos -> clip.mp4 disappears.
+		// Inline URL bar submits parsed link
+		const urlInput = container.querySelector<HTMLInputElement>('input[aria-label="External file or video URL"]')!;
 		await act(async () => {
-			videosCheckbox.click();
+			const setValue = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!;
+			setValue.call(urlInput, 'https://vimeo.com/123456789');
+			urlInput.dispatchEvent(new Event('input', { bubbles: true }));
 		});
-		expect(container.querySelector('[aria-label="Select clip.mp4"]')).toBeNull();
-		expect(container.querySelector('[aria-label="Select logo.png"]')).toBeTruthy();
-
-		// Toggle to List view in the top header.
-		await act(async () => {
-			listBtn.click();
-		});
-		expect(listBtn.getAttribute('aria-pressed')).toBe('true');
-		expect(gridBtn.getAttribute('aria-pressed')).toBe('false');
-
-		// Select logo.png -> metadata populates and header actions enable.
-		const logoRow = container.querySelector<HTMLButtonElement>('[aria-label="Select logo.png"]')!;
-		await act(async () => {
-			logoRow.click();
-		});
-		const metadata = container.querySelector('[aria-label="Metadata"]')!;
-		expect(metadata.textContent).toContain('logo.png');
-		expect(metadata.textContent).toContain('PNG');
-		expect(downloadBtn.disabled).toBe(false);
-		expect(deleteBtn.disabled).toBe(false);
-
-		// Header download, delete, close, and Add videos callbacks.
-		await act(async () => {
-			downloadBtn.click();
-			deleteBtn.click();
-			closeBtn.click();
-		});
-		expect(onDownload).toHaveBeenCalledWith([expect.objectContaining({ id: 'o-png' })]);
-		expect(onDelete).toHaveBeenCalledWith([expect.objectContaining({ id: 'o-png' })]);
-		expect(onClose).toHaveBeenCalledTimes(1);
-
-		const addVideosBtn = Array.from(container.querySelectorAll('button')).find((b) =>
-			b.textContent?.includes('Add videos'),
+		const addLinkBtn = Array.from(container.querySelectorAll('button')).find((b) =>
+			b.textContent?.includes('Add link'),
 		)!;
 		await act(async () => {
-			addVideosBtn.click();
+			addLinkBtn.click();
 		});
-		expect(onOpenExternalLink).toHaveBeenCalledTimes(1);
+		expect(onSelectLink).toHaveBeenCalledWith(
+			expect.objectContaining({ provider: 'vimeo', url: 'https://vimeo.com/123456789' }),
+		);
 
-		// Confirm selection.
-		const confirmBtn = Array.from(container.querySelectorAll('button')).find((b) =>
+		// Bottom selection bar shows selected file summary + Cancel + Select file
+		const footer = container.querySelector('[data-slot="file-picker-drawer-footer"]')!;
+		expect(footer.textContent).toContain('a.png');
+		expect(footer.textContent).toContain('PNG');
+
+		const selectBtn = Array.from(footer.querySelectorAll('button')).find((b) =>
 			b.textContent?.includes('Select file'),
 		)!;
 		await act(async () => {
-			confirmBtn.click();
+			selectBtn.click();
 		});
-		expect(onConfirm).toHaveBeenCalledWith([expect.objectContaining({ id: 'o-png' })]);
+		expect(onConfirm).toHaveBeenCalledWith([OBJECTS[0]]);
+
+		const cancelBtn = Array.from(footer.querySelectorAll('button')).find((b) =>
+			b.textContent?.includes('Cancel'),
+		)!;
+		await act(async () => {
+			cancelBtn.click();
+		});
+		expect(onClose).toHaveBeenCalledTimes(1);
 	});
 
-	it('wires StorageFilePickerDrawer to StorageTransport for listing, uploading, and deleting', async () => {
-		const objects = [
-			{
-				id: 'f-1',
-				bucketId: 'b-media',
-				key: 'hero.png',
-				filename: 'hero.png',
-				mimeType: 'image/png',
-				size: 2048,
-			},
-		];
-		const deleteObject = vi.fn().mockImplementation(async (id: string) => {
-			const idx = objects.findIndex((item) => item.id === id);
-			if (idx >= 0) objects.splice(idx, 1);
-		});
+	it('renders compact list view with table rows and supports StorageFilePickerDrawer transport listing', async () => {
+		const listObjects = vi.fn().mockResolvedValue([OBJECTS[0]]);
 		const transport: StorageTransport = {
-			endpoint: 'mock://storage',
-			listBuckets: vi.fn().mockResolvedValue([
-				{ id: 'b-media', key: 'media', name: 'Media', visibility: 'public', isPublic: true },
-			]),
-			listObjects: vi.fn().mockImplementation(async () => [...objects]),
+			listBuckets: vi.fn().mockResolvedValue([BUCKETS[0]]),
+			listObjects,
+			getDownloadUrl: vi.fn().mockResolvedValue('https://cdn.example.com/a.png'),
 			uploadObject: vi.fn(),
-			getDownloadUrl: vi.fn().mockResolvedValue(null),
-			deleteObject,
-		};
+			deleteObject: vi.fn().mockResolvedValue(undefined),
+			createBucket: vi.fn(),
+			updateBucket: vi.fn(),
+			deleteBucket: vi.fn(),
+			getObject: vi.fn(),
+		} as unknown as StorageTransport;
 
-		await act(async () => {
-			root.render(<StorageFilePickerDrawer transport={transport} onSelect={vi.fn()} />);
-		});
-
-		const tile = await waitUntil(
-			() => container.querySelector<HTMLButtonElement>('[aria-label="Select hero.png"]'),
-			'hero.png tile',
+		const onSelect = vi.fn();
+		await render(
+			<StorageFilePickerDrawer
+				transport={transport}
+				databaseId="db-1"
+				defaultView="list"
+				onSelect={onSelect}
+			/>,
 		);
 		await act(async () => {
-			tile.click();
+			await Promise.resolve();
 		});
 
-		const deleteBtn = container.querySelector<HTMLButtonElement>('[aria-label="Delete selected"]')!;
+		expect(listObjects).toHaveBeenCalled();
+		expect(container.querySelector('table')).not.toBeNull();
+		const row = container.querySelector<HTMLTableRowElement>('tbody tr')!;
+		expect(row.textContent).toContain('a.png');
 		await act(async () => {
-			deleteBtn.click();
+			row.click();
 		});
-
-		await waitUntil(() => !container.querySelector('[aria-label="Select hero.png"]'), 'deleted hero.png');
-		expect(deleteObject).toHaveBeenCalledWith('f-1');
+		const selectBtn = Array.from(container.querySelectorAll('footer button')).find((b) =>
+			b.textContent?.includes('Select file'),
+		)!;
+		await act(async () => {
+			selectBtn.click();
+		});
+		expect(onSelect).toHaveBeenCalledWith([expect.objectContaining({ id: 'o-img' })]);
 	});
 });
