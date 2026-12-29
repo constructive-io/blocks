@@ -10,7 +10,7 @@ import { resolveNodeProps } from 'json-renderer';
 import type { UIFieldOption, UINode, UINodeProps } from './node';
 import { getFieldBindings, getFieldKeys, readFieldValue, writeFieldValue } from './field-bindings';
 import type { FormFieldRegistry } from './field-plugins';
-import { collectFieldNames, isWidgetNode, repeaterItemRoot, walkFieldNodes, walkFormNodes } from './node';
+import { collectFieldNames, isKnownNodeType, isWidgetNode, repeaterItemRoot, walkFormNodes } from './node';
 import { isTermsAccepted, readRepeaterRows, validateField } from './validation';
 
 /** All supported leaf comparison operators. */
@@ -863,8 +863,15 @@ export function isNodeVisible(
 	return true;
 }
 
+function submissionFieldKeys(node: UINode, fieldRegistry?: FormFieldRegistry): string[] {
+	if (isWidgetNode(node, fieldRegistry) || (!isKnownNodeType(node.type) && !fieldRegistry?.has(node.type))) {
+		return getFieldKeys(node.props);
+	}
+	return [];
+}
+
 /**
- * Collect the names of all currently visible widget fields, respecting
+ * Collect the names of all currently visible fields, respecting
  * ancestor container visibility (`Section`, `Row`, `FormStep`, `Tab`, etc.).
  */
 export function collectVisibleFieldNames(
@@ -876,9 +883,7 @@ export function collectVisibleFieldNames(
 	const visible = new Set<string>();
 	const visit = (node: UINode) => {
 		if (!isNodeVisible(node, values, undefined, fallbackScope)) return;
-		if (isWidgetNode(node, fieldRegistry)) {
-			for (const key of getFieldKeys(node.props)) visible.add(key);
-		}
+		for (const key of submissionFieldKeys(node, fieldRegistry)) visible.add(key);
 		if (node.type === 'RepeaterGroup') return;
 		for (const child of node.children ?? []) {
 			visit(child);
@@ -1437,9 +1442,9 @@ function submissionValues(
 ): Record<string, unknown> {
 	const omitMap = new Map<string, boolean>();
 
-	for (const node of walkFieldNodes(root, options.fieldRegistry)) {
+	for (const node of walkFormNodes(root)) {
 		if (typeof node.props.omitWhenHidden === 'boolean') {
-			for (const key of getFieldKeys(node.props)) omitMap.set(key, node.props.omitWhenHidden);
+			for (const key of submissionFieldKeys(node, options.fieldRegistry)) omitMap.set(key, node.props.omitWhenHidden);
 		}
 	}
 
@@ -1457,7 +1462,7 @@ function submissionValues(
 		const { name } = node.props;
 		if (typeof name !== 'string' || !Array.isArray(payload[name])) continue;
 		const itemRoot = repeaterItemRoot(node);
-		const itemKeys = new Set(collectFieldNames(itemRoot, options.fieldRegistry));
+		const itemKeys = new Set(Array.from(walkFormNodes(itemRoot)).flatMap((item) => submissionFieldKeys(item, options.fieldRegistry)));
 		const visible = visibleFields.has(name);
 		payload[name] = readRepeaterRows(payload[name]).map((row, index) => {
 			const fallbackScope = repeaterItemScope(node, values, row, index, options.fallbackScope, options.fieldRegistry);

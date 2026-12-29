@@ -130,6 +130,21 @@ describe('form field registry', () => {
 		expect(buildSubmissionValues(page, locked, { omitWhenHidden: true, fieldRegistry })).toEqual(locked);
 	});
 
+	it('honors hidden submission overrides for unregistered named and bound fields, including repeater items', () => {
+		const form = node('Form', 'form', {}, [
+			node('demo:Point', 'point', { hidden: true, fieldBindings: { lat: 'lat', lng: 'lng' }, omitWhenHidden: true }),
+			node('demo:Keep', 'keep', { hidden: true, name: 'keep', omitWhenHidden: false }),
+			node('demo:Visible', 'visible', { name: 'visible', omitWhenHidden: true }),
+			node('RepeaterGroup', 'rows', { name: 'rows' }, [
+				node('demo:Note', 'note', { hidden: true, name: 'note', omitWhenHidden: true }),
+			]),
+		]);
+		const values = { lat: 1, lng: 2, keep: true, visible: true, rows: [{ id: 'r1', note: 'hidden' }] };
+		const payload = { keep: true, visible: true, rows: [{ id: 'r1' }] };
+		expect(buildSubmissionValues(form, values)).toEqual(payload);
+		expect(buildSubmissionValues(form, values, { omitWhenHidden: true })).toEqual(payload);
+	});
+
 	it('rejects duplicate binding targets on an unknown field plugin', () => {
 		const document = createDocument(node('demo:Point', 'point', {
 			fieldBindings: { lat: 'point_lat', lng: 'point_lng' },
