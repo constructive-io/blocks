@@ -386,6 +386,7 @@ export function RecordField(props: RecordFieldProps) {
 			<RecordMediaField
 				column={column}
 				table={props.table}
+				recordId={props.recordId}
 				label={label}
 				value={value}
 				multiple={multipleFiles}

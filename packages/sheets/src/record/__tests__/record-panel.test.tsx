@@ -19,7 +19,7 @@ import type { SheetsHandle } from '../../grid/sheets.types';
 import type { SheetsRowIdentifier } from '../../row-identity';
 import type { RecordedMutation } from '../../testing/model-backend';
 import { createTortureBackend, type TortureBackend } from '../../adapter/__tests__/torture-backend';
-import { createUploadBackends } from '../../uploads/__tests__/upload-backends';
+import { createUploadBackends, type UploadBackends } from '../../uploads/__tests__/upload-backends';
 
 const toast = vi.hoisted(() => ({ error: vi.fn(), success: vi.fn(), info: vi.fn(), warning: vi.fn() }));
 vi.mock('@constructive-io/ui/toast', () => ({ toast }));
@@ -118,6 +118,7 @@ describe('record panel', () => {
 		queryClient.clear();
 		container.remove();
 		vi.restoreAllMocks();
+		vi.unstubAllGlobals();
 		vi.clearAllMocks();
 	});
 
@@ -483,6 +484,32 @@ describe('record panel', () => {
 		const clear = await waitUntil(() => backend.mutations[1], 'the thumbnail update');
 		expect(writtenValues(clear)).toEqual({ avatar: null });
 		await waitUntil(() => field('avatar').textContent?.includes('Empty'), 'the empty thumbnail');
+	});
+
+	it('blocks gallery removal while a closed upload editor is still saving its files', async () => {
+		const backend = createUploadBackends({ managedColumns: ['DomainKind.gallery'] });
+		vi.stubGlobal('XMLHttpRequest', (backend as UploadBackends & { FakeXhr: unknown }).FakeXhr);
+		const record = backend.data.rows.DomainKind[0];
+		record.gallery = [{ id: '00000000-0000-4000-8000-000000000049', filename: 'Existing.png', mime: 'image/png' }];
+		await mount('DomainKind', backend.data, {
+			recordId: String(record.id),
+			storage: { endpoint: 'https://storage.local/graphql', execute: backend.storage.execute },
+		});
+		await waitUntil(() => title() === 'Someone@Example.com', 'the record');
+		const gallery = field('gallery');
+		await fire(buttonIn(gallery, 'Add to Gallery'), 'click');
+		const input = await waitUntil(() => gallery.querySelector<HTMLInputElement>('input[type="file"]:not(:disabled)'), 'the gallery file picker');
+		Object.defineProperty(input, 'files', { value: [new File(['new image'], 'Added.png', { type: 'image/png' })] });
+		await fire(input, 'change');
+		await fire(buttonIn(gallery, 'Upload & Save'), 'click');
+		await waitUntil(() => backend.refusals > 0, 'the server waiting for confirmation');
+		await pressKey(document.activeElement!, 'Escape');
+		await waitUntil(() => !gallery.querySelector('input[type="file"]'), 'the editor to close');
+		expect(buttonIn(gallery, 'Remove Existing.png').disabled).toBe(true);
+
+		backend.confirm(String(backend.uploadPayloads[0]!.fileId));
+		await waitUntil(() => backend.data.mutations.length === 1, 'the accepted upload');
+		await waitUntil(() => !buttonIn(gallery, 'Remove Existing.png').disabled, 'removal to be available again');
 	});
 
 	it('a file field opens the uploads editor, read-only with the grid\'s reason when there is no storage', async () => {

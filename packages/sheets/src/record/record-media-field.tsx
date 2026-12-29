@@ -7,14 +7,17 @@ import type { ColumnModel, TableModel } from '@constructive-io/data';
 import { Button } from '@constructive-io/ui/button';
 
 import { FileThumbnail } from '../cell-model/views/image-view';
+import { useSheetsContext } from '../context/sheets-context';
 import { useColumnMediaResolver } from '../hooks/use-sheets-upload';
+import { pendingWriteKey, usePendingFileWrite } from '../uploads/pending-file-writes';
 import { fileLabel, formatFileSize, storedFilesOf, type StoredFile } from '../utils/file.utils';
 
 export function RecordMediaField({
-	column, table, label, value, multiple, readOnly, saving, emptyText, actionRef, describedBy, onOpen, onRemove,
+	column, table, recordId, label, value, multiple, readOnly, saving, emptyText, actionRef, describedBy, onOpen, onRemove,
 }: {
 	column: ColumnModel;
 	table: TableModel;
+	recordId: string;
 	label: string;
 	value: unknown;
 	multiple: boolean;
@@ -27,6 +30,9 @@ export function RecordMediaField({
 	onRemove: (next: unknown) => void;
 }) {
 	const media = useColumnMediaResolver(table, column);
+	const { scopeKey } = useSheetsContext();
+	const pending = usePendingFileWrite(scopeKey, pendingWriteKey(table.key, recordId, column.name));
+	const busy = saving || pending?.status === 'processing';
 	const strip = useRef<HTMLUListElement>(null);
 	const kind = column.value.file?.kind ?? 'upload';
 	const raw = Array.isArray(value) ? value : [value];
@@ -48,13 +54,13 @@ export function RecordMediaField({
 				size='icon-xs'
 				className='absolute end-1 top-1'
 				aria-label={`Remove ${name}`}
-				disabled={saving}
+				disabled={busy}
 				onClick={remove}
 			>
 				<X aria-hidden />
 			</Button>
 		) : (
-			<Button type='button' variant='ghost' size='xs' aria-label={`Remove ${name}`} disabled={saving} onClick={remove}>
+			<Button type='button' variant='ghost' size='xs' aria-label={`Remove ${name}`} disabled={busy} onClick={remove}>
 				Remove
 			</Button>
 		);
@@ -69,7 +75,7 @@ export function RecordMediaField({
 			size='xs'
 			aria-label={actionLabel}
 			aria-describedby={describedBy}
-			disabled={saving}
+			disabled={busy}
 			onClick={onOpen}
 		>
 			{readOnly ? 'View' : multiple ? <><Plus aria-hidden /> Add</> : <><Upload aria-hidden /> Upload</>}
