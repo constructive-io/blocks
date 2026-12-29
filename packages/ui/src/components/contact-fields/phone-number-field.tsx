@@ -84,10 +84,16 @@ function controlBoxClass({
 
 /** Build an E.164 string from a dial code and national number; returns `''` when no digits are present. */
 export function buildE164(dialCode: string, number: string): string {
-	const digits = number.replace(/\D/g, '');
+	const trimmed = number.trim();
+	const digits = trimmed.replace(/\D/g, '');
 	if (!digits) return '';
+	if (trimmed.startsWith('+')) {
+		return `+${digits}`;
+	}
 	const cleanDial = dialCode.startsWith('+') ? dialCode : `+${dialCode.replace(/\D/g, '')}`;
-	return `${cleanDial}${digits}`;
+	const nationalDigits = cleanDial === '+39' ? digits : digits.replace(/^0+/, '');
+	if (!nationalDigits) return '';
+	return `${cleanDial}${nationalDigits}`;
 }
 
 /** Normalize either a structured PhoneNumberValue or an E.164 string into a full PhoneNumberValue. */
@@ -96,10 +102,15 @@ export function normalizePhoneNumberValue(
 	defaultCountry = 'US',
 	countryList: readonly CountryDefinition[] = DIAL_COUNTRIES,
 ): PhoneNumberValue {
-	const fallbackCountry =
-		countryList.find((c) => c.code === defaultCountry.toUpperCase()) ??
+	const defaultCode = defaultCountry.trim().toUpperCase() || 'US';
+	const fallbackCountry: CountryDefinition =
+		countryList.find((c) => c.code === defaultCode) ??
 		countryList.find((c) => c.code === 'US') ??
-		countryList[0]!;
+		countryList[0] ?? {
+			code: defaultCode,
+			name: defaultCode,
+			dialCode: '+1',
+		};
 
 	if (typeof value === 'string') {
 		const trimmed = value.trim();
