@@ -24,6 +24,61 @@ function encodeFamilyName(family: string): string {
 	return encodeURIComponent(family).replace(/%20/g, '+');
 }
 
+const CSS2_AXIS_TAG_PATTERN = /^(?:[a-z]{2,4}|[A-Z]{4})$/;
+const CSS2_NUMBER_PATTERN = /^-?\d+(?:\.\d+)?$/;
+
+function isValidCss2AxisValue(axis: string, rawValue: string): boolean {
+	const rangeParts = rawValue.split('..');
+	if (rangeParts.length > 2) return false;
+
+	const numbers: number[] = [];
+	for (const part of rangeParts) {
+		if (!CSS2_NUMBER_PATTERN.test(part)) return false;
+		const parsed = Number(part);
+		if (!Number.isFinite(parsed)) return false;
+		numbers.push(parsed);
+	}
+	if (numbers.length === 2 && numbers[0] > numbers[1]) return false;
+
+	if (axis === 'ital') {
+		return numbers.every((n) => n === 0 || n === 1);
+	}
+	if (axis === 'wght') {
+		return numbers.every((n) => n >= 1 && n <= 1000);
+	}
+	return true;
+}
+
+function validateCss2Axes(rawAxes: string): { tuplesCount: number } | null {
+	const atIndex = rawAxes.indexOf('@');
+	if (atIndex <= 0 || atIndex === rawAxes.length - 1) return null;
+	if (rawAxes.indexOf('@', atIndex + 1) !== -1) return null;
+
+	const axesPart = rawAxes.slice(0, atIndex).trim();
+	const tuplesPart = rawAxes.slice(atIndex + 1).trim();
+	if (!axesPart || !tuplesPart) return null;
+
+	const axes = axesPart.split(',').map((axis) => axis.trim());
+	const seenAxes = new Set<string>();
+	for (const axis of axes) {
+		if (!CSS2_AXIS_TAG_PATTERN.test(axis) || seenAxes.has(axis)) return null;
+		seenAxes.add(axis);
+	}
+
+	const tuples = tuplesPart.split(';').map((entry) => entry.trim());
+	if (tuples.length === 0 || tuples.some((entry) => !entry)) return null;
+
+	for (const tuple of tuples) {
+		const values = tuple.split(',').map((val) => val.trim());
+		if (values.length !== axes.length) return null;
+		for (let i = 0; i < axes.length; i += 1) {
+			if (!isValidCss2AxisValue(axes[i], values[i])) return null;
+		}
+	}
+
+	return { tuplesCount: tuples.length };
+}
+
 function parseCss2FamilyParam(param: string): ParsedGoogleFont | null {
 	const colonIndex = param.indexOf(':');
 	const rawFamily = colonIndex === -1 ? param : param.slice(0, colonIndex);
@@ -39,17 +94,13 @@ function parseCss2FamilyParam(param: string): ParsedGoogleFont | null {
 		};
 	}
 
-	const atIndex = rawAxes.indexOf('@');
-	const tuplesPart = atIndex === -1 ? '' : rawAxes.slice(atIndex + 1).trim();
-	const tuples = tuplesPart
-		? tuplesPart.split(';').map((entry) => entry.trim()).filter(Boolean)
-		: [];
-	const stylesCount = Math.max(1, tuples.length);
+	const validated = validateCss2Axes(rawAxes);
+	if (!validated) return null;
 
 	return {
 		family,
 		spec: `${encodeFamilyName(family)}:${rawAxes}`,
-		stylesCount,
+		stylesCount: validated.tuplesCount,
 	};
 }
 

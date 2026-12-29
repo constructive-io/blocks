@@ -75,6 +75,21 @@ describe('parseGoogleFontsSnippet', () => {
 		expect(parseGoogleFontsSnippet('<script>alert(1)</script>')).toEqual([]);
 		expect(parseGoogleFontsSnippet('   ')).toEqual([]);
 	});
+
+	it('rejects CSS2 URLs with invalid axis selectors or out-of-range weights', () => {
+		expect(
+			parseGoogleFontsSnippet('https://fonts.googleapis.com/css2?family=Roboto:wght@9999&display=swap'),
+		).toEqual([]);
+		expect(
+			parseGoogleFontsSnippet('https://fonts.googleapis.com/css2?family=Roboto:wght@&display=swap'),
+		).toEqual([]);
+		expect(
+			parseGoogleFontsSnippet('https://fonts.googleapis.com/css2?family=Roboto:ital,wght@2,400&display=swap'),
+		).toEqual([]);
+		expect(
+			parseGoogleFontsSnippet('https://fonts.googleapis.com/css2?family=Roboto:badaxis@abc&display=swap'),
+		).toEqual([]);
+	});
 });
 
 describe('mergeGoogleFonts & buildGoogleFontsStylesheetUrl', () => {
