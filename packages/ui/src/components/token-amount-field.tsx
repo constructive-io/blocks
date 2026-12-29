@@ -241,6 +241,7 @@ function SlippageBar({
 							aria-pressed={active}
 							onClick={() => {
 								setCustomOpen(false);
+								setCustomDraft('');
 								onChange(preset);
 							}}
 							className={cn(
@@ -280,7 +281,11 @@ function SlippageBar({
 							type="button"
 							disabled={disabled}
 							aria-pressed={false}
-							onClick={() => setCustomOpen(true)}
+							onClick={() => {
+								const isPreset = value != null && presets.includes(value);
+								setCustomDraft(value != null && !isPreset ? String(value) : '');
+								setCustomOpen(true);
+							}}
 							className={cn(
 								'inline-flex h-7 items-center rounded-md border border-border bg-background px-2 text-xs font-medium text-foreground/80 transition-colors hover:bg-muted dark:bg-input/25',
 								'disabled:pointer-events-none disabled:opacity-50',
