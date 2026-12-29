@@ -371,8 +371,13 @@ export function JsonSchemaField({
 		}
 	};
 
+	const updateFromBuilder = (next: JsonSchemaProperty[]) => {
+		if (jsonError) setJsonError(null);
+		setProperties(next);
+	};
+
 	const addRootProperty = () => {
-		setProperties([
+		updateFromBuilder([
 			...properties,
 			{
 				id: nextPropId(),
@@ -384,7 +389,7 @@ export function JsonSchemaField({
 	};
 
 	const addNestedProperty = (path: string[]) => {
-		setProperties(
+		updateFromBuilder(
 			updateByPath(properties, path, (prop) => {
 				const existing = prop.properties ?? [];
 				return {
@@ -569,7 +574,7 @@ export function JsonSchemaField({
 											disabled={disabled}
 											readOnly={readOnly}
 											onChange={(event) =>
-												setProperties(
+												updateFromBuilder(
 													updateByPath(properties, path, (item) => ({
 														...item,
 														name: event.target.value,
@@ -589,7 +594,7 @@ export function JsonSchemaField({
 										<Select
 											value={prop.type}
 											onValueChange={(nextType) =>
-												setProperties(
+												updateFromBuilder(
 													updateByPath(properties, path, (item) => {
 														const typed = nextType as JsonSchemaPropertyType;
 														return {
@@ -633,7 +638,7 @@ export function JsonSchemaField({
 											disabled={disabled || readOnly}
 											aria-label={`Required for ${prop.name || 'property'}`}
 											onCheckedChange={(checked) =>
-												setProperties(
+												updateFromBuilder(
 													updateByPath(properties, path, (item) => ({
 														...item,
 														required: Boolean(checked),
@@ -665,7 +670,7 @@ export function JsonSchemaField({
 														</DropdownMenuItem>
 													)}
 													<DropdownMenuItem
-														onClick={() => setProperties(duplicateByPath(properties, path))}
+														onClick={() => updateFromBuilder(duplicateByPath(properties, path))}
 													>
 														<Copy className="size-4" strokeWidth={1.75} />
 														<span>Duplicate</span>
@@ -673,7 +678,7 @@ export function JsonSchemaField({
 													<DropdownMenuSeparator />
 													<DropdownMenuItem
 														variant="destructive"
-														onClick={() => setProperties(removeByPath(properties, path))}
+														onClick={() => updateFromBuilder(removeByPath(properties, path))}
 													>
 														<Trash2 className="size-4" strokeWidth={1.75} />
 														<span>Remove</span>
