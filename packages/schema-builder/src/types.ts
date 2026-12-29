@@ -5,6 +5,10 @@ export interface SchemaBuilderScope {
   databaseId: string;
   userId?: string | null;
   systemTableIds?: readonly string[];
+  /** Preferred schema names in priority order; defaults to public. */
+  preferredSchemaNames?: readonly string[];
+  /** Optional database domains used instead of the base types for matching field kinds. */
+  domainTypes?: ReadonlySet<string> | readonly string[];
 }
 
 export type SchemaBuilderColorMode = 'light' | 'dark';

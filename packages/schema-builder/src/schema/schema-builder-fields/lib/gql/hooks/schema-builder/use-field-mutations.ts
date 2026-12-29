@@ -4,6 +4,7 @@
  */
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 
+import { useSchemaBuilderConfig, type SchemaBuilderScope } from '@/blocks/schema/schema-builder-core/context/block-config';
 import { asFieldIds, stripEmpty } from '@/blocks/schema/schema-builder-core/lib/data';
 
 import { cellTypeToBackendType, mapConstraintsToFieldPatch } from '@/blocks/schema/schema-builder-core/lib/gql/hooks/schema-builder/transformers/field-constraints-mapper';
@@ -69,16 +70,21 @@ interface CreatedField {
 	type: string;
 }
 
-function fieldDefinitionToCreateInput(field: FieldDefinition, tableId: string, databaseId: string) {
+function fieldDefinitionToCreateInput(
+	field: FieldDefinition,
+	tableId: string,
+	databaseId: string,
+	domainTypes: SchemaBuilderScope['domainTypes'],
+) {
 	// CRITICAL: Auto-set UUID default value for primary keys to prevent "capability denied" errors
 	let defaultValue = field.constraints.defaultValue?.toString() || undefined;
 
-	const backendType = cellTypeToBackendType(field.type);
+	const backendType = cellTypeToBackendType(field.type, domainTypes);
 	if (backendType === 'uuid' && field.constraints.primaryKey && !defaultValue) {
 		defaultValue = 'uuidv7()';
 	}
 
-	const { smartTags, chk, chkExpr, ...constraintFields } = mapConstraintsToFieldPatch(field);
+	const { smartTags, chk, chkExpr, ...constraintFields } = mapConstraintsToFieldPatch(field, domainTypes);
 	return {
 		name: field.name,
 		// type/defaultValue are structured JSONB objects in the metaschema now.
@@ -97,11 +103,11 @@ function fieldDefinitionToCreateInput(field: FieldDefinition, tableId: string, d
 	};
 }
 
-function fieldDefinitionToPatch(field: FieldDefinition) {
+function fieldDefinitionToPatch(field: FieldDefinition, domainTypes: SchemaBuilderScope['domainTypes']) {
 	const defaultValue = field.constraints.defaultValue?.toString() || undefined;
-	const backendType = cellTypeToBackendType(field.type);
+	const backendType = cellTypeToBackendType(field.type, domainTypes);
 
-	const { smartTags, chk, chkExpr, ...constraintFields } = mapConstraintsToFieldPatch(field);
+	const { smartTags, chk, chkExpr, ...constraintFields } = mapConstraintsToFieldPatch(field, domainTypes);
 	return {
 		name: field.name,
 		// type/defaultValue are structured JSONB objects in the metaschema FieldPatch now.
@@ -120,6 +126,7 @@ function fieldDefinitionToPatch(field: FieldDefinition) {
 
 export function useCreateField() {
 	const queryClient = useQueryClient();
+	const { domainTypes } = useSchemaBuilderConfig();
 	const { selectTable, selectedTableId, currentDatabase } = useSchemaBuilderSelectors();
 	const createFieldMutation = useCreateFieldMutation({ selection: { fields: { id: true, name: true, type: true } } });
 	const createPkMutation = useCreatePrimaryKeyConstraintMutation({ selection: { fields: { id: true } } });
@@ -128,7 +135,7 @@ export function useCreateField() {
 
 	return useMutation({
 		mutationFn: async (input: CreateFieldData): Promise<CreatedField> => {
-			const fieldInput = fieldDefinitionToCreateInput(input.field, input.tableId, input.databaseId);
+			const fieldInput = fieldDefinitionToCreateInput(input.field, input.tableId, input.databaseId, domainTypes);
 
 			// Step 1: Create the field
 			const result = await createFieldMutation.mutateAsync(fieldInput);
@@ -202,6 +209,7 @@ export function useCreateField() {
 
 export function useUpdateField() {
 	const queryClient = useQueryClient();
+	const { domainTypes } = useSchemaBuilderConfig();
 	const { selectTable, selectedTableId, currentDatabase } = useSchemaBuilderSelectors();
 	const updateFieldMutation = useUpdateFieldMutation({ selection: { fields: { id: true, name: true, type: true } } });
 	const createPkMutation = useCreatePrimaryKeyConstraintMutation({ selection: { fields: { id: true } } });
@@ -212,7 +220,7 @@ export function useUpdateField() {
 
 	return useMutation({
 		mutationFn: async (input: UpdateFieldData) => {
-			const patch = fieldDefinitionToPatch(input.field);
+			const patch = fieldDefinitionToPatch(input.field, domainTypes);
 			const errors: string[] = [];
 
 			// Step 1: Update the field

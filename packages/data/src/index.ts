@@ -54,6 +54,7 @@ export {
 
 // Table model: one normalized model per table from `_meta` and targeted introspection
 export * from './table-model';
+export * from './container-binding';
 
 // Data types (Dashboard-specific adapter + meta types)
 export {

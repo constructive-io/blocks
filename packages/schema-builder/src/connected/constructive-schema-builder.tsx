@@ -44,6 +44,9 @@ export interface ConstructiveSchemaBuilderProps
 	onActiveTabChange?: (tabId: string) => void;
 }
 
+const CONSTRUCTIVE_SCHEMA_NAMES = ['app_public', 'public'] as const;
+export const CONSTRUCTIVE_PGPM_DOMAINS = ['email', 'url', 'image', 'upload'] as const;
+
 function useOptionalClient<TClient>(useClientHook: () => TClient): TClient | undefined {
 	try {
 		return useClientHook();
@@ -61,6 +64,7 @@ function useOptionalClient<TClient>(useClientHook: () => TClient): TClient | und
  */
 export function ConstructiveSchemaBuilder({
 	clients,
+	scope,
 	colorMode = 'light',
 	preferences: controlledPreferences,
 	defaultPreferences,
@@ -109,6 +113,11 @@ export function ConstructiveSchemaBuilder({
 
 	const preferences = controlledPreferences ?? internalPreferences;
 	const activeTab = controlledActiveTab ?? internalActiveTab;
+	const boundScope = useMemo(() => ({
+		...scope,
+		preferredSchemaNames: scope.preferredSchemaNames ?? CONSTRUCTIVE_SCHEMA_NAMES,
+		domainTypes: scope.domainTypes ?? CONSTRUCTIVE_PGPM_DOMAINS,
+	}), [scope]);
 
 	const handlePreferencesChange = (next: SchemaBuilderPreferences) => {
 		if (controlledPreferences === undefined) {
@@ -127,6 +136,7 @@ export function ConstructiveSchemaBuilder({
 	return (
 		<SchemaBuilder
 			{...rest}
+			scope={boundScope}
 			adapter={adapter}
 			colorMode={colorMode}
 			preferences={preferences}

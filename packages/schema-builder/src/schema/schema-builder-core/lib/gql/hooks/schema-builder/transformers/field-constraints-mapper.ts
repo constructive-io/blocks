@@ -16,10 +16,18 @@ export interface FieldConstraintData {
 
 import { generateDecimalPrecisionScaleAST, parseDecimalConstraintsFromAST } from './decimal-constraints';
 
+type DomainTypes = ReadonlySet<string> | readonly string[];
+const OPTIONAL_DOMAIN_TYPES: ReadonlySet<CellType> = new Set(['email', 'url', 'image', 'upload']);
+
 /**
  * Convert CellType to backend type string for GraphQL mutations
  */
-export function cellTypeToBackendType(cellType: CellType): string {
+export function cellTypeToBackendType(cellType: CellType, domainTypes?: DomainTypes): string {
+	if (domainTypes && OPTIONAL_DOMAIN_TYPES.has(cellType)) {
+		const hasDomain = 'has' in domainTypes ? domainTypes.has(cellType) : domainTypes.includes(cellType);
+		if (hasDomain) return cellType;
+	}
+
 	const typeMap: Record<CellType, string> = {
 		// Basic types
 		text: 'text',
@@ -52,10 +60,9 @@ export function cellTypeToBackendType(cellType: CellType): string {
 		bpchar: 'bpchar',
 		bit: 'bit',
 
-		// Enhanced types - some use PostgreSQL DOMAINs, others map to base types
-		// DOMAINs: email (citext), url (text), origin (text) - defined in pgpm-types extension
-		email: 'email', // PostgreSQL DOMAIN over citext
-		url: 'url', // PostgreSQL DOMAIN over text
+		// Enhanced types
+		email: 'citext',
+		url: 'text',
 		phone: 'text', // No DOMAIN available, uses base type
 		currency: 'numeric',
 		percentage: 'numeric',
@@ -63,14 +70,12 @@ export function cellTypeToBackendType(cellType: CellType): string {
 		rating: 'integer',
 		tags: 'text',
 
-		// Media types - use PostgreSQL DOMAINs where available
-		// DOMAINs: image (jsonb), upload (jsonb) - defined in pgpm-types extension
-		// These domains accept a JSON object containing a URL, file ID, or storage key.
-		image: 'image', // PostgreSQL DOMAIN over jsonb
+		// Media types
+		image: 'jsonb',
 		file: 'text', // No DOMAIN available, uses base type
 		video: 'text', // No DOMAIN available, uses base type
 		audio: 'text', // No DOMAIN available, uses base type
-		upload: 'upload', // PostgreSQL DOMAIN over jsonb
+		upload: 'jsonb',
 
 		// Array types
 		'text-array': 'text[]',
@@ -115,21 +120,18 @@ type FieldConstraintMapping = {
  *
  * Without the pgAlias, the original type is lost after refetch from the server.
  */
-function needsPgAlias(cellType: CellType): boolean {
-	const backendType = cellTypeToBackendType(cellType);
+function needsPgAlias(cellType: CellType, domainTypes?: DomainTypes): boolean {
+	const backendType = cellTypeToBackendType(cellType, domainTypes);
+	if (OPTIONAL_DOMAIN_TYPES.has(cellType)) return cellType !== backendType;
 
 	// Types that need pgAlias because they map to a different backend type
-	// NOTE: Types using PostgreSQL DOMAINs are EXCLUDED - _meta returns domain name directly
-	// DOMAINs available: upload, image, email, url, origin (defined in pgpm-types extension)
 	const typesNeedingAlias: CellType[] = [
 		// Enhanced text types that map to 'text' (no DOMAIN available)
-		// NOTE: 'email' and 'url' now use DOMAINs, so they're excluded
 		'phone',
 		'color',
 		'tags',
 
 		// Media types that map to 'text' (no DOMAIN available)
-		// NOTE: 'image' and 'upload' now use DOMAINs, so they're excluded
 		'file',
 		'video',
 		'audio',
@@ -198,6 +200,7 @@ function needsPgAlias(cellType: CellType): boolean {
  */
 export function mapConstraintsToFieldPatch(
 	field: Omit<FieldDefinition, 'id'> | FieldDefinition,
+	domainTypes?: DomainTypes,
 ): FieldConstraintMapping {
 	const typeInfo = getFieldTypeInfo(field.type);
 	if (!typeInfo) {
@@ -241,7 +244,7 @@ export function mapConstraintsToFieldPatch(
 	}
 
 	// Handle smart tags for type aliases - preserve existing smart tags
-	if (needsPgAlias(field.type)) {
+	if (needsPgAlias(field.type, domainTypes)) {
 		const existingSmartTags =
 			typeof result.smartTags === 'object' && result.smartTags !== null && !Array.isArray(result.smartTags)
 				? (result.smartTags as Record<string, unknown>)

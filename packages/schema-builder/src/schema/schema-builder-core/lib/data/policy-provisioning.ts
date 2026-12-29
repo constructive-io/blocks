@@ -1,14 +1,10 @@
 // Vendored from @constructive-io/data — trimmed to the surface the schema-builder blocks use. Do not edit to track upstream.
+import { MEMBERSHIP_TYPES } from '@constructive-io/data';
+
 import { sanitizePolicyData, type PolicyDataMapper } from './policy-data-mappers';
 import { AUTHZ_PROVISIONING_CONFIG } from './policy-provisioning-authz';
 
 export { sanitizePolicyData };
-
-const MEMBERSHIP_TYPES = {
-	APP: 1,
-	ORGANIZATION: 2,
-	GROUP: 3,
-} as const;
 
 export type PolicyPgType = 'uuid' | 'uuid[]' | 'timestamptz' | 'boolean' | 'text' | 'text[]';
 export type PolicyFieldType = 'string' | 'string[]' | 'boolean' | 'integer' | 'uuid' | 'uuid[]';
