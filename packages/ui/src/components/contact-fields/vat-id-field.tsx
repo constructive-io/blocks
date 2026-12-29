@@ -63,10 +63,30 @@ function controlBoxClass({
 	);
 }
 
+const VAT_PREFIX_BY_COUNTRY: Record<string, string> = {
+	GR: 'EL',
+};
+
+const COUNTRY_BY_VAT_PREFIX: Record<string, string> = {
+	EL: 'GR',
+};
+
+export function getVatPrefix(countryCode: string): string {
+	const code = countryCode.trim().toUpperCase();
+	if (!code) return '';
+	return VAT_PREFIX_BY_COUNTRY[code] ?? code;
+}
+
+function resolveCountryFromVatPrefix(prefix: string): string {
+	const code = prefix.trim().toUpperCase();
+	return COUNTRY_BY_VAT_PREFIX[code] ?? code;
+}
+
 function buildFullVat(countryCode: string, number: string): string {
 	const cleaned = number.replace(/\s+/g, '').toUpperCase();
 	if (!cleaned) return '';
-	return countryCode ? `${countryCode}${cleaned}` : cleaned;
+	const prefix = getVatPrefix(countryCode);
+	return prefix ? `${prefix}${cleaned}` : cleaned;
 }
 
 export function normalizeVatIdValue(
@@ -75,22 +95,26 @@ export function normalizeVatIdValue(
 ): VatIdValue {
 	if (typeof value === 'string') {
 		const trimmed = value.trim().toUpperCase();
-		if (!trimmed) return { countryCode: defaultCountry.toUpperCase(), number: '', full: '' };
+		if (!trimmed) {
+			const code = resolveCountryFromVatPrefix(defaultCountry);
+			return { countryCode: code, number: '', full: '' };
+		}
 		const match = /^([A-Z]{2})\s*(.+)$/.exec(trimmed);
 		if (match) {
+			const countryCode = resolveCountryFromVatPrefix(match[1]!);
 			return {
-				countryCode: match[1]!,
+				countryCode,
 				number: match[2]!,
-				full: buildFullVat(match[1]!, match[2]!),
+				full: buildFullVat(countryCode, match[2]!),
 			};
 		}
-		const code = defaultCountry.toUpperCase();
+		const code = resolveCountryFromVatPrefix(defaultCountry);
 		return { countryCode: code, number: trimmed, full: buildFullVat(code, trimmed) };
 	}
 	const countryCode =
 		typeof value?.countryCode === 'string'
-			? value.countryCode.trim().toUpperCase()
-			: defaultCountry.toUpperCase();
+			? resolveCountryFromVatPrefix(value.countryCode)
+			: resolveCountryFromVatPrefix(defaultCountry);
 	const number = typeof value?.number === 'string' ? value.number : '';
 	return {
 		countryCode,
@@ -128,7 +152,10 @@ export function VatIdField({
 		const q = query.trim().toLowerCase();
 		if (!q) return countries;
 		return countries.filter(
-			(c) => c.name.toLowerCase().includes(q) || c.code.toLowerCase().includes(q),
+			(c) =>
+				c.name.toLowerCase().includes(q) ||
+				c.code.toLowerCase().includes(q) ||
+				getVatPrefix(c.code).toLowerCase().includes(q),
 		);
 	}, [countries, query]);
 
@@ -153,7 +180,7 @@ export function VatIdField({
 				>
 					<CountryFlagBadge code={selected?.code ?? ''} name={selected?.name} renderFlag={renderFlag} />
 					<span className="font-mono text-xs font-medium text-foreground">
-						{selected?.code ?? '—'}
+						{selected ? getVatPrefix(selected.code) : '—'}
 					</span>
 					<ChevronDown aria-hidden="true" className="size-3.5 shrink-0 text-muted-foreground" />
 				</button>
@@ -190,7 +217,7 @@ export function VatIdField({
 							>
 								<CountryFlagBadge code={country.code} name={country.name} renderFlag={renderFlag} />
 								<span className="min-w-0 flex-1 truncate text-start">{country.name}</span>
-								<span className="font-mono text-xs text-muted-foreground">{country.code}</span>
+								<span className="font-mono text-xs text-muted-foreground">{getVatPrefix(country.code)}</span>
 								{isSelected && <Check className="size-3.5 shrink-0" />}
 							</button>
 						);
