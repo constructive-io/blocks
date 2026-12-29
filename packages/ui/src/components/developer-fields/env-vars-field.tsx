@@ -97,8 +97,10 @@ export function parseDotEnv(raw: string): EnvVarEntry[] {
 		let val = '';
 		const quote = raw[i];
 		if (quote === '"' || quote === "'") {
+			const openQuoteIdx = i;
 			i += 1;
 			let buf = '';
+			let closed = false;
 			while (i < len) {
 				const ch = raw[i]!;
 				if (quote === '"' && ch === '\\' && i + 1 < len) {
@@ -106,20 +108,30 @@ export function parseDotEnv(raw: string): EnvVarEntry[] {
 					if (next === 'n') buf += '\n';
 					else if (next === 'r') buf += '\r';
 					else if (next === 't') buf += '\t';
-					else buf += next;
+					else if (next === '"' || next === '\\') buf += next;
+					else buf += ch + next;
 					i += 2;
 					continue;
 				}
 				if (ch === quote) {
 					i += 1;
+					closed = true;
 					break;
 				}
 				buf += ch;
 				i += 1;
 			}
-			val = buf;
-			// Consume rest of line (e.g. trailing comment)
-			while (i < len && raw[i] !== '\n') i += 1;
+			if (closed) {
+				val = buf;
+				// Consume rest of line (e.g. trailing comment)
+				while (i < len && raw[i] !== '\n') i += 1;
+			} else {
+				// Unclosed quote: fall back to single-line value so later assignments are not swallowed
+				i = openQuoteIdx;
+				while (i < len && raw[i] !== '\n' && raw[i] !== '\r') i += 1;
+				val = raw.slice(openQuoteIdx, i).trim();
+				while (i < len && raw[i] !== '\n') i += 1;
+			}
 		} else {
 			const valStart = i;
 			while (i < len && raw[i] !== '\n' && raw[i] !== '\r') {
