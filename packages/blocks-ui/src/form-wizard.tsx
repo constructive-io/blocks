@@ -1,0 +1,203 @@
+'use client';
+
+/**
+ * Multi-step wizard container nodes (`FormWizard` and `FormStep`).
+ *
+ * All steps share the enclosing `DocumentRenderer` form state so navigating
+ * Back and Continue preserves values and final submit delivers one unified
+ * payload. Each step validates only its own visible widget nodes before
+ * advancing.
+ */
+
+import {
+	FormWizard,
+	type FormWizardProgressVariant,
+	type FormWizardReviewStep,
+	type FormWizardStepItem,
+	type FormWizardSummaryField,
+	type FormWizardSummaryGroup,
+} from '@constructive-io/ui';
+import { BlockRenderer, resolveNodeProps, useRenderer } from 'blocks-renderer';
+import type { BlockProps, RendererContextValue } from 'blocks-renderer';
+import {
+	isWidgetNode,
+	validateField,
+	WIZARD_PROGRESS_VARIANTS,
+	type UINode,
+	type UINodeProps,
+} from 'blocks-schema';
+import { useCallback, useMemo } from 'react';
+
+type BindingScope = RendererContextValue['scope'];
+
+function text(props: UINodeProps, key: string): string | undefined {
+	const value = props[key];
+	return typeof value === 'string' && value.length > 0 ? value : undefined;
+}
+
+function progressVariant(value: unknown): FormWizardProgressVariant {
+	if (typeof value === 'string' && (WIZARD_PROGRESS_VARIANTS as readonly string[]).includes(value)) {
+		return value as FormWizardProgressVariant;
+	}
+	return 'numbered-with-bar';
+}
+
+function collectVisibleWidgets(node: UINode, scope: BindingScope, out: Array<{ node: UINode; props: UINodeProps }>) {
+	const resolved = resolveNodeProps(node, scope);
+	if (resolved.hidden) return;
+	if (isWidgetNode(node)) {
+		out.push({ node, props: resolved });
+		return;
+	}
+	for (const child of node.children ?? []) {
+		collectVisibleWidgets(child, scope, out);
+	}
+}
+
+function resolveOptionLabel(value: unknown, options: UINodeProps['options']): string | undefined {
+	if (!Array.isArray(options)) return undefined;
+	for (const option of options) {
+		if (option && typeof option === 'object' && 'value' in option) {
+			if (option.value === value && typeof option.label === 'string') {
+				return option.label;
+			}
+		}
+	}
+	return undefined;
+}
+
+function formatSummaryValue(value: unknown, options?: UINodeProps['options']): string {
+	if (value === undefined || value === null || value === '') return '—';
+	if (typeof value === 'boolean') return value ? 'Yes' : 'No';
+	if (Array.isArray(value)) {
+		if (value.length === 0) return '—';
+		return value.map((item) => resolveOptionLabel(item, options) ?? String(item)).join(', ');
+	}
+	if (typeof value === 'object') {
+		const record = value as Record<string, unknown>;
+		if ('amount' in record && 'currency' in record) {
+			return record.amount === null || record.amount === undefined || record.amount === ''
+				? '—'
+				: `${String(record.currency)} ${String(record.amount)}`;
+		}
+		if ('start' in record && 'end' in record) {
+			const start = record.start ? String(record.start) : '';
+			const end = record.end ? String(record.end) : '';
+			return start || end ? `${start || '…'} – ${end || '…'}` : '—';
+		}
+		return JSON.stringify(value);
+	}
+	return resolveOptionLabel(value, options) ?? String(value);
+}
+
+export function FormWizardBlock({ node, props }: BlockProps) {
+	const { values, setError, scope, mode, onAction } = useRenderer();
+
+	const visibleStepNodes = useMemo(() => {
+		const children = node.children ?? [];
+		return children.filter((child) => {
+			const childProps = resolveNodeProps(child, scope);
+			return !childProps.hidden;
+		});
+	}, [node.children, scope]);
+
+	const steps = useMemo<FormWizardStepItem[]>(() => {
+		return visibleStepNodes.map((stepNode) => {
+			const stepProps = resolveNodeProps(stepNode, scope);
+			return {
+				id: text(stepProps, 'id') ?? stepNode.key,
+				title: text(stepProps, 'title') ?? text(stepProps, 'label') ?? stepNode.key,
+				description: text(stepProps, 'description'),
+				optional: stepProps.optional === true,
+				content: <BlockRenderer node={stepNode} />,
+			};
+		});
+	}, [visibleStepNodes, scope]);
+
+	const validateStep = useCallback(
+		(stepIndex: number): boolean => {
+			if (mode === 'edit') return true;
+			const stepNode = visibleStepNodes[stepIndex];
+			if (!stepNode) return true;
+
+			const widgets: Array<{ node: UINode; props: UINodeProps }> = [];
+			collectVisibleWidgets(stepNode, scope, widgets);
+
+			let valid = true;
+			for (const { props: fieldProps } of widgets) {
+				const name = text(fieldProps, 'name');
+				if (!name) continue;
+				const error = validateField(values[name], fieldProps.constraints, fieldProps.required === true);
+				setError(name, error);
+				if (error) valid = false;
+			}
+			return valid;
+		},
+		[mode, visibleStepNodes, scope, values, setError],
+	);
+
+	const reviewStep = useMemo<FormWizardReviewStep | undefined>(() => {
+		if (props.showReview !== true) return undefined;
+
+		const groups: FormWizardSummaryGroup[] = visibleStepNodes.map((stepNode, stepIndex) => {
+			const stepProps = resolveNodeProps(stepNode, scope);
+			const widgets: Array<{ node: UINode; props: UINodeProps }> = [];
+			collectVisibleWidgets(stepNode, scope, widgets);
+
+			const fields: FormWizardSummaryField[] = [];
+			for (const { props: fieldProps } of widgets) {
+				const name = text(fieldProps, 'name');
+				if (!name) continue;
+				fields.push({
+					label: text(fieldProps, 'label') ?? name,
+					value: formatSummaryValue(values[name], fieldProps.options),
+				});
+			}
+
+			return {
+				stepId: text(stepProps, 'id') ?? stepNode.key,
+				stepIndex,
+				title: text(stepProps, 'title') ?? text(stepProps, 'label') ?? stepNode.key,
+				fields,
+			};
+		});
+
+		return {
+			title: text(props, 'reviewTitle') ?? 'Review & Submit',
+			description: text(props, 'reviewDescription') ?? 'Confirm your details before submitting.',
+			groups,
+		};
+	}, [props, visibleStepNodes, scope, values]);
+
+	const handleSubmit = useCallback(() => {
+		onAction?.(node.actions?.submit ?? { type: 'handler', handler: 'submit' }, 'submit');
+	}, [node.actions?.submit, onAction]);
+
+	if (steps.length === 0) return null;
+
+	return (
+		<FormWizard
+			title={text(props, 'title')}
+			subtitle={text(props, 'subtitle')}
+			steps={steps}
+			progressVariant={progressVariant(props.progressVariant)}
+			allowStepJump={props.allowStepJump === true}
+			submitLabel={text(props, 'submitLabel') ?? (props.mode === 'update' ? 'Save' : 'Submit')}
+			continueLabel={text(props, 'continueLabel') ?? 'Continue'}
+			backLabel={text(props, 'backLabel') ?? 'Back'}
+			validateStep={validateStep}
+			onSubmit={handleSubmit}
+			reviewStep={reviewStep}
+			framed={props.framed !== false}
+		/>
+	);
+}
+
+/** Step container rendered inside {@link FormWizardBlock}; owns no outer chrome. */
+export function FormStepBlock({ children }: BlockProps) {
+	return (
+		<div data-slot="block-form-step" className="flex flex-col gap-4">
+			{children}
+		</div>
+	);
+}

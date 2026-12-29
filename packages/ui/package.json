@@ -290,6 +290,16 @@
         "default": "./dist/components/relation-pickers.cjs"
       }
     },
+    "./form-wizard": {
+      "import": {
+        "types": "./dist/components/form-wizard.d.ts",
+        "default": "./dist/components/form-wizard.js"
+      },
+      "require": {
+        "types": "./dist/components/form-wizard.d.cts",
+        "default": "./dist/components/form-wizard.cjs"
+      }
+    },
     "./input-group": {
       "import": {
         "types": "./dist/components/input-group.d.ts",

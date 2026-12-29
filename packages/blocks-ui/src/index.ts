@@ -26,6 +26,7 @@ export {
 	TabBlock,
 	TabsBlock,
 } from './containers';
+export { FormStepBlock, FormWizardBlock } from './form-wizard';
 export {
 	AssigneePickerBlock,
 	AutocompleteBlock,
