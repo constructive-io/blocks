@@ -109,7 +109,7 @@ function controlBoxClass({
 		invalid &&
 			'border-destructive/80 shadow-none focus-within:border-destructive focus-within:ring-2 focus-within:ring-destructive/20 dark:border-destructive/80 dark:focus-within:ring-destructive/24',
 		readOnly && !disabled && 'bg-muted/55 text-foreground/90 shadow-none dark:bg-muted/30',
-		disabled && 'cursor-not-allowed bg-muted/45 text-muted-foreground opacity-64 shadow-none dark:bg-muted/25',
+		disabled && 'cursor-not-allowed bg-muted/65 text-muted-foreground opacity-70 shadow-none dark:bg-muted/40',
 		className,
 	);
 }
@@ -246,6 +246,7 @@ export function AddressField({
 		<div
 			data-slot="address-field"
 			data-variant={variant}
+			data-disabled={disabled ? '' : undefined}
 			className={cn('flex flex-col gap-3', className)}
 		>
 			<div className="flex flex-col">

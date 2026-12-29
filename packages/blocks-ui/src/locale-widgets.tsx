@@ -203,6 +203,7 @@ export function LocaleSwitcherBlock({ props }: BlockProps) {
 			label={readString(props.label)}
 			allowAdd={props.allowAdd !== false}
 			availableLocales={readLocales(props.availableLocales)}
+			disabled={Boolean(props.disabled)}
 		/>
 	);
 }

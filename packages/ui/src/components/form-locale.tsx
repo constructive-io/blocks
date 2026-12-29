@@ -121,11 +121,16 @@ export function mergeLocales(...lists: ReadonlyArray<readonly LocaleInput[]>): R
 	return merged;
 }
 
-function LocaleFlag({ locale }: { locale: ResolvedLocale }) {
+function LocaleFlag({ locale, disabled }: { locale: ResolvedLocale; disabled?: boolean }) {
 	if (!locale.country) return null;
 	return (
-		<span aria-hidden="true" data-slot="locale-flag" className="inline-flex shrink-0">
-			<CountryFlagBadge code={locale.country} name={locale.label} className="h-3 w-[1.125rem]" />
+		<span
+			aria-hidden="true"
+			data-slot="locale-flag"
+			data-disabled={disabled ? '' : undefined}
+			className="inline-flex shrink-0"
+		>
+			<CountryFlagBadge code={locale.country} name={locale.label} disabled={disabled} className="h-3 w-[1.125rem]" />
 		</span>
 	);
 }
@@ -267,7 +272,7 @@ function progressStatus({ filled, total }: LocaleProgress): LocaleStatus {
 	return filled >= total ? 'filled' : 'partial';
 }
 
-function StatusDot({ status }: { status: LocaleStatus }) {
+function StatusDot({ status, disabled }: { status: LocaleStatus; disabled?: boolean }) {
 	return (
 		<span
 			aria-hidden="true"
@@ -275,8 +280,11 @@ function StatusDot({ status }: { status: LocaleStatus }) {
 			data-status={status}
 			className={cn(
 				'size-1.5 shrink-0 rounded-full border border-foreground/45',
-				status === 'filled' && 'border-foreground bg-foreground',
-				status === 'partial' && 'border-foreground/60 bg-foreground/35',
+				!disabled && status === 'filled' && 'border-foreground bg-foreground',
+				!disabled && status === 'partial' && 'border-foreground/60 bg-foreground/35',
+				disabled && 'border-muted-foreground/45',
+				disabled && status === 'filled' && 'border-muted-foreground/65 bg-muted-foreground/65',
+				disabled && status === 'partial' && 'border-muted-foreground/50 bg-muted-foreground/35',
 			)}
 		/>
 	);
@@ -293,6 +301,7 @@ export interface LocaleTabsProps {
 	size?: 'sm' | 'md';
 	/** Show `filled/total` beside each language. */
 	showCounts?: boolean;
+	disabled?: boolean;
 	className?: string;
 }
 
@@ -306,6 +315,7 @@ export function LocaleTabs({
 	appearance = 'tabs',
 	size = 'sm',
 	showCounts = false,
+	disabled = false,
 	className,
 }: LocaleTabsProps) {
 	return (
@@ -313,9 +323,11 @@ export function LocaleTabs({
 			role="group"
 			aria-label={label}
 			data-slot="locale-tabs"
+			data-disabled={disabled ? '' : undefined}
 			className={cn(
 				'flex min-w-0 flex-wrap items-center',
 				appearance === 'tabs' ? 'gap-0.5 rounded-lg bg-muted/70 p-0.5' : 'gap-1.5',
+				disabled && (appearance === 'tabs' ? 'bg-muted/60 opacity-70 dark:bg-muted/40' : 'opacity-70'),
 				className,
 			)}
 		>
@@ -327,29 +339,36 @@ export function LocaleTabs({
 					<button
 						key={locale.code}
 						type="button"
+						disabled={disabled}
 						lang={locale.code}
 						title={locale.label}
 						aria-pressed={active}
 						aria-label={`${locale.label}, ${showCounts ? `${progress.filled} of ${progress.total} translated` : STATUS_LABEL[status]}`}
 						onClick={() => onValueChange(locale.code)}
 						className={cn(
-							'inline-flex shrink-0 items-center gap-1.5 rounded-md font-medium text-muted-foreground outline-none transition-colors hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/40',
+							'inline-flex shrink-0 items-center gap-1.5 rounded-md font-medium text-muted-foreground outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring/40 disabled:cursor-not-allowed',
+							!disabled && 'hover:text-foreground',
 							size === 'sm' ? 'h-6 px-1.5 text-[0.6875rem]' : 'h-8 px-2.5 text-xs',
-							appearance === 'pills' && 'rounded-full border border-input hover:bg-muted',
+							appearance === 'pills' && cn('rounded-full border border-input', !disabled && 'hover:bg-muted'),
+							appearance === 'pills' && disabled && 'bg-muted/50 dark:bg-muted/30',
 							active &&
-								(appearance === 'pills'
-									? 'border-foreground bg-foreground text-background hover:bg-foreground hover:text-background'
-									: 'bg-background text-foreground shadow-xs dark:bg-input'),
+								(disabled
+									? appearance === 'pills'
+										? 'border-muted-foreground/35 bg-muted text-muted-foreground dark:bg-muted/60'
+										: 'bg-background/70 text-muted-foreground shadow-none dark:bg-muted/60'
+									: appearance === 'pills'
+										? 'border-foreground bg-foreground text-background hover:bg-foreground hover:text-background'
+										: 'bg-background text-foreground shadow-xs dark:bg-input'),
 						)}
 					>
-						<LocaleFlag locale={locale} />
+						<LocaleFlag locale={locale} disabled={disabled} />
 						<span className="tracking-wide">{locale.code.toUpperCase()}</span>
 						{showCounts ? (
 							<span className="font-normal tabular-nums opacity-70">
 								{progress.filled}/{progress.total}
 							</span>
 						) : (
-							<StatusDot status={status} />
+							<StatusDot status={status} disabled={disabled} />
 						)}
 					</button>
 				);
@@ -465,20 +484,22 @@ export interface LocaleDropdownProps {
 	value: string;
 	onValueChange: (locale: string) => void;
 	getProgress: (locale: string) => LocaleProgress;
+	disabled?: boolean;
 }
 
-export function LocaleDropdown({ label, locales, value, onValueChange, getProgress }: LocaleDropdownProps) {
+export function LocaleDropdown({ label, locales, value, onValueChange, getProgress, disabled = false }: LocaleDropdownProps) {
 	const [open, setOpen] = React.useState(false);
 	const active = locales.find((locale) => sameLocale(locale.code, value)) ?? resolveLocale(value);
 
 	return (
-		<Popover open={open} onOpenChange={setOpen}>
+		<Popover open={open && !disabled} onOpenChange={setOpen}>
 			<PopoverTrigger
 				type="button"
+				disabled={disabled}
 				aria-label={`${label}: ${active.label}`}
-				className="inline-flex h-8 items-center gap-2 rounded-lg border border-input bg-background px-2.5 text-xs font-medium text-foreground outline-none transition-colors hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring/40 dark:bg-input/32"
+				className="inline-flex h-8 items-center gap-2 rounded-lg border border-input bg-background px-2.5 text-xs font-medium text-foreground outline-none transition-colors hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring/40 disabled:cursor-not-allowed disabled:bg-muted/65 disabled:text-muted-foreground disabled:opacity-70 disabled:hover:bg-muted/65 dark:bg-input/32 dark:disabled:bg-muted/40 dark:disabled:hover:bg-muted/40"
 			>
-				<LocaleFlag locale={active} />
+				<LocaleFlag locale={active} disabled={disabled} />
 				{active.label}
 				<ChevronDown aria-hidden="true" className="size-3.5 text-muted-foreground" />
 			</PopoverTrigger>

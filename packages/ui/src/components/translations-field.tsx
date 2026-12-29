@@ -224,10 +224,15 @@ export function TranslationsField({
 	}
 
 	return (
-		<div data-slot="translations-field" data-locale={active.code} className={cn('flex w-full min-w-0 flex-col gap-1.5', className)}>
+		<div
+			data-slot="translations-field"
+			data-locale={active.code}
+			data-disabled={disabled ? '' : undefined}
+			className={cn('flex w-full min-w-0 flex-col gap-1.5', className)}
+		>
 			<div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
 				{label != null && (
-					<label htmlFor={id} className="text-sm font-medium text-foreground">
+					<label htmlFor={id} className={cn('text-sm font-medium', disabled ? 'text-muted-foreground' : 'text-foreground')}>
 						{label}
 						{required && (
 							<span className="ms-1 text-destructive" aria-hidden="true">
@@ -243,6 +248,7 @@ export function TranslationsField({
 						value={active.code}
 						onValueChange={selectLocale}
 						getProgress={(locale) => ({ filled: hasText(textFor(locale)) ? 1 : 0, total: 1 })}
+						disabled={disabled}
 					/>
 					{allowAdd && !disabled && (
 						<AddLocaleButton

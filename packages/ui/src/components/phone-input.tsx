@@ -173,7 +173,13 @@ function PhoneInput({
 
 function PhoneInputGroup({ className, children, ...props }: React.ComponentProps<'div'>) {
 	return (
-		<InputGroup className={cn('overflow-hidden', className)} {...props}>
+		<InputGroup
+			className={cn(
+				'overflow-hidden has-[input:disabled]:bg-muted/65 dark:has-[input:disabled]:bg-muted/40',
+				className,
+			)}
+			{...props}
+		>
 			{children}
 		</InputGroup>
 	);
@@ -224,9 +230,9 @@ function CountrySelect({
 			<ComboboxTrigger
 				aria-label={selected ? labels.country.replace('{{country}}', selected.label) : labels.countryFallback}
 				data-slot="phone-input-country"
-				className="flex shrink-0 cursor-pointer items-center gap-2 self-stretch border-e border-input ps-3 pe-2 text-sm tabular-nums text-foreground outline-none hover:bg-accent/60 focus-visible:bg-accent/60 disabled:cursor-not-allowed data-popup-open:bg-accent/60"
+				className="flex shrink-0 cursor-pointer items-center gap-2 self-stretch border-e border-input ps-3 pe-2 text-sm tabular-nums text-foreground outline-none hover:bg-accent/60 focus-visible:bg-accent/60 disabled:cursor-not-allowed disabled:bg-muted/50 disabled:text-muted-foreground disabled:hover:bg-muted/50 dark:disabled:bg-muted/35 dark:disabled:hover:bg-muted/35 data-popup-open:bg-accent/60"
 			>
-				{selected && <PhoneFlag country={selected.value} countryName={selected.label} />}
+				{selected && <PhoneFlag country={selected.value} countryName={selected.label} disabled={disabled} />}
 				<span dir="ltr" className="[unicode-bidi:isolate]">
 					{selected?.code}
 				</span>
@@ -258,12 +264,24 @@ function CountrySelect({
 }
 
 /** 3:2 flag with a faint inset edge so white-heavy flags keep their shape on any surface. */
-function PhoneFlag({ country, countryName }: { country: PhoneCountry; countryName: string }) {
+function PhoneFlag({
+	country,
+	countryName,
+	disabled,
+}: {
+	country: PhoneCountry;
+	countryName: string;
+	disabled?: boolean;
+}) {
 	const Svg = useFlagComponents()?.[country];
 	return (
 		<span
 			data-slot="phone-flag"
-			className="relative flex h-3 w-4.5 shrink-0 overflow-hidden rounded-[2px] bg-muted after:absolute after:inset-0 after:rounded-[inherit] after:outline after:-outline-offset-1 after:outline-black/10 dark:after:outline-white/10 [&_svg]:size-full"
+			data-disabled={disabled ? '' : undefined}
+			className={cn(
+				'relative flex h-3 w-4.5 shrink-0 overflow-hidden rounded-[2px] bg-muted after:absolute after:inset-0 after:rounded-[inherit] after:outline after:-outline-offset-1 after:outline-black/10 dark:after:outline-white/10 [&_svg]:size-full',
+				disabled && 'grayscale opacity-50',
+			)}
 		>
 			{Svg && <Svg title={countryName} />}
 		</span>
@@ -271,14 +289,26 @@ function PhoneFlag({ country, countryName }: { country: PhoneCountry; countryNam
 }
 
 /** The flag of the country an E.164 number belongs to; a neutral globe when the number cannot be placed. */
-function CountryFlag({ number, className }: { number: string; className?: string }) {
+function CountryFlag({
+	number,
+	disabled,
+	className,
+}: {
+	number: string;
+	disabled?: boolean;
+	className?: string;
+}) {
 	const country = BasePhoneInput.parsePhoneNumber(number)?.country;
 	return (
-		<span className={cn('flex h-3 w-4.5 shrink-0 items-center justify-center', className)}>
+		<span
+			data-slot="country-flag"
+			data-disabled={disabled ? '' : undefined}
+			className={cn('flex h-3 w-4.5 shrink-0 items-center justify-center', className)}
+		>
 			{country ? (
-				<PhoneFlag country={country} countryName={country} />
+				<PhoneFlag country={country} countryName={country} disabled={disabled} />
 			) : (
-				<GlobeIcon className="size-3.5 text-muted-foreground" aria-hidden />
+				<GlobeIcon className={cn('size-3.5 text-muted-foreground', disabled && 'grayscale opacity-50')} aria-hidden />
 			)}
 		</span>
 	);

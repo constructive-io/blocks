@@ -60,6 +60,8 @@ export interface FlagRenderProps {
 	code: string;
 	/** Optional country display name for accessible alt text. */
 	name?: string;
+	/** Render the flag in a muted grayscale disabled state. */
+	disabled?: boolean;
 	className?: string;
 }
 
@@ -87,7 +89,7 @@ export function useFlagRenderer(override?: FlagRenderer): FlagRenderer | null {
 	return override ?? contextRenderer;
 }
 
-function DefaultCountryFlag({ code, name, className }: FlagRenderProps) {
+function DefaultCountryFlag({ code, name, disabled, className }: FlagRenderProps) {
 	const normalized = code.trim().toUpperCase();
 	const [uri, setUri] = React.useState<string | undefined>(() =>
 		normalized ? getCachedFlagDataUri(normalized) : undefined,
@@ -116,8 +118,10 @@ function DefaultCountryFlag({ code, name, className }: FlagRenderProps) {
 		return (
 			<span
 				data-slot="country-flag-badge"
+				data-disabled={disabled ? '' : undefined}
 				className={cn(
 					'inline-flex h-3.5 w-5 shrink-0 items-center justify-center rounded-[2px] text-muted-foreground',
+					disabled && 'grayscale opacity-50',
 					className,
 				)}
 			>
@@ -130,8 +134,10 @@ function DefaultCountryFlag({ code, name, className }: FlagRenderProps) {
 		<span
 			data-slot="country-flag-badge"
 			data-country-code={normalized}
+			data-disabled={disabled ? '' : undefined}
 			className={cn(
 				'relative inline-flex h-3.5 w-5 shrink-0 overflow-hidden rounded-[2px] bg-muted after:pointer-events-none after:absolute after:inset-0 after:rounded-[inherit] after:outline after:-outline-offset-1 after:outline-black/10 dark:after:outline-white/15',
+				disabled && 'grayscale opacity-50',
 				className,
 			)}
 		>
@@ -156,10 +162,10 @@ export interface CountryFlagBadgeProps extends FlagRenderProps {
  * Crisp 3:2 country flag badge backed by `@constructive-io/country-flags/browser`
  * or an injected `FlagRenderer`.
  */
-export function CountryFlagBadge({ code, name, className, renderFlag }: CountryFlagBadgeProps) {
+export function CountryFlagBadge({ code, name, disabled, className, renderFlag }: CountryFlagBadgeProps) {
 	const resolved = useFlagRenderer(renderFlag);
 	if (resolved) {
-		return <>{resolved({ code, name, className })}</>;
+		return <>{resolved({ code, name, disabled, className: cn(disabled && 'grayscale opacity-50', className) })}</>;
 	}
-	return <DefaultCountryFlag code={code} name={name} className={className} />;
+	return <DefaultCountryFlag code={code} name={name} disabled={disabled} className={className} />;
 }

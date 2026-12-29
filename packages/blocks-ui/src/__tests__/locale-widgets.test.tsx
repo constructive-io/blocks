@@ -139,3 +139,35 @@ it('offers a base language outside the common list by its code', () => {
 	pick('Title language', /Catalan/);
 	expect(screen.getByLabelText('Title')).toHaveProperty('placeholder', 'Hello');
 });
+
+it('disables locale controls and renders grayscale flags when disabled', () => {
+	render(
+		<DocumentRenderer
+			document={{
+				formatVersion: '1.0',
+				type: 'UISchema',
+				id: 'disabled-translations',
+				page: {
+					type: 'FormLocaleProvider',
+					key: 'locales',
+					props: { locales: ['en', 'es'] },
+					children: [
+						{ type: 'LocaleSwitcher', key: 'switcher', props: { disabled: true }, children: [] },
+						translated('title', 'Title', 'Input', { disabled: true }),
+					],
+				},
+			}}
+			registry={defaultBlockRegistry}
+			initialValues={{ title: { en: 'Hello', es: 'Hola' } }}
+		/>,
+	);
+
+	const switcherButtons = within(screen.getByRole('group', { name: 'Form language' })).getAllByRole('button');
+	const fieldButtons = within(screen.getByRole('group', { name: 'Title language' })).getAllByRole('button');
+	for (const button of [...switcherButtons, ...fieldButtons]) {
+		expect(button).toHaveProperty('disabled', true);
+		const flag = button.querySelector('[data-slot="country-flag-badge"]');
+		expect(flag?.className).toContain('grayscale');
+		expect(flag?.className).toContain('opacity-50');
+	}
+});
