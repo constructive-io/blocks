@@ -33,6 +33,7 @@ import type { SheetsRowIdentifier } from '../row-identity';
 import { appendFileElements, CONSTRUCTIVE_STORAGE_OBJECT_MIME, readStorageObject, storedFileElements } from '../uploads/storage-object';
 import { cn } from '../utils/cn';
 import { isImageFile, storedFilesOf } from '../utils/file.utils';
+import { formatCompactUuid, isCompactUuidField, isUuidString } from '../utils/uuid.utils';
 import { filePickerTransport, useOpenExternalLinkCard, useOpenFilePickerCard } from './card-stack-file-picker-card';
 import { externalLinkElement } from '../uploads/external-link-value';
 import { useOpenGeometryMapCard } from './card-stack-map-card';
@@ -161,21 +162,29 @@ function FieldValue({
 				<p className='text-sm break-all'>{cell.displayData}</p>
 			);
 		}
-		default:
-			return cell.displayData ? (
+		default: {
+			if (!cell.displayData) return <p className='text-muted-foreground text-sm'>{emptyText}</p>;
+			const compactUuid = isCompactUuidField(cell.meta?.cellType, name) && isUuidString(cell.displayData);
+			const shown = compactUuid ? formatCompactUuid(cell.displayData) : cell.displayData;
+			const exactTitle = typeof cell.meta?.title === 'string' && cell.meta.title !== shown
+				? cell.meta.title
+				: compactUuid
+					? cell.displayData
+					: undefined;
+			return (
 				<p
 					className={cn(
 						'text-sm break-words whitespace-pre-wrap',
-						(cell.kind === 'number' || TABULAR_TEXT_TYPES.has(cell.meta?.cellType ?? '')) && 'tabular-nums',
+						(compactUuid || cell.kind === 'number' || TABULAR_TEXT_TYPES.has(cell.meta?.cellType ?? '')) && 'tabular-nums',
+						compactUuid && 'font-mono text-xs',
 					)}
-					// A date, time or range shown differently from its stored text carries the exact text (and zone) here, as in the grid.
-					title={typeof cell.meta?.title === 'string' && cell.meta.title !== cell.displayData ? cell.meta.title : undefined}
+					// A date, time, range, or compact UUID shown differently from its stored text carries the exact text here, as in the grid.
+					title={exactTitle}
 				>
-					{cell.displayData}
+					{shown}
 				</p>
-			) : (
-				<p className='text-muted-foreground text-sm'>{emptyText}</p>
 			);
+		}
 	}
 }
 
