@@ -96,6 +96,7 @@ export function PageBlock({ props, children }: BlockProps) {
 export function FormBlock({ node, props, children }: BlockProps) {
 	const { onAction } = useRenderer();
 	const submitLabel = text(props, 'submitLabel') ?? (props.mode === 'update' ? 'Save' : 'Submit');
+	const hideSubmit = props.hideSubmit === true;
 
 	return (
 		<form
@@ -107,9 +108,16 @@ export function FormBlock({ node, props, children }: BlockProps) {
 			}}
 		>
 			{children}
-			<div className="flex gap-2">
-				<Button type="submit">{submitLabel}</Button>
-			</div>
+			{!hideSubmit && (
+				<div className="flex gap-2">
+					<Button
+						type="submit"
+						className="border-transparent bg-foreground text-background shadow-xs hover:bg-foreground/90"
+					>
+						{submitLabel}
+					</Button>
+				</div>
+			)}
 		</form>
 	);
 }
@@ -118,11 +126,23 @@ export function SectionBlock({ props, children }: BlockProps) {
 	const title = text(props, 'title');
 	const spacing = sectionSpacing(props.spacing);
 	const style = spacing ? { gap: SECTION_SPACING_SIZE[spacing] } : undefined;
+	const variant = text(props, 'variant');
 
 	if (!title) {
 		return (
 			<section className="flex flex-col gap-4" style={style}>
 				{children}
+			</section>
+		);
+	}
+
+	if (variant === 'plain') {
+		return (
+			<section className="flex flex-col gap-3 border-t border-border/70 pt-5 first:border-t-0 first:pt-0" style={style}>
+				<h2 className="text-base font-semibold tracking-tight text-foreground">{title}</h2>
+				<div className="flex flex-col gap-3" style={style}>
+					{children}
+				</div>
 			</section>
 		);
 	}

@@ -2809,6 +2809,30 @@
       ]
     },
     {
+      "name": "form-fields",
+      "type": "registry:ui",
+      "title": "Form Fields",
+      "description": "Unified h-10 form field controls covering text, numbers, dates, choices, relationships, content, and field states.",
+      "categories": [
+        "form"
+      ],
+      "docs": "Import: `import { QuantityInput, CurrencyInput, StatusSelect, TagFieldInput } from '@/components/ui/form-fields'`",
+      "dependencies": [
+        "lucide-react"
+      ],
+      "registryDependencies": [
+        "cn",
+        "popover",
+        "slider"
+      ],
+      "files": [
+        {
+          "path": "registry/constructive/ui/form-fields.tsx",
+          "type": "registry:ui"
+        }
+      ]
+    },
+    {
       "name": "input-group",
       "type": "registry:ui",
       "title": "Input Group",

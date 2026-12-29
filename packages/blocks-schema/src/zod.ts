@@ -18,6 +18,7 @@ import { z } from 'zod';
 import { UI_DOCUMENT_KIND } from './envelope';
 import type { UIDocument } from './envelope';
 import {
+	FIELD_ORIENTATIONS,
 	FIELD_WIDTHS,
 	ROW_ALIGNS,
 	ROW_GAPS,
@@ -29,10 +30,25 @@ import {
 export const uiNodeConstraintsSchema = nodeConstraintsSchema;
 
 export const fieldWidthSchema = z.enum(FIELD_WIDTHS);
+export const fieldOrientationSchema = z.enum(FIELD_ORIENTATIONS);
 export const rowGapSchema = z.enum(ROW_GAPS);
 export const rowAlignSchema = z.enum(ROW_ALIGNS);
 export const sectionSpacingSchema = z.enum(SECTION_SPACINGS);
 export const uiToneSchema = z.enum(UI_TONES);
+
+export const uiFieldOptionSchema = z.union([
+	z.string(),
+	z.object({
+		value: z.string(),
+		label: z.string().optional(),
+		tone: uiToneSchema.optional(),
+		icon: z.string().optional(),
+		avatarUrl: z.string().optional(),
+		initials: z.string().optional(),
+		href: z.string().optional(),
+		disabled: z.boolean().optional(),
+	}),
+]);
 
 export const uiNodePropsSchema = nodePropsSchema.extend({
 	fieldId: z.string().optional(),
@@ -43,8 +59,21 @@ export const uiNodePropsSchema = nodePropsSchema.extend({
 	required: z.boolean().optional(),
 	hidden: z.boolean().optional(),
 	disabled: z.boolean().optional(),
-	defaultValue: z.union([z.string(), z.number(), z.boolean(), z.null()]).optional(),
+	readOnly: z.boolean().optional(),
+	error: z.string().optional(),
+	defaultValue: z
+		.union([
+			z.string(),
+			z.number(),
+			z.boolean(),
+			z.null(),
+			z.array(z.unknown()),
+			z.record(z.string(), z.unknown()),
+		])
+		.optional(),
 	constraints: uiNodeConstraintsSchema.optional(),
+	options: z.array(uiFieldOptionSchema).optional(),
+	orientation: fieldOrientationSchema.optional(),
 	width: fieldWidthSchema.optional(),
 	gap: rowGapSchema.optional(),
 	align: rowAlignSchema.optional(),
