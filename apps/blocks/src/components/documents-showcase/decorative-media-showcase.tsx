@@ -251,6 +251,7 @@ export function DecorativeMediaShowcase() {
 	const { resolvedTheme, setTheme } = useTheme();
 	const [mounted, setMounted] = React.useState(false);
 	const [values, setValues] = React.useState<Record<string, unknown>>({});
+	const [submittedCount, setSubmittedCount] = React.useState(0);
 
 	React.useEffect(() => {
 		setMounted(true);
@@ -260,6 +261,11 @@ export function DecorativeMediaShowcase() {
 
 	const handleValuesChange = React.useCallback((next: Record<string, unknown>) => {
 		queueMicrotask(() => setValues(next));
+	}, []);
+
+	const handleSubmit = React.useCallback((submitted: Record<string, unknown>) => {
+		setValues(submitted);
+		setSubmittedCount((count) => count + 1);
 	}, []);
 
 	return (
@@ -290,6 +296,7 @@ export function DecorativeMediaShowcase() {
 						document={SHOWCASE_DOCUMENT}
 						registry={defaultBlockRegistry}
 						onChange={handleValuesChange}
+						onSubmit={handleSubmit}
 					/>
 				</div>
 
@@ -300,6 +307,7 @@ export function DecorativeMediaShowcase() {
 						</h2>
 						<span className="font-mono text-xs text-muted-foreground">
 							{Object.keys(values).length} field{Object.keys(values).length === 1 ? '' : 's'}
+							{submittedCount > 0 ? ` · submitted (${submittedCount})` : ''}
 						</span>
 					</div>
 					<pre
