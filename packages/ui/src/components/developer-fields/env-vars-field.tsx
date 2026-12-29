@@ -54,28 +54,95 @@ function nextId(): string {
 
 export function parseDotEnv(raw: string): EnvVarEntry[] {
 	const parsed: EnvVarEntry[] = [];
-	for (const line of raw.split(/\r?\n/)) {
-		const trimmed = line.trim();
-		if (!trimmed || trimmed.startsWith('#')) continue;
-		const cleaned = trimmed.startsWith('export ') ? trimmed.slice(7).trim() : trimmed;
-		const eqIndex = cleaned.indexOf('=');
-		if (eqIndex <= 0) continue;
-		const key = cleaned.slice(0, eqIndex).trim();
-		if (!key) continue;
-		let val = cleaned.slice(eqIndex + 1).trim();
-		if (
-			(val.startsWith('"') && val.endsWith('"') && val.length >= 2) ||
-			(val.startsWith("'") && val.endsWith("'") && val.length >= 2)
-		) {
-			val = val.slice(1, -1);
+	const len = raw.length;
+	let i = 0;
+
+	while (i < len) {
+		// Skip leading whitespace and blank lines
+		while (i < len && (raw[i] === ' ' || raw[i] === '\t' || raw[i] === '\r' || raw[i] === '\n')) {
+			i += 1;
 		}
-		parsed.push({
-			id: nextId(),
-			key,
-			value: val,
-			secret: SECRET_KEY_PATTERN.test(key),
-		});
+		if (i >= len) break;
+
+		// Skip comment lines
+		if (raw[i] === '#') {
+			while (i < len && raw[i] !== '\n') i += 1;
+			continue;
+		}
+
+		// Read up to '=' or end of line
+		const lineStart = i;
+		let eqIndex = -1;
+		while (i < len && raw[i] !== '\n' && raw[i] !== '\r') {
+			if (raw[i] === '=' && eqIndex === -1) {
+				eqIndex = i;
+				break;
+			}
+			i += 1;
+		}
+		if (eqIndex === -1) {
+			while (i < len && raw[i] !== '\n') i += 1;
+			continue;
+		}
+
+		let key = raw.slice(lineStart, eqIndex).trim();
+		if (key.startsWith('export ')) {
+			key = key.slice(7).trim();
+		}
+		i = eqIndex + 1;
+
+		// Skip horizontal whitespace after '='
+		while (i < len && (raw[i] === ' ' || raw[i] === '\t')) i += 1;
+
+		let val = '';
+		const quote = raw[i];
+		if (quote === '"' || quote === "'") {
+			i += 1;
+			let buf = '';
+			while (i < len) {
+				const ch = raw[i]!;
+				if (quote === '"' && ch === '\\' && i + 1 < len) {
+					const next = raw[i + 1]!;
+					if (next === 'n') buf += '\n';
+					else if (next === 'r') buf += '\r';
+					else if (next === 't') buf += '\t';
+					else buf += next;
+					i += 2;
+					continue;
+				}
+				if (ch === quote) {
+					i += 1;
+					break;
+				}
+				buf += ch;
+				i += 1;
+			}
+			val = buf;
+			// Consume rest of line (e.g. trailing comment)
+			while (i < len && raw[i] !== '\n') i += 1;
+		} else {
+			const valStart = i;
+			while (i < len && raw[i] !== '\n' && raw[i] !== '\r') {
+				// Strip unquoted inline comment preceded by whitespace
+				if (raw[i] === '#' && i > valStart && (raw[i - 1] === ' ' || raw[i - 1] === '\t')) {
+					break;
+				}
+				i += 1;
+			}
+			val = raw.slice(valStart, i).trim();
+			while (i < len && raw[i] !== '\n') i += 1;
+		}
+
+		if (key) {
+			parsed.push({
+				id: nextId(),
+				key,
+				value: val,
+				secret: SECRET_KEY_PATTERN.test(key),
+			});
+		}
 	}
+
 	return parsed;
 }
 
