@@ -124,13 +124,12 @@ function Field(props: FieldProps) {
 
 	const footer = (description || error || success || counter) ? (
 		<div className='flex items-start justify-between gap-3'>
-			<div className='min-w-0 flex-1'>
+			<div className='flex min-w-0 flex-1 flex-col gap-1'>
+				{description && <FieldDescription id={descriptionId}>{description}</FieldDescription>}
 				{error ? (
 					<FieldError id={errorId}>{error}</FieldError>
 				) : success ? (
 					<p className='text-xs font-normal text-emerald-600 dark:text-emerald-400'>{success}</p>
-				) : description ? (
-					<FieldDescription id={descriptionId}>{description}</FieldDescription>
 				) : null}
 			</div>
 			{counter && (
