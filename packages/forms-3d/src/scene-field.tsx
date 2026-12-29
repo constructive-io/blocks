@@ -23,11 +23,16 @@ function hasRef(value: unknown) {
 }
 
 function validFile(value: Record<string, unknown>) {
-	if (fileKeys.some((key) => value[key] !== undefined && typeof value[key] !== 'string')) return false;
-	const mime = typeof value.mimeType === 'string' ? value.mimeType.split(';', 1)[0].trim().toLowerCase() : '';
+	const file = value.file;
+	if (file !== undefined && !object(file)) return false;
+	if (fileKeys.some((key) =>
+		(value[key] !== undefined && typeof value[key] !== 'string') ||
+		(file?.[key] !== undefined && typeof file[key] !== 'string'))) return false;
+	const mimeType = value.mimeType ?? file?.mimeType;
+	const mime = typeof mimeType === 'string' ? mimeType.split(';', 1)[0].trim().toLowerCase() : '';
 	const genericBinary = mime === 'application/octet-stream' || mime === 'binary/octet-stream';
 	if (mime && !genericBinary && !THREE_D_MIME_TYPES.some((type) => type === mime)) return false;
-	const filename = [value.filename, value.url, value.storageUri].find((candidate): candidate is string =>
+	const filename = [value.filename ?? file?.filename, file?.url ?? value.url, file?.storageUri ?? value.storageUri].find((candidate): candidate is string =>
 		typeof candidate === 'string' && extensionOf(candidate) !== undefined);
 	return filename ? THREE_D_EXTENSIONS.some((ext) => ext === extensionOf(filename)) : !genericBinary;
 }
@@ -56,7 +61,7 @@ export const sceneAssetFieldDefinition = defineFormField<Record<string, unknown>
 	validate(value, _props, { required }) {
 		if (value == null) return required ? 'Choose a 3D asset.' : null;
 		if (!object(value)) return 'Enter a 3D asset reference.';
-		if (!validFile(value) || (value.file !== undefined && (!object(value.file) || !validFile(value.file)))) return formatError;
+		if (!validFile(value)) return formatError;
 		if (required && !hasRef(value) && !hasRef(value.file)) return 'Choose a 3D asset.';
 		if (value.cameraPose !== undefined) {
 			const pose = value.cameraPose;
