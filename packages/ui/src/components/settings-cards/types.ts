@@ -50,7 +50,6 @@ export interface SiteMember {
 	name?: string;
 	email: string;
 	avatarUrl?: string;
-	online?: boolean;
 	role: SiteMemberRole;
 }
 

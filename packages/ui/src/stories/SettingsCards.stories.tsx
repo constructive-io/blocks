@@ -41,8 +41,8 @@ function SettingsCardsDemo({ initialSection }: { initialSection?: SettingsSectio
 		metaDescription: 'An independent design practice.',
 	});
 	const [members, setMembers] = useState<SiteMember[]>([
-		{ id: 'riley', name: 'Riley Chen', email: 'riley@studio-north.example', role: 'owner', online: true },
-		{ id: 'jordan', name: 'Jordan Lee', email: 'jordan@studio-north.example', role: 'editor', online: true },
+		{ id: 'riley', name: 'Riley Chen', email: 'riley@studio-north.example', role: 'owner' },
+		{ id: 'jordan', name: 'Jordan Lee', email: 'jordan@studio-north.example', role: 'editor' },
 		{ id: 'sam', name: 'Sam Rivera', email: 'sam@studio-north.example', role: 'viewer' },
 	]);
 
