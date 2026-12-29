@@ -91,6 +91,69 @@ compose `@constructive-io/forms-markdown`'s `markdownFormRegistry` over
 `defaultBlockRegistry`. `FileUpload` records the selected file name only — the
 byte upload needs your storage adapter.
 
+## Users and avatars from Constructive
+
+`UserDirectoryProvider` and `AvatarUploadField` take any backend. The opt-in
+`@constructive-io/blocks-ui/connected` entry wires them to Constructive; it
+needs `@constructive-io/data`, and the storage SDK transport below needs
+`@constructive-io/react`.
+
+```tsx
+import {
+  ConstructiveUserDirectoryProvider,
+  createConstructiveAvatarUploadAdapter,
+  createConstructiveUserDirectoryAdapter
+} from '@constructive-io/blocks-ui/connected';
+import { createSdkStorageTransport } from '@constructive-io/ui/connected';
+
+// `storageClient` is the generated client of the dedicated `storage` API.
+const storage = createSdkStorageTransport({ client: storageClient, databaseId });
+
+const directory = createConstructiveUserDirectoryAdapter({
+  execute, // (document, variables) => Promise<data>, against the API that serves the table
+  table: 'org_members',
+  fieldMapping: { idField: 'member_id', nameField: 'full_name', subtitleField: 'email', avatarField: 'photo' },
+  queryParams: { first: 20, orderBy: 'FULL_NAME_ASC', filter: { active: { equalTo: true } } },
+  storage
+});
+
+const avatarUpload = createConstructiveAvatarUploadAdapter({ transport: storage, databaseId, bucketKey: 'avatars' });
+
+<ConstructiveUserDirectoryProvider directory={directory} avatarUpload={avatarUpload}>
+  <DocumentRenderer document={document} registry={defaultBlockRegistry} />
+</ConstructiveUserDirectoryProvider>;
+```
+
+The directory reads any table `_meta` describes. Avatar columns can hold an
+image or upload projection, a file id, or a URL. Search covers every name,
+username, email, phone and title column the table has; `searchFields` narrows it.
+
+Name each group of people once in `sources`, then pick from it with
+`<UserPicker source="administrators" />` or `userSource: 'administrators'` on a
+document node:
+
+```tsx
+const administrators = createConstructiveUserDirectoryAdapter({
+  execute,
+  storage,
+  table: 'org_members',
+  queryParams: { filter: { isAdmin: { equalTo: true } } }
+});
+
+<ConstructiveUserDirectoryProvider directory={directory} sources={{ administrators }}>
+```
+
+Outside a document, use `<ConstructiveAvatarUpload adapter={avatarUpload} />`.
+By default the field's value is the **file id**: it never expires, works for
+private buckets, and shows as a thumbnail wherever it is read through these
+adapters. Set `valueFormat: 'url'` when other code reads the column as a link.
+That needs a public bucket and waits for the server to confirm the upload. To
+write an image or upload column, use the projection from `onFileChange`; with it
+set, the field also waits for that confirmation, which those columns require.
+
+`Choose from Files` opens on the page's CardStack when there is one, else in a
+side sheet. Hide it with `chooseFromFiles={false}`.
+
 ## Form state
 
 Widgets own no state. Each one reads and writes the `DocumentRenderer` context

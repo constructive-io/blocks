@@ -1,7 +1,7 @@
 'use client';
 
 import * as React from 'react';
-import { Camera, Link2, Loader2, Trash2, Upload, User } from 'lucide-react';
+import { Camera, FolderOpen, Link2, Loader2, Trash2, Upload, User } from 'lucide-react';
 
 import { cn } from '../lib/utils';
 
@@ -12,6 +12,30 @@ export type AvatarUploadResult = string | { url: string };
 export type AvatarUploadHandler = (
 	file: File,
 ) => Promise<AvatarUploadResult> | AvatarUploadResult;
+
+/** A file the host's picker returned. Its name, type and size are checked like an upload's. */
+export interface AvatarFileChoice {
+	url: string;
+	name: string;
+	type: string;
+	size: number;
+}
+
+export interface AvatarChooseFileOptions {
+	accept: string;
+	/** The field's size limit, for pickers that can also upload. */
+	maxSizeBytes?: number;
+	/** Call when a file is chosen but not ready yet: the field shows its progress state until the promise settles. */
+	onProcessing?: () => void;
+}
+
+/** Opens the host's file picker. Resolves null when the user cancels. */
+export type AvatarChooseFileHandler = (options: AvatarChooseFileOptions) => Promise<AvatarFileChoice | null>;
+
+/** Turns a stored value into a displayable image URL. */
+export type AvatarUrlResolver = (
+	value: string,
+) => string | null | undefined | Promise<string | null | undefined>;
 
 export interface AvatarUploadFieldProps {
 	id?: string;
@@ -24,8 +48,10 @@ export interface AvatarUploadFieldProps {
 	 * When omitted, falls back to a local object URL preview so the field works standalone.
 	 */
 	onUpload?: AvatarUploadHandler;
-	/** Optional resolver to turn a stored key/path into a displayable image URL. */
-	resolveUrl?: (value: string) => string | undefined;
+	/** Optional resolver to turn a stored key, path or file id into a displayable image URL. */
+	resolveUrl?: AvatarUrlResolver;
+	/** Shows a `Choose from Files` action that opens the host's file picker. */
+	onChooseFile?: AvatarChooseFileHandler;
 	/** Semantic circular avatar preview size. Defaults to `'md'`. */
 	size?: AvatarUploadSize;
 	/** Explicit 1-2 character initials shown when empty or when image fails to load. */
@@ -43,6 +69,7 @@ export interface AvatarUploadFieldProps {
 	uploadLabel?: string;
 	replaceLabel?: string;
 	removeLabel?: string;
+	chooseFileLabel?: string;
 	externalUrlLabel?: string;
 	externalUrlPlaceholder?: string;
 	helperText?: string;
@@ -81,7 +108,7 @@ const IMAGE_EXTENSIONS_BY_MIME: Record<string, readonly string[]> = {
 
 const ALL_COMMON_IMAGE_EXTENSIONS = Object.values(IMAGE_EXTENSIONS_BY_MIME).flat();
 
-function matchesAccept(file: File, accept: string): boolean {
+function matchesAccept(file: Pick<File, 'name' | 'type'>, accept: string): boolean {
 	const tokens = accept
 		.split(',')
 		.map((token) => token.trim().toLowerCase())
@@ -130,6 +157,16 @@ function formatBytes(bytes: number): string {
 	return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
 }
 
+function describeFileProblem(
+	file: Pick<File, 'name' | 'type' | 'size'>,
+	accept: string,
+	maxSizeBytes?: number,
+): string | null {
+	if (!matchesAccept(file, accept)) return 'Unsupported file type. Please choose an accepted image file.';
+	if (maxSizeBytes && file.size > maxSizeBytes) return `Image must be ${formatBytes(maxSizeBytes)} or smaller.`;
+	return null;
+}
+
 export function AvatarUploadField({
 	id,
 	name,
@@ -137,6 +174,7 @@ export function AvatarUploadField({
 	onChange,
 	onUpload,
 	resolveUrl,
+	onChooseFile,
 	size = 'md',
 	initials,
 	fallbackName,
@@ -147,6 +185,7 @@ export function AvatarUploadField({
 	uploadLabel = 'Upload photo',
 	replaceLabel = 'Replace',
 	removeLabel = 'Remove',
+	chooseFileLabel = 'Choose from Files',
 	externalUrlLabel = 'Use External Link',
 	externalUrlPlaceholder = 'https://example.com/avatar.jpg',
 	helperText = 'PNG, JPG, WebP · Click or drag & drop',
@@ -170,10 +209,26 @@ export function AvatarUploadField({
 	const interactive = !disabled && !readOnly && !uploading;
 	const sizeSpec = SIZE_CLASSES[size] ?? SIZE_CLASSES.md;
 	const normalizedValue = typeof value === 'string' && value.trim().length > 0 ? value.trim() : null;
-	const displayUrl = React.useMemo(() => {
+	const resolution = React.useMemo(() => {
 		if (!normalizedValue) return null;
 		return resolveUrl ? (resolveUrl(normalizedValue) ?? normalizedValue) : normalizedValue;
 	}, [normalizedValue, resolveUrl]);
+	const [resolved, setResolved] = React.useState<{ from: unknown; url: string | null } | null>(null);
+
+	React.useEffect(() => {
+		if (!resolution || typeof resolution === 'string') return;
+		let cancelled = false;
+		const settle = (url: string | null) => {
+			if (!cancelled) setResolved({ from: resolution, url });
+		};
+		resolution.then((url) => settle(url ?? null), () => settle(null));
+		return () => {
+			cancelled = true;
+		};
+	}, [resolution]);
+
+	const displayUrl =
+		typeof resolution === 'string' ? resolution : resolved?.from === resolution ? (resolved?.url ?? null) : null;
 
 	React.useEffect(() => {
 		setImageError(false);
@@ -196,12 +251,9 @@ export function AvatarUploadField({
 			if (!interactive) return;
 			setLocalError(null);
 
-			if (!matchesAccept(file, accept)) {
-				setLocalError('Unsupported file type. Please choose an accepted image file.');
-				return;
-			}
-			if (maxSizeBytes && file.size > maxSizeBytes) {
-				setLocalError(`Image must be ${formatBytes(maxSizeBytes)} or smaller.`);
+			const problem = describeFileProblem(file, accept, maxSizeBytes);
+			if (problem) {
+				setLocalError(problem);
 				return;
 			}
 
@@ -242,6 +294,28 @@ export function AvatarUploadField({
 		if (!interactive) return;
 		fileInputRef.current?.click();
 	}, [interactive]);
+
+	const handleChooseFile = React.useCallback(async () => {
+		if (!interactive || !onChooseFile) return;
+		setLocalError(null);
+		try {
+			const choice = await onChooseFile({ accept, maxSizeBytes, onProcessing: () => setUploading(true) });
+			if (!choice) return;
+			const problem = describeFileProblem(choice, accept, maxSizeBytes);
+			if (problem) {
+				setLocalError(problem);
+				return;
+			}
+			revokeOwnedUrl();
+			setImageError(false);
+			setShowUrlInput(false);
+			onChange?.(choice.url);
+		} catch (err) {
+			setLocalError(err instanceof Error ? err.message : 'Failed to use the chosen file.');
+		} finally {
+			setUploading(false);
+		}
+	}, [interactive, onChooseFile, accept, maxSizeBytes, revokeOwnedUrl, onChange]);
 
 	const handleRemove = React.useCallback(() => {
 		if (!interactive) return;
@@ -407,6 +481,18 @@ export function AvatarUploadField({
 						>
 							<Upload aria-hidden="true" className="size-3.5" />
 							<span>{uploading ? 'Uploading…' : uploadLabel}</span>
+						</button>
+					)}
+
+					{onChooseFile && !disabled && !readOnly && (
+						<button
+							type="button"
+							disabled={uploading}
+							onClick={() => void handleChooseFile()}
+							className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-input bg-background px-2.5 text-xs font-medium text-muted-foreground transition-colors hover:bg-accent hover:text-foreground disabled:pointer-events-none disabled:opacity-50 dark:bg-input/24"
+						>
+							<FolderOpen aria-hidden="true" className="size-3.5" />
+							<span>{chooseFileLabel}</span>
 						</button>
 					)}
 

@@ -6,6 +6,7 @@ import {
 	type ListStorageObjectsInput,
 	type StorageBucketSummary,
 	type StorageBucketVisibility,
+	type StorageImageUrlOptions,
 	type StorageObjectSort,
 	type StorageObjectStatus,
 	type StorageObjectSummary,
@@ -243,6 +244,30 @@ export function createSdkStorageTransport({
 			if (signal?.aborted) throw abortError('Storage request was cancelled.');
 			const url = result?.file?.downloadUrl;
 			return typeof url === 'string' && url.length > 0 ? url : null;
+		},
+
+		async getImageUrls(fileIds: readonly string[], { width, signal }: StorageImageUrlOptions = {}) {
+			if (signal?.aborted) throw abortError('Storage request was cancelled.');
+			const urls = new Map<string, string>();
+			if (fileIds.length === 0) return urls;
+			const result = await client.file
+				.findMany({
+					select: {
+						id: true,
+						downloadUrl: { args: {} },
+						uploadUrl: { args: { width } },
+					},
+					where: { id: { in: [...fileIds] } },
+					first: fileIds.length,
+				})
+				.unwrap();
+			if (signal?.aborted) throw abortError('Storage request was cancelled.');
+			for (const file of result?.files?.nodes ?? []) {
+				// `uploadUrl` stays null until processing has filled the file's `upload` column.
+				const url = file.uploadUrl || file.downloadUrl;
+				if (url) urls.set(file.id, url);
+			}
+			return urls;
 		},
 
 		async deleteObject(fileId: string, signal?: AbortSignal): Promise<void> {

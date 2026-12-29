@@ -11,7 +11,7 @@
 // in `extensions.code`). So the write is retried with backoff for a bounded
 // time. A row the job `rejected` never becomes live, so that answer stops at once.
 
-import { getErrorCode, toError, type ColumnModel, type TableModel } from '@constructive-io/data';
+import { getErrorCode, isSignedStorageUrl, toError, type ColumnModel, type TableModel } from '@constructive-io/data';
 
 import type { SheetsBackendAdapter } from '../adapter/sheets-adapter';
 import { responseErrorsOf, type SheetsExecuteFn } from '../context/sheets-execute';
@@ -94,15 +94,6 @@ export interface FileCellWrite {
 	signal?: AbortSignal;
 }
 
-/** True for a URL that carries a storage signature, which expires. */
-function isSignedUrl(url: string): boolean {
-	try {
-		return [...new URL(url).searchParams.keys()].some((name) => /^(x-amz-|x-goog-|signature$|awsaccesskeyid$)/i.test(name));
-	} catch {
-		return false;
-	}
-}
-
 export const LINK_NEEDS_PUBLIC_MESSAGE =
 	'This column stores a link to each file, so it needs a public bucket. The file was stored without a public address.';
 
@@ -123,7 +114,7 @@ export async function resolveFileLink(
 		const url = (await resolveUrls([fileId], signal)).get(fileId);
 		if (signal?.aborted) throw signal.reason ?? new Error('Cancelled');
 		if (url) {
-			if (isSignedUrl(url)) throw new Error(LINK_NEEDS_PUBLIC_MESSAGE);
+			if (isSignedStorageUrl(url)) throw new Error(LINK_NEEDS_PUBLIC_MESSAGE);
 			return url;
 		}
 		if (Date.now() - started + delay > policy.timeoutMs) throw new FileProcessingTimeoutError();

@@ -196,10 +196,14 @@ export {
 } from './components/relation-pickers';
 export {
 	AvatarUploadField,
+	type AvatarChooseFileHandler,
+	type AvatarChooseFileOptions,
+	type AvatarFileChoice,
 	type AvatarUploadFieldProps,
 	type AvatarUploadHandler,
 	type AvatarUploadResult,
 	type AvatarUploadSize,
+	type AvatarUrlResolver,
 } from './components/avatar-upload-field';
 export {
 	FormWizard,

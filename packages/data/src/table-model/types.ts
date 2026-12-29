@@ -87,6 +87,8 @@ export type ColumnSemantic =
 export interface ColumnModel {
 	/** GraphQL field name on the row type. */
 	name: string;
+	/** SQL column name, when `_meta` reports it. */
+	columnName?: string;
 	/** Column comment, or null. */
 	description: string | null;
 	/** Value kind, wire shape and write shape. */

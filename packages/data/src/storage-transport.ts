@@ -506,6 +506,21 @@ export interface UploadStorageObjectInput {
 	signal?: AbortSignal;
 }
 
+export interface StorageImageUrlOptions {
+	/** Rendered width wanted, in device pixels. */
+	width?: number;
+	signal?: AbortSignal;
+}
+
+/** True for a URL that carries a storage signature: it expires, so it must not be stored. */
+export function isSignedStorageUrl(url: string): boolean {
+	try {
+		return [...new URL(url).searchParams.keys()].some((name) => /^(x-amz-|x-goog-|signature$|awsaccesskeyid$)/i.test(name));
+	} catch {
+		return false;
+	}
+}
+
 /**
  * Shared headless transport for the dedicated Constructive `storage` API.
  * Implementations target an explicit storage endpoint or SDK client — never
@@ -518,5 +533,10 @@ export interface StorageTransport {
 	listObjects(input: ListStorageObjectsInput): Promise<StorageObjectSummary[]>;
 	uploadObject(input: UploadStorageObjectInput): Promise<StorageUploadPayload>;
 	getDownloadUrl(fileId: string, signal?: AbortSignal): Promise<string | null>;
+	/**
+	 * Display URLs by file id: the narrowest rendered version at least `width`
+	 * pixels wide, else the source file. Files the reader cannot fetch are left out.
+	 */
+	getImageUrls?(fileIds: readonly string[], options?: StorageImageUrlOptions): Promise<Map<string, string>>;
 	deleteObject(fileId: string, signal?: AbortSignal): Promise<void>;
 }
