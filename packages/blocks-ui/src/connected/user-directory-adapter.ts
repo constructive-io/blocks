@@ -125,7 +125,7 @@ function listColumns(mapping: ResolvedUserFieldMapping, model: TableModel, selec
 	];
 }
 
-/** Sort by the server's enum values (`FULL_NAME_ASC`) or by column name, ascending. */
+/** Sort by the server's enum values (`FULL_NAME_ASC`, `PRIMARY_KEY_ASC`, `NATURAL`) or by column name, ascending. */
 function sortSpecs(
 	model: TableModel,
 	orderBy: string | readonly string[] | undefined,
@@ -137,12 +137,18 @@ function sortSpecs(
 			? [{ field: nameField, direction: 'asc' }]
 			: undefined;
 	}
-	return values.map((value) => {
-		for (const column of model.columns) {
-			if (column.sort?.asc === value) return { field: column.name, direction: 'asc' };
-			if (column.sort?.desc === value) return { field: column.name, direction: 'desc' };
+	return values.flatMap((value): SortSpec[] => {
+		if (value === 'NATURAL') return [];
+		const primaryKey = /^PRIMARY_KEY_(ASC|DESC)$/.exec(value);
+		if (primaryKey) {
+			const direction = primaryKey[1] === 'DESC' ? 'desc' : 'asc';
+			return model.primaryKey.map((field) => ({ field, direction }));
 		}
-		return { field: findColumn(model, value)?.name ?? value, direction: 'asc' };
+		for (const column of model.columns) {
+			if (column.sort?.asc === value) return [{ field: column.name, direction: 'asc' }];
+			if (column.sort?.desc === value) return [{ field: column.name, direction: 'desc' }];
+		}
+		return [{ field: findColumn(model, value)?.name ?? value, direction: 'asc' }];
 	});
 }
 
