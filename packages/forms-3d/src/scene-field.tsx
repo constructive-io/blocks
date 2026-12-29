@@ -25,11 +25,11 @@ function hasRef(value: unknown) {
 function validFile(value: Record<string, unknown>) {
 	if (fileKeys.some((key) => value[key] !== undefined && typeof value[key] !== 'string')) return false;
 	const mime = typeof value.mimeType === 'string' ? value.mimeType.split(';', 1)[0].trim().toLowerCase() : '';
-	if (mime && mime !== 'application/octet-stream' && mime !== 'binary/octet-stream' &&
-		!THREE_D_MIME_TYPES.some((type) => type === mime)) return false;
+	const genericBinary = mime === 'application/octet-stream' || mime === 'binary/octet-stream';
+	if (mime && !genericBinary && !THREE_D_MIME_TYPES.some((type) => type === mime)) return false;
 	const filename = [value.filename, value.url, value.storageUri].find((candidate): candidate is string =>
 		typeof candidate === 'string' && extensionOf(candidate) !== undefined);
-	return !filename || THREE_D_EXTENSIONS.some((ext) => ext === extensionOf(filename));
+	return filename ? THREE_D_EXTENSIONS.some((ext) => ext === extensionOf(filename)) : !genericBinary;
 }
 
 export const sceneAssetFieldDefinition = defineFormField<Record<string, unknown>, SceneAssetValue>({

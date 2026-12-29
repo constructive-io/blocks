@@ -59,6 +59,7 @@ describe('3D scene field', () => {
 		const context = { node, values: {}, required: true };
 		const file = { id: 'asset-1', filename: 'scene.glb', mimeType };
 		expect(registry.validate(node, { file }, context)).toBeNull();
+		expect(registry.validate(node, { id: 'file-1', mimeType }, context)).toMatch(/format/i);
 		expect(registry.validate(node, { file: { ...file, filename: 'scene.png' } }, context)).toMatch(/format/i);
 	});
 
