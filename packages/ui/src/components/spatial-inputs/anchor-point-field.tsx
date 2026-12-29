@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback } from 'react';
+import { useCallback, useRef } from 'react';
 
 import { useControllableState } from '../../lib/use-controllable-state';
 import { cn } from '../../lib/utils';
@@ -66,12 +66,18 @@ function AnchorPointField({
 	const activeRow = Math.floor(activeIndex / 3);
 	const activeCol = activeIndex % 3;
 
+	const nodeRefs = useRef<Partial<Record<AnchorPointValue, SVGGElement | null>>>({});
+
 	const selectByGrid = useCallback(
-		(row: number, col: number) => {
+		(row: number, col: number, moveFocus = false) => {
 			if (disabled) return;
 			const r = Math.min(2, Math.max(0, row));
 			const c = Math.min(2, Math.max(0, col));
-			setValue(ANCHOR_POINTS[r * 3 + c]);
+			const nextPoint = ANCHOR_POINTS[r * 3 + c];
+			setValue(nextPoint);
+			if (moveFocus) {
+				nodeRefs.current[nextPoint]?.focus();
+			}
 		},
 		[disabled, setValue],
 	);
@@ -150,6 +156,9 @@ function AnchorPointField({
 						return (
 							<g
 								key={point}
+								ref={(el) => {
+									nodeRefs.current[point] = el;
+								}}
 								data-slot="anchor-point-node"
 								data-anchor={point}
 								data-selected={isSelected ? 'true' : 'false'}
@@ -162,16 +171,16 @@ function AnchorPointField({
 									if (disabled) return;
 									if (event.key === 'ArrowRight') {
 										event.preventDefault();
-										selectByGrid(row, col + 1);
+										selectByGrid(row, col + 1, true);
 									} else if (event.key === 'ArrowLeft') {
 										event.preventDefault();
-										selectByGrid(row, col - 1);
+										selectByGrid(row, col - 1, true);
 									} else if (event.key === 'ArrowDown') {
 										event.preventDefault();
-										selectByGrid(row + 1, col);
+										selectByGrid(row + 1, col, true);
 									} else if (event.key === 'ArrowUp') {
 										event.preventDefault();
-										selectByGrid(row - 1, col);
+										selectByGrid(row - 1, col, true);
 									} else if (event.key === 'Enter' || event.key === ' ') {
 										event.preventDefault();
 										selectByGrid(row, col);
