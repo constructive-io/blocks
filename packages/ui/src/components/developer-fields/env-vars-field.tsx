@@ -1,16 +1,29 @@
 'use client';
 
 import * as React from 'react';
-import { Eye, EyeOff } from 'lucide-react';
+import {
+	ClipboardPaste,
+	Copy,
+	Eye,
+	EyeOff,
+	Lock,
+	MoreHorizontal,
+	Plus,
+	Trash2,
+	Unlock,
+} from 'lucide-react';
 
 import { useControllableState } from '../../lib/use-controllable-state';
 import { cn } from '../../lib/utils';
 import {
-	CollectionAddButton,
-	CompoundInputGroup,
-	IconButton,
-	RemoveButton,
-} from '../field-primitives';
+	DropdownMenu,
+	DropdownMenuContent,
+	DropdownMenuItem,
+	DropdownMenuSeparator,
+	DropdownMenuTrigger,
+} from '../dropdown-menu';
+import { IconButton } from '../field-primitives';
+import { Popover, PopoverContent, PopoverTrigger } from '../popover';
 
 export interface EnvVarEntry {
 	id: string;
@@ -39,6 +52,33 @@ function nextId(): string {
 	return `env-${Math.random().toString(36).slice(2, 9)}`;
 }
 
+export function parseDotEnv(raw: string): EnvVarEntry[] {
+	const parsed: EnvVarEntry[] = [];
+	for (const line of raw.split(/\r?\n/)) {
+		const trimmed = line.trim();
+		if (!trimmed || trimmed.startsWith('#')) continue;
+		const cleaned = trimmed.startsWith('export ') ? trimmed.slice(7).trim() : trimmed;
+		const eqIndex = cleaned.indexOf('=');
+		if (eqIndex <= 0) continue;
+		const key = cleaned.slice(0, eqIndex).trim();
+		if (!key) continue;
+		let val = cleaned.slice(eqIndex + 1).trim();
+		if (
+			(val.startsWith('"') && val.endsWith('"') && val.length >= 2) ||
+			(val.startsWith("'") && val.endsWith("'") && val.length >= 2)
+		) {
+			val = val.slice(1, -1);
+		}
+		parsed.push({
+			id: nextId(),
+			key,
+			value: val,
+			secret: SECRET_KEY_PATTERN.test(key),
+		});
+	}
+	return parsed;
+}
+
 export function EnvVarsField({
 	value,
 	defaultValue = DEFAULT_ENTRIES,
@@ -56,6 +96,8 @@ export function EnvVarsField({
 		onChange,
 	});
 	const [revealed, setRevealed] = React.useState<Record<string, boolean>>({});
+	const [pasteOpen, setPasteOpen] = React.useState(false);
+	const [pasteText, setPasteText] = React.useState('');
 
 	const updateEntry = (entryId: string, patch: Partial<EnvVarEntry>) => {
 		setEntries(
@@ -74,6 +116,18 @@ export function EnvVarsField({
 		setEntries(entries.filter((entry) => entry.id !== entryId));
 	};
 
+	const duplicateEntry = (entry: EnvVarEntry) => {
+		const idx = entries.findIndex((item) => item.id === entry.id);
+		const copy: EnvVarEntry = {
+			...entry,
+			id: nextId(),
+			key: entry.key ? `${entry.key}_COPY` : '',
+		};
+		const next = [...entries];
+		next.splice(idx + 1, 0, copy);
+		setEntries(next);
+	};
+
 	const addEntry = () => {
 		setEntries([...entries, { id: nextId(), key: '', value: '', secret: false }]);
 	};
@@ -87,105 +141,257 @@ export function EnvVarsField({
 		setRevealed((prev) => ({ ...prev, [entry.id]: !prev[entry.id] }));
 	};
 
+	const toggleSecretFlag = (entry: EnvVarEntry) => {
+		const nextSecret = !entry.secret;
+		updateEntry(entry.id, { secret: nextSecret });
+		if (nextSecret) {
+			setRevealed((prev) => ({ ...prev, [entry.id]: false }));
+		}
+	};
+
+	const applyPaste = () => {
+		const imported = parseDotEnv(pasteText);
+		if (imported.length === 0) {
+			setPasteOpen(false);
+			return;
+		}
+		const merged = [...entries];
+		for (const item of imported) {
+			const existingIdx = merged.findIndex((existing) => existing.key === item.key);
+			if (existingIdx >= 0) {
+				merged[existingIdx] = {
+					...merged[existingIdx]!,
+					value: item.value,
+					secret: merged[existingIdx]!.secret || item.secret,
+				};
+			} else {
+				merged.push(item);
+			}
+		}
+		setEntries(merged);
+		setPasteText('');
+		setPasteOpen(false);
+	};
+
 	return (
 		<div
 			id={id}
 			role="group"
 			data-slot="env-vars-field"
-			className={cn('grid gap-2.5', className)}
+			aria-invalid={invalid || undefined}
+			className={cn(
+				'grid gap-0 text-sm',
+				disabled && 'opacity-64',
+				className,
+			)}
 		>
-			{entries.map((entry, index) => {
-				const isMasked = Boolean(entry.secret) && !revealed[entry.id];
-				return (
-					<div
-						key={entry.id}
-						data-slot="env-var-row"
-						className="group grid grid-cols-[minmax(6.75rem,8.5rem)_minmax(0,1fr)_2rem] items-center gap-2"
-					>
-						<input
-							type="text"
-							spellCheck={false}
-							aria-label={`Variable ${index + 1} key`}
-							aria-invalid={invalid || undefined}
-							placeholder="KEY_NAME"
-							value={entry.key}
-							disabled={disabled}
-							readOnly={readOnly}
-							onChange={(event) => updateEntry(entry.id, { key: event.target.value })}
-							className={cn(
-								'h-11 w-full min-w-0 rounded-lg border border-input bg-muted/55 px-3 font-mono text-xs font-medium leading-none text-foreground shadow-2xs outline-none transition-[border-color,box-shadow]',
-								'placeholder:text-muted-foreground/70',
-								'hover:not-disabled:not-focus-visible:not-aria-invalid:border-foreground/25',
-								'focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/25 focus-visible:shadow-none',
-								'aria-invalid:border-destructive/60',
-								'disabled:cursor-not-allowed disabled:opacity-64 disabled:shadow-none',
-								'dark:bg-muted/35',
-							)}
-						/>
-
-						<CompoundInputGroup
-							size="md"
-							disabled={disabled}
-							invalid={invalid}
-							className="items-center"
-						>
-							<input
-								type={isMasked ? 'password' : 'text'}
-								spellCheck={false}
-								aria-label={`Variable ${index + 1} value`}
-								aria-invalid={invalid || undefined}
-								placeholder="value"
-								value={entry.value}
+			<div
+				data-slot="env-vars-header"
+				className="grid grid-cols-[minmax(6.75rem,38%)_minmax(0,1fr)_auto] items-center gap-3 border-b border-border/75 pb-2 text-xs font-medium text-muted-foreground"
+			>
+				<div className="px-1">Key</div>
+				<div className="px-2">Value</div>
+				<div className="flex items-center justify-end">
+					{!readOnly && (
+						<Popover open={pasteOpen} onOpenChange={setPasteOpen}>
+							<PopoverTrigger
 								disabled={disabled}
-								readOnly={readOnly}
-								onChange={(event) => updateEntry(entry.id, { value: event.target.value })}
+								aria-label="Paste .env"
 								className={cn(
-									'h-full min-w-0 flex-1 bg-transparent pl-3 pr-2 text-sm text-foreground outline-none',
-									isMasked
-										? 'font-sans text-[14px] leading-none tracking-[0.08em]'
-										: 'leading-none',
-									'placeholder:tracking-normal placeholder:text-muted-foreground/70',
-								)}
-							/>
-
-							<IconButton
-								size="sm"
-								variant="ghost"
-								disabled={disabled}
-								aria-label={isMasked ? `Reveal ${entry.key || 'variable'}` : `Hide ${entry.key || 'variable'}`}
-								onClick={() => toggleMask(entry)}
-								className={cn(
-									'mr-1.5',
-									!entry.secret && 'opacity-0 group-hover:opacity-100 focus-visible:opacity-100',
+									'inline-flex h-7.5 cursor-pointer items-center gap-1.5 rounded-lg border border-border bg-background px-2.5 text-xs font-medium text-foreground shadow-2xs outline-none transition-colors',
+									'hover:not-disabled:border-foreground/25 hover:not-disabled:bg-accent/50',
+									'focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/25',
+									'disabled:cursor-not-allowed disabled:opacity-50',
+									'dark:bg-input/32',
 								)}
 							>
-								{isMasked ? (
-									<Eye className="size-4" strokeWidth={1.75} />
-								) : (
-									<EyeOff className="size-4" strokeWidth={1.75} />
-								)}
-							</IconButton>
-						</CompoundInputGroup>
+								<ClipboardPaste className="size-3.5 text-muted-foreground" strokeWidth={1.75} aria-hidden="true" />
+								<span>Paste .env</span>
+							</PopoverTrigger>
+							<PopoverContent align="end" className="w-80 p-3">
+								<div className="grid gap-2.5">
+									<div className="text-xs font-medium text-foreground">Paste .env entries</div>
+									<textarea
+										aria-label=".env content"
+										rows={4}
+										spellCheck={false}
+										placeholder={'NODE_ENV=production\nPORT=3000\nAPI_KEY=sk_live_...'}
+										value={pasteText}
+										onChange={(event) => setPasteText(event.target.value)}
+										className="w-full resize-none rounded-lg border border-input bg-background p-2.5 font-mono text-xs text-foreground outline-none focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/25"
+									/>
+									<div className="flex items-center justify-end gap-2">
+										<button
+											type="button"
+											onClick={() => setPasteOpen(false)}
+											className="inline-flex h-8 cursor-pointer items-center rounded-md px-2.5 text-xs font-medium text-muted-foreground hover:bg-accent hover:text-foreground"
+										>
+											Cancel
+										</button>
+										<button
+											type="button"
+											onClick={applyPaste}
+											className="inline-flex h-8 cursor-pointer items-center rounded-md bg-info px-3 text-xs font-medium text-info-foreground hover:opacity-90"
+										>
+											Import
+										</button>
+									</div>
+								</div>
+							</PopoverContent>
+						</Popover>
+					)}
+				</div>
+			</div>
 
-						<RemoveButton
-							variant="row"
-							disabled={disabled || readOnly}
-							aria-label={`Remove ${entry.key || `variable ${index + 1}`}`}
-							onClick={() => removeEntry(entry.id)}
-						/>
+			<div data-slot="env-vars-rows" className="divide-y divide-border/70">
+				{entries.length === 0 ? (
+					<div className="flex h-11 items-center px-1 text-xs text-muted-foreground">
+						No environment variables
 					</div>
-				);
-			})}
+				) : (
+					entries.map((entry, index) => {
+						const isMasked = Boolean(entry.secret) && !revealed[entry.id];
+						return (
+							<div
+								key={entry.id}
+								data-slot="env-var-row"
+								className="group grid min-h-11 grid-cols-[minmax(6.75rem,38%)_minmax(0,1fr)_auto] items-center gap-3 py-1"
+							>
+								<div className="flex min-w-0 items-center gap-1.5">
+									<input
+										type="text"
+										spellCheck={false}
+										aria-label={`Variable ${index + 1} key`}
+										aria-invalid={invalid || undefined}
+										placeholder="KEY_NAME"
+										value={entry.key}
+										disabled={disabled}
+										readOnly={readOnly}
+										onChange={(event) => updateEntry(entry.id, { key: event.target.value })}
+										className={cn(
+											'h-9 max-w-full min-w-[2.5rem] [field-sizing:content] rounded-lg border border-transparent bg-transparent px-1 font-mono text-[13px] font-medium leading-none text-foreground outline-none transition-[border-color,box-shadow]',
+											'placeholder:text-muted-foreground/60',
+											'focus-visible:w-full focus-visible:border-info focus-visible:bg-background focus-visible:px-2 focus-visible:ring-2 focus-visible:ring-info/20',
+											'disabled:cursor-not-allowed',
+										)}
+									/>
+									{entry.secret && (
+										<Lock
+											data-slot="env-var-secret-lock"
+											className="size-3.5 shrink-0 text-muted-foreground"
+											strokeWidth={1.75}
+											aria-hidden="true"
+										/>
+									)}
+								</div>
+
+								<div className="flex min-w-0 items-center">
+									<input
+										type={isMasked ? 'password' : 'text'}
+										spellCheck={false}
+										aria-label={`Variable ${index + 1} value`}
+										aria-invalid={invalid || undefined}
+										placeholder="value"
+										value={entry.value}
+										disabled={disabled}
+										readOnly={readOnly}
+										onChange={(event) => updateEntry(entry.id, { value: event.target.value })}
+										className={cn(
+											'h-9 w-full min-w-0 rounded-lg border border-transparent bg-transparent px-2 text-foreground outline-none transition-[border-color,box-shadow]',
+											'placeholder:tracking-normal placeholder:text-muted-foreground/60',
+											'focus-visible:border-info focus-visible:bg-background focus-visible:ring-2 focus-visible:ring-info/20',
+											'disabled:cursor-not-allowed',
+											isMasked
+												? 'font-sans text-[15px] leading-none tracking-[0.14em]'
+												: 'font-mono text-[13px] leading-none',
+										)}
+									/>
+								</div>
+
+								<div className="flex shrink-0 items-center gap-0.5">
+									<IconButton
+										size="sm"
+										variant="ghost"
+										disabled={disabled}
+										aria-label={
+											isMasked
+												? `Reveal ${entry.key || 'variable'}`
+												: `Hide ${entry.key || 'variable'}`
+										}
+										onClick={() => toggleMask(entry)}
+										className={cn(
+											!entry.secret &&
+												'opacity-0 group-hover:opacity-100 focus-visible:opacity-100',
+										)}
+									>
+										{isMasked ? (
+											<Eye className="size-4" strokeWidth={1.75} />
+										) : (
+											<EyeOff className="size-4" strokeWidth={1.75} />
+										)}
+									</IconButton>
+
+									{!readOnly && (
+										<DropdownMenu>
+											<DropdownMenuTrigger asChild>
+												<IconButton
+													size="sm"
+													variant="ghost"
+													disabled={disabled}
+													aria-label={`Actions for ${entry.key || `variable ${index + 1}`}`}
+												>
+													<MoreHorizontal className="size-4" strokeWidth={1.75} />
+												</IconButton>
+											</DropdownMenuTrigger>
+											<DropdownMenuContent align="end">
+												<DropdownMenuItem onClick={() => toggleSecretFlag(entry)}>
+													{entry.secret ? (
+														<Unlock className="size-4" strokeWidth={1.75} />
+													) : (
+														<Lock className="size-4" strokeWidth={1.75} />
+													)}
+													<span>{entry.secret ? 'Unmark secret' : 'Mark as secret'}</span>
+												</DropdownMenuItem>
+												<DropdownMenuItem onClick={() => duplicateEntry(entry)}>
+													<Copy className="size-4" strokeWidth={1.75} />
+													<span>Duplicate</span>
+												</DropdownMenuItem>
+												<DropdownMenuSeparator />
+												<DropdownMenuItem
+													variant="destructive"
+													onClick={() => removeEntry(entry.id)}
+												>
+													<Trash2 className="size-4" strokeWidth={1.75} />
+													<span>Remove</span>
+												</DropdownMenuItem>
+											</DropdownMenuContent>
+										</DropdownMenu>
+									)}
+								</div>
+							</div>
+						);
+					})
+				)}
+			</div>
 
 			{!readOnly && (
-				<CollectionAddButton
-					variant="primary"
-					aria-label={addLabel}
-					disabled={disabled}
-					onClick={addEntry}
-				>
-					{addLabel}
-				</CollectionAddButton>
+				<div className="border-t border-border/75 pt-2">
+					<button
+						type="button"
+						aria-label={addLabel}
+						disabled={disabled}
+						onClick={addEntry}
+						className={cn(
+							'inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-md px-1 text-sm font-medium text-info outline-none transition-colors',
+							'hover:not-disabled:bg-info/10 hover:not-disabled:px-2',
+							'focus-visible:ring-2 focus-visible:ring-ring/35',
+							'disabled:cursor-not-allowed disabled:opacity-50',
+						)}
+					>
+						<Plus className="size-4 shrink-0" strokeWidth={2} aria-hidden="true" />
+						<span>{addLabel}</span>
+					</button>
+				</div>
 			)}
 		</div>
 	);

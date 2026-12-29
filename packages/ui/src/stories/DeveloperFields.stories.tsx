@@ -51,11 +51,19 @@ function DeveloperFieldsShowcase() {
 	});
 	const [envVars, setEnvVars] = React.useState<EnvVarEntry[]>([
 		{ id: 'env-1', key: 'NODE_ENV', value: 'production', secret: false },
-		{ id: 'env-2', key: 'API_KEY', value: 'sk_live_98f2a1c4d7e0', secret: true },
+		{ id: 'env-2', key: 'PORT', value: '3000', secret: false },
+		{ id: 'env-3', key: 'API_KEY', value: 'sk_live_98f2a1c4d7e0', secret: true },
 	]);
 	const [schemaProps, setSchemaProps] = React.useState<JsonSchemaProperty[]>([
 		{ id: 'prop-1', name: 'title', type: 'string', required: true },
 		{ id: 'prop-2', name: 'count', type: 'integer', required: false },
+		{
+			id: 'prop-3',
+			name: 'metadata',
+			type: 'object',
+			required: false,
+			properties: [{ id: 'prop-4', name: 'source', type: 'string', required: false }],
+		},
 	]);
 	const [webhook, setWebhook] = React.useState<WebhookValue>({
 		method: 'POST',

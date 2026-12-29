@@ -5309,6 +5309,7 @@
       ],
       "registryDependencies": [
         "checkbox",
+        "dropdown-menu",
         "field-primitives",
         "input",
         "popover",
