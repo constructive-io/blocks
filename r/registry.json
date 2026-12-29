@@ -6641,6 +6641,11 @@
           "type": "registry:component"
         },
         {
+          "path": "registry/constructive/blocks/sheets/cell-types/array-value.ts",
+          "target": "@ui/sheets/cell-types/array-value.ts",
+          "type": "registry:lib"
+        },
+        {
           "path": "registry/constructive/blocks/sheets/cell-types/cell-registry-defaults.ts",
           "target": "@ui/sheets/cell-types/cell-registry-defaults.ts",
           "type": "registry:lib"
@@ -7719,6 +7724,11 @@
           "path": "registry/constructive/blocks/sheets/record/record-layout.ts",
           "target": "@ui/sheets/record/record-layout.ts",
           "type": "registry:lib"
+        },
+        {
+          "path": "registry/constructive/blocks/sheets/record/record-media-field.tsx",
+          "target": "@ui/sheets/record/record-media-field.tsx",
+          "type": "registry:component"
         },
         {
           "path": "registry/constructive/blocks/sheets/record/record-panel.tsx",
