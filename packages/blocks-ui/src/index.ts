@@ -1,4 +1,6 @@
 export { blockRegistry, containerRegistry, defaultBlockRegistry, widgetRegistry } from './registry';
+export * from './mime-renderer';
+export { getCompatibleFieldVariants, getFormBuilderPalette, type FormBuilderPaletteItem } from './form-builder-palette';
 export { FieldShell, readAppearance, readOptions, textValue, useNodeField } from './field';
 export type { FieldShellProps, WidgetOption } from './field';
 export {

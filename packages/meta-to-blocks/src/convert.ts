@@ -8,7 +8,7 @@
  * or layer overrides on it with `composeDocument`.
  */
 
-import { createDocument, isWidgetNode, type FieldWidth, type UIDocument, type UINode } from 'blocks-schema';
+import { createDocument, isWidgetNode, type FieldWidth, type FormFieldRegistry, type UIDocument, type UINode } from 'blocks-schema';
 import { schemaToNodes } from 'json-schema-to-blocks';
 import { selectFields, tableToSchema, typeToSchema } from './schema';
 import { titleize } from './naming';
@@ -43,7 +43,9 @@ const FULL_WIDGETS = new Set<string>([
 ]);
 
 /** Type-based default field width for snapping inside a `Row`. */
-export function defaultFieldWidth(node: UINode): FieldWidth {
+export function defaultFieldWidth(node: UINode, fieldRegistry?: FormFieldRegistry): FieldWidth {
+	const width = fieldRegistry?.get(node.type)?.defaultWidth;
+	if (width !== undefined) return width;
 	if (SMALL_WIDGETS.has(node.type)) return 'small';
 	if (FULL_WIDGETS.has(node.type)) return 'full';
 	return 'medium';
@@ -54,7 +56,7 @@ export function defaultFieldWidth(node: UINode): FieldWidth {
  * share a flex-wrap row, `full` widgets get their own row, and container nodes
  * (such as repeatable `Section`s) stay at the top level.
  */
-export function fieldsToRows(nodes: UINode[]): UINode[] {
+export function fieldsToRows(nodes: UINode[], fieldRegistry?: FormFieldRegistry): UINode[] {
 	const output: UINode[] = [];
 	let pending: UINode[] = [];
 	let rowIndex = 0;
@@ -71,13 +73,13 @@ export function fieldsToRows(nodes: UINode[]): UINode[] {
 	};
 
 	for (const node of nodes) {
-		if (!isWidgetNode(node)) {
+		if (!isWidgetNode(node, fieldRegistry)) {
 			flush();
 			output.push(node);
 			continue;
 		}
 
-		const width = node.props.width ?? defaultFieldWidth(node);
+		const width = node.props.width ?? defaultFieldWidth(node, fieldRegistry);
 		if (width === 'full') {
 			flush();
 			output.push({
@@ -163,22 +165,36 @@ export function tableToNodes(table: MetaTable, options: FormOptions = {}): UINod
 	// A create form omits database-maintained columns; an update form shows the
 	// primary key but does not let it be edited.
 	const includeSystemFields = options.includeSystemFields ?? options.mode === 'update';
-	const schema = tableToSchema(table, { ...options, includeSystemFields, id: documentId(table, options, 'form') });
+	const { fieldRegistry } = options;
+	const schemaOptions = { ...options, includeSystemFields, id: documentId(table, options, 'form') };
+	const schema = tableToSchema(table, schemaOptions);
+	const columnMetadata = fieldRegistry && Object.fromEntries(selectFields(table, schemaOptions)
+		.filter(({ name }) => !options.fields?.[name]?.widget)
+		.map((field) => [field.name, {
+			columnName: field.columnName ?? field.name,
+			pgType: field.type?.pgType,
+			udtName: field.type?.udtName,
+			gqlType: field.type?.gqlType,
+			subtype: field.type?.subtype,
+			nodeType: field.type?.nodeType ?? field.type?.encoding?.kind,
+		}]));
 	const lowered = schemaToNodes(schema, {
 		rules: options.rules,
 		replaceDefaultRules: options.replaceDefaultRules,
+		fieldRegistry,
+		columnMetadata,
 	});
 
 	const keys = options.mode === 'update' ? new Set(primaryKeyFields(table)) : undefined;
 	return lowered.map((node) => {
-		const needsWidth = isWidgetNode(node) && node.props.width === undefined;
+		const needsWidth = isWidgetNode(node, fieldRegistry) && node.props.width === undefined;
 		const needsDisabled = Boolean(keys?.has(String(node.props.name)));
 		if (!needsWidth && !needsDisabled) return node;
 		return {
 			...node,
 			props: {
 				...node.props,
-				...(needsWidth ? { width: defaultFieldWidth(node) } : {}),
+				...(needsWidth ? { width: defaultFieldWidth(node, fieldRegistry) } : {}),
 				...(needsDisabled ? { disabled: true } : {}),
 			},
 		};
@@ -187,7 +203,7 @@ export function tableToNodes(table: MetaTable, options: FormOptions = {}): UINod
 
 /** Create/edit screen: `Page > Form > Row > fields`. */
 export function tableToFormDocument(table: MetaTable, options: FormOptions = {}): UIDocument {
-	const rows = fieldsToRows(tableToNodes(table, options));
+	const rows = fieldsToRows(tableToNodes(table, options), options.fieldRegistry);
 	const rowKey = primaryKeyFields(table);
 	const form: UINode = {
 		type: 'Form',

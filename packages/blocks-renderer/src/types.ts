@@ -1,4 +1,4 @@
-import type { UIAction, UIDocument, UINode, UINodeProps } from 'blocks-schema';
+import type { FormFieldRegistry, UIAction, UIDocument, UINode, UINodeProps } from 'blocks-schema';
 import type { BindingScope, NodeRegistry, RenderContext } from 'json-renderer';
 import type { ComponentType, ReactNode } from 'react';
 
@@ -31,6 +31,7 @@ export type ValuesPatch =
 export interface RendererContextValue extends RenderContext<BlockComponent, UIDocument, UIAction> {
 	document: UIDocument;
 	registry: BlockRegistry;
+	fieldRegistry?: FormFieldRegistry;
 	mode: RenderMode;
 	values: Record<string, unknown>;
 	errors: Record<string, string>;

@@ -1,11 +1,10 @@
 /**
- * Runtime validation for Constructive documents. The tree and envelope rules
- * come from `json-renderer`'s schema factories; this module narrows props and
- * actions to the Constructive vocabulary.
+ * Runtime validation for Constructive documents. The envelope and base props
+ * come from `json-renderer`; this module distinguishes built-in nodes from
+ * open extension nodes.
  */
 import {
 	createDocumentSchema,
-	createNodeSchema,
 	dataSourceSchema,
 	documentMetadataSchema,
 	nodeBindingsSchema,
@@ -19,6 +18,8 @@ import { UI_DOCUMENT_KIND } from './envelope';
 import type { UIDocument } from './envelope';
 import {
 	AVATAR_UPLOAD_SIZES,
+	BLOCK_NODE_TYPES,
+	CONTAINER_NODE_TYPES,
 	DIVIDER_SPACINGS,
 	FIELD_ORIENTATIONS,
 	FIELD_WIDTHS,
@@ -35,6 +36,7 @@ import {
 	FIELD_STORAGES,
 	UI_TONES,
 	WIZARD_PROGRESS_VARIANTS,
+	WIDGET_NODE_TYPES,
 	type UINode,
 } from './node';
 import {
@@ -335,10 +337,22 @@ export const uiActionSchema = z.object({
 
 export const uiActionsSchema = z.record(z.string(), uiActionSchema);
 
-export const uiNodeSchema: z.ZodType<UINode> = createNodeSchema<UINode>({
-	propsSchema: uiNodePropsSchema,
-	actionsSchema: uiActionsSchema,
-});
+const extensionPropsSchema = uiNodePropsSchema.pick({ style: true, className: true });
+const knownNodeTypes = [...new Set([...WIDGET_NODE_TYPES, ...CONTAINER_NODE_TYPES, ...BLOCK_NODE_TYPES])];
+const knownNodePattern = knownNodeTypes.map((type) => type.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|');
+const extensionNodeTypeSchema = z.string().min(1).regex(new RegExp(`^(?!(?:${knownNodePattern})(?![\\s\\S]))`));
+
+export const uiNodeSchema: z.ZodType<UINode> = z.lazy(() =>
+	z.intersection(z.object({
+		key: z.string().min(1),
+		children: z.array(uiNodeSchema).default([]),
+		bindings: uiBindingSchema.optional(),
+		actions: uiActionsSchema.optional(),
+	}), z.union([
+		z.object({ type: z.enum(knownNodeTypes), props: uiNodePropsSchema.default({}) }),
+		z.object({ type: extensionNodeTypeSchema, props: extensionPropsSchema.default({}) }),
+	])),
+);
 
 export const uiRegistrySourceSchema = registrySourceSchema;
 

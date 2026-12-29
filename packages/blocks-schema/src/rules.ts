@@ -9,6 +9,7 @@
 import { resolveNodeProps } from 'json-renderer';
 import type { UIFieldOption, UINode, UINodeProps } from './node';
 import { getFieldBindings, getFieldKeys, readFieldValue, writeFieldValue } from './field-bindings';
+import type { FormFieldRegistry } from './field-plugins';
 import { collectFieldNames, isWidgetNode, repeaterItemRoot, walkFieldNodes, walkFormNodes } from './node';
 import { isTermsAccepted, readRepeaterRows, validateField } from './validation';
 
@@ -678,8 +679,8 @@ export function detectRuleCycles(root: UINode): string[][] {
 	const graph = new Map<string, Set<string>>();
 
 	for (const node of walkFormNodes(root)) {
-		const name = typeof node.props.name === 'string' ? node.props.name : undefined;
-		if (!name) continue;
+		const keys = getFieldKeys(node.props);
+		if (keys.length === 0) continue;
 		const deps = new Set<string>();
 		if (Array.isArray(node.props.dependsOn)) {
 			for (const dep of node.props.dependsOn) {
@@ -698,7 +699,7 @@ export function detectRuleCycles(root: UINode): string[][] {
 			}
 		}
 		if (deps.size > 0) {
-			graph.set(name, deps);
+			for (const key of keys) graph.set(key, deps);
 		}
 	}
 
@@ -870,11 +871,12 @@ export function collectVisibleFieldNames(
 	root: UINode,
 	values: Record<string, unknown>,
 	fallbackScope?: Record<string, unknown>,
+	fieldRegistry?: FormFieldRegistry,
 ): Set<string> {
 	const visible = new Set<string>();
 	const visit = (node: UINode) => {
 		if (!isNodeVisible(node, values, undefined, fallbackScope)) return;
-		if (isWidgetNode(node)) {
+		if (isWidgetNode(node, fieldRegistry)) {
 			for (const key of getFieldKeys(node.props)) visible.add(key);
 		}
 		if (node.type === 'RepeaterGroup') return;
@@ -888,42 +890,39 @@ export function collectVisibleFieldNames(
 
 /** Topologically order computed field nodes; cyclic nodes come last and are bounded. */
 function orderedComputedNodes(root: UINode): UINode[] {
-	const nodesByName = new Map<string, UINode>();
-	const depsByName = new Map<string, Set<string>>();
+	const nodesByKey = new Map<string, UINode>();
 
 	for (const node of walkFormNodes(root)) {
-		const name = typeof node.props.name === 'string' ? node.props.name : undefined;
-		if (!name || node.props.computed === undefined) continue;
-		nodesByName.set(name, node);
-		depsByName.set(name, new Set(collectExpressionDependencies(node.props.computed as ComputedExpression)));
+		if (node.props.computed === undefined) continue;
+		for (const key of getFieldKeys(node.props)) nodesByKey.set(key, node);
 	}
 
-	const inDegree = new Map<string, number>();
-	const dependents = new Map<string, string[]>();
-	for (const [name, deps] of depsByName) {
-		let count = 0;
-		for (const dep of deps) {
-			if (nodesByName.has(dep) && dep !== name) {
-				count++;
-				const list = dependents.get(dep) ?? [];
-				list.push(name);
-				dependents.set(dep, list);
-			}
+	const inDegree = new Map<UINode, number>();
+	const dependents = new Map<UINode, UINode[]>();
+	for (const node of new Set(nodesByKey.values())) {
+		const dependencies = new Set(
+			collectExpressionDependencies(node.props.computed).map((key) => nodesByKey.get(key)),
+		);
+		dependencies.delete(undefined);
+		dependencies.delete(node);
+		inDegree.set(node, dependencies.size);
+		for (const dependency of dependencies) {
+			if (!dependency) continue;
+			const list = dependents.get(dependency) ?? [];
+			list.push(node);
+			dependents.set(dependency, list);
 		}
-		inDegree.set(name, count);
 	}
 
-	const queue: string[] = [];
-	for (const [name, deg] of inDegree) {
-		if (deg === 0) queue.push(name);
+	const queue: UINode[] = [];
+	for (const [node, degree] of inDegree) {
+		if (degree === 0) queue.push(node);
 	}
 
 	const ordered: UINode[] = [];
-	const placed = new Set<string>();
 	while (queue.length > 0) {
 		const current = queue.shift()!;
-		placed.add(current);
-		ordered.push(nodesByName.get(current)!);
+		ordered.push(current);
 		for (const dependent of dependents.get(current) ?? []) {
 			const nextDeg = (inDegree.get(dependent) ?? 1) - 1;
 			inDegree.set(dependent, nextDeg);
@@ -932,8 +931,8 @@ function orderedComputedNodes(root: UINode): UINode[] {
 	}
 
 	// Append any cyclic computed nodes once so they still evaluate safely without looping.
-	for (const [name, node] of nodesByName) {
-		if (!placed.has(name)) ordered.push(node);
+	for (const [node, degree] of inDegree) {
+		if (degree > 0) ordered.push(node);
 	}
 
 	return ordered;
@@ -946,11 +945,11 @@ function runComputedPass(
 ): string[] {
 	const changed: string[] = [];
 	for (const node of computedNodes) {
-		const name = node.props.name as string;
 		const nextVal = evaluateComputed(node.props.computed as ComputedExpression, values, scope());
-		if (!valuesEqual(values[name], nextVal)) {
-			values[name] = nextVal;
-			changed.push(name);
+		for (const [key, value] of Object.entries(writeFieldValue(node.props, nextVal))) {
+			if (valuesEqual(values[key], value)) continue;
+			values[key] = value;
+			changed.push(key);
 		}
 	}
 	return changed;
@@ -977,6 +976,7 @@ function updateRepeaterItems(
 		itemScope: FallbackScope,
 		path: { name: string; index: number },
 	) => Record<string, unknown>,
+	fieldRegistry?: FormFieldRegistry,
 ): string[] {
 	const changed: string[] = [];
 	for (const node of repeaters) {
@@ -985,7 +985,7 @@ function updateRepeaterItems(
 		const itemRoot = repeaterItemRoot(node);
 		let moved = false;
 		const rows = readRepeaterRows(values[name]).map((row, index) => {
-			const next = update(itemRoot, row, (item) => repeaterItemScope(node, values, item, index, scope()), {
+			const next = update(itemRoot, row, (item) => repeaterItemScope(node, values, item, index, scope(), fieldRegistry), {
 				name,
 				index,
 			});
@@ -1002,7 +1002,7 @@ function updateRepeaterItems(
 }
 
 function repeaterNodes(root: UINode): UINode[] {
-	return [...walkFieldNodes(root)].filter((node) => node.type === 'RepeaterGroup' && typeof node.props.name === 'string');
+	return [...walkFormNodes(root)].filter((node) => node.type === 'RepeaterGroup' && typeof node.props.name === 'string');
 }
 
 /** Recalculate form and item `computed` fields until both settle: items read the form and the form can read items. */
@@ -1012,10 +1012,15 @@ function settleComputed(
 	values: Record<string, unknown>,
 	scope: () => Record<string, unknown> | undefined,
 	maxPasses = MAX_PASSES,
+	fieldRegistry?: FormFieldRegistry,
 ): void {
 	for (let pass = 0; pass < maxPasses; pass++) {
 		const formChanged = runComputedPass(computedNodes, values, scope);
-		const itemsChanged = updateRepeaterItems(repeaters, values, scope, computeInitialValues);
+		const itemsChanged = updateRepeaterItems(
+			repeaters, values, scope,
+			(itemRoot, item, itemScope) => computeInitialValues(itemRoot, item, itemScope, fieldRegistry),
+			fieldRegistry,
+		);
 		if (formChanged.length === 0 && itemsChanged.length === 0) return;
 	}
 }
@@ -1048,10 +1053,11 @@ export function computeInitialValues(
 	root: UINode,
 	baseValues: Record<string, unknown>,
 	fallbackScope?: FallbackScope,
+	fieldRegistry?: FormFieldRegistry,
 ): Record<string, unknown> {
 	const next: Record<string, unknown> = { ...baseValues };
 	const scope = () => (typeof fallbackScope === 'function' ? fallbackScope(next) : fallbackScope);
-	settleComputed(orderedComputedNodes(root), repeaterNodes(root), next, scope);
+	settleComputed(orderedComputedNodes(root), repeaterNodes(root), next, scope, MAX_PASSES, fieldRegistry);
 	return next;
 }
 
@@ -1065,6 +1071,7 @@ export type FallbackScope =
 
 export interface ApplyReactiveRulesOptions {
 	fallbackScope?: FallbackScope;
+	fieldRegistry?: FormFieldRegistry;
 	/** Upper bound on propagation passes to guarantee termination even with cycles. */
 	maxIterations?: number;
 }
@@ -1105,7 +1112,7 @@ function propagateChanges(
 	options: ApplyReactiveRulesOptions,
 	item?: { original: Record<string, unknown>; isNew: boolean },
 ): Record<string, unknown> {
-	const { fallbackScope, maxIterations = MAX_PASSES } = options;
+	const { fallbackScope, fieldRegistry, maxIterations = MAX_PASSES } = options;
 	const next: Record<string, unknown> = { ...previousValues, ...changes };
 	const scope = () => (typeof fallbackScope === 'function' ? fallbackScope(next) : fallbackScope);
 
@@ -1119,7 +1126,7 @@ function propagateChanges(
 	const repeaters = repeaterNodes(root);
 	const repeaterNames = new Set(repeaters.map((node) => node.props.name as string));
 	const edited: Record<string, unknown> = item?.original ?? { ...next };
-	const derivedNames = [...computedNodes, ...repeaters].map((node) => node.props.name as string);
+	const derivedNames = new Set([...computedNodes.flatMap((node) => getFieldKeys(node.props)), ...repeaterNames]);
 
 	// A bound field writes all its keys, so most of them usually hold what they did before.
 	const changedSet = new Set<string>(
@@ -1179,13 +1186,13 @@ function propagateChanges(
 		}
 
 		// 2. Recompute derived fields to convergence; propagate any computed field that moved to a new value differing from previousValues.
-		if (derivedNames.length === 0) break;
+		if (derivedNames.size === 0) break;
 
 		const beforeWave = new Map<string, unknown>(
-			derivedNames.map((name) => [name, next[name]]),
+			Array.from(derivedNames, (name) => [name, next[name]]),
 		);
 
-		settleComputed(computedNodes, repeaters, next, scope, maxIterations);
+		settleComputed(computedNodes, repeaters, next, scope, maxIterations, fieldRegistry);
 
 		let addedChange = false;
 		for (const name of derivedNames) {
@@ -1213,10 +1220,10 @@ function propagateChanges(
 				itemRoot,
 				{ ...row, ...Object.fromEntries(changed.map((key) => [key, before[key]])) },
 				Object.fromEntries(changed.map((key) => [key, row[key]])),
-				{ fallbackScope: itemScope, maxIterations },
+				{ fallbackScope: itemScope, fieldRegistry, maxIterations },
 				{ original: before, isNew },
 			);
-		});
+		}, fieldRegistry);
 		if (itemsReset.length === 0) break;
 		for (const name of itemsReset) {
 			for (const path of changedPaths(name, edited[name], next[name])) changedSet.add(path);
@@ -1273,23 +1280,31 @@ export function checkField(
 	node: UINode,
 	values: Record<string, unknown>,
 	fallbackScope?: Record<string, unknown>,
+	fieldRegistry?: FormFieldRegistry,
 ): FieldCheck[] {
-	const checks = checkFieldValue(node, values, fallbackScope);
+	const props = resolveNodeRuleProps(node, values, undefined, fallbackScope);
+	const checks = checkFieldValue(node, props, values, fallbackScope, fieldRegistry);
 	if (checks[0] && checks.every(({ error }) => !error)) {
-		checks[0].error = validateNodeRules(node, values, fallbackScope);
+		const error = fieldRegistry?.validate(
+			props === node.props ? node : { ...node, props },
+			readFieldValue(props, values),
+			{ values, scope: fallbackScope, node, required: props.required === true },
+		);
+		checks[0].error = error ?? validateNodeRules(node, values, fallbackScope);
 	}
 	return checks;
 }
 
 function checkFieldValue(
 	node: UINode,
+	props: UINodeProps,
 	values: Record<string, unknown>,
-	fallbackScope?: Record<string, unknown>,
+	fallbackScope: Record<string, unknown> | undefined,
+	fieldRegistry: FormFieldRegistry | undefined,
 ): FieldCheck[] {
-	const props = resolveNodeRuleProps(node, values, undefined, fallbackScope);
 	const required = props.required === true;
 
-	if (node.type === 'RepeaterGroup') return checkRepeater(node, props, values, fallbackScope);
+	if (node.type === 'RepeaterGroup') return checkRepeater(node, props, values, fallbackScope, fieldRegistry);
 
 	if (node.type === 'TermsOfServiceField') {
 		const error = required && !isTermsAccepted(readFieldValue(props, values)) ? 'You must accept to continue' : null;
@@ -1316,6 +1331,7 @@ function checkRepeater(
 	props: UINodeProps,
 	values: Record<string, unknown>,
 	fallbackScope?: Record<string, unknown>,
+	fieldRegistry?: FormFieldRegistry,
 ): FieldCheck[] {
 	if (typeof props.name !== 'string') return [];
 	const { name, minItems, maxItems } = props;
@@ -1329,7 +1345,8 @@ function checkRepeater(
 	const itemRoot = repeaterItemRoot(node);
 	const items: FieldCheck[] = [];
 	for (const [index, row] of rows.entries()) {
-		for (const check of checkFields(itemRoot, row, repeaterItemScope(node, values, row, index, fallbackScope))) {
+		const itemScope = repeaterItemScope(node, values, row, index, fallbackScope, fieldRegistry);
+		for (const check of checkFields(itemRoot, row, itemScope, fieldRegistry)) {
 			// A container inside an item has nowhere of its own to show an error, so the list shows it.
 			if (check.key === '_form') error ??= check.error;
 			else items.push({ ...check, key: `${name}.${index}.${check.key}` });
@@ -1348,8 +1365,9 @@ export function repeaterItemScope(
 	item: Record<string, unknown>,
 	index: number,
 	fallbackScope?: Record<string, unknown>,
+	fieldRegistry?: FormFieldRegistry,
 ): Record<string, unknown> {
-	const emptyFields = Object.fromEntries(collectFieldNames(repeaterItemRoot(node)).map((key) => [key, undefined]));
+	const emptyFields = Object.fromEntries(collectFieldNames(repeaterItemRoot(node), fieldRegistry).map((key) => [key, undefined]));
 	return { ...fallbackScope, ...values, ...emptyFields, ...item, item, index };
 }
 
@@ -1358,13 +1376,14 @@ export function checkFields(
 	root: UINode,
 	values: Record<string, unknown>,
 	fallbackScope?: Record<string, unknown>,
+	fieldRegistry?: FormFieldRegistry,
 ): FieldCheck[] {
 	const checks: FieldCheck[] = [];
 	const visit = (node: UINode) => {
 		if (!isNodeVisible(node, values, undefined, fallbackScope)) return;
 
-		if (isWidgetNode(node) && getFieldKeys(node.props).length > 0) {
-			checks.push(...checkField(node, values, fallbackScope));
+		if (isWidgetNode(node, fieldRegistry) && getFieldKeys(node.props).length > 0) {
+			checks.push(...checkField(node, values, fallbackScope, fieldRegistry));
 		} else {
 			const error = validateNodeRules(node, values, fallbackScope);
 			if (error) checks.push({ key: '_form', value: undefined, error });
@@ -1382,9 +1401,10 @@ export function validateDocumentValues(
 	root: UINode,
 	values: Record<string, unknown>,
 	fallbackScope?: Record<string, unknown>,
+	fieldRegistry?: FormFieldRegistry,
 ): Record<string, string> {
 	const failures: Record<string, string> = {};
-	for (const { key, error } of checkFields(root, values, fallbackScope)) {
+	for (const { key, error } of checkFields(root, values, fallbackScope, fieldRegistry)) {
 		if (error && !(key === '_form' && failures._form)) failures[key] = error;
 	}
 	return failures;
@@ -1400,12 +1420,13 @@ export function buildSubmissionValues(
 	values: Record<string, unknown>,
 	options: SubmissionOptions = {},
 ): Record<string, unknown> {
-	return submissionValues(root, values, options, collectVisibleFieldNames(root, values, options.fallbackScope));
+	return submissionValues(root, values, options, collectVisibleFieldNames(root, values, options.fallbackScope, options.fieldRegistry));
 }
 
 interface SubmissionOptions {
 	omitWhenHidden?: boolean;
 	fallbackScope?: Record<string, unknown>;
+	fieldRegistry?: FormFieldRegistry;
 }
 
 function submissionValues(
@@ -1416,8 +1437,8 @@ function submissionValues(
 ): Record<string, unknown> {
 	const omitMap = new Map<string, boolean>();
 
-	for (const node of walkFormNodes(root)) {
-		if (isWidgetNode(node) && typeof node.props.omitWhenHidden === 'boolean') {
+	for (const node of walkFieldNodes(root, options.fieldRegistry)) {
+		if (typeof node.props.omitWhenHidden === 'boolean') {
 			for (const key of getFieldKeys(node.props)) omitMap.set(key, node.props.omitWhenHidden);
 		}
 	}
@@ -1432,21 +1453,21 @@ function submissionValues(
 		payload[key] = val;
 	}
 
-	for (const node of walkFieldNodes(root)) {
+	for (const node of repeaterNodes(root)) {
 		const { name } = node.props;
-		if (node.type !== 'RepeaterGroup' || typeof name !== 'string' || !Array.isArray(payload[name])) continue;
+		if (typeof name !== 'string' || !Array.isArray(payload[name])) continue;
 		const itemRoot = repeaterItemRoot(node);
-		const itemKeys = new Set(collectFieldNames(itemRoot));
+		const itemKeys = new Set(collectFieldNames(itemRoot, options.fieldRegistry));
 		const visible = visibleFields.has(name);
 		payload[name] = readRepeaterRows(payload[name]).map((row, index) => {
-			const fallbackScope = repeaterItemScope(node, values, row, index, options.fallbackScope);
+			const fallbackScope = repeaterItemScope(node, values, row, index, options.fallbackScope, options.fieldRegistry);
 			return {
 				// Keys no field edits, such as a row id, always go through.
 				...Object.fromEntries(Object.entries(row).filter(([key]) => !itemKeys.has(key))),
 				// A hidden repeater still here was kept on purpose, so only fields that opt out are left out.
 				...(visible
 					? buildSubmissionValues(itemRoot, row, { ...options, fallbackScope })
-					: submissionValues(itemRoot, row, { fallbackScope }, new Set())),
+					: submissionValues(itemRoot, row, { fallbackScope, fieldRegistry: options.fieldRegistry }, new Set())),
 			};
 		});
 	}

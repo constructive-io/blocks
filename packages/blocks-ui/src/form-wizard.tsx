@@ -18,8 +18,8 @@ import {
 	type FormWizardSummaryGroup,
 } from '@constructive-io/ui';
 import { formatAcceptedAt, toTermsOfServiceValue } from '@constructive-io/ui/terms-of-service-field';
-import { BlockRenderer, resolveNodeProps, useRenderer } from 'blocks-renderer';
-import type { BlockProps, RendererContextValue } from 'blocks-renderer';
+import { BlockRenderer, resolveBlock, resolveNodeProps, useRenderer } from 'blocks-renderer';
+import type { BlockProps, BlockRegistry, RendererContextValue } from 'blocks-renderer';
 import {
 	isNodeVisible,
 	checkField,
@@ -35,6 +35,7 @@ import {
 	validateField,
 	validateNodeRules,
 	WIZARD_PROGRESS_VARIANTS,
+	type FormFieldRegistry,
 	type UINode,
 	type UINodeProps,
 } from 'blocks-schema';
@@ -56,7 +57,14 @@ function progressVariant(value: unknown): FormWizardProgressVariant {
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
-function validateWizardField(node: UINode, fieldProps: UINodeProps, value: unknown): string | null {
+function validateWizardField(
+	node: UINode,
+	fieldProps: UINodeProps,
+	value: unknown,
+	values: Record<string, unknown>,
+	scope: BindingScope,
+	fieldRegistry: FormFieldRegistry | undefined,
+): string | null {
 	const required = fieldProps.required === true;
 	if ((node.type === 'Checkbox' || node.type === 'Switch') && required && value !== true) {
 		return 'This field is required';
@@ -87,24 +95,36 @@ function validateWizardField(node: UINode, fieldProps: UINodeProps, value: unkno
 		}
 	}
 
-	return null;
+	return fieldRegistry?.validate({ ...node, props: fieldProps }, value, { values, scope, node, required }) ?? null;
+}
+
+interface VisibleWidget {
+	node: UINode;
+	props: UINodeProps;
+	missing: boolean;
 }
 
 function collectVisibleWidgets(
 	node: UINode,
 	values: Record<string, unknown>,
 	scope: BindingScope,
-	out: Array<{ node: UINode; props: UINodeProps }>,
+	out: VisibleWidget[],
+	registry: BlockRegistry,
+	fieldRegistry?: FormFieldRegistry,
 ) {
 	const boundProps = resolveNodeProps(node, scope);
 	const resolved = resolveNodeRuleProps(node, values, boundProps, scope);
 	if (resolved.hidden) return;
-	if (isWidgetNode(node)) {
-		out.push({ node, props: resolved });
+	const field = isWidgetNode(node, fieldRegistry);
+	const missing = !resolveBlock(registry, node.type) && (
+		field || node.type.includes(':') || getFieldKeys(resolved).length > 0 || getFieldKeys(node.props).length > 0
+	);
+	if (field || missing) {
+		out.push({ node, props: resolved, missing });
 		return;
 	}
 	for (const child of node.children ?? []) {
-		collectVisibleWidgets(child, values, scope, out);
+		collectVisibleWidgets(child, values, scope, out, registry, fieldRegistry);
 	}
 }
 
@@ -113,25 +133,39 @@ function checkWizardFields(
 	root: UINode,
 	values: Record<string, unknown>,
 	scope: BindingScope,
+	registry: BlockRegistry,
+	fieldRegistry: FormFieldRegistry | undefined,
+	onlyMissing: boolean,
 ): Array<{ key: string; error: string | null }> {
-	const widgets: Array<{ node: UINode; props: UINodeProps }> = [];
-	collectVisibleWidgets(root, values, scope, widgets);
+	const widgets: VisibleWidget[] = [];
+	collectVisibleWidgets(root, values, scope, widgets, registry, fieldRegistry);
 
-	return widgets.flatMap(({ node, props }) => {
+	return widgets.flatMap(({ node, props, missing }) => {
+		if (missing) {
+			const resolvedKeys = getFieldKeys(props);
+			const keys = resolvedKeys.length > 0 ? resolvedKeys : getFieldKeys(node.props);
+			const error = `The required plugin for ${node.type} is not installed.`;
+			return (keys.length ? keys : ['_form']).map((key) => ({ key, error }));
+		}
 		const name = text(props, 'name');
 		if (node.type === 'RepeaterGroup' && name) {
-			const itemErrors = new Map<string, string | null>(
-				readRepeaterRows(values[name]).flatMap((row, index) =>
-					checkWizardFields(repeaterItemRoot(node), row, repeaterItemScope(node, values, row, index, scope)).map(
-						({ key, error }) => [`${name}.${index}.${key}`, error] as const,
-					),
-				),
-			);
-			return checkField(node, values, scope).map(({ key, error }) => ({ key, error: error ?? itemErrors.get(key) ?? null }));
+			const itemRoot = repeaterItemRoot(node);
+			const checks = new Map(onlyMissing ? [] : checkField(node, values, scope, fieldRegistry).map(({ key, error }) => [key, error]));
+			for (const [index, row] of readRepeaterRows(values[name]).entries()) {
+				const itemScope = repeaterItemScope(node, values, row, index, scope, fieldRegistry);
+				for (const { key, error } of checkWizardFields(itemRoot, row, itemScope, registry, fieldRegistry, onlyMissing)) {
+					const qualifiedKey = `${name}.${index}.${key}`;
+					checks.set(qualifiedKey, checks.get(qualifiedKey) ?? error);
+				}
+			}
+			return Array.from(checks, ([key, error]) => ({ key, error }));
 		}
-		if (getFieldBindings(props) || node.type === 'TermsOfServiceField') return checkField(node, values, scope);
+		if (onlyMissing) return [];
+		if (getFieldBindings(props) || node.type === 'TermsOfServiceField') return checkField(node, values, scope, fieldRegistry);
 		if (!name) return [];
-		return [{ key: name, error: validateWizardField(node, props, values[name]) ?? validateNodeRules(node, values, scope) }];
+		const error = validateWizardField(node, props, values[name], values, scope, fieldRegistry)
+			?? validateNodeRules(node, values, scope);
+		return [{ key: name, error }];
 	});
 }
 
@@ -199,7 +233,7 @@ function summarizeField(node: UINode, props: UINodeProps, value: unknown): strin
 }
 
 export function FormWizardBlock({ node, props }: BlockProps) {
-	const { values, setError, scope, mode, onAction } = useRenderer();
+	const { values, setError, scope, mode, onAction, registry, fieldRegistry } = useRenderer();
 
 	const visibleStepNodes = useMemo(() => {
 		const children = node.children ?? [];
@@ -224,18 +258,17 @@ export function FormWizardBlock({ node, props }: BlockProps) {
 
 	const validateStep = useCallback(
 		(stepIndex: number): boolean => {
-			if (mode === 'edit') return true;
 			const stepNode = visibleStepNodes[stepIndex];
 			if (!stepNode) return true;
 
 			let valid = true;
-			for (const { key, error } of checkWizardFields(stepNode, values, scope)) {
+			for (const { key, error } of checkWizardFields(stepNode, values, scope, registry, fieldRegistry, mode === 'edit')) {
 				setError(key, error);
 				if (error) valid = false;
 			}
 			return valid;
 		},
-		[mode, visibleStepNodes, scope, values, setError],
+		[mode, visibleStepNodes, scope, values, setError, registry, fieldRegistry],
 	);
 
 	const reviewStep = useMemo<FormWizardReviewStep | undefined>(() => {
@@ -243,11 +276,12 @@ export function FormWizardBlock({ node, props }: BlockProps) {
 
 		const groups: FormWizardSummaryGroup[] = visibleStepNodes.map((stepNode, stepIndex) => {
 			const stepProps = resolveNodeProps(stepNode, scope);
-			const widgets: Array<{ node: UINode; props: UINodeProps }> = [];
-			collectVisibleWidgets(stepNode, values, scope, widgets);
+			const widgets: VisibleWidget[] = [];
+			collectVisibleWidgets(stepNode, values, scope, widgets, registry, fieldRegistry);
 
 			const fields: FormWizardSummaryField[] = [];
-			for (const { node: widgetNode, props: fieldProps } of widgets) {
+			for (const { node: widgetNode, props: fieldProps, missing } of widgets) {
+				if (missing) continue;
 				const name = text(fieldProps, 'name') ?? getFieldKeys(fieldProps)[0];
 				if (!name) continue;
 				fields.push({
@@ -269,7 +303,7 @@ export function FormWizardBlock({ node, props }: BlockProps) {
 			description: text(props, 'reviewDescription') ?? 'Confirm your details before submitting.',
 			groups,
 		};
-	}, [props, visibleStepNodes, scope, values]);
+	}, [props, visibleStepNodes, scope, values, registry, fieldRegistry]);
 
 	const [activeStepId, setActiveStepId] = useState<string | null>(null);
 	const lastIndexRef = useRef(0);

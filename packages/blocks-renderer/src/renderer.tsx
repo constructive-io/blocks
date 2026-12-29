@@ -10,11 +10,15 @@ import {
 	computeInitialValues,
 	getFieldKeys,
 	isEmptyValue,
+	isNodeVisible,
 	isWidgetNodeType,
+	readRepeaterRows,
+	repeaterItemScope,
 	resolveNodeRuleProps,
 	validateDocumentValues,
 	walkFormNodes,
 	type CrossFieldValidationRule,
+	type FormFieldRegistry,
 	type UIAction,
 	type UIDocument,
 	type UINode,
@@ -25,7 +29,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { readPath, resolveNodeProps, type BindingScope } from './bindings';
 import { RendererProvider, useRenderer } from './context';
 import { resolveBlock } from './registry';
-import { UnknownBlock } from './unknown-block';
+import { isMissingPlugin, missingPluginMessage, UnknownBlock } from './unknown-block';
 import type { BlockRegistry, RenderMode, RendererContextValue, ValuesPatch } from './types';
 
 function identifier(value: unknown) {
@@ -44,7 +48,7 @@ function identityFromRow(row: unknown, keys: string[]) {
 	return entries.length === 1 ? entries[0][1] : Object.fromEntries(entries);
 }
 
-function blockPageContext(node: UINode, props: UINodeProps, scope: BindingScope, inDetail: boolean) {
+function blockPageContext(node: UINode, props: UINodeProps, scope: BindingScope, inDetail: boolean, isField: boolean) {
 	const table = identifier(props.table);
 	if (node.type === 'DataTable' || node.type === 'RelationList') {
 		return table ? pageContext.collection({ entity: table }) : undefined;
@@ -64,7 +68,7 @@ function blockPageContext(node: UINode, props: UINodeProps, scope: BindingScope,
 			: pageContext.record({ entity, id });
 	}
 	const name = identifier(props.name);
-	if (name && (isWidgetNodeType(node.type) || inDetail)) return pageContext.field({ field: name });
+	if (name && (isField || inDetail)) return pageContext.field({ field: name });
 }
 
 /**
@@ -77,21 +81,21 @@ export function BlockRenderer({ node }: { node: UINode }) {
 }
 
 function RenderNode({ node, inDetail }: { node: UINode; inDetail: boolean }) {
-	const { registry, scope, values, disabled, readOnly } = useRenderer();
+	const { registry, fieldRegistry, scope, values, disabled, readOnly } = useRenderer();
 	const Component = resolveBlock(registry, node.type);
-
-	if (!Component) {
-		return <UnknownBlock node={node} />;
-	}
-
+	const isField = isWidgetNodeType(node.type, fieldRegistry);
 	const boundProps = resolveNodeProps(node, scope);
 	const ruleProps = resolveNodeRuleProps(node, values, boundProps, scope);
+	if (!Component) {
+		return ruleProps.hidden === true ? null : <UnknownBlock node={node} props={ruleProps} fieldRegistry={fieldRegistry} />;
+	}
+
 	const props =
-		(disabled || readOnly) && isWidgetNodeType(node.type)
+		(disabled || readOnly) && isField
 			? { ...ruleProps, disabled: disabled || ruleProps.disabled, readOnly: readOnly || ruleProps.readOnly }
 			: ruleProps;
 
-	if (props.hidden && (boundProps.visibleWhen !== undefined || !isWidgetNodeType(node.type))) {
+	if (props.hidden && (boundProps.visibleWhen !== undefined || !isField)) {
 		return null;
 	}
 
@@ -99,7 +103,7 @@ function RenderNode({ node, inDetail }: { node: UINode; inDetail: boolean }) {
 		? node.children.map((child) => <RenderNode key={child.key} node={child} inDetail={inDetail || node.type === 'DetailPanel'} />)
 		: undefined;
 
-	const attributes = props.hidden ? undefined : blockPageContext(node, props, scope, inDetail);
+	const attributes = props.hidden ? undefined : blockPageContext(node, props, scope, inDetail, isField);
 	const rendered = <Component node={node} props={props}>{children}</Component>;
 	return attributes ? <div style={{ display: 'contents' }} {...attributes}>{rendered}</div> : rendered;
 }
@@ -107,6 +111,7 @@ function RenderNode({ node, inDetail }: { node: UINode; inDetail: boolean }) {
 export interface DocumentRendererProps {
 	document: UIDocument;
 	registry: BlockRegistry;
+	fieldRegistry?: FormFieldRegistry;
 	initialValues?: Record<string, unknown>;
 	/** Extra data for binding expressions, e.g. `{ row, user, params }`. */
 	scope?: Record<string, unknown>;
@@ -149,6 +154,44 @@ function collectValidationDependents(root: UINode): Map<string, Set<string>> {
 	return dependents;
 }
 
+function collectMissingPluginErrors(
+	root: UINode,
+	registry: BlockRegistry,
+	fieldRegistry: FormFieldRegistry | undefined,
+	values: Record<string, unknown>,
+	scope: BindingScope,
+): Record<string, string> {
+	const errors = new Map<string, string>();
+	const visit = (node: UINode, currentValues: Record<string, unknown>, currentScope: BindingScope, prefix: string) => {
+		const props = resolveNodeProps(node, currentScope);
+		if (!isNodeVisible(node, currentValues, props, currentScope)) return;
+
+		if (!resolveBlock(registry, node.type) && isMissingPlugin(node, props, fieldRegistry)) {
+			const resolvedKeys = getFieldKeys(props);
+			const keys = resolvedKeys.length ? resolvedKeys : getFieldKeys(node.props);
+			const message = missingPluginMessage(node.type);
+			for (const key of keys.length ? keys.map((name) => prefix + name) : ['_form']) {
+				if (!errors.has(key)) errors.set(key, message);
+			}
+		}
+
+		if (node.type === 'RepeaterGroup') {
+			const { name } = props;
+			if (typeof name !== 'string') return;
+			for (const [index, item] of readRepeaterRows(currentValues[name]).entries()) {
+				const itemScope = repeaterItemScope(node, currentValues, item, index, currentScope, fieldRegistry);
+				for (const child of node.children ?? []) visit(child, item, itemScope, `${prefix}${name}.${index}.`);
+			}
+			return;
+		}
+
+		for (const child of node.children ?? []) visit(child, currentValues, currentScope, prefix);
+	};
+
+	visit(root, values, scope, '');
+	return Object.fromEntries(errors);
+}
+
 /** `undefined`, `null`, and `''` are all an empty field. */
 function sameValue(left: unknown, right: unknown): boolean {
 	return Object.is(left ?? '', right ?? '');
@@ -157,6 +200,7 @@ function sameValue(left: unknown, right: unknown): boolean {
 export function DocumentRenderer({
 	document,
 	registry,
+	fieldRegistry,
 	initialValues,
 	scope: externalScope,
 	pageContext: explicitScope,
@@ -167,11 +211,11 @@ export function DocumentRenderer({
 	mode = 'preview',
 	className,
 }: DocumentRendererProps) {
-	const defaults = useMemo(() => collectDefaultValues(document.page), [document]);
+	const defaults = useMemo(() => collectDefaultValues(document.page, fieldRegistry), [document, fieldRegistry]);
 	const validationDependents = useMemo(() => collectValidationDependents(document.page), [document]);
 
 	const [values, setValues] = useState<Record<string, unknown>>(() =>
-		computeInitialValues(document.page, { ...defaults, ...initialValues }, externalScope),
+		computeInitialValues(document.page, { ...defaults, ...initialValues }, externalScope, fieldRegistry),
 	);
 	const [errors, setErrors] = useState<Record<string, string>>({});
 	const valuesRef = useRef(values);
@@ -195,11 +239,12 @@ export function DocumentRenderer({
 				document.page,
 				{ ...seeded, ...previous },
 				externalScope,
+				fieldRegistry,
 			);
 			valuesRef.current = merged;
 			return merged;
 		});
-	}, [document, defaults, initialValues, externalScope]);
+	}, [document, defaults, initialValues, externalScope, fieldRegistry]);
 
 	const setError = useCallback((name: string, error: string | null) => {
 		setErrors((previous) => {
@@ -215,7 +260,7 @@ export function DocumentRenderer({
 		(patch: ValuesPatch) => {
 			const prev = valuesRef.current;
 			const changes = typeof patch === 'function' ? patch(prev) : patch;
-			const next = applyReactiveChanges(document.page, prev, changes, { fallbackScope: externalScope });
+			const next = applyReactiveChanges(document.page, prev, changes, { fallbackScope: externalScope, fieldRegistry });
 			for (const key of Object.keys(prev)) {
 				if (!(key in next) || next[key] === undefined) {
 					clearedFieldsRef.current.add(key);
@@ -232,9 +277,9 @@ export function DocumentRenderer({
 
 			const changedKeys = Object.keys(changes);
 			const before = new Map(
-				checkFields(document.page, prev, externalScope).map(({ key, value }) => [key, value]),
+				checkFields(document.page, prev, externalScope, fieldRegistry).map(({ key, value }) => [key, value]),
 			);
-			const checks = checkFields(document.page, next, externalScope).filter(({ error }) => error);
+			const checks = checkFields(document.page, next, externalScope, fieldRegistry).filter(({ error }) => error);
 
 			setErrors((previous) => {
 				const updated: Record<string, string> = {};
@@ -254,39 +299,50 @@ export function DocumentRenderer({
 				return updated;
 			});
 		},
-		[document.page, externalScope, onChange, validationDependents],
+		[document.page, externalScope, fieldRegistry, onChange, validationDependents],
 	);
 
 	const setValue = useCallback((name: string, value: unknown) => applyValues({ [name]: value }), [applyValues]);
 
 	const handleAction = useCallback(
 		(action: UIAction, event: string) => {
-			if (event === 'submit' && onSubmit) {
+			if (event === 'submit') {
 				const currentValues = valuesRef.current;
-				const failures = validateDocumentValues(document.page, currentValues, externalScope);
-
-				if (Object.keys(failures).length > 0) {
-					setErrors(failures);
+				const missing = collectMissingPluginErrors(
+					document.page, registry, fieldRegistry, currentValues, { ...externalScope, values: currentValues, ...currentValues },
+				);
+				if (Object.keys(missing).length > 0) {
+					setErrors(missing);
 					return;
 				}
 
-				setErrors({});
-				const payload = buildSubmissionValues(document.page, currentValues, {
-					omitWhenHidden,
-					fallbackScope: externalScope,
-				});
-				onSubmit(payload);
+				if (onSubmit) {
+					const failures = validateDocumentValues(document.page, currentValues, externalScope, fieldRegistry);
+					if (Object.keys(failures).length > 0) {
+						setErrors(failures);
+						return;
+					}
+
+					setErrors({});
+					const payload = buildSubmissionValues(document.page, currentValues, {
+						omitWhenHidden,
+						fallbackScope: externalScope,
+						fieldRegistry,
+					});
+					onSubmit(payload);
+				}
 			}
 
 			onAction?.(action, event);
 		},
-		[onSubmit, onAction, document.page, externalScope, omitWhenHidden],
+		[onSubmit, onAction, document.page, registry, fieldRegistry, externalScope, omitWhenHidden],
 	);
 
 	const contextValue: RendererContextValue = useMemo(
 		() => ({
 			document,
 			registry,
+			fieldRegistry,
 			mode,
 			values,
 			errors,
@@ -296,7 +352,7 @@ export function DocumentRenderer({
 			scope: { ...externalScope, values, ...values },
 			onAction: handleAction,
 		}),
-		[document, registry, mode, values, errors, setValue, applyValues, setError, externalScope, handleAction],
+		[document, registry, fieldRegistry, mode, values, errors, setValue, applyValues, setError, externalScope, handleAction],
 	);
 
 	const pageScope = {

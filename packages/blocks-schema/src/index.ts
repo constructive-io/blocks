@@ -2,6 +2,7 @@ export * from './compose';
 export * from './core';
 export * from './envelope';
 export * from './field-bindings';
+export * from './field-plugins';
 export * from './json-schema';
 export * from './node';
 export * from './rules';

@@ -151,6 +151,7 @@ import {
 	VideoUploadFieldBlock,
 } from './media-matrix-widgets';
 import { AvatarUploadBlock, UserPickerBlock } from './user-directory';
+import { FilePreviewBlock } from './mime-renderer/file-preview-block';
 
 /** Every field widget in `WIDGET_NODE_TYPES`. */
 export const widgetRegistry: BlockRegistry = {
@@ -279,6 +280,7 @@ export const containerRegistry: BlockRegistry = {
 
 /** The blocks that need no data source. */
 export const blockRegistry: BlockRegistry = {
+	FilePreview: FilePreviewBlock,
 	Button: ButtonBlock,
 	ActionBar: ActionBarBlock,
 	Markdown: MarkdownBlock,

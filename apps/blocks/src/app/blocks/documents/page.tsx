@@ -205,6 +205,36 @@ export default function DocumentsPage() {
       </DocSection>
 
       <DocSection
+        description="Register a namespaced coordinate picker, switch compatible widgets in the Form Builder, and see why a missing plugin blocks submission."
+        id="form-field-plugins"
+        title="Form field plugin registry"
+      >
+        <ApplicationBlockShowcasePreview
+          block={{
+            title: 'Form field plugin registry',
+            previewHeight: 880,
+            previewDescription: '',
+          }}
+          previewPath={withBase('/blocks/documents/form-field-plugins/')}
+        />
+      </DocSection>
+
+      <DocSection
+        description="Preview text, JSON, responsive images, and custom MIME types in cell, card, and full slots. Unknown types keep a raw preview and download link."
+        id="mime-renderer"
+        title="Dynamic MIME-type renderer"
+      >
+        <ApplicationBlockShowcasePreview
+          block={{
+            title: 'Dynamic MIME-type renderer',
+            previewHeight: 860,
+            previewDescription: '',
+          }}
+          previewPath={withBase('/blocks/documents/mime-renderer/')}
+        />
+      </DocSection>
+
+      <DocSection
         description="Four packages, each replaceable: the document format, a JSON Schema converter, the renderer, and the default widget registry."
         id="installation"
         title="Installation"
