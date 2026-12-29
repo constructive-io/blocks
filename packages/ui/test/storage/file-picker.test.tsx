@@ -41,6 +41,36 @@ describe('StorageFilePicker', () => {
 		container.remove();
 	});
 
+	it.each([true, false])('opens a host link editor when supplied (%s), otherwise keeps the inline form', async (hosted) => {
+		const transport: StorageTransport = {
+			endpoint: 'mock://storage',
+			listBuckets: vi.fn().mockResolvedValue([]),
+			listObjects: vi.fn().mockResolvedValue([]),
+			uploadObject: vi.fn(),
+			getDownloadUrl: vi.fn(),
+			deleteObject: vi.fn(),
+		};
+		const onOpenExternalLink = vi.fn();
+		await act(async () => {
+			root.render(
+				<StorageFilePicker
+					transport={transport}
+					inline
+					open
+					onOpenChange={vi.fn()}
+					onSelect={vi.fn()}
+					onSelectLink={hosted ? undefined : vi.fn()}
+					onOpenExternalLink={hosted ? onOpenExternalLink : undefined}
+				/>,
+			);
+		});
+
+		const trigger = Array.from(container.querySelectorAll('button')).find((item) => item.textContent === 'Use external link');
+		await act(async () => trigger!.click());
+		expect(onOpenExternalLink).toHaveBeenCalledTimes(hosted ? 1 : 0);
+		expect(Boolean(container.querySelector('[aria-label="External link URL"]'))).toBe(!hosted);
+	});
+
 	it('loads buckets and objects through StorageTransport, switches buckets, and confirms an existing file', async () => {
 		const listBuckets = vi.fn().mockResolvedValue([
 			{ id: 'b-public', key: 'public', name: 'Public', visibility: 'public', isPublic: true },

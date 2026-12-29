@@ -55,6 +55,8 @@ export interface FilePickerProps {
 	 * Return false to refuse the link.
 	 */
 	onSelectLink?: (link: ExternalLink) => boolean | void;
+	/** Open a host-owned link editor instead of the inline link form. */
+	onOpenExternalLink?: () => void;
 	/** Preview URL for an image or video object that carries no `downloadUrl`. */
 	resolveObjectUrl?: ResolveObjectUrl;
 	/** The view the picker opens in. Default: `list`. */
@@ -110,6 +112,7 @@ export function FilePicker({
 	onSelectionChange,
 	onObjectDragStart,
 	onSelectLink,
+	onOpenExternalLink,
 	resolveObjectUrl,
 	defaultView = 'list',
 	sort,
@@ -300,13 +303,13 @@ export function FilePicker({
 										{panel === 'upload' ? 'Hide upload' : 'Upload new'}
 									</Button>
 								) : null}
-								{onSelectLink ? (
+								{onSelectLink || onOpenExternalLink ? (
 									<Button
 										type="button"
 										size="sm"
 										variant={panel === 'link' ? 'secondary' : 'outline'}
-										aria-expanded={panel === 'link'}
-										onClick={() => setPanel((prev) => (prev === 'link' ? null : 'link'))}
+										aria-expanded={onOpenExternalLink ? undefined : panel === 'link'}
+										onClick={onOpenExternalLink ?? (() => setPanel((prev) => (prev === 'link' ? null : 'link')))}
 										className="h-8 gap-1.5 text-xs"
 									>
 										<Link2Icon className="size-3.5" aria-hidden="true" />
@@ -329,7 +332,7 @@ export function FilePicker({
 							/>
 						</div>
 					) : null}
-					{panel === 'link' && onSelectLink ? (
+					{panel === 'link' && onSelectLink && !onOpenExternalLink ? (
 						<div className="border-b border-border bg-muted/20 p-3">
 							<ExternalLinkForm onSubmit={onSelectLink} />
 						</div>
@@ -431,6 +434,7 @@ export interface StorageFilePickerProps {
 	onObjectDragStart?: FilePickerProps['onObjectDragStart'];
 	/** Offers "Use external link"; the dialog closes on use unless `keepSelectionOnConfirm`. */
 	onSelectLink?: FilePickerProps['onSelectLink'];
+	onOpenExternalLink?: FilePickerProps['onOpenExternalLink'];
 	defaultView?: FilePickerView;
 	/** Cancel an inline picker. */
 	onCancel?: () => void;
@@ -500,6 +504,7 @@ export function StorageFilePicker({
 	onSelect,
 	onObjectDragStart,
 	onSelectLink,
+	onOpenExternalLink,
 	defaultView,
 	onCancel,
 	keepSelectionOnConfirm = false,
@@ -753,6 +758,7 @@ export function StorageFilePicker({
 			onSelectionChange={setSelectedIds}
 			onObjectDragStart={onObjectDragStart}
 			onSelectLink={onSelectLink ? handleSelectLink : undefined}
+			onOpenExternalLink={onOpenExternalLink}
 			resolveObjectUrl={resolveObjectUrl}
 			defaultView={defaultView}
 			sort={sort}

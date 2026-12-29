@@ -79,7 +79,7 @@ function TortureGrid({ table, server, prepare, stackedCards, map }: TortureGridP
 		</div>
 	);
 	return stackedCards ? (
-		<CardStackProvider layoutMode="side-by-side" defaultPeekOffset={48}>
+		<CardStackProvider layoutMode="side-by-side" defaultWidth={440} defaultPeekOffset={48}>
 			{grid}
 			<CardStackViewport peekDepth={3} />
 		</CardStackProvider>
@@ -144,7 +144,7 @@ export const StackedMapCards: Story = {
 };
 
 /** Email, URL, host and origin text, and image, upload and attachment file columns. */
-export const DomainValues: Story = { args: { table: 'DomainKind' } };
+export const DomainValues: Story = { args: { table: 'DomainKind', stackedCards: true } };
 
 /** Computed, insert-only and update-only columns: each read-only cell says why. */
 export const WriteRules: Story = { args: { table: 'GeneratedValue' } };
