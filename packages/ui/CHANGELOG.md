@@ -3,6 +3,26 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+# [0.25.0](https://github.com/constructive-io/blocks/compare/@constructive-io/ui@0.24.0...@constructive-io/ui@0.25.0) (2026-12-29)
+
+
+### Bug Fixes
+
+* **ui:** clip grouped settings list corners and use service name as detail card title ([#147](https://github.com/constructive-io/blocks/issues/147)) ([07b2ac6](https://github.com/constructive-io/blocks/commit/07b2ac6f13f71a6e13f36da58c94a8c2b5a33bf7))
+
+
+### Features
+
+* **sheets,ui:** add Record media and File Picker variants, Add video link, and standardized card headers ([#144](https://github.com/constructive-io/blocks/issues/144)) ([0788f46](https://github.com/constructive-io/blocks/commit/0788f46b25c7e2e4a4bcab99e16b8c202e604f7a))
+* **ui:** add GoogleFontsIntegrationCard with snippet parser and live previews ([#148](https://github.com/constructive-io/blocks/issues/148)) ([9e76e48](https://github.com/constructive-io/blocks/commit/9e76e487d093aa9b83374e2f74341f39b17f9dff))
+* **ui:** add sleek minimal FilePickerDrawer storage component ([#145](https://github.com/constructive-io/blocks/issues/145)) ([5c739b5](https://github.com/constructive-io/blocks/commit/5c739b515ac7cb235558b20edee73b66636fe546))
+* **ui:** redesign IntegrationConfigCard and show connected-only Integrations list ([#142](https://github.com/constructive-io/blocks/issues/142)) ([8016040](https://github.com/constructive-io/blocks/commit/80160400f82d44ea0e2ad3f7326146be34de05d8))
+* **ui:** restore full Integrations catalog with My integrations button and monochrome buttons ([#143](https://github.com/constructive-io/blocks/issues/143)) ([63c280b](https://github.com/constructive-io/blocks/commit/63c280b1d3f9ff4c32f9d7eadac0b8339b698294))
+
+
+
+
+
 # [0.24.0](https://github.com/constructive-io/blocks/compare/@constructive-io/ui@0.23.0...@constructive-io/ui@0.24.0) (2026-12-29)
 
 

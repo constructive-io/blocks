@@ -3,6 +3,19 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+# [0.22.0](https://github.com/constructive-io/blocks/compare/@constructive-io/sheets@0.21.0...@constructive-io/sheets@0.22.0) (2026-12-29)
+
+
+### Features
+
+* **sheets,ui:** add Record media and File Picker variants, Add video link, and standardized card headers ([#144](https://github.com/constructive-io/blocks/issues/144)) ([0788f46](https://github.com/constructive-io/blocks/commit/0788f46b25c7e2e4a4bcab99e16b8c202e604f7a))
+* **sheets:** move avatar media layout switcher to hover-only toggle on the image field ([#146](https://github.com/constructive-io/blocks/issues/146)) ([714d62d](https://github.com/constructive-io/blocks/commit/714d62d011af63e283a1a09426da428088a67026))
+* **sheets:** render UUID and ID fields with compact middle-ellipsis ([#150](https://github.com/constructive-io/blocks/issues/150)) ([1dc50ca](https://github.com/constructive-io/blocks/commit/1dc50ca3b0235de452705963b58b3a85fbc7fa96))
+
+
+
+
+
 # [0.21.0](https://github.com/constructive-io/blocks/compare/@constructive-io/sheets@0.20.0...@constructive-io/sheets@0.21.0) (2026-12-29)
 
 
