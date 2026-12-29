@@ -84,8 +84,10 @@ describe('tableToFormDocument', () => {
 	it('turns foreign keys into a relation picker labelled without the id suffix', () => {
 		const author = tableToNodes(posts).find((node) => node.props.name === 'author_id');
 
-		expect(author?.type).toBe('Select');
+		expect(author?.type).toBe('RelationPicker');
 		expect(author?.props.label).toBe('Author');
+		expect(author?.props.targetTable).toBe('users');
+		expect(author?.props.valueField).toBe('id');
 		expect(author?.props.relation).toEqual({ table: 'users', field: 'id' });
 	});
 
@@ -331,6 +333,47 @@ describe('tableToSchema', () => {
 		expect(byName.get('receipt')?.type).toBe('FileUpload');
 		expect(byName.get('meta_multi_photos')?.type).toBe('FileUpload');
 		expect(byName.get('meta_multi_photos')?.props.multiple).toBe(true);
+	});
+
+	it('skips non-editable and internal Postgres columns by default with an opt-in override', () => {
+		const docs: MetaTable = {
+			name: 'documents',
+			fields: [
+				{ name: 'id', type: { gqlType: 'UUID', pgType: 'uuid' }, isPrimaryKey: true },
+				{ name: 'title', type: { gqlType: 'String', pgType: 'text' }, isNotNull: true },
+				{ name: 'embedding', type: { gqlType: 'Vector', pgType: 'vector(1536)', encoding: { kind: 'vector' } } },
+				{ name: 'embedding_half', type: { gqlType: 'Halfvec', pgType: 'halfvec(768)' } },
+				{ name: 'embedding_sparse', type: { gqlType: 'Sparsevec', pgType: 'sparsevec(2048)' } },
+				{ name: 'search_tsv', type: { gqlType: 'Tsvector', pgType: 'tsvector' } },
+				{ name: 'search_query', type: { gqlType: 'Tsquery', pgType: 'tsquery' } },
+				{ name: 'raw_bytes', type: { gqlType: 'Base64EncodedBinary', pgType: 'bytea', encoding: { kind: 'bytea' } } },
+				{ name: 'wal_lsn', type: { gqlType: 'String', pgType: 'pg_lsn' } },
+				{ name: 'pg_oid', type: { gqlType: 'Int', pgType: 'oid' } },
+				{ name: 'tx_xid', type: { gqlType: 'String', pgType: 'xid' } },
+				{ name: 'cmd_cid', type: { gqlType: 'String', pgType: 'cid' } },
+				{ name: 'rel_class', type: { gqlType: 'String', pgType: 'regclass' } },
+				{ name: 'rel_type', type: { gqlType: 'String', pgType: 'regtype' } },
+				{ name: 'parent_id', type: { gqlType: 'UUID', pgType: 'uuid' } },
+			],
+		};
+
+		const defaultNames = collectFieldNames(tableToFormDocument(docs).page);
+		expect(defaultNames).toEqual(['title', 'parent_id']);
+
+		const optedInAll = collectFieldNames(tableToFormDocument(docs, { includeNonEditableFields: true }).page);
+		expect(optedInAll).toContain('embedding');
+		expect(optedInAll).toContain('search_tsv');
+		expect(optedInAll).toContain('raw_bytes');
+		expect(optedInAll).toContain('rel_class');
+
+		const optedInOne = tableToNodes(docs, {
+			fields: {
+				embedding: { omit: false },
+				parent_id: { hidden: true },
+			},
+		});
+		expect(optedInOne.map((n) => n.props.name)).toEqual(['title', 'embedding', 'parent_id']);
+		expect(optedInOne.find((n) => n.props.name === 'parent_id')?.props.hidden).toBe(true);
 	});
 });
 

@@ -37,6 +37,8 @@ export {
 } from './containers';
 export {
 	AssigneePickerBlock,
+	AutocompleteBlock,
+	AvatarPickerBlock,
 	CheckboxBlock,
 	CheckboxGroupBlock,
 	CodeBlock,
@@ -50,8 +52,11 @@ export {
 	InputBlock,
 	JsonEditorBlock,
 	LocationInputBlock,
+	MediaOptionPickerBlock,
 	NumberInputBlock,
+	PeoplePickerBlock,
 	PhoneInputBlock,
+	PolymorphicRefBlock,
 	QuantityInputBlock,
 	RadioGroupBlock,
 	RatingInputBlock,

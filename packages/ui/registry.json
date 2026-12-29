@@ -2833,6 +2833,29 @@
       ]
     },
     {
+      "name": "relation-pickers",
+      "type": "registry:ui",
+      "title": "Relation Pickers",
+      "description": "Searchable relational, polymorphic reference, avatar/people, media option, and creatable autocomplete picker controls.",
+      "categories": [
+        "form"
+      ],
+      "docs": "Import: `import { RelationPickerField, PolymorphicRefField, AvatarPickerField, MediaOptionPickerField, AutocompleteField } from '@/components/ui/relation-pickers'`",
+      "dependencies": [
+        "lucide-react"
+      ],
+      "registryDependencies": [
+        "cn",
+        "popover"
+      ],
+      "files": [
+        {
+          "path": "registry/constructive/ui/relation-pickers.tsx",
+          "type": "registry:ui"
+        }
+      ]
+    },
+    {
       "name": "input-group",
       "type": "registry:ui",
       "title": "Input Group",
