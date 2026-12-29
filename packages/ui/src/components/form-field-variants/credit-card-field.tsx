@@ -569,14 +569,14 @@ export const CardCvcInputField = React.forwardRef<HTMLInputElement, CardCvcInput
 		const expectedLength = brand === 'amex' ? 4 : 3;
 		const maxDigits = brand === 'amex' || brand === 'unknown' ? 4 : 3;
 		const rawDigits = current.replace(/\D/g, '');
-		const digits = rawDigits.slice(0, maxDigits);
+		const digits = disabled || readOnly ? rawDigits : rawDigits.slice(0, maxDigits);
 
 		React.useEffect(() => {
-			if (rawDigits.length > maxDigits) {
+			if (!disabled && !readOnly && rawDigits.length > maxDigits) {
 				setCurrent(digits);
 				onChange?.(digits);
 			}
-		}, [rawDigits, maxDigits, digits, setCurrent, onChange]);
+		}, [disabled, readOnly, rawDigits, maxDigits, digits, setCurrent, onChange]);
 		const showValid =
 			valid ??
 			(brand === 'unknown'

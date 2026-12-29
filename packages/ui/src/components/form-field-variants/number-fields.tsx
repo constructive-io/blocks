@@ -543,20 +543,38 @@ export function NumericRangeField({
 	const sliderValue: [number, number] =
 		sliderMin <= sliderMax ? [sliderMin, sliderMax] : [sliderMax, sliderMin];
 
+	const [drafts, setDrafts] = React.useState<{ min: string | null; max: string | null }>({
+		min: null,
+		max: null,
+	});
+
 	const updatePart = (part: 'min' | 'max', raw: string) => {
 		if (disabled || readOnly) return;
+		setDrafts((prev) => ({ ...prev, [part]: raw }));
 		const parsed = parseNumericValue(raw);
-		setRange({
-			...range,
-			[part]: parsed,
-		});
+		if (parsed === null) {
+			setRange({ ...range, [part]: null });
+			return;
+		}
+		const inBounds = parsed >= min && parsed <= max;
+		const other = part === 'min' ? range.max : range.min;
+		const inverted =
+			other !== null && (part === 'min' ? parsed > other : parsed < other);
+		if (inBounds && !inverted) {
+			setRange({ ...range, [part]: parsed });
+		}
 	};
 
 	const commitPart = (part: 'min' | 'max') => {
 		if (disabled || readOnly) return;
-		const currentVal = range[part];
-		if (currentVal === null) return;
-		const clamped = clampNumber(currentVal, min, max);
+		const draft = drafts[part];
+		setDrafts((prev) => ({ ...prev, [part]: null }));
+		const source = draft !== null ? parseNumericValue(draft) : range[part];
+		if (source === null) {
+			if (range[part] !== null) setRange({ ...range, [part]: null });
+			return;
+		}
+		const clamped = clampNumber(source, min, max);
 		const next: NumericRangeValue = {
 			...range,
 			[part]: clamped,
@@ -588,7 +606,7 @@ export function NumericRangeField({
 						min={min}
 						max={max}
 						step={step}
-						value={range.min === null ? '' : String(range.min)}
+						value={drafts.min ?? (range.min === null ? '' : String(range.min))}
 						placeholder={minPlaceholder}
 						disabled={disabled}
 						readOnly={readOnly}
@@ -596,6 +614,9 @@ export function NumericRangeField({
 						aria-invalid={hasError || undefined}
 						onChange={(event) => updatePart('min', event.target.value)}
 						onBlur={() => commitPart('min')}
+						onKeyDown={(event) => {
+							if (event.key === 'Enter') commitPart('min');
+						}}
 						className="h-full w-full min-w-0 flex-1 rounded-[inherit] bg-transparent px-2.5 text-sm tabular-nums outline-none placeholder:text-subtle-foreground disabled:cursor-not-allowed [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
 					/>
 					{unit && (
@@ -619,7 +640,7 @@ export function NumericRangeField({
 						min={min}
 						max={max}
 						step={step}
-						value={range.max === null ? '' : String(range.max)}
+						value={drafts.max ?? (range.max === null ? '' : String(range.max))}
 						placeholder={maxPlaceholder}
 						disabled={disabled}
 						readOnly={readOnly}
@@ -627,6 +648,9 @@ export function NumericRangeField({
 						aria-invalid={hasError || undefined}
 						onChange={(event) => updatePart('max', event.target.value)}
 						onBlur={() => commitPart('max')}
+						onKeyDown={(event) => {
+							if (event.key === 'Enter') commitPart('max');
+						}}
 						className="h-full w-full min-w-0 flex-1 rounded-[inherit] bg-transparent px-2.5 text-sm tabular-nums outline-none placeholder:text-subtle-foreground disabled:cursor-not-allowed [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
 					/>
 					{unit && (
