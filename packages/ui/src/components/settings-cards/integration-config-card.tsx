@@ -48,7 +48,7 @@ function ConfigField({
 	const isPassword = field.type === 'password';
 
 	return (
-		<div className="grid min-w-0 gap-1.5">
+		<div className="grid min-w-0 gap-1">
 			<div className="flex items-center justify-between gap-2">
 				<Label htmlFor={id} className="text-xs font-medium leading-4 text-foreground/85">
 					{field.label}
@@ -198,7 +198,7 @@ export function IntegrationConfigCard({
 				)}
 			</div>
 
-			<div className="flex-1 space-y-4 px-5 py-5 sm:px-6">
+			<div className="flex-1 space-y-3 px-5 py-5 sm:px-6">
 				{fields.length > 0 ? (
 					fields.map((field) => (
 						<ConfigField

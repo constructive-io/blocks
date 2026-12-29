@@ -86,7 +86,7 @@ export function RelationEditorBody({ editor, layout = 'overlay', picker }: Relat
 					<div
 						data-slot='relation-single-row'
 						className={cn(
-							'border-input bg-background dark:bg-input/32 flex min-h-9 w-full items-center gap-1.5 rounded-lg border ps-3 pe-1 shadow-2xs transition-[border-color,box-shadow]',
+							'border-input bg-background dark:bg-input/32 flex min-h-10 w-full items-center gap-1.5 rounded-lg border ps-3 pe-1 shadow-2xs transition-[border-color,box-shadow]',
 							'hover:border-foreground/25 focus-within:border-ring focus-within:ring-2 focus-within:ring-ring/25',
 						)}
 					>

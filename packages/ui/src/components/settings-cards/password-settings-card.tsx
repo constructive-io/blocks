@@ -26,7 +26,7 @@ export function PasswordSettingsCard({ value, onChange, onSave, passwordConfigur
 
 	return (
 		<form
-			className="grid gap-4 p-5 sm:p-6"
+			className="grid gap-3 p-5 sm:p-6"
 			onSubmit={async (event) => {
 				event.preventDefault();
 				if (!onSave || pending) return;

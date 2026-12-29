@@ -9,7 +9,7 @@
 
 import { useMemo, useState } from 'react';
 
-import type { ColumnModel } from '@constructive-io/data';
+import type { ColumnModel, TableModel } from '@constructive-io/data';
 import { Button } from '@constructive-io/ui/button';
 import { SheetDescription, SheetFooter, SheetHeader, SheetTitle } from '@constructive-io/ui/sheet';
 
@@ -21,7 +21,7 @@ import { useSheetsTable } from '../hooks/use-sheets-table';
 import { useTableModel } from '../hooks/use-table-model';
 import type { SheetsOpenRecordRequest } from '../relations/relation-navigation';
 import { RecordField } from './record-field';
-import { recordFieldCell, recordLayout } from './record-layout';
+import { recordFieldCell, recordLayout, type RecordLayoutItem } from './record-layout';
 import type { RecordRelationSectionComponent } from './record-relation-section';
 import { recordKeyOf, recordTitle, type RecordPanelNewEntry, type RecordPanelRecordEntry } from './record-target';
 
@@ -52,6 +52,11 @@ function withoutKey(record: Readonly<Record<string, string>>, key: string): Reco
 	return rest;
 }
 
+function isHiddenCreateIdField(item: RecordLayoutItem, model: TableModel): boolean {
+	if (item.kind !== 'field' || item.field.required) return false;
+	return model.primaryKey.includes(item.field.name) || item.field.name.toLowerCase() === 'id';
+}
+
 export function RecordCreateView({ entry, registry, typeOverrides, mediaReason, onCreated, onCancel, onInvalidate, onOpenRecord, RelationSection, surface = 'sheet' }: RecordCreateViewProps) {
 	const { model, isLoading, error: modelError } = useTableModel(entry.tableName);
 	const table = useSheetsTable<RowRecord>(entry.tableName, { enabled: false });
@@ -66,6 +71,11 @@ export function RecordCreateView({ entry, registry, typeOverrides, mediaReason, 
 		() => (model ? recordLayout(model, { mode: 'create', row: values, withRelations: RelationSection !== null, typeOverrides, mediaReason }) : []),
 		[model, values, RelationSection, typeOverrides, mediaReason],
 	);
+	const visibleLayout = useMemo(() => {
+		if (!model) return layout;
+		const filtered = layout.filter((item) => !isHiddenCreateIdField(item, model));
+		return filtered.length > 0 ? filtered : layout;
+	}, [layout, model]);
 	const createReason = model && !model.operations.create
 		? model.issues.find((issue) => issue.scope === 'operation' && issue.target === 'create')?.message ?? 'New records cannot be added to this table.'
 		: null;
@@ -147,8 +157,8 @@ export function RecordCreateView({ entry, registry, typeOverrides, mediaReason, 
 					))}
 				</div>
 			) : (
-				<div className='flex flex-col gap-4'>
-					{layout.map((item) =>
+				<div className='flex flex-col gap-3'>
+					{visibleLayout.map((item) =>
 						item.kind === 'field' ? (
 							<RecordField
 								key={item.field.name}

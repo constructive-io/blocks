@@ -16,7 +16,7 @@ export function SettingsField({
 }) {
 	const id = useId();
 	return (
-		<div className="grid min-w-0 gap-1.5">
+		<div className="grid min-w-0 gap-1">
 			<Label htmlFor={id} className="text-xs font-medium leading-4 text-foreground/85">{label}</Label>
 			{children(id)}
 		</div>

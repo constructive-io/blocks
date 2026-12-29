@@ -44,13 +44,13 @@ export function SiteDefaultsCard({
 
 	return (
 		<form
-			className="grid gap-4 p-5 sm:p-6"
+			className="grid gap-3 p-5 sm:p-6"
 			onSubmit={(event) => {
 				event.preventDefault();
 				if (onSave && !pending) void run(() => onSave(value), 'Could not save site defaults.');
 			}}
 		>
-			<div className="grid gap-4 sm:grid-cols-2">
+			<div className="grid gap-3 sm:grid-cols-2">
 				<SettingsField label="Default locale">
 					{(id) => <SettingsSelect id={id} value={value.locale} options={locales} disabled={pending || !onChange} onChange={(locale) => onChange?.({ ...value, locale })} />}
 				</SettingsField>
@@ -58,7 +58,7 @@ export function SiteDefaultsCard({
 					{(id) => <SettingsSelect id={id} value={value.timezone} options={timezones} disabled={pending || !onChange} onChange={(timezone) => onChange?.({ ...value, timezone })} />}
 				</SettingsField>
 			</div>
-			<section className="grid gap-4 rounded-xl border bg-muted/30 p-4">
+			<section className="grid gap-3 rounded-xl border bg-muted/30 p-4">
 				<div className="space-y-1">
 					<h3 className="text-sm font-semibold">Search metadata</h3>
 					<p className="text-xs text-muted-foreground">Used when a page does not have its own title or description.</p>
