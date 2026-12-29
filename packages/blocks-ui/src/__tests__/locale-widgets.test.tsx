@@ -110,12 +110,21 @@ it('leaves the base column alone when another language is edited, even if a defa
 it('stores nothing when a locale map holds only spaces', () => {
 	const onChange = renderFields({ title: { en: 'Hello' } }, translated('title', 'Title', 'Input', { required: true }));
 
-	fireEvent.change(screen.getByLabelText(/^Title/), { target: { value: '   ' } });
+	fireEvent.change(screen.getByLabelText(/^Title/, { selector: 'input' }), { target: { value: '   ' } });
 
 	expect(onChange).toHaveBeenLastCalledWith({ title: null });
 });
 
 it('offers a base language outside the common list by its code', () => {
+	vi.stubGlobal(
+		'ResizeObserver',
+		class {
+			observe() {}
+			unobserve() {}
+			disconnect() {}
+		},
+	);
+	Element.prototype.scrollIntoView = () => {};
 	renderFields({ title: { en: 'Hello' } }, translated('title', 'Title', 'Input'));
 
 	fireEvent.click(screen.getAllByRole('button', { name: 'Add language' })[0]);
