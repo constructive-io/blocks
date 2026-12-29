@@ -86,10 +86,15 @@ export function MagicLinkCard({
 			setInternalStatus('error');
 			return;
 		}
+		if (!onSend) {
+			setInternalError('Magic link handler is not configured.');
+			setInternalStatus('error');
+			return;
+		}
 		setInternalError(null);
 		setInternalStatus('sending');
 		try {
-			await onSend?.(trimmed);
+			await onSend(trimmed);
 			setInternalStatus('sent');
 			setCooldown(resendCooldownSeconds);
 		} catch (err) {
@@ -98,8 +103,7 @@ export function MagicLinkCard({
 		}
 	};
 
-	const handleSubmit = (event: React.FormEvent) => {
-		event.preventDefault();
+	const handleSubmit = () => {
 		if (disabled || status === 'sending') return;
 		void triggerSend(email);
 	};
@@ -179,7 +183,16 @@ export function MagicLinkCard({
 						</div>
 					</div>
 				) : (
-					<form onSubmit={handleSubmit} className="grid gap-3" noValidate>
+					<div
+						className="grid gap-3"
+						onKeyDown={(event) => {
+							if (event.key === 'Enter') {
+								event.preventDefault();
+								event.stopPropagation();
+								handleSubmit();
+							}
+						}}
+					>
 						<div className="grid gap-1.5">
 							<Label htmlFor={inputId} className="text-xs font-medium text-foreground/85">
 								{emailLabel}
@@ -206,8 +219,9 @@ export function MagicLinkCard({
 						) : null}
 
 						<Button
-							type="submit"
+							type="button"
 							disabled={disabled || status === 'sending' || !email.trim()}
+							onClick={handleSubmit}
 							className="h-10 w-full border-transparent bg-foreground text-background shadow-none hover:bg-foreground/90"
 						>
 							{status === 'sending' ? (
@@ -222,7 +236,7 @@ export function MagicLinkCard({
 								</>
 							)}
 						</Button>
-					</form>
+					</div>
 				)}
 			</CardContent>
 		</Card>

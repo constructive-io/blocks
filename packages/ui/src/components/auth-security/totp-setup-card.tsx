@@ -23,7 +23,7 @@ export interface TotpSetupCardProps {
 	accountName?: string;
 	/** Base32 secret key to display and copy. */
 	secret: string;
-	/** Optional custom QR code node (e.g. from a QR plugin/renderer). Falls back to a deterministic SVG pattern. */
+	/** Optional custom QR code node (e.g. from a QR plugin/renderer). When omitted, manual setup key mode is shown. */
 	qrSlot?: React.ReactNode;
 	/** Recovery codes shown after verification (or when `showRecoveryCodes` is true). */
 	recoveryCodes?: readonly string[];
@@ -51,69 +51,6 @@ const DEFAULT_RECOVERY_CODES = [
 	'J5K1-7Z9C',
 ];
 
-/** Deterministic 21x21 finder + data matrix SVG so the QR slot looks crisp with zero external dependencies. */
-function DeterministicQrSvg({ seed }: { seed: string }) {
-	const size = 21;
-	const cells: Array<{ x: number; y: number }> = [];
-
-	const inFinder = (x: number, y: number, ox: number, oy: number) => {
-		const dx = x - ox;
-		const dy = y - oy;
-		if (dx < 0 || dx > 6 || dy < 0 || dy > 6) return false;
-		if (dx === 0 || dx === 6 || dy === 0 || dy === 6) return true;
-		if (dx >= 2 && dx <= 4 && dy >= 2 && dy <= 4) return true;
-		return false;
-	};
-
-	const inFinderQuiet = (x: number, y: number) =>
-		(x <= 7 && y <= 7) || (x >= size - 8 && y <= 7) || (x <= 7 && y >= size - 8);
-
-	let hash = 2166136261;
-	for (let i = 0; i < seed.length; i += 1) {
-		hash ^= seed.charCodeAt(i);
-		hash = Math.imul(hash, 16777619);
-	}
-
-	for (let y = 0; y < size; y += 1) {
-		for (let x = 0; x < size; x += 1) {
-			const isFinder =
-				inFinder(x, y, 0, 0) ||
-				inFinder(x, y, size - 7, 0) ||
-				inFinder(x, y, 0, size - 7);
-			if (isFinder) {
-				cells.push({ x, y });
-				continue;
-			}
-			if (inFinderQuiet(x, y)) continue;
-			const bitHash = Math.imul(hash ^ (x * 374761393 + y * 668265263), 1274126177);
-			if ((bitHash >>> 28) % 2 === 0) {
-				cells.push({ x, y });
-			}
-		}
-	}
-
-	return (
-		<svg
-			role="img"
-			aria-label="Authenticator QR code"
-			viewBox={`0 0 ${size + 2} ${size + 2}`}
-			className="size-28 rounded-md bg-white p-1.5 text-neutral-950"
-		>
-			{cells.map((cell) => (
-				<rect
-					key={`${cell.x}-${cell.y}`}
-					x={cell.x + 1}
-					y={cell.y + 1}
-					width={1}
-					height={1}
-					rx={0.15}
-					fill="currentColor"
-				/>
-			))}
-		</svg>
-	);
-}
-
 function formatSecret(secret: string): string {
 	return secret.replace(/\s+/g, '').replace(/(.{4})/g, '$1 ').trim();
 }
@@ -126,7 +63,7 @@ async function copyText(text: string): Promise<void> {
 
 export function TotpSetupCard({
 	title = 'Set up authenticator app',
-	description = 'Scan the QR code with 1Password, Google Authenticator, or Authy, then verify with a 6-digit code.',
+	description,
 	issuer = 'Constructive',
 	accountName,
 	secret,
@@ -157,7 +94,11 @@ export function TotpSetupCard({
 
 	const errorMessage = controlledError ?? internalError;
 	const formattedSecret = formatSecret(secret);
-	const qrSeed = `${issuer}:${accountName ?? 'user'}:${secret}`;
+	const resolvedDescription =
+		description ??
+		(qrSlot
+			? 'Scan the QR code with 1Password, Google Authenticator, or Authy, then verify with a 6-digit code.'
+			: 'Enter the manual setup key in 1Password, Google Authenticator, or Authy, then verify with a 6-digit code.');
 
 	const handleCopySecret = async () => {
 		try {
@@ -181,13 +122,16 @@ export function TotpSetupCard({
 		setTimeout(() => setCopiedCodes(false), 1800);
 	};
 
-	const handleVerify = async (event: React.FormEvent) => {
-		event.preventDefault();
+	const handleVerify = async () => {
 		if (disabled || verifying || code.length !== 6) return;
+		if (!onVerify) {
+			setInternalError('Verification handler is not configured.');
+			return;
+		}
 		setInternalError(null);
 		setVerifying(true);
 		try {
-			await onVerify?.(code);
+			await onVerify(code);
 			setVerified(true);
 		} catch (err) {
 			setInternalError(err instanceof Error ? err.message : 'Invalid verification code.');
@@ -223,7 +167,7 @@ export function TotpSetupCard({
 						</div>
 						<div className="min-w-0">
 							<CardTitle className="text-base">{title}</CardTitle>
-							<CardDescription className="mt-0.5 text-xs">{description}</CardDescription>
+							<CardDescription className="mt-0.5 text-xs">{resolvedDescription}</CardDescription>
 						</div>
 					</div>
 					{verified ? (
@@ -235,14 +179,16 @@ export function TotpSetupCard({
 			</CardHeader>
 
 			<CardContent className="grid gap-4">
-				{/* Step 1: QR code + manual secret */}
+				{/* Step 1: Optional QR code + manual secret */}
 				<div className="flex flex-col gap-3 rounded-lg border border-input bg-muted/30 p-3 sm:flex-row sm:items-center">
-					<div
-						data-slot="totp-qr-slot"
-						className="grid shrink-0 place-items-center self-center rounded-lg border border-border bg-white p-1.5 shadow-2xs"
-					>
-						{qrSlot ?? <DeterministicQrSvg seed={qrSeed} />}
-					</div>
+					{qrSlot ? (
+						<div
+							data-slot="totp-qr-slot"
+							className="grid shrink-0 place-items-center self-center rounded-lg border border-border bg-white p-1.5 shadow-2xs"
+						>
+							{qrSlot}
+						</div>
+					) : null}
 
 					<div className="grid min-w-0 flex-1 gap-2">
 						<div className="flex items-center gap-1.5 text-xs font-medium text-foreground">
@@ -288,7 +234,16 @@ export function TotpSetupCard({
 
 				{/* Step 2: 6-digit verify step */}
 				{!verified ? (
-					<form onSubmit={handleVerify} className="grid gap-3">
+					<div
+						className="grid gap-3"
+						onKeyDown={(event) => {
+							if (event.key === 'Enter') {
+								event.preventDefault();
+								event.stopPropagation();
+								void handleVerify();
+							}
+						}}
+					>
 						<div className="grid gap-1.5">
 							<Label className="text-xs font-medium text-foreground/85">
 								Verify 6-digit code
@@ -308,8 +263,9 @@ export function TotpSetupCard({
 									aria-label="Authenticator verification code"
 								/>
 								<Button
-									type="submit"
+									type="button"
 									disabled={disabled || verifying || code.length !== 6}
+									onClick={() => void handleVerify()}
 									className="h-10 rounded-lg border-transparent bg-foreground px-4 text-background shadow-none hover:bg-foreground/90"
 								>
 									{verifying ? (
@@ -329,7 +285,7 @@ export function TotpSetupCard({
 								<AlertDescription>{errorMessage}</AlertDescription>
 							</Alert>
 						) : null}
-					</form>
+					</div>
 				) : null}
 
 				{/* Step 3: Recovery codes */}

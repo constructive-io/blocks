@@ -136,8 +136,7 @@ export function AuthGate({
 	const errorMessage = controlledError ?? internalError;
 	const loginHref = buildLoginHref(loginPath, nextPath);
 
-	const handleSubmit = async (event: React.FormEvent) => {
-		event.preventDefault();
+	const handleSubmit = async () => {
 		if (isBusy) return;
 		if (!email.trim() || !password) {
 			setInternalError('Enter your email and password.');
@@ -203,7 +202,16 @@ export function AuthGate({
 				) : null}
 
 				{showEmailPassword ? (
-					<form onSubmit={handleSubmit} className="grid gap-3" noValidate>
+					<div
+						className="grid gap-3"
+						onKeyDown={(event) => {
+							if (event.key === 'Enter') {
+								event.preventDefault();
+								event.stopPropagation();
+								void handleSubmit();
+							}
+						}}
+					>
 						<div className="grid gap-1.5">
 							<Label htmlFor={emailId} className="text-xs font-medium text-foreground/85">
 								Email
@@ -260,8 +268,9 @@ export function AuthGate({
 						) : null}
 
 						<Button
-							type="submit"
+							type="button"
 							disabled={isBusy}
+							onClick={() => void handleSubmit()}
 							className="h-10 w-full rounded-lg border-transparent bg-foreground text-background shadow-none hover:bg-foreground/90"
 						>
 							{isBusy ? (
@@ -273,7 +282,7 @@ export function AuthGate({
 								submitLabel
 							)}
 						</Button>
-					</form>
+					</div>
 				) : null}
 			</CardContent>
 
