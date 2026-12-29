@@ -4,7 +4,7 @@
 // its linked records, previous/next through the grid's rows, and delete.
 
 import { useMemo, useRef, useState } from 'react';
-import { ChevronDown, ChevronLeft, ChevronUp, Info, Trash2 } from 'lucide-react';
+import { ChevronDown, ChevronLeft, ChevronUp, Info, Lock, Trash2 } from 'lucide-react';
 
 import { readCellError, resolveRowIdentity, type TableModel } from '@constructive-io/data';
 import { pageContext, rowIdentityToPageContextId } from '@constructive-io/data/page-context';
@@ -83,6 +83,7 @@ function RecordIdInfoPopover({
 			name: item.field.name,
 			label: item.field.label,
 			displayData: cell.displayData,
+			readOnlyReason: item.readOnlyReason,
 		};
 	});
 	const label = entries.length === 1 ? 'Record ID' : 'Record IDs';
@@ -123,6 +124,15 @@ function RecordIdInfoPopover({
 									<p className='text-foreground font-mono text-xs tabular-nums break-all select-all'>
 										{entry.displayData || 'Empty'}
 									</p>
+									{entry.readOnlyReason ? (
+										<p
+											data-slot='record-field-reason'
+											className='text-muted-foreground/85 mt-0.5 flex items-start gap-1 text-[10px] leading-3.5'
+										>
+											<Lock aria-hidden className='mt-0.5 size-2.5 shrink-0' />
+											{entry.readOnlyReason}
+										</p>
+									) : null}
 								</div>
 								{entry.displayData ? (
 									<CopyValueButton text={entry.displayData} label={entry.label} />
