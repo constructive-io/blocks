@@ -1,0 +1,29 @@
+{
+  "$schema": "https://ui.shadcn.com/schema/registry-item.json",
+  "name": "record-tree",
+  "title": "Record Tree",
+  "description": "Collapsible folder and record hierarchy with selectable checkboxes.",
+  "dependencies": [
+    "lucide-react"
+  ],
+  "registryDependencies": [
+    "@constructive/cn",
+    "@constructive/use-controllable-state",
+    "@constructive/checkbox",
+    "@constructive/constructive-theme"
+  ],
+  "files": [
+    {
+      "path": "registry/constructive/ui/record-tree.tsx",
+      "content": "'use client';\n\nimport * as React from 'react';\nimport { ChevronDown, ChevronRight, FileText, Folder } from 'lucide-react';\n\nimport { useControllableState } from '@/hooks/use-controllable-state';\nimport { cn } from '@/lib/utils';\nimport { Checkbox } from '@/components/ui/checkbox';\n\nexport interface RecordTreeNode {\n\tid: string;\n\tlabel: string;\n\tkind?: 'folder' | 'record';\n\tchildren?: RecordTreeNode[];\n}\n\nexport interface RecordTreeProps extends Omit<React.HTMLAttributes<HTMLDivElement>, 'defaultValue' | 'onChange'> {\n\tnodes?: RecordTreeNode[];\n\tvalue?: string[];\n\tdefaultValue?: string[];\n\tonChange?: (value: string[]) => void;\n\tdefaultExpanded?: string[];\n\tdisabled?: boolean;\n}\n\nconst DEFAULT_NODES: RecordTreeNode[] = [];\n\nfunction collectFolderIds(nodes: readonly RecordTreeNode[]): string[] {\n\tconst ids: string[] = [];\n\tconst walk = (list: readonly RecordTreeNode[]) => {\n\t\tfor (const node of list) {\n\t\t\tif (node.children && node.children.length > 0) {\n\t\t\t\tids.push(node.id);\n\t\t\t\twalk(node.children);\n\t\t\t}\n\t\t}\n\t};\n\twalk(nodes);\n\treturn ids;\n}\n\nexport function RecordTree({\n\tnodes = DEFAULT_NODES,\n\tvalue,\n\tdefaultValue = [],\n\tonChange,\n\tdefaultExpanded,\n\tdisabled = false,\n\tclassName,\n\t...props\n}: RecordTreeProps) {\n\tconst [selected, setSelected] = useControllableState<string[]>({\n\t\tprop: value,\n\t\tdefaultProp: defaultValue,\n\t\tonChange,\n\t});\n\tconst [expanded, setExpanded] = React.useState<Set<string>>(\n\t\t() => new Set(defaultExpanded ?? collectFolderIds(nodes)),\n\t);\n\n\tconst selectedSet = React.useMemo(() => new Set(selected), [selected]);\n\n\tconst toggleExpand = (id: string) => {\n\t\tsetExpanded((prev) => {\n\t\t\tconst next = new Set(prev);\n\t\t\tif (next.has(id)) next.delete(id);\n\t\t\telse next.add(id);\n\t\t\treturn next;\n\t\t});\n\t};\n\n\tconst toggleSelect = (id: string, checked: boolean) => {\n\t\tif (disabled) return;\n\t\tconst next = new Set(selectedSet);\n\t\tif (checked) next.add(id);\n\t\telse next.delete(id);\n\t\tsetSelected(Array.from(next));\n\t};\n\n\tconst renderNodes = (list: readonly RecordTreeNode[], depth: number) =>\n\t\tlist.map((node) => {\n\t\t\tconst isFolder = node.kind === 'folder' || (node.children && node.children.length > 0);\n\t\t\tconst isExpanded = expanded.has(node.id);\n\t\t\tconst isChecked = selectedSet.has(node.id);\n\n\t\t\treturn (\n\t\t\t\t<div key={node.id} role=\"treeitem\" aria-expanded={isFolder ? isExpanded : undefined}>\n\t\t\t\t\t<div\n\t\t\t\t\t\tstyle={{ paddingInlineStart: `${depth * 1.125}rem` }}\n\t\t\t\t\t\tclassName={cn(\n\t\t\t\t\t\t\t'flex h-9 items-center justify-between gap-2 rounded-lg pe-2.5 text-sm transition-colors',\n\t\t\t\t\t\t\t!isFolder && isChecked && 'bg-primary/10',\n\t\t\t\t\t\t\t!isFolder && !isChecked && 'hover:bg-accent/60',\n\t\t\t\t\t\t)}\n\t\t\t\t\t>\n\t\t\t\t\t\t{isFolder ? (\n\t\t\t\t\t\t\t<button\n\t\t\t\t\t\t\t\ttype=\"button\"\n\t\t\t\t\t\t\t\tonClick={() => toggleExpand(node.id)}\n\t\t\t\t\t\t\t\tclassName=\"flex min-w-0 flex-1 items-center gap-1.5 rounded-md px-1.5 py-1 text-left font-medium text-foreground outline-none hover:bg-accent/60 focus-visible:ring-2 focus-visible:ring-ring/25\"\n\t\t\t\t\t\t\t>\n\t\t\t\t\t\t\t\t{isExpanded ? (\n\t\t\t\t\t\t\t\t\t<ChevronDown className=\"size-4 shrink-0 text-muted-foreground\" />\n\t\t\t\t\t\t\t\t) : (\n\t\t\t\t\t\t\t\t\t<ChevronRight className=\"size-4 shrink-0 text-muted-foreground\" />\n\t\t\t\t\t\t\t\t)}\n\t\t\t\t\t\t\t\t<Folder className=\"size-4 shrink-0 text-primary\" />\n\t\t\t\t\t\t\t\t<span className=\"truncate\">{node.label}</span>\n\t\t\t\t\t\t\t</button>\n\t\t\t\t\t\t) : (\n\t\t\t\t\t\t\t<>\n\t\t\t\t\t\t\t\t<div className=\"flex min-w-0 flex-1 items-center gap-2 ps-5\">\n\t\t\t\t\t\t\t\t\t<FileText className=\"size-4 shrink-0 text-muted-foreground\" />\n\t\t\t\t\t\t\t\t\t<span className=\"truncate font-medium text-foreground\">{node.label}</span>\n\t\t\t\t\t\t\t\t</div>\n\t\t\t\t\t\t\t\t<Checkbox\n\t\t\t\t\t\t\t\t\taria-label={`Select ${node.label}`}\n\t\t\t\t\t\t\t\t\tchecked={isChecked}\n\t\t\t\t\t\t\t\t\tdisabled={disabled}\n\t\t\t\t\t\t\t\t\tonCheckedChange={(next) => toggleSelect(node.id, Boolean(next))}\n\t\t\t\t\t\t\t\t/>\n\t\t\t\t\t\t\t</>\n\t\t\t\t\t\t)}\n\t\t\t\t\t</div>\n\n\t\t\t\t\t{isFolder && isExpanded && node.children && node.children.length > 0 && (\n\t\t\t\t\t\t<div role=\"group\" className=\"ms-3.5 border-s border-border/70 ps-1\">\n\t\t\t\t\t\t\t{renderNodes(node.children, depth + 1)}\n\t\t\t\t\t\t</div>\n\t\t\t\t\t)}\n\t\t\t\t</div>\n\t\t\t);\n\t\t});\n\n\treturn (\n\t\t<div\n\t\t\trole=\"tree\"\n\t\t\taria-label=\"Record tree\"\n\t\t\tdata-slot=\"record-tree\"\n\t\t\tdata-disabled={disabled ? '' : undefined}\n\t\t\tclassName={cn(\n\t\t\t\t'w-full rounded-lg border border-border bg-background p-2 dark:bg-card/40',\n\t\t\t\tdisabled && 'opacity-64',\n\t\t\t\tclassName,\n\t\t\t)}\n\t\t\t{...props}\n\t\t>\n\t\t\t{renderNodes(nodes, 0)}\n\t\t</div>\n\t);\n}\n",
+      "type": "registry:ui",
+      "target": "@ui/record-tree.tsx"
+    }
+  ],
+  "docs": "Import: `import { RecordTree } from '@/components/ui/record-tree'`",
+  "categories": [
+    "form",
+    "logic"
+  ],
+  "type": "registry:ui"
+}

@@ -1,0 +1,29 @@
+{
+  "$schema": "https://ui.shadcn.com/schema/registry-item.json",
+  "name": "permissions-matrix",
+  "title": "Permissions Matrix",
+  "description": "Role-by-permission checkbox grid for access control rules.",
+  "dependencies": [
+    "lucide-react"
+  ],
+  "registryDependencies": [
+    "@constructive/cn",
+    "@constructive/use-controllable-state",
+    "@constructive/checkbox",
+    "@constructive/constructive-theme"
+  ],
+  "files": [
+    {
+      "path": "registry/constructive/ui/permissions-matrix.tsx",
+      "content": "'use client';\n\nimport * as React from 'react';\nimport { Crown, Eye, Shield, Users } from 'lucide-react';\n\nimport { useControllableState } from '@/hooks/use-controllable-state';\nimport { cn } from '@/lib/utils';\nimport { Checkbox } from '@/components/ui/checkbox';\n\nexport type PermissionRoleIcon = 'crown' | 'users' | 'eye' | 'shield';\n\nexport interface PermissionRole {\n\tid: string;\n\tlabel: string;\n\ticon?: PermissionRoleIcon;\n}\n\nexport interface PermissionAction {\n\tid: string;\n\tlabel: string;\n}\n\nexport type PermissionsMatrixValue = Record<string, Record<string, boolean>>;\n\nexport interface PermissionsMatrixProps\n\textends Omit<React.HTMLAttributes<HTMLDivElement>, 'defaultValue' | 'onChange'> {\n\troles?: PermissionRole[];\n\tpermissions?: PermissionAction[];\n\tvalue?: PermissionsMatrixValue;\n\tdefaultValue?: PermissionsMatrixValue;\n\tonChange?: (value: PermissionsMatrixValue) => void;\n\tdisabled?: boolean;\n}\n\nconst DEFAULT_ROLES: PermissionRole[] = [];\n\nconst DEFAULT_PERMISSIONS: PermissionAction[] = [\n\t{ id: 'read', label: 'Read' },\n\t{ id: 'write', label: 'Write' },\n\t{ id: 'delete', label: 'Delete' },\n];\n\nconst DEFAULT_VALUE: PermissionsMatrixValue = {};\n\nfunction RoleIcon({ icon = 'shield', className }: { icon?: PermissionRoleIcon; className?: string }) {\n\tswitch (icon) {\n\t\tcase 'crown':\n\t\t\treturn <Crown aria-hidden=\"true\" className={className} />;\n\t\tcase 'users':\n\t\t\treturn <Users aria-hidden=\"true\" className={className} />;\n\t\tcase 'eye':\n\t\t\treturn <Eye aria-hidden=\"true\" className={className} />;\n\t\tdefault:\n\t\t\treturn <Shield aria-hidden=\"true\" className={className} />;\n\t}\n}\n\nexport function PermissionsMatrix({\n\troles = DEFAULT_ROLES,\n\tpermissions = DEFAULT_PERMISSIONS,\n\tvalue,\n\tdefaultValue = DEFAULT_VALUE,\n\tonChange,\n\tdisabled = false,\n\tclassName,\n\t...props\n}: PermissionsMatrixProps) {\n\tconst [matrix, setMatrix] = useControllableState<PermissionsMatrixValue>({\n\t\tprop: value,\n\t\tdefaultProp: defaultValue,\n\t\tonChange,\n\t});\n\n\tconst togglePermission = (roleId: string, permissionId: string, checked: boolean) => {\n\t\tif (disabled) return;\n\t\tsetMatrix({\n\t\t\t...matrix,\n\t\t\t[roleId]: {\n\t\t\t\t...(matrix[roleId] ?? {}),\n\t\t\t\t[permissionId]: checked,\n\t\t\t},\n\t\t});\n\t};\n\n\treturn (\n\t\t<div\n\t\t\tdata-slot=\"permissions-matrix\"\n\t\t\tdata-disabled={disabled ? '' : undefined}\n\t\t\tclassName={cn('w-full overflow-x-auto', disabled && 'opacity-64', className)}\n\t\t\t{...props}\n\t\t>\n\t\t\t<div className=\"min-w-[16rem] rounded-lg border border-border bg-background dark:bg-card/40\">\n\t\t\t\t<div\n\t\t\t\t\tstyle={{\n\t\t\t\t\t\tgridTemplateColumns: `minmax(6.5rem, 1.4fr) repeat(${permissions.length}, minmax(3.5rem, 1fr))`,\n\t\t\t\t\t}}\n\t\t\t\t\tclassName=\"grid items-center border-b border-border px-3 py-2 text-xs font-semibold text-muted-foreground\"\n\t\t\t\t>\n\t\t\t\t\t<div>\n\t\t\t\t\t\t<span className=\"sr-only\">Role</span>\n\t\t\t\t\t</div>\n\t\t\t\t\t{permissions.map((perm) => (\n\t\t\t\t\t\t<span key={perm.id} className=\"text-center\">\n\t\t\t\t\t\t\t{perm.label}\n\t\t\t\t\t\t</span>\n\t\t\t\t\t))}\n\t\t\t\t</div>\n\n\t\t\t\t<div className=\"divide-y divide-border\">\n\t\t\t\t\t{roles.map((role) => (\n\t\t\t\t\t\t<div\n\t\t\t\t\t\t\tkey={role.id}\n\t\t\t\t\t\t\tstyle={{\n\t\t\t\t\t\t\t\tgridTemplateColumns: `minmax(6.5rem, 1.4fr) repeat(${permissions.length}, minmax(3.5rem, 1fr))`,\n\t\t\t\t\t\t\t}}\n\t\t\t\t\t\t\tclassName=\"grid h-11 items-center px-3\"\n\t\t\t\t\t\t>\n\t\t\t\t\t\t\t<div className=\"flex items-center gap-2 text-sm font-medium text-foreground\">\n\t\t\t\t\t\t\t\t<RoleIcon icon={role.icon} className=\"size-4 shrink-0 text-muted-foreground\" />\n\t\t\t\t\t\t\t\t<span className=\"truncate\">{role.label}</span>\n\t\t\t\t\t\t\t</div>\n\t\t\t\t\t\t\t{permissions.map((perm) => {\n\t\t\t\t\t\t\t\tconst checked = Boolean(matrix[role.id]?.[perm.id]);\n\t\t\t\t\t\t\t\treturn (\n\t\t\t\t\t\t\t\t\t<div key={perm.id} className=\"flex items-center justify-center\">\n\t\t\t\t\t\t\t\t\t\t<Checkbox\n\t\t\t\t\t\t\t\t\t\t\taria-label={`${role.label} ${perm.label}`}\n\t\t\t\t\t\t\t\t\t\t\tchecked={checked}\n\t\t\t\t\t\t\t\t\t\t\tdisabled={disabled}\n\t\t\t\t\t\t\t\t\t\t\tonCheckedChange={(next) => togglePermission(role.id, perm.id, Boolean(next))}\n\t\t\t\t\t\t\t\t\t\t/>\n\t\t\t\t\t\t\t\t\t</div>\n\t\t\t\t\t\t\t\t);\n\t\t\t\t\t\t\t})}\n\t\t\t\t\t\t</div>\n\t\t\t\t\t))}\n\t\t\t\t</div>\n\t\t\t</div>\n\t\t</div>\n\t);\n}\n",
+      "type": "registry:ui",
+      "target": "@ui/permissions-matrix.tsx"
+    }
+  ],
+  "docs": "Import: `import { PermissionsMatrix } from '@/components/ui/permissions-matrix'`",
+  "categories": [
+    "form",
+    "logic"
+  ],
+  "type": "registry:ui"
+}

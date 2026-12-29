@@ -1,0 +1,27 @@
+{
+  "$schema": "https://ui.shadcn.com/schema/registry-item.json",
+  "name": "slug-field",
+  "title": "Slug Field",
+  "description": "Auto-slugified URL input with prefix, regeneration, and live URL preview.",
+  "dependencies": [
+    "lucide-react"
+  ],
+  "registryDependencies": [
+    "@constructive/cn",
+    "@constructive/use-controllable-state",
+    "@constructive/constructive-theme"
+  ],
+  "files": [
+    {
+      "path": "registry/constructive/ui/slug-field.tsx",
+      "content": "'use client';\n\nimport * as React from 'react';\nimport { Check, Copy, Link2, RefreshCw } from 'lucide-react';\n\nimport { useControllableState } from '@/hooks/use-controllable-state';\nimport { cn } from '@/lib/utils';\n\nexport interface SlugFieldProps extends Omit<React.HTMLAttributes<HTMLDivElement>, 'defaultValue' | 'onChange'> {\n\tvalue?: string;\n\tdefaultValue?: string;\n\tonChange?: (value: string) => void;\n\t/** URL prefix shown before the slug (e.g. \"https://app.constructive.io/\"). */\n\tprefix?: string;\n\t/** Optional source string (e.g. page title) used to auto-generate the slug. */\n\tsource?: string;\n\tplaceholder?: string;\n\tdisabled?: boolean;\n}\n\nexport function slugify(input: string): string {\n\treturn input\n\t\t.toLowerCase()\n\t\t.normalize('NFKD')\n\t\t.replace(/[\\u0300-\\u036f]/g, '')\n\t\t.replace(/[^a-z0-9]+/g, '-')\n\t\t.replace(/^-+|-+$/g, '')\n\t\t.replace(/-{2,}/g, '-');\n}\n\nfunction slugifyDraft(input: string): string {\n\treturn input\n\t\t.toLowerCase()\n\t\t.normalize('NFKD')\n\t\t.replace(/[\\u0300-\\u036f]/g, '')\n\t\t.replace(/[^a-z0-9]+/g, '-')\n\t\t.replace(/^-+/, '');\n}\n\nexport function SlugField({\n\tvalue,\n\tdefaultValue = '',\n\tonChange,\n\tprefix = '',\n\tsource,\n\tplaceholder = 'my-page-slug',\n\tdisabled = false,\n\tclassName,\n\t...props\n}: SlugFieldProps) {\n\tconst [slug, setSlug] = useControllableState<string>({\n\t\tprop: value,\n\t\tdefaultProp: defaultValue,\n\t\tonChange,\n\t});\n\tconst [copied, setCopied] = React.useState(false);\n\n\tconst fullUrl = `${prefix}${slug}`;\n\n\tconst handleCopy = async () => {\n\t\tif (!slug) return;\n\t\ttry {\n\t\t\tawait navigator.clipboard?.writeText(fullUrl);\n\t\t\tsetCopied(true);\n\t\t\twindow.setTimeout(() => setCopied(false), 1500);\n\t\t} catch {\n\t\t\t// Clipboard unavailable in restricted contexts\n\t\t}\n\t};\n\n\treturn (\n\t\t<div\n\t\t\tdata-slot=\"slug-field\"\n\t\t\tdata-disabled={disabled ? '' : undefined}\n\t\t\tclassName={cn('flex w-full flex-col gap-2', disabled && 'opacity-64', className)}\n\t\t\t{...props}\n\t\t>\n\t\t\t<div\n\t\t\t\tclassName={cn(\n\t\t\t\t\t'flex h-10 w-full items-center overflow-hidden rounded-lg border border-input bg-background shadow-2xs transition-[border-color,box-shadow] dark:bg-input/32',\n\t\t\t\t\t'focus-within:border-ring focus-within:ring-2 focus-within:ring-ring/25',\n\t\t\t\t)}\n\t\t\t>\n\t\t\t\t<span className=\"flex h-full shrink-0 items-center border-e border-border bg-muted/60 px-3 text-xs font-medium text-muted-foreground select-none\">\n\t\t\t\t\t{prefix}\n\t\t\t\t</span>\n\t\t\t\t<input\n\t\t\t\t\ttype=\"text\"\n\t\t\t\t\taria-label=\"URL slug\"\n\t\t\t\t\tdisabled={disabled}\n\t\t\t\t\tvalue={slug}\n\t\t\t\t\tplaceholder={placeholder}\n\t\t\t\t\tonChange={(event) => setSlug(slugifyDraft(event.target.value))}\n\t\t\t\t\tonBlur={() => {\n\t\t\t\t\t\tconst normalized = slugify(slug);\n\t\t\t\t\t\tif (normalized !== slug) setSlug(normalized);\n\t\t\t\t\t}}\n\t\t\t\t\tclassName=\"h-full min-w-0 flex-1 bg-transparent px-3 font-mono text-sm text-foreground outline-none placeholder:text-subtle-foreground disabled:pointer-events-none\"\n\t\t\t\t/>\n\t\t\t\t{source !== undefined && (\n\t\t\t\t\t<button\n\t\t\t\t\t\ttype=\"button\"\n\t\t\t\t\t\taria-label=\"Regenerate slug from source\"\n\t\t\t\t\t\ttitle=\"Regenerate from title\"\n\t\t\t\t\t\tdisabled={disabled}\n\t\t\t\t\t\tonClick={() => setSlug(slugify(source))}\n\t\t\t\t\t\tclassName=\"inline-flex size-8 shrink-0 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-accent hover:text-foreground disabled:pointer-events-none\"\n\t\t\t\t\t>\n\t\t\t\t\t\t<RefreshCw className=\"size-3.5\" />\n\t\t\t\t\t</button>\n\t\t\t\t)}\n\t\t\t\t<button\n\t\t\t\t\ttype=\"button\"\n\t\t\t\t\taria-label=\"Copy full URL\"\n\t\t\t\t\tdisabled={disabled || !slug}\n\t\t\t\t\tonClick={handleCopy}\n\t\t\t\t\tclassName=\"me-1 inline-flex size-8 shrink-0 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-accent hover:text-foreground disabled:pointer-events-none\"\n\t\t\t\t>\n\t\t\t\t\t{copied ? <Check className=\"size-3.5 text-primary\" /> : <Copy className=\"size-3.5\" />}\n\t\t\t\t</button>\n\t\t\t</div>\n\n\t\t\t<div className=\"flex items-center gap-1.5 rounded-lg bg-muted/50 px-3 py-1.5 text-xs text-muted-foreground\">\n\t\t\t\t<Link2 aria-hidden=\"true\" className=\"size-3.5 shrink-0 text-primary\" />\n\t\t\t\t<span className=\"truncate font-mono text-foreground/80\">{fullUrl}</span>\n\t\t\t</div>\n\t\t</div>\n\t);\n}\n",
+      "type": "registry:ui",
+      "target": "@ui/slug-field.tsx"
+    }
+  ],
+  "docs": "Import: `import { SlugField } from '@/components/ui/slug-field'`",
+  "categories": [
+    "form"
+  ],
+  "type": "registry:ui"
+}

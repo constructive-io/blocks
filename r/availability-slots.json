@@ -1,0 +1,28 @@
+{
+  "$schema": "https://ui.shadcn.com/schema/registry-item.json",
+  "name": "availability-slots",
+  "title": "Availability Slots",
+  "description": "Selectable time slot chips with available, selected, and unavailable states.",
+  "dependencies": [
+    "lucide-react"
+  ],
+  "registryDependencies": [
+    "@constructive/cn",
+    "@constructive/use-controllable-state",
+    "@constructive/constructive-theme"
+  ],
+  "files": [
+    {
+      "path": "registry/constructive/ui/availability-slots.tsx",
+      "content": "'use client';\n\nimport * as React from 'react';\nimport { Calendar, Check } from 'lucide-react';\n\nimport { useControllableState } from '@/hooks/use-controllable-state';\nimport { cn } from '@/lib/utils';\n\nexport interface AvailabilitySlot {\n\tid: string;\n\tlabel: string;\n\tavailable?: boolean;\n}\n\nexport interface AvailabilitySlotsProps extends Omit<React.HTMLAttributes<HTMLDivElement>, 'defaultValue' | 'onChange'> {\n\tslots?: AvailabilitySlot[];\n\tvalue?: string[];\n\tdefaultValue?: string[];\n\tonChange?: (value: string[]) => void;\n\t/** Allow selecting more than one slot (default: false). */\n\tmultiple?: boolean;\n\tdisabled?: boolean;\n}\n\nconst DEFAULT_SLOTS: AvailabilitySlot[] = [];\n\nexport function AvailabilitySlots({\n\tslots = DEFAULT_SLOTS,\n\tvalue,\n\tdefaultValue = [],\n\tonChange,\n\tmultiple = false,\n\tdisabled = false,\n\tclassName,\n\t...props\n}: AvailabilitySlotsProps) {\n\tconst [selected, setSelected] = useControllableState<string[]>({\n\t\tprop: value,\n\t\tdefaultProp: defaultValue,\n\t\tonChange,\n\t});\n\n\tconst selectedSet = React.useMemo(() => new Set(selected), [selected]);\n\n\tconst handleToggle = (slot: AvailabilitySlot) => {\n\t\tif (disabled || slot.available === false) return;\n\t\tif (multiple) {\n\t\t\tconst next = new Set(selectedSet);\n\t\t\tif (next.has(slot.id)) {\n\t\t\t\tnext.delete(slot.id);\n\t\t\t} else {\n\t\t\t\tnext.add(slot.id);\n\t\t\t}\n\t\t\tsetSelected(slots.map((s) => s.id).filter((id) => next.has(id)));\n\t\t} else {\n\t\t\tsetSelected(selectedSet.has(slot.id) ? [] : [slot.id]);\n\t\t}\n\t};\n\n\treturn (\n\t\t<div\n\t\t\trole=\"group\"\n\t\t\taria-label=\"Available time slots\"\n\t\t\tdata-slot=\"availability-slots\"\n\t\t\tdata-disabled={disabled ? '' : undefined}\n\t\t\tclassName={cn('flex flex-wrap gap-2', disabled && 'opacity-64', className)}\n\t\t\t{...props}\n\t\t>\n\t\t\t{slots.map((slot) => {\n\t\t\t\tconst isUnavailable = slot.available === false;\n\t\t\t\tconst isSelected = selectedSet.has(slot.id) && !isUnavailable;\n\t\t\t\treturn (\n\t\t\t\t\t<button\n\t\t\t\t\t\tkey={slot.id}\n\t\t\t\t\t\ttype=\"button\"\n\t\t\t\t\t\taria-pressed={isSelected}\n\t\t\t\t\t\tdisabled={disabled || isUnavailable}\n\t\t\t\t\t\tonClick={() => handleToggle(slot)}\n\t\t\t\t\t\tclassName={cn(\n\t\t\t\t\t\t\t'inline-flex h-10 items-center gap-2 rounded-lg border px-3 text-sm font-medium transition-colors outline-none',\n\t\t\t\t\t\t\t'focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/25',\n\t\t\t\t\t\t\tisUnavailable &&\n\t\t\t\t\t\t\t\t'cursor-not-allowed border-border bg-muted/60 text-muted-foreground/60',\n\t\t\t\t\t\t\t!isUnavailable &&\n\t\t\t\t\t\t\t\tisSelected &&\n\t\t\t\t\t\t\t\t'border-primary bg-primary/10 text-foreground ring-1 ring-primary/25 shadow-2xs',\n\t\t\t\t\t\t\t!isUnavailable &&\n\t\t\t\t\t\t\t\t!isSelected &&\n\t\t\t\t\t\t\t\t'border-input bg-background text-foreground shadow-2xs hover:border-foreground/25 hover:bg-accent/50 dark:bg-input/32',\n\t\t\t\t\t\t)}\n\t\t\t\t\t>\n\t\t\t\t\t\t<Calendar\n\t\t\t\t\t\t\taria-hidden=\"true\"\n\t\t\t\t\t\t\tclassName={cn(\n\t\t\t\t\t\t\t\t'size-4 shrink-0',\n\t\t\t\t\t\t\t\tisUnavailable ? 'text-muted-foreground/50' : 'text-muted-foreground',\n\t\t\t\t\t\t\t)}\n\t\t\t\t\t\t/>\n\t\t\t\t\t\t<span className=\"tabular-nums\">{slot.label}</span>\n\t\t\t\t\t\t{isSelected && <Check aria-hidden=\"true\" className=\"size-4 shrink-0 text-primary\" />}\n\t\t\t\t\t</button>\n\t\t\t\t);\n\t\t\t})}\n\t\t</div>\n\t);\n}\n",
+      "type": "registry:ui",
+      "target": "@ui/availability-slots.tsx"
+    }
+  ],
+  "docs": "Import: `import { AvailabilitySlots } from '@/components/ui/availability-slots'`",
+  "categories": [
+    "form",
+    "scheduling"
+  ],
+  "type": "registry:ui"
+}
