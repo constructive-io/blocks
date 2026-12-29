@@ -126,7 +126,12 @@ describe('zod schemas', () => {
 			expect(isWidgetNodeType(widgetType)).toBe(true);
 			expect(isKnownNodeType(widgetType)).toBe(true);
 		}
-		for (const blockType of ['MagicLinkCard', 'AuthGate', 'TotpSetupCard']) {
+		for (const containerType of ['AuthGate', 'SignInPrompt']) {
+			expect(isContainerNodeType(containerType)).toBe(true);
+			expect(isWidgetNodeType(containerType)).toBe(false);
+			expect(isKnownNodeType(containerType)).toBe(true);
+		}
+		for (const blockType of ['MagicLinkCard', 'TotpSetupCard']) {
 			expect(isWidgetNodeType(blockType)).toBe(false);
 			expect(isKnownNodeType(blockType)).toBe(true);
 		}

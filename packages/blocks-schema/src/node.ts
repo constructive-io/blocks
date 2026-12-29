@@ -50,7 +50,18 @@ export const WIDGET_NODE_TYPES = [
 ] as const;
 
 /** Layout node types that own children. */
-export const CONTAINER_NODE_TYPES = ['Page', 'Form', 'Row', 'Grid', 'GridColumn', 'Section', 'Tabs', 'Tab'] as const;
+export const CONTAINER_NODE_TYPES = [
+	'Page',
+	'Form',
+	'Row',
+	'Grid',
+	'GridColumn',
+	'Section',
+	'Tabs',
+	'Tab',
+	'AuthGate',
+	'SignInPrompt',
+] as const;
 
 /** Document-level blocks (screens, not fields). */
 export const BLOCK_NODE_TYPES = [
@@ -64,8 +75,6 @@ export const BLOCK_NODE_TYPES = [
 	'AgentChat',
 	'Button',
 	'MagicLinkCard',
-	'AuthGate',
-	'SignInPrompt',
 	'TotpSetupCard',
 	'Slot',
 	'Fragment',
