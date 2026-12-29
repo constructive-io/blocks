@@ -38,6 +38,9 @@ export interface RendererContextValue extends RenderContext<BlockComponent, UIDo
 	/** Writes several form keys as one change, so the host sees one `onChange`. */
 	setValues: (patch: ValuesPatch) => void;
 	setError: (name: string, error: string | null) => void;
+	/** Locks every field below, whatever its own props say. */
+	disabled?: boolean;
+	readOnly?: boolean;
 	/** Scope for binding expressions (`{{ row.title }}`), merged with `values`. */
 	scope: BindingScope;
 	onAction?: (action: UIAction, event: string) => void;

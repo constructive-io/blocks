@@ -140,4 +140,25 @@ describe('rules on bound and repeated fields', () => {
 			items: [{ id: 1, kind: 'a' }, { id: 2, kind: 'other', note: 'y' }],
 		});
 	});
+
+	it('resets only what depends on the column that changed', () => {
+		const page = node('Page', {}, [
+			node('FullNameField', { fieldBindings: { firstName: 'first', lastName: 'last' } }),
+			node('Input', { name: 'initials', dependsOn: ['last'] }),
+		]);
+		const before = { first: 'Ada', last: 'Lovelace', initials: 'L' };
+		expect(applyReactiveChanges(page, before, { first: 'Eve', last: 'Lovelace' })).toEqual({ ...before, first: 'Eve' });
+		expect(applyReactiveChanges(page, before, { first: 'Ada', last: 'Byron' })).toEqual({ first: 'Ada', last: 'Byron' });
+	});
+
+	it('treats every field in a hidden repeater as hidden', () => {
+		const page = node('Page', {}, [
+			node('RepeaterGroup', { name: 'items', hidden: true, omitWhenHidden: false }, [
+				node('Input', { name: 'sku' }),
+				node('Input', { name: 'secret', omitWhenHidden: true }),
+			]),
+		]);
+		const items = [{ id: 1, sku: 'A', secret: 'x' }];
+		expect(buildSubmissionValues(page, { items }, { omitWhenHidden: true })).toEqual({ items: [{ id: 1, sku: 'A' }] });
+	});
 });

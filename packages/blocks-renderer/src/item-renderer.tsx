@@ -13,6 +13,9 @@ export interface ItemRendererProps {
 	index: number;
 	/** The `RepeaterGroup`. Field names in its children are keys of the item. */
 	node: UINode;
+	/** Locks every field of the item, as on the repeater itself. */
+	disabled?: boolean;
+	readOnly?: boolean;
 }
 
 /**
@@ -21,7 +24,7 @@ export interface ItemRendererProps {
  * inside it unchanged, and `computed` and reset rules run within the item.
  * Bindings can read `{{ item.sku }}` and `{{ index }}`.
  */
-export function ItemRenderer({ name, index, node }: ItemRendererProps) {
+export function ItemRenderer({ name, index, node, disabled, readOnly }: ItemRendererProps) {
 	const parent = useRenderer();
 	const { setValues: setParentValues, setError: setParentError, scope: parentScope } = parent;
 	const prefix = `${name}.${index}.`;
@@ -34,7 +37,7 @@ export function ItemRenderer({ name, index, node }: ItemRendererProps) {
 				const current = rows[index] ?? {};
 				const changes = typeof patch === 'function' ? patch(current) : patch;
 				const next = applyReactiveChanges(repeaterItemRoot(node), current, changes, {
-					fallbackScope: repeaterItemScope(previous, current, index, parentScope),
+					fallbackScope: (values) => repeaterItemScope(node, previous, values, index, parentScope),
 				});
 				return { [name]: rows.map((row, position) => (position === index ? next : row)) };
 			});
@@ -59,7 +62,9 @@ export function ItemRenderer({ name, index, node }: ItemRendererProps) {
 		setValues,
 		setValue: (key, value) => setValues({ [key]: value }),
 		setError: (key, error) => setParentError(prefix + key, error),
-		scope: repeaterItemScope(parent.values, item, index, parentScope),
+		scope: repeaterItemScope(node, parent.values, item, index, parentScope),
+		disabled: parent.disabled || disabled,
+		readOnly: parent.readOnly || readOnly,
 	};
 
 	return (

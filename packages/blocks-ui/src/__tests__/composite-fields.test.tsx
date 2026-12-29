@@ -234,7 +234,7 @@ describe('rules inside a repeater item', () => {
 			{ lines: [{ qty: 1 }, { qty: 1 }] },
 		);
 		fireEvent.change(screen.getAllByLabelText('Quantity')[1]!, { target: { value: '20' } });
-		expect(last().lines).toEqual([{ qty: 1 }, { qty: 20, total: 40 }]);
+		expect(last().lines).toEqual([{ qty: 1, total: 2 }, { qty: 20, total: 40 }]);
 		expect(screen.getAllByLabelText(/Reason/)).toHaveLength(1);
 
 		submit();
@@ -242,6 +242,62 @@ describe('rules inside a repeater item', () => {
 		fireEvent.change(screen.getByLabelText(/Reason/), { target: { value: 'Restock' } });
 		submit();
 		expect(onSubmit).toHaveBeenCalledTimes(1);
+	});
+});
+
+describe('computed values inside a repeater item', () => {
+	const total = node('NumberInput', { name: 'total', label: 'Total', computed: { op: 'mul', args: [{ fieldRef: 'qty' }, { fieldRef: 'rate' }] } });
+
+	it('are current for rows nobody has edited, on load and after a form field they read changes', () => {
+		const { onSubmit, submit } = renderForm(
+			[
+				node('NumberInput', { name: 'rate', label: 'Rate' }),
+				node('RepeaterGroup', { name: 'lines' }, [node('NumberInput', { name: 'qty', label: 'Quantity' }), total]),
+			],
+			{ rate: 2, lines: [{ qty: 3, total: 99 }] },
+		);
+		submit();
+		expect(onSubmit).toHaveBeenLastCalledWith({ rate: 2, lines: [{ qty: 3, total: 6 }] });
+
+		fireEvent.change(screen.getByLabelText('Rate'), { target: { value: '5' } });
+		submit();
+		expect(onSubmit).toHaveBeenLastCalledWith({ rate: 5, lines: [{ qty: 3, total: 15 }] });
+	});
+
+	it('do not use a value the same edit cleared, or a form field of the same name', () => {
+		const { last } = renderForm(
+			[
+				node('RepeaterGroup', { name: 'lines' }, [
+					node('Input', { name: 'sku', label: 'SKU' }),
+					node('NumberInput', { name: 'qty', label: 'Quantity', dependsOn: ['sku'] }),
+					node('Input', { name: 'copy', label: 'Copy', computed: { op: 'concat', args: ['qty ', { fieldRef: 'qty' }] } }),
+				]),
+			],
+			{ qty: 7, lines: [{ sku: 'A', qty: 3 }] },
+		);
+		fireEvent.change(screen.getByLabelText('SKU'), { target: { value: 'B' } });
+		expect(last().lines[0].copy.trim()).toBe('qty');
+	});
+});
+
+describe('a locked repeater', () => {
+	it.each(['disabled', 'readOnly'])('locks the fields of its items when %s', (lock) => {
+		renderForm(
+			[node('RepeaterGroup', { name: 'lines', [lock]: true }, [node('Input', { name: 'sku', label: 'SKU' })])],
+			{ lines: [{ sku: 'A' }] },
+		);
+		expect((screen.getByLabelText('SKU') as HTMLInputElement)[lock as 'disabled' | 'readOnly']).toBe(true);
+	});
+});
+
+describe('ColorTokenField bound to channels', () => {
+	it('offers colors rather than token names, which have no channels', () => {
+		const { last } = renderForm(
+			[node('ColorTokenField', { label: 'Color', fieldBindings: { r: 'r', g: 'g', b: 'b' } })],
+			{ r: 0, g: 0, b: 255 },
+		);
+		fireEvent.change(screen.getByLabelText('Color'), { target: { value: '#FF8000' } });
+		expect(last()).toEqual({ r: 255, g: 128, b: 0 });
 	});
 });
 
@@ -294,5 +350,33 @@ describe('FormWizard', () => {
 		fireEvent.click(screen.getByRole('button', { name: 'Continue' }));
 		await screen.findByText('1 item');
 		expect(screen.getByText(/^Accepted/)).toBeTruthy();
+	});
+
+	it('holds items to the same checks as other fields of the step', async () => {
+		const document: UIDocument = {
+			formatVersion: '1.0',
+			type: 'UISchema',
+			id: 'wizard-items',
+			page: node('Page', {}, [
+				node('FormWizard', { showReview: true }, [
+					node('FormStep', { title: 'People' }, [
+						node('RepeaterGroup', { name: 'people' }, [
+							node('Input', { name: 'email', label: 'Email', inputType: 'email' }),
+							node('Checkbox', { name: 'agreed', label: 'Agreed', required: true }),
+						]),
+					]),
+				]),
+			]),
+		};
+		render(
+			<DocumentRenderer
+				document={document}
+				registry={defaultBlockRegistry}
+				initialValues={{ people: [{ email: 'nope', agreed: false }] }}
+			/>,
+		);
+		fireEvent.click(screen.getByRole('button', { name: 'Continue' }));
+		await screen.findByText('Enter a valid email address');
+		expect(screen.getByText('This field is required')).toBeTruthy();
 	});
 });

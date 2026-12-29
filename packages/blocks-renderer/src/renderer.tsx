@@ -77,7 +77,7 @@ export function BlockRenderer({ node }: { node: UINode }) {
 }
 
 function RenderNode({ node, inDetail }: { node: UINode; inDetail: boolean }) {
-	const { registry, scope, values } = useRenderer();
+	const { registry, scope, values, disabled, readOnly } = useRenderer();
 	const Component = resolveBlock(registry, node.type);
 
 	if (!Component) {
@@ -85,7 +85,11 @@ function RenderNode({ node, inDetail }: { node: UINode; inDetail: boolean }) {
 	}
 
 	const boundProps = resolveNodeProps(node, scope);
-	const props = resolveNodeRuleProps(node, values, boundProps, scope);
+	const ruleProps = resolveNodeRuleProps(node, values, boundProps, scope);
+	const props =
+		(disabled || readOnly) && isWidgetNodeType(node.type)
+			? { ...ruleProps, disabled: disabled || ruleProps.disabled, readOnly: readOnly || ruleProps.readOnly }
+			: ruleProps;
 
 	if (props.hidden && (boundProps.visibleWhen !== undefined || !isWidgetNodeType(node.type))) {
 		return null;

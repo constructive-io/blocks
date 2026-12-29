@@ -87,7 +87,9 @@ export function RepeaterGroupBlock({ node, props }: BlockProps) {
 			<FormRepeater
 				{...headingProps(props)}
 				count={rows.length}
-				renderItem={(index) => <ItemRenderer name={name} index={index} node={node} />}
+				renderItem={(index) => (
+					<ItemRenderer name={name} index={index} node={node} disabled={field.disabled} readOnly={field.readOnly} />
+				)}
 				onAdd={() => update((items) => [...items, computeInitialValues(itemRoot, collectDefaultValues(itemRoot), scope)])}
 				onRemove={(index) => update((items) => items.filter((_, position) => position !== index))}
 				onMove={(from, to) =>
