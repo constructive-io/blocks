@@ -255,6 +255,7 @@ export function PhoneNumberField({
 	};
 
 	const handleNumberPaste = (event: React.ClipboardEvent<HTMLInputElement>) => {
+		if (disabled || readOnly) return;
 		const pasted = event.clipboardData.getData('text').trim();
 		if (!pasted.startsWith('+')) return;
 		const input = event.currentTarget;
