@@ -117,15 +117,15 @@ function RecordIdInfoPopover({
 							data-slot='record-id-info-row'
 							data-field={entry.name}
 							title={entry.readOnlyReason ?? undefined}
-							className='flex items-center gap-2'
+							className='flex min-w-0 items-center gap-2'
 						>
 							<span className='text-muted-foreground shrink-0 text-[11px] font-medium'>{entry.displayLabel}</span>
 							<span aria-hidden className='bg-border/70 h-3.5 w-px shrink-0' />
-							<span className='text-foreground font-mono text-[11px] tabular-nums whitespace-nowrap select-all'>
+							<span className='text-foreground min-w-0 truncate font-mono text-[11px] tabular-nums select-all'>
 								{entry.displayData || 'Empty'}
 							</span>
 							{entry.displayData ? (
-								<CopyValueButton text={entry.displayData} label={entry.label} className='size-6' />
+								<CopyValueButton text={entry.displayData} label={entry.label} className='size-6 shrink-0' />
 							) : null}
 						</div>
 					))}
