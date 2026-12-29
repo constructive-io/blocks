@@ -8,7 +8,9 @@ import {
 import {
 	CheckIcon,
 	ChevronDownIcon,
+	ChevronRightIcon,
 	DownloadIcon,
+	FilmIcon,
 	FolderOpenIcon,
 	InfoIcon,
 	LayoutGridIcon,
@@ -24,7 +26,6 @@ import {
 	SlidersHorizontalIcon,
 	Trash2Icon,
 	UploadIcon,
-	VideoIcon,
 	XIcon,
 } from 'lucide-react';
 import * as React from 'react';
@@ -122,6 +123,10 @@ export interface FilePickerDrawerProps {
 	onSelectLink?: (link: ExternalLink) => boolean | void;
 	/** Open a host-owned stacked External Link card instead of the inline URL bar. */
 	onOpenExternalLink?: () => void;
+	/** Open a host-owned stacked External Link card pre-focused on video links. */
+	onOpenVideoLink?: () => void;
+	/** Omit the top title header bar and render controls + close chevron flush at the top. */
+	hideHeader?: boolean;
 	/** Preview URL for an image or video object that carries no `downloadUrl`. */
 	resolveObjectUrl?: ResolveObjectUrl;
 	/** The view the drawer opens in (`grid` is accepted as an alias for `gallery`). Default: `gallery`. */
@@ -296,6 +301,8 @@ export function FilePickerDrawer({
 	onObjectDragStart,
 	onSelectLink,
 	onOpenExternalLink,
+	onOpenVideoLink,
+	hideHeader = false,
 	resolveObjectUrl,
 	defaultView = 'gallery',
 	defaultShowLinkBar = false,
@@ -548,78 +555,94 @@ export function FilePickerDrawer({
 				aria-hidden="true"
 			/>
 
-			{/* Top Header Bar */}
-			<header
-				data-slot="file-picker-drawer-header"
-				className="flex shrink-0 items-center justify-between gap-3 border-b border-border px-4 py-3"
-			>
-				<div className="flex min-w-0 items-center gap-2.5">
-					<span
-						data-slot="file-picker-drawer-icon"
-						className="flex size-7 shrink-0 items-center justify-center rounded-lg text-foreground/90"
-					>
-						{icon ?? <FolderOpenIcon className="size-4.5 stroke-[1.75]" aria-hidden="true" />}
-					</span>
-					<div className="min-w-0">
-						<h2 className="truncate text-[15px] font-semibold leading-tight tracking-tight text-foreground">
-							{title}
-						</h2>
-						{description ? (
-							<p className="mt-0.5 truncate text-xs leading-tight text-muted-foreground">{description}</p>
-						) : null}
+			{/* Top Header Bar (omitted when hideHeader is true) */}
+			{!hideHeader ? (
+				<header
+					data-slot="file-picker-drawer-header"
+					className="flex shrink-0 items-center justify-between gap-3 border-b border-border px-4 py-3"
+				>
+					<div className="flex min-w-0 items-center gap-2.5">
+						<span
+							data-slot="file-picker-drawer-icon"
+							className="flex size-7 shrink-0 items-center justify-center rounded-lg text-foreground/90"
+						>
+							{icon ?? <FolderOpenIcon className="size-4.5 stroke-[1.75]" aria-hidden="true" />}
+						</span>
+						<div className="min-w-0">
+							<h2 className="truncate text-[15px] font-semibold leading-tight tracking-tight text-foreground">
+								{title}
+							</h2>
+							{description ? (
+								<p className="mt-0.5 truncate text-xs leading-tight text-muted-foreground">{description}</p>
+							) : null}
+						</div>
 					</div>
-				</div>
 
-				{canAddAnything ? (
-					<DropdownMenu>
-						<DropdownMenuTrigger asChild>
-							<button
-								type="button"
-								aria-label="Add content"
-								className={cn(CONTROL_TRIGGER_CLASS, 'px-3', focusRingClass)}
-							>
-								<PlusIcon className="size-3.5" aria-hidden="true" />
-								<span>Add</span>
-								<ChevronDownIcon className="size-3.5 text-muted-foreground" aria-hidden="true" />
-							</button>
-						</DropdownMenuTrigger>
-						<DropdownMenuContent align="end" className="min-w-44">
-							{canUpload ? (
-								<DropdownMenuItem onClick={() => fileInputRef.current?.click()}>
-									<UploadIcon className="size-4 text-muted-foreground" aria-hidden="true" />
-									<span>Upload files</span>
-								</DropdownMenuItem>
-							) : null}
-							{canAddLink ? (
-								<>
-									<DropdownMenuItem onClick={openLinkBar}>
-										<Link2Icon className="size-4 text-muted-foreground" aria-hidden="true" />
-										<span>Add from URL</span>
+					{canAddAnything ? (
+						<DropdownMenu>
+							<DropdownMenuTrigger asChild>
+								<button
+									type="button"
+									aria-label="Add content"
+									className={cn(CONTROL_TRIGGER_CLASS, 'px-3', focusRingClass)}
+								>
+									<PlusIcon className="size-3.5" aria-hidden="true" />
+									<span>Add</span>
+									<ChevronDownIcon className="size-3.5 text-muted-foreground" aria-hidden="true" />
+								</button>
+							</DropdownMenuTrigger>
+							<DropdownMenuContent align="end" className="min-w-44">
+								{canUpload ? (
+									<DropdownMenuItem onClick={() => fileInputRef.current?.click()}>
+										<UploadIcon className="size-4 text-muted-foreground" aria-hidden="true" />
+										<span>Upload files</span>
 									</DropdownMenuItem>
-									<DropdownMenuItem
-										onClick={() => {
-											if (onOpenExternalLink) {
-												onOpenExternalLink();
-											} else {
-												openLinkBar();
-											}
-										}}
-									>
-										<VideoIcon className="size-4 text-muted-foreground" aria-hidden="true" />
-										<span>Add video link</span>
-									</DropdownMenuItem>
-								</>
-							) : null}
-						</DropdownMenuContent>
-					</DropdownMenu>
-				) : null}
-			</header>
+								) : null}
+								{canAddLink ? (
+									<>
+										<DropdownMenuItem
+											onClick={() => {
+												if (onOpenExternalLink) {
+													onOpenExternalLink();
+												} else {
+													openLinkBar();
+												}
+											}}
+										>
+											<Link2Icon className="size-4 text-muted-foreground" aria-hidden="true" />
+											<span>Add from URL</span>
+										</DropdownMenuItem>
+										<DropdownMenuItem
+											onClick={() => {
+												if (onOpenVideoLink) {
+													onOpenVideoLink();
+												} else if (onOpenExternalLink) {
+													onOpenExternalLink();
+												} else {
+													openLinkBar();
+												}
+											}}
+										>
+											<FilmIcon className="size-4 text-muted-foreground" aria-hidden="true" />
+											<span>Add video link</span>
+										</DropdownMenuItem>
+									</>
+								) : null}
+							</DropdownMenuContent>
+						</DropdownMenu>
+					) : null}
+				</header>
+			) : null}
 
 			{/* Single Minimal Control Bar */}
 			<div
 				data-slot="file-picker-drawer-controls"
-				className="flex shrink-0 flex-wrap items-center gap-2 border-b border-border px-4 py-2.5"
+				className={cn(
+					'flex shrink-0 items-center justify-between gap-4 border-b border-border/60',
+					hideHeader ? 'px-6 py-4' : 'px-4 py-2.5',
+				)}
 			>
+				<div className="flex min-w-0 flex-1 flex-wrap items-center gap-2">
 				{buckets.length > 0 ? (
 					<>
 						<DropdownMenu>
@@ -754,6 +777,75 @@ export function FilePickerDrawer({
 						</DropdownMenuRadioGroup>
 					</DropdownMenuContent>
 				</DropdownMenu>
+
+				{hideHeader && canAddAnything ? (
+					<DropdownMenu>
+						<DropdownMenuTrigger asChild>
+							<button
+								type="button"
+								aria-label="Add content"
+								className={cn(CONTROL_TRIGGER_CLASS, 'px-3', focusRingClass)}
+							>
+								<PlusIcon className="size-3.5" aria-hidden="true" />
+								<span>Add</span>
+								<ChevronDownIcon className="size-3.5 text-muted-foreground" aria-hidden="true" />
+							</button>
+						</DropdownMenuTrigger>
+						<DropdownMenuContent align="end" className="min-w-44">
+							{canUpload ? (
+								<DropdownMenuItem onClick={() => fileInputRef.current?.click()}>
+									<UploadIcon className="size-4 text-muted-foreground" aria-hidden="true" />
+									<span>Upload files</span>
+								</DropdownMenuItem>
+							) : null}
+							{canAddLink ? (
+								<>
+									<DropdownMenuItem
+										onClick={() => {
+											if (onOpenExternalLink) {
+												onOpenExternalLink();
+											} else {
+												openLinkBar();
+											}
+										}}
+									>
+										<Link2Icon className="size-4 text-muted-foreground" aria-hidden="true" />
+										<span>Add from URL</span>
+									</DropdownMenuItem>
+									<DropdownMenuItem
+										onClick={() => {
+											if (onOpenVideoLink) {
+												onOpenVideoLink();
+											} else if (onOpenExternalLink) {
+												onOpenExternalLink();
+											} else {
+												openLinkBar();
+											}
+										}}
+									>
+										<FilmIcon className="size-4 text-muted-foreground" aria-hidden="true" />
+										<span>Add video link</span>
+									</DropdownMenuItem>
+								</>
+							) : null}
+						</DropdownMenuContent>
+					</DropdownMenu>
+				) : null}
+				</div>
+
+				{hideHeader && closeHandler ? (
+					<button
+						type="button"
+						onClick={closeHandler}
+						aria-label="Close"
+						className={cn(
+							'ml-2 flex size-8 shrink-0 cursor-pointer items-center justify-center rounded-lg border border-border/70 bg-background/80 text-muted-foreground transition-colors hover:border-border hover:bg-muted/60 hover:text-foreground',
+							focusRingClass,
+						)}
+					>
+						<ChevronRightIcon className="size-4" aria-hidden="true" />
+					</button>
+				) : null}
 			</div>
 
 			{/* Inline Collapsible URL Bar */}
@@ -1019,6 +1111,7 @@ export function FilePickerDrawer({
 									type="button"
 									role="option"
 									aria-selected={selected}
+									aria-label={`Select ${name}`}
 									draggable={Boolean(onObjectDragStart)}
 									onDragStart={onObjectDragStart ? (e) => onObjectDragStart(obj, e) : undefined}
 									onClick={() => handleToggleObject(obj)}
@@ -1074,6 +1167,7 @@ export function FilePickerDrawer({
 									type="button"
 									role="option"
 									aria-selected={selected}
+									aria-label={`Select ${name}`}
 									draggable={Boolean(onObjectDragStart)}
 									onDragStart={onObjectDragStart ? (e) => onObjectDragStart(obj, e) : undefined}
 									onClick={() => handleToggleObject(obj)}
@@ -1135,6 +1229,7 @@ export function FilePickerDrawer({
 									type="button"
 									role="option"
 									aria-selected={selected}
+									aria-label={`Select ${name}`}
 									draggable={Boolean(onObjectDragStart)}
 									onDragStart={onObjectDragStart ? (e) => onObjectDragStart(obj, e) : undefined}
 									onClick={() => handleToggleObject(obj)}
@@ -1343,6 +1438,10 @@ export interface StorageFilePickerDrawerProps {
 	onSelectLink?: (link: ExternalLink) => boolean | void;
 	/** Open a host-owned stacked External Link card instead of the inline URL bar. */
 	onOpenExternalLink?: () => void;
+	/** Open a host-owned stacked External Link card pre-focused on video links. */
+	onOpenVideoLink?: () => void;
+	/** Omit the top title header bar and render controls + close chevron flush at the top. */
+	hideHeader?: boolean;
 	/** Optional host override for downloading selected objects. */
 	onDownload?: (objects: StorageObject[]) => void;
 	/** Optional host override for deleting selected objects. */
@@ -1433,6 +1532,8 @@ export function StorageFilePickerDrawer({
 	onSelect,
 	onSelectLink,
 	onOpenExternalLink,
+	onOpenVideoLink,
+	hideHeader,
 	onDownload,
 	onDelete,
 	onClose,
@@ -1738,6 +1839,8 @@ export function StorageFilePickerDrawer({
 			onObjectDragStart={onObjectDragStart}
 			onSelectLink={onSelectLink}
 			onOpenExternalLink={onOpenExternalLink}
+			onOpenVideoLink={onOpenVideoLink}
+			hideHeader={hideHeader}
 			resolveObjectUrl={resolveObjectUrl}
 			defaultView={defaultView}
 			sort={sort}

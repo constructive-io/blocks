@@ -81,6 +81,20 @@ const linkCard = () => document.querySelector<HTMLElement>('[data-slot="sheets-e
 const button = (label: string, within: ParentNode = document) =>
 	Array.from(within.querySelectorAll('button')).find((item) => item.textContent?.trim() === label);
 const click = async (element: HTMLElement) => act(async () => { element.click(); });
+const openMenu = async (trigger: HTMLElement) => act(async () => {
+	trigger.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, button: 0, pointerType: 'mouse' }));
+	trigger.click();
+});
+const selectMenuItem = async (trigger: HTMLElement, label: string, role: 'menuitem' | 'menuitemradio' | 'menuitemcheckbox' = 'menuitem') => {
+	await openMenu(trigger);
+	const item = await waitFor(() =>
+		Array.from(document.querySelectorAll<HTMLElement>(`[role="${role}"]`)).find((candidate) => candidate.textContent?.includes(label)));
+	await click(item);
+};
+const selectBucket = async (card: HTMLElement, name: string) => {
+	const trigger = await waitFor(() => card.querySelector<HTMLElement>('[aria-label="Select bucket"]'));
+	await selectMenuItem(trigger, name, 'menuitemradio');
+};
 
 function drag(target: HTMLElement, type: string, dataTransfer: Partial<DataTransfer>) {
 	const event = new Event(type, { bubbles: true, cancelable: true });
@@ -111,7 +125,7 @@ it('keeps the parent and selection when saving is refused, then pops just the pi
 	const card = await waitFor(pickerCard);
 	const confirm = await waitFor(() => button('Select file', card));
 	expect(confirm.disabled).toBe(true);
-	await click(card.querySelector<HTMLElement>('[aria-label="List view"]')!);
+	await selectMenuItem(card.querySelector<HTMLElement>('[aria-label^="View mode:"]')!, 'List', 'menuitemradio');
 	const source = await waitFor(() => Array.from(card.querySelectorAll('tr')).find((row) => row.textContent?.includes('sunset.png')));
 	const setData = vi.fn();
 	await drag(source, 'dragstart', { setData });
@@ -177,8 +191,7 @@ it('writes a picked file from the record field and leaves the record open', asyn
 	const record = await waitFor(() => document.querySelector<HTMLElement>('[data-slot="sheets-record-stack-card"]'));
 	await click(await waitFor(() => record.querySelector<HTMLElement>('[data-field="document"] [data-slot="record-field-open-file-picker-card"]')));
 	const card = await waitFor(pickerCard);
-	await click(await waitFor(() => Array.from(card.querySelectorAll<HTMLButtonElement>('aside button')).find((item) =>
-		item.textContent?.includes(String(bucket.name ?? bucket.key)))));
+	await selectBucket(card, String(bucket.name ?? bucket.key));
 	await click(await waitFor(() => card.querySelector<HTMLElement>('[aria-label="Select sunset.png"]')));
 	await click(button('Select file', card)!);
 	await waitFor(() => !pickerCard());
@@ -190,8 +203,7 @@ it('drops a picker thumbnail on the Record image field and previews the saved im
 	const grid = await mountGrid();
 	const picker = await openRecordPicker(grid, 'avatar');
 	const avatar = await waitFor(() => document.querySelector<HTMLElement>('[data-slot="sheets-record-stack-card"] [data-field="avatar"]'));
-	await click(await waitFor(() => Array.from(picker.querySelectorAll<HTMLButtonElement>('aside button')).find((item) =>
-		item.textContent?.includes(String(grid.bucket.name ?? grid.bucket.key)))));
+	await selectBucket(picker, String(grid.bucket.name ?? grid.bucket.key));
 	const tile = await waitFor(() => picker.querySelector<HTMLElement>('[aria-label="Select sunset.png"]'));
 	const transfer = {
 		types: [CONSTRUCTIVE_STORAGE_OBJECT_MIME],
@@ -262,8 +274,7 @@ it('keeps a file dropped on the grid while the same record field picker is open'
 	const dropped = { ...object, id: '00000000-0000-4000-8000-0000000000fb', key: 'photos/dropped.png', filename: 'dropped.png' };
 	await drag(cell('gallery')!, 'drop', { types: [CONSTRUCTIVE_STORAGE_OBJECT_MIME], getData: () => JSON.stringify(dropped) });
 	await waitFor(() => record.querySelector('[data-field="gallery"]')?.textContent?.includes(`${before.length + 1} files`));
-	await click(await waitFor(() => Array.from(card.querySelectorAll<HTMLButtonElement>('aside button')).find((item) =>
-		item.textContent?.includes(String(bucket.name ?? bucket.key)))));
+	await selectBucket(card, String(bucket.name ?? bucket.key));
 	await click(await waitFor(() => card.querySelector<HTMLElement>('[aria-label="Select sunset.png"]')));
 	await click(await waitFor(() => button('Select file', card)));
 	await waitFor(() => !pickerCard());
@@ -280,8 +291,7 @@ it('retries a file write to the row already created by a draft picker', async ()
 	await click(await waitFor(() => button('Add row')));
 	await click(await waitFor(() => cell('avatar', initialCount)?.querySelector<HTMLButtonElement>('[aria-label="Choose file"]')));
 	const card = await waitFor(pickerCard);
-	await click(await waitFor(() => Array.from(card.querySelectorAll<HTMLButtonElement>('aside button')).find((item) =>
-		item.textContent?.includes(String(bucket.name ?? bucket.key)))));
+	await selectBucket(card, String(bucket.name ?? bucket.key));
 	await click(await waitFor(() => card.querySelector<HTMLElement>('[aria-label="Select sunset.png"]')));
 	const confirm = await waitFor(() => button('Select file', card));
 	await click(confirm);
@@ -361,7 +371,8 @@ async function pasteLink(within: ParentNode, url: string) {
 }
 
 async function openExternalLink(picker: HTMLElement) {
-	await click(await waitFor(() => button('Use external link', picker)));
+	const addTrigger = await waitFor(() => picker.querySelector<HTMLElement>('[aria-label="Add content"]'));
+	await selectMenuItem(addTrigger, 'Add from URL', 'menuitem');
 	const card = await waitFor(linkCard);
 	expect(picker.querySelector('[aria-label="External link URL"]')).toBeNull();
 	return card;
@@ -465,13 +476,14 @@ it('browses thumbnails, filters by type, shows details and submits the chosen fi
 	const tile = (name: string) => card.querySelector<HTMLElement>(`[aria-label="Select ${name}"]`);
 	await waitFor(() => tile('notes.pdf'));
 	expect(card.querySelector(`img[src="${image.downloadUrl}"]`)).not.toBeNull();
-	await click(button('Images', card)!);
-	expect(tile('notes.pdf')).toBeNull();
+	await selectMenuItem(card.querySelector<HTMLElement>('[aria-label="Filter by file type"]')!, 'Documents', 'menuitemcheckbox');
+	await waitFor(() => !tile('notes.pdf'));
 	await click(tile('sunset.png')!);
-	const details = card.querySelector<HTMLElement>('[aria-label="File details"]')!;
+	await click(await waitFor(() => card.querySelector<HTMLElement>('[aria-label="File details"]')));
+	const details = await waitFor(() => document.querySelector<HTMLElement>('[data-slot="popover-content"]'));
 	expect(details.textContent).toContain('sunset.png');
 	expect(details.textContent).toContain('16 B');
-	await click(button('Select file', details)!);
+	await click(button('Select file', card)!);
 	await waitFor(() => save.mock.calls.length > 0);
 	expect(save).toHaveBeenCalledWith([expect.objectContaining({ id: image.id })]);
 });

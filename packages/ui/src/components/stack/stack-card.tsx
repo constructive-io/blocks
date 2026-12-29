@@ -223,8 +223,8 @@ function StackCardInner({
 		);
 	}, [CardComponent, card.props, injectedProps, isAnimationComplete]);
 
-	// Custom or default header
-	const headerContent = renderHeader ? (
+	// Custom or default header (omitted when card.hideHeader is true)
+	const headerContent = card.hideHeader ? null : renderHeader ? (
 		renderHeader(card, api)
 	) : (
 		<StackHeader card={card} onClose={handleClose} />
