@@ -902,7 +902,7 @@ export function FilePickerDrawer({
 				{/* Right Wide Media Area */}
 				<div
 					data-slot="file-picker-drawer-media"
-					className="@container/media flex min-h-0 min-w-0 flex-1 flex-col"
+					className="@container/media flex min-w-0 flex-col @min-[42rem]/drawer:min-h-0 @min-[42rem]/drawer:flex-1"
 				>
 					{/* Minimal hairline search + sort strip */}
 					<div className="flex shrink-0 items-center gap-2 border-b border-border px-3.5 py-2">
@@ -937,7 +937,7 @@ export function FilePickerDrawer({
 						</div>
 					) : null}
 
-					<div className="min-h-0 flex-1 overflow-auto">
+					<div className="@min-[42rem]/drawer:min-h-0 @min-[42rem]/drawer:flex-1 @min-[42rem]/drawer:overflow-auto">
 						{isLoading ? (
 							<div
 								aria-busy="true"
