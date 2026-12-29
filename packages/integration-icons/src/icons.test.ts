@@ -4,6 +4,12 @@ import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 
 import { categories, getIcon, icons, listIcons, readIconSvg } from './index.js';
+import {
+  getCachedIconDataUri,
+  getCachedIconSvg,
+  loadIconDataUri,
+  loadIconSvg,
+} from './browser.js';
 
 const packageRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const iconsRoot = path.join(packageRoot, 'icons');
@@ -82,5 +88,23 @@ describe('integration icon catalog', () => {
 
     const first = filtered[0]!;
     expect(listIcons({ slug: first.slug })).toEqual([getIcon(first.slug)]);
+  });
+
+  it('lazily loads color and mono SVGs and data URIs through the browser entry point', async () => {
+    const github = getIcon('github');
+    const stripe = getIcon('stripe');
+    expect(github?.darkMono).toBe(true);
+    expect(stripe?.darkMono).toBeUndefined();
+
+    const colorSvg = await loadIconSvg('github', 'color');
+    expect(colorSvg).toContain('<svg');
+    expect(getCachedIconSvg('github', 'color')).toBe(colorSvg);
+
+    const darkMonoUri = await loadIconDataUri('github', { variant: 'mono', monoColor: '#ffffff' });
+    expect(darkMonoUri?.startsWith('data:image/svg+xml;charset=utf-8,')).toBe(true);
+    expect(decodeURIComponent(darkMonoUri!)).toContain('#ffffff');
+    expect(getCachedIconDataUri('github', { variant: 'mono', monoColor: '#ffffff' })).toBe(darkMonoUri);
+
+    expect(await loadIconSvg('does-not-exist', 'color')).toBeUndefined();
   });
 });

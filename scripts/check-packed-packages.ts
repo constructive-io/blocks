@@ -51,6 +51,7 @@ function runtimeExportSpecifiers(manifest: PackageManifest): string[] {
     .map(([subpath]) => subpath === '.' ? manifest.name : `${manifest.name}/${subpath.slice(2)}`);
 }
 
+const integrationIconsManifest = await packageManifest('packages/integration-icons/package.json');
 const uiManifest = await packageManifest('packages/ui/package.json');
 const dataManifest = await packageManifest('packages/data/package.json');
 const commandPaletteManifest = await packageManifest('packages/command-palette/package.json');
@@ -73,18 +74,24 @@ for (const dependency of ['@remixicon/react', 'lucide-react']) {
 if (sheetsManifest.exports['./styles.css'] !== './dist/styles.css') {
   throw new Error('@constructive-io/sheets must export ./styles.css from dist');
 }
+const integrationIconsVersion = integrationIconsManifest.version;
 const uiVersion = uiManifest.version;
 const dataVersion = dataManifest.version;
 const commandPaletteVersion = commandPaletteManifest.version;
 const sheetsVersion = sheetsManifest.version;
 const schemaBuilderVersion = schemaBuilderManifest.version;
 const runtimeSpecifiers = [
+  ...runtimeExportSpecifiers(integrationIconsManifest),
   ...runtimeExportSpecifiers(uiManifest),
   ...runtimeExportSpecifiers(dataManifest),
   ...runtimeExportSpecifiers(commandPaletteManifest),
   ...runtimeExportSpecifiers(sheetsManifest),
   ...runtimeExportSpecifiers(schemaBuilderManifest)
 ];
+const integrationIconsTarball = path.join(
+  artifacts,
+  `constructive-io-integration-icons-${integrationIconsVersion}.tgz`
+);
 const uiTarball = path.join(artifacts, `constructive-io-ui-${uiVersion}.tgz`);
 const dataTarball = path.join(artifacts, `constructive-io-data-${dataVersion}.tgz`);
 const commandPaletteTarball = path.join(
@@ -97,6 +104,7 @@ const schemaBuilderTarball = path.join(
   `constructive-io-schema-builder-${schemaBuilderVersion}.tgz`
 );
 await Promise.all([
+  access(integrationIconsTarball),
   access(uiTarball),
   access(dataTarball),
   access(commandPaletteTarball),
@@ -123,6 +131,7 @@ await writeFile(
       pnpm: {
         overrides: {
           '@constructive-io/data': `file:${dataTarball}`,
+          '@constructive-io/integration-icons': `file:${integrationIconsTarball}`,
           // csstype 3.2.4 adds CSS pathLength, conflicting with Motion's SVG pathLength.
           csstype: '3.2.3'
         }
@@ -130,6 +139,7 @@ await writeFile(
       dependencies: {
         '@constructive-io/command-palette': `file:${commandPaletteTarball}`,
         '@constructive-io/data': `file:${dataTarball}`,
+        '@constructive-io/integration-icons': `file:${integrationIconsTarball}`,
         '@constructive-io/schema-builder': `file:${schemaBuilderTarball}`,
         '@constructive-io/sheets': `file:${sheetsTarball}`,
         '@constructive-io/ui': `file:${uiTarball}`,
@@ -560,6 +570,7 @@ async function checkPackedDocumentPackages(): Promise<void> {
         pnpm: {
           overrides: {
             '@constructive-io/data': `file:${dataTarball}`,
+            '@constructive-io/integration-icons': `file:${integrationIconsTarball}`,
             'json-renderer': `file:${coreTarball}`,
             'blocks-schema': `file:${schemaTarball}`,
             'json-schema-to-blocks': `file:${jsonSchemaTarball}`
@@ -768,7 +779,10 @@ async function checkPackedSheets(): Promise<void> {
         private: true,
         type: 'module',
         pnpm: {
-          overrides: { '@constructive-io/data': `file:${dataTarball}` }
+          overrides: {
+            '@constructive-io/data': `file:${dataTarball}`,
+            '@constructive-io/integration-icons': `file:${integrationIconsTarball}`
+          }
         },
         dependencies: {
           '@constructive-io/data': `file:${dataTarball}`,

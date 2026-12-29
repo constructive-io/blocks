@@ -6,6 +6,7 @@ import path from 'node:path';
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const destination = path.join(root, '.artifacts', 'npm');
 const packages = [
+  '@constructive-io/integration-icons',
   '@constructive-io/ui',
   '@constructive-io/data',
   '@constructive-io/command-palette',

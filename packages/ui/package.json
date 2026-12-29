@@ -1044,6 +1044,7 @@
   },
   "dependencies": {
     "@constructive-io/data": "workspace:^",
+    "@constructive-io/integration-icons": "workspace:^",
     "@constructive-io/tabular-import": "^0.4.0",
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",

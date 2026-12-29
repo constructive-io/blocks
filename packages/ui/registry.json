@@ -5045,6 +5045,7 @@
       ],
       "docs": "Import: `import { SettingsStack } from '@/components/ui/settings-cards'`",
       "dependencies": [
+        "@constructive-io/integration-icons",
         "@remixicon/react"
       ],
       "registryDependencies": [
