@@ -69,7 +69,7 @@ describe('developer infrastructure fields in defaultBlockRegistry', () => {
 		expect(missingTypes(defaultBlockRegistry, usedTypes)).toEqual([]);
 
 		const onChange = vi.fn();
-		render(
+		const { container } = render(
 			<DocumentRenderer
 				document={document}
 				registry={defaultBlockRegistry}
@@ -145,12 +145,54 @@ describe('developer infrastructure fields in defaultBlockRegistry', () => {
 			expect.objectContaining({ branch: 'feature/ui' }),
 		);
 
-		// 6. ReleaseRolloutField cycles strategy
+		// 6. ReleaseRolloutField cycles strategy and synchronizes editable percentage with dot matrix
 		fireEvent.click(screen.getByRole('button', { name: /Rollout strategy: Canary/i }));
 		expect(onChange).toHaveBeenLastCalledWith(
 			expect.objectContaining({
 				rollout: { percentage: 25, strategy: 'linear' },
 			}),
 		);
+		const pctInput = screen.getByLabelText('Rollout percentage value');
+		fireEvent.focus(pctInput);
+		fireEvent.change(pctInput, { target: { value: '50' } });
+		fireEvent.blur(pctInput);
+		expect(onChange).toHaveBeenLastCalledWith(
+			expect.objectContaining({
+				rollout: { percentage: 50, strategy: 'linear' },
+			}),
+		);
+		const activeDots = container.querySelectorAll('[data-slot="dot-matrix-dot"][data-active="true"]');
+		const allDots = container.querySelectorAll('[data-slot="dot-matrix-dot"]');
+		expect(allDots).toHaveLength(40);
+		expect(activeDots).toHaveLength(20);
+		// Every active and inactive dot enforces identical 1:1 dimensions
+		for (const dot of allDots) {
+			const el = dot as HTMLElement;
+			expect(el.style.width).toBe('12px');
+			expect(el.style.height).toBe('12px');
+		}
+
+		// 7. BranchPickerField SVG uses uniform node radii and terminates trunk before last row center
+		const branchOuterCircles = Array.from(
+			container.querySelectorAll('[data-slot="branch-graph-node"] circle:first-child'),
+		);
+		expect(branchOuterCircles).toHaveLength(3);
+		for (const circle of branchOuterCircles) {
+			expect(circle.getAttribute('r')).toBe('5');
+		}
+		const trunk = container.querySelector('[data-slot="branch-graph-trunk"]');
+		const lastNodeCy = Number(branchOuterCircles.at(-1)?.getAttribute('cy'));
+		expect(Number(trunk?.getAttribute('y2'))).toBeLessThan(lastNodeCy);
+
+		// 8. RetryPolicyField StepIndicator spans first-to-last node center with uniform 1:1 circular indicators
+		const retryConnector = container.querySelector<HTMLElement>('[data-slot="step-indicator-line"]');
+		expect(retryConnector?.style.left).toBe('calc(12.5%)');
+		expect(retryConnector?.style.right).toBe('calc(12.5%)');
+		const retryNodes = container.querySelectorAll<HTMLElement>('[data-slot="retry-policy-field"] [data-slot="circular-indicator"]');
+		expect(retryNodes).toHaveLength(4);
+		for (const node of retryNodes) {
+			expect(node.style.width).toBe('16px');
+			expect(node.style.height).toBe('16px');
+		}
 	});
 });

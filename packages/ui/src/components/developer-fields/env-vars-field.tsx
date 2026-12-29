@@ -1,10 +1,16 @@
 'use client';
 
 import * as React from 'react';
-import { Eye, EyeOff, Plus, X } from 'lucide-react';
+import { Eye, EyeOff } from 'lucide-react';
 
 import { useControllableState } from '../../lib/use-controllable-state';
 import { cn } from '../../lib/utils';
+import {
+	CollectionAddButton,
+	CompoundInputGroup,
+	IconButton,
+	RemoveButton,
+} from '../field-primitives';
 
 export interface EnvVarEntry {
 	id: string;
@@ -19,6 +25,8 @@ export interface EnvVarsFieldProps {
 	onChange?: (value: EnvVarEntry[]) => void;
 	addLabel?: string;
 	disabled?: boolean;
+	readOnly?: boolean;
+	invalid?: boolean;
 	id?: string;
 	className?: string;
 }
@@ -37,6 +45,8 @@ export function EnvVarsField({
 	onChange,
 	addLabel = 'Add variable',
 	disabled = false,
+	readOnly = false,
+	invalid = false,
 	id,
 	className,
 }: EnvVarsFieldProps) {
@@ -90,98 +100,93 @@ export function EnvVarsField({
 					<div
 						key={entry.id}
 						data-slot="env-var-row"
-						className="group flex items-center gap-2"
+						className="group grid grid-cols-[minmax(6.75rem,8.5rem)_minmax(0,1fr)_2rem] items-center gap-2"
 					>
 						<input
 							type="text"
 							spellCheck={false}
 							aria-label={`Variable ${index + 1} key`}
+							aria-invalid={invalid || undefined}
 							placeholder="KEY_NAME"
 							value={entry.key}
 							disabled={disabled}
+							readOnly={readOnly}
 							onChange={(event) => updateEntry(entry.id, { key: event.target.value })}
 							className={cn(
-								'h-10 w-[8.75rem] shrink-0 rounded-lg border border-input bg-muted/65 px-3 font-mono text-xs font-medium text-foreground shadow-2xs outline-none transition-[border-color,box-shadow]',
+								'h-11 w-full min-w-0 rounded-lg border border-input bg-muted/55 px-3 font-mono text-xs font-medium leading-none text-foreground shadow-2xs outline-none transition-[border-color,box-shadow]',
 								'placeholder:text-muted-foreground/70',
-								'hover:not-disabled:not-focus-visible:border-foreground/25',
-								'focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/25',
-								'disabled:cursor-not-allowed disabled:opacity-64',
-								'dark:bg-muted/45',
+								'hover:not-disabled:not-focus-visible:not-aria-invalid:border-foreground/25',
+								'focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/25 focus-visible:shadow-none',
+								'aria-invalid:border-destructive/60',
+								'disabled:cursor-not-allowed disabled:opacity-64 disabled:shadow-none',
+								'dark:bg-muted/35',
 							)}
 						/>
 
-						<div
-							className={cn(
-								'relative flex h-10 min-w-0 flex-1 items-center rounded-lg border border-input bg-background shadow-2xs transition-[border-color,box-shadow]',
-								'hover:not-has-disabled:not-has-focus-visible:border-foreground/25',
-								'has-focus-visible:border-ring has-focus-visible:ring-2 has-focus-visible:ring-ring/25',
-								'has-disabled:opacity-64',
-								'dark:bg-input/32',
-							)}
+						<CompoundInputGroup
+							size="md"
+							disabled={disabled}
+							invalid={invalid}
+							className="items-center"
 						>
 							<input
 								type={isMasked ? 'password' : 'text'}
 								spellCheck={false}
 								aria-label={`Variable ${index + 1} value`}
+								aria-invalid={invalid || undefined}
 								placeholder="value"
 								value={entry.value}
 								disabled={disabled}
+								readOnly={readOnly}
 								onChange={(event) => updateEntry(entry.id, { value: event.target.value })}
 								className={cn(
-									'h-full w-full min-w-0 rounded-[inherit] bg-transparent pl-3 pr-9 text-sm text-foreground outline-none',
-									isMasked && 'font-mono tracking-[0.18em]',
-									'placeholder:text-muted-foreground/70',
+									'h-full min-w-0 flex-1 bg-transparent pl-3 pr-2 text-sm text-foreground outline-none',
+									isMasked
+										? 'font-sans text-[14px] leading-none tracking-[0.08em]'
+										: 'leading-none',
+									'placeholder:tracking-normal placeholder:text-muted-foreground/70',
 								)}
 							/>
 
-							<button
-								type="button"
+							<IconButton
+								size="sm"
+								variant="ghost"
 								disabled={disabled}
 								aria-label={isMasked ? `Reveal ${entry.key || 'variable'}` : `Hide ${entry.key || 'variable'}`}
 								onClick={() => toggleMask(entry)}
 								className={cn(
-									'absolute right-1.5 inline-flex size-7 items-center justify-center rounded-md text-muted-foreground outline-none transition-colors',
-									'hover:bg-accent hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/50',
-									'disabled:pointer-events-none disabled:opacity-50',
+									'mr-1.5',
 									!entry.secret && 'opacity-0 group-hover:opacity-100 focus-visible:opacity-100',
 								)}
 							>
-								{isMasked ? <Eye className="size-4" /> : <EyeOff className="size-4" />}
-							</button>
-						</div>
+								{isMasked ? (
+									<Eye className="size-4" strokeWidth={1.75} />
+								) : (
+									<EyeOff className="size-4" strokeWidth={1.75} />
+								)}
+							</IconButton>
+						</CompoundInputGroup>
 
-						<button
-							type="button"
-							disabled={disabled}
+						<RemoveButton
+							variant="row"
+							disabled={disabled || readOnly}
 							aria-label={`Remove ${entry.key || `variable ${index + 1}`}`}
 							onClick={() => removeEntry(entry.id)}
-							className={cn(
-								'inline-flex size-8 shrink-0 items-center justify-center rounded-lg text-muted-foreground outline-none transition-colors',
-								'hover:bg-destructive/10 hover:text-destructive focus-visible:ring-2 focus-visible:ring-ring/50',
-								'disabled:pointer-events-none disabled:opacity-50',
-							)}
-						>
-							<X className="size-3.5" />
-						</button>
+						/>
 					</div>
 				);
 			})}
 
-			<button
-				type="button"
-				aria-label={addLabel}
-				disabled={disabled}
-				onClick={addEntry}
-				className={cn(
-					'inline-flex h-10 w-full items-center justify-center gap-1.5 rounded-lg border border-info/25 bg-info/10 px-3 text-sm font-medium text-info-foreground outline-none transition-colors',
-					'hover:not-disabled:bg-info/16 focus-visible:ring-2 focus-visible:ring-info/40',
-					'disabled:cursor-not-allowed disabled:opacity-64',
-					'dark:border-info/30 dark:bg-info/14 dark:hover:not-disabled:bg-info/20',
-				)}
-			>
-				<Plus className="size-4" aria-hidden="true" />
-				<span>{addLabel}</span>
-			</button>
+			{!readOnly && (
+				<CollectionAddButton
+					variant="primary"
+					aria-label={addLabel}
+					disabled={disabled}
+					onClick={addEntry}
+				>
+					{addLabel}
+				</CollectionAddButton>
+			)}
 		</div>
 	);
 }

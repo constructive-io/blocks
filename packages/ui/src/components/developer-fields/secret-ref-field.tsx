@@ -5,6 +5,7 @@ import { Check, ChevronDown, ChevronRight, KeyRound, Link2 } from 'lucide-react'
 
 import { useControllableState } from '../../lib/use-controllable-state';
 import { cn } from '../../lib/utils';
+import { CompoundInputGroup, IconButton, InputAddon } from '../field-primitives';
 import { Popover, PopoverContent, PopoverTrigger } from '../popover';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../select';
 
@@ -26,6 +27,8 @@ export interface SecretRefFieldProps {
 	versions?: readonly string[];
 	onLinkClick?: (value: SecretRefValue) => void;
 	disabled?: boolean;
+	readOnly?: boolean;
+	invalid?: boolean;
 	id?: string;
 	className?: string;
 }
@@ -51,6 +54,8 @@ export function SecretRefField({
 	versions = DEFAULT_VERSIONS,
 	onLinkClick,
 	disabled = false,
+	readOnly = false,
+	invalid = false,
 	id,
 	className,
 }: SecretRefFieldProps) {
@@ -92,137 +97,157 @@ export function SecretRefField({
 	return (
 		<div
 			data-slot="secret-ref-field"
-			className={cn('grid gap-3', className)}
+			className={cn('grid gap-2.5', className)}
 		>
-			<Popover open={open} onOpenChange={setOpen}>
-				<PopoverTrigger
-					id={id}
-					disabled={disabled}
-					aria-label="Select secret reference"
-					className={cn(
-						'flex h-10 w-full items-center overflow-hidden rounded-lg border border-input bg-background text-left text-sm shadow-2xs outline-none transition-[border-color,box-shadow]',
-						'hover:not-disabled:border-foreground/25',
-						'focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/25',
-						'disabled:cursor-not-allowed disabled:opacity-64',
-						'dark:bg-input/32',
-					)}
-				>
-					<span
-						aria-hidden="true"
-						className="flex h-full w-10 shrink-0 items-center justify-center border-r border-input bg-info/14 text-info-foreground dark:bg-info/18"
-					>
-						<KeyRound className="size-4" />
-					</span>
+			<Popover open={open} onOpenChange={(next) => !readOnly && setOpen(next)}>
+				<CompoundInputGroup size="md" disabled={disabled} invalid={invalid}>
+					<InputAddon tone="info" divider="end" className="w-11" aria-hidden="true">
+						<KeyRound className="size-4" strokeWidth={1.75} />
+					</InputAddon>
 
-					<span className="flex min-w-0 flex-1 items-center gap-1 overflow-hidden px-3">
-						{current.path.length === 0 ? (
-							<span className="truncate text-muted-foreground">Select secret…</span>
-						) : (
-							current.path.map((segment, index) => (
-								<React.Fragment key={`${segment}-${index}`}>
-									{index > 0 && (
-										<ChevronRight className="size-3.5 shrink-0 text-muted-foreground" aria-hidden="true" />
-									)}
-									<span className="truncate font-medium text-foreground">{segment}</span>
-								</React.Fragment>
-							))
+					<PopoverTrigger
+						id={id}
+						disabled={disabled || readOnly}
+						aria-label="Select secret reference"
+						className={cn(
+							'flex h-full min-w-0 flex-1 cursor-pointer items-center justify-between gap-2 bg-transparent px-3 text-left text-sm outline-none',
+							'disabled:cursor-not-allowed',
 						)}
-					</span>
+					>
+						<span className="flex min-w-0 flex-1 items-center gap-1.5 overflow-hidden">
+							{current.path.length === 0 ? (
+								<span className="truncate leading-none text-muted-foreground">Select secret…</span>
+							) : (
+								current.path.map((segment, index) => (
+									<React.Fragment key={`${segment}-${index}`}>
+										{index > 0 && (
+											<ChevronRight
+												className="size-3.5 shrink-0 text-muted-foreground"
+												strokeWidth={1.75}
+												aria-hidden="true"
+											/>
+										)}
+										<span
+											className={cn(
+												'truncate leading-none',
+												index === current.path.length - 1
+													? 'font-medium text-foreground'
+													: 'text-foreground/85',
+											)}
+										>
+											{segment}
+										</span>
+									</React.Fragment>
+								))
+							)}
+						</span>
 
-					<span className="flex shrink-0 items-center pr-2.5 text-muted-foreground">
-						<ChevronDown className="size-4" aria-hidden="true" />
-					</span>
-				</PopoverTrigger>
+						<ChevronDown
+							className="size-4 shrink-0 text-muted-foreground opacity-75"
+							strokeWidth={1.75}
+							aria-hidden="true"
+						/>
+					</PopoverTrigger>
+				</CompoundInputGroup>
 
 				<PopoverContent align="start" className="w-[var(--anchor-width,18rem)] p-1.5">
 					<div className="grid gap-0.5" role="listbox" aria-label="Vault secrets">
 						{options.length === 0 ? (
 							<div className="px-2.5 py-2 text-xs text-muted-foreground">No secrets available</div>
-						) : options.map((option) => {
-							const key = pathKey(option.path);
-							const isSelected = key === activeKey;
-							return (
-								<button
-									key={key}
-									type="button"
-									role="option"
-									aria-selected={isSelected}
-									onClick={() => {
-										const nextVersions = option.versions ?? versions;
-										const nextVersion = nextVersions.includes(current.version)
-											? current.version
-											: nextVersions[0] ?? 'Latest';
-										setCurrent({ path: [...option.path], version: nextVersion });
-										setOpen(false);
-									}}
-									className={cn(
-										'flex w-full items-center justify-between gap-2 rounded-md px-2.5 py-2 text-left text-xs outline-none transition-colors',
-										'hover:bg-accent focus-visible:bg-accent',
-										isSelected && 'bg-accent/70 font-medium',
-									)}
-								>
-									<span className="flex min-w-0 items-center gap-1 truncate">
-										{option.path.map((seg, idx) => (
-											<React.Fragment key={`${seg}-${idx}`}>
-												{idx > 0 && <ChevronRight className="size-3 shrink-0 text-muted-foreground" />}
-												<span className="truncate">{seg}</span>
-											</React.Fragment>
-										))}
-									</span>
-									{isSelected && <Check className="size-3.5 shrink-0 text-info-foreground" />}
-								</button>
-							);
-						})}
+						) : (
+							options.map((option) => {
+								const key = pathKey(option.path);
+								const isSelected = key === activeKey;
+								return (
+									<button
+										key={key}
+										type="button"
+										role="option"
+										aria-selected={isSelected}
+										onClick={() => {
+											const nextVersions = option.versions ?? versions;
+											const nextVersion = nextVersions.includes(current.version)
+												? current.version
+												: nextVersions[0] ?? 'Latest';
+											setCurrent({ path: [...option.path], version: nextVersion });
+											setOpen(false);
+										}}
+										className={cn(
+											'flex w-full cursor-pointer items-center justify-between gap-2 rounded-md px-2.5 py-2 text-left text-xs outline-none transition-colors',
+											'hover:bg-accent focus-visible:bg-accent',
+											isSelected && 'bg-accent/70 font-medium',
+										)}
+									>
+										<span className="flex min-w-0 items-center gap-1 truncate">
+											{option.path.map((seg, idx) => (
+												<React.Fragment key={`${seg}-${idx}`}>
+													{idx > 0 && (
+														<ChevronRight
+															className="size-3 shrink-0 text-muted-foreground"
+															strokeWidth={1.75}
+														/>
+													)}
+													<span className="truncate leading-none">{seg}</span>
+												</React.Fragment>
+											))}
+										</span>
+										{isSelected && (
+											<Check className="size-3.5 shrink-0 text-info-foreground" strokeWidth={2} />
+										)}
+									</button>
+								);
+							})
+						)}
 					</div>
 				</PopoverContent>
 			</Popover>
 
-			<div className="flex items-center gap-2">
-				<button
-					type="button"
+			<CompoundInputGroup
+				data-slot="secret-ref-version-group"
+				size="md"
+				disabled={disabled}
+				invalid={invalid}
+			>
+				<IconButton
+					variant="embedded"
+					size="lg"
 					disabled={disabled}
 					aria-label={copied ? 'Secret reference copied' : 'Copy secret reference link'}
 					title={copied ? 'Copied reference URI' : 'Copy secret reference URI'}
 					onClick={handleCopyOrLink}
-					className={cn(
-						'inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-input bg-background text-muted-foreground shadow-2xs outline-none transition-colors',
-						'hover:not-disabled:border-foreground/25 hover:not-disabled:text-foreground',
-						'focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/25',
-						'disabled:cursor-not-allowed disabled:opacity-64',
-						'dark:bg-input/32',
-					)}
+					className="h-full w-11 border-r border-input"
 				>
-					{copied ? <Check className="size-4 text-success-foreground" /> : <Link2 className="size-4" />}
-				</button>
+					{copied ? (
+						<Check className="size-4 text-success-foreground" strokeWidth={1.75} />
+					) : (
+						<Link2 className="size-4" strokeWidth={1.75} />
+					)}
+				</IconButton>
 
-				<div
-					className={cn(
-						'flex h-10 min-w-0 flex-1 items-center gap-2 rounded-lg border border-input bg-background pl-3 pr-1 shadow-2xs',
-						'dark:bg-input/32',
-					)}
+				<InputAddon tone="muted" divider="end" className="px-3">
+					Version
+				</InputAddon>
+
+				<Select
+					value={current.version}
+					onValueChange={(nextVersion) => setCurrent({ ...current, version: nextVersion })}
+					disabled={disabled || readOnly}
 				>
-					<span className="shrink-0 text-xs font-medium text-muted-foreground">Version</span>
-					<Select
-						value={current.version}
-						onValueChange={(nextVersion) => setCurrent({ ...current, version: nextVersion })}
-						disabled={disabled}
+					<SelectTrigger
+						aria-label="Secret version"
+						className="h-full min-h-0 w-full min-w-0 flex-1 rounded-none border-0 bg-transparent px-3 shadow-none focus-visible:border-transparent focus-visible:ring-0 dark:bg-transparent"
 					>
-						<SelectTrigger
-							aria-label="Secret version"
-							className="h-8 min-w-0 flex-1 rounded-md border-border/70 shadow-none"
-						>
-							<SelectValue />
-						</SelectTrigger>
-						<SelectContent>
-							{availableVersions.map((ver) => (
-								<SelectItem key={ver} value={ver}>
-									{ver}
-								</SelectItem>
-							))}
-						</SelectContent>
-					</Select>
-				</div>
-			</div>
+						<SelectValue />
+					</SelectTrigger>
+					<SelectContent>
+						{availableVersions.map((ver) => (
+							<SelectItem key={ver} value={ver}>
+								{ver}
+							</SelectItem>
+						))}
+					</SelectContent>
+				</Select>
+			</CompoundInputGroup>
 		</div>
 	);
 }
