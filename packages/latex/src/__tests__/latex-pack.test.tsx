@@ -66,6 +66,16 @@ describe('LaTeX form field', () => {
 		expect(fields.validate(field, interactiveTex.split('\n').slice(1).join('\n'), context)).toBeNull();
 	});
 
+	it('only automatically matches scalar text or JSON columns when a type is known', () => {
+		expect(fields.matchColumn({ columnName: 'formula_version', pgType: 'integer', gqlType: 'Int' })).toBeUndefined();
+		expect(fields.matchColumn({ columnName: 'formula', udtName: '_text' })).toBeUndefined();
+		expect(fields.matchColumn({ columnName: 'formula', nodeType: 'boolean' })).toBeUndefined();
+		expect(fields.matchColumn({ columnName: 'formula', subtype: 'date' })).toBeUndefined();
+		expect(fields.matchColumn({ columnName: 'formula', gqlType: '[String!]!' })).toBeUndefined();
+		expect(fields.matchColumn({ columnName: 'formula', pgType: 'character varying(100)', gqlType: 'String!' })?.definition).toBe(latexFormulaField);
+		expect(fields.matchColumn({ columnName: 'formula', gqlType: 'JSON!' })?.props).toEqual({ storage: 'object' });
+	});
+
 	// The renderer, not only the definition, must validate and submit what the user edited.
 	it('blocks empty submission, previews live, and preserves structured values', async () => {
 		const onSubmit = vi.fn();

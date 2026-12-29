@@ -5,6 +5,9 @@ import { latexSyntaxError } from './diagnostics';
 import { LatexFormulaField } from './formula-field';
 import { formulaContent, readFormula, type LatexFormulaValue } from './value';
 
+const latexColumnTypes = ['text', 'varchar', 'jsonb', 'json'];
+const scalarColumnTypes = new Set([...latexColumnTypes, 'character varying', 'string']);
+
 export const latexFormulaField = defineReactFormField<Record<string, unknown>, LatexFormulaValue>({
 	type: 'latex:FormulaField',
 	category: 'field',
@@ -15,11 +18,16 @@ export const latexFormulaField = defineReactFormField<Record<string, unknown>, L
 		if (!formula.source.trim()) return required ? 'LaTeX source is required.' : null;
 		return latexSyntaxError(formulaContent(formula));
 	},
-	supportedColumnTypes: ['text', 'varchar', 'jsonb', 'json'],
-	match({ format, columnName, pgType, udtName, jsonSchema, isArray }) {
-		if (isArray || !(/^(?:latex|tex)$/i.test(format ?? '') ||
+	supportedColumnTypes: latexColumnTypes,
+	match({ format, columnName, pgType, udtName, gqlType, subtype, nodeType, jsonSchema, isArray }) {
+		if (isArray || jsonSchema?.type === 'array' || !(/^(?:latex|tex)$/i.test(format ?? '') ||
 			/(?:latex|formula)|(?:^|[^a-z])tex(?:$|[^a-z])/i.test(columnName ?? ''))) return false;
-		const json = /^(?:pg_catalog\.)?jsonb?$/i.test(udtName ?? pgType ?? '') || jsonSchema?.type === 'object';
+		const types = [pgType, udtName, gqlType, subtype, nodeType].flatMap((value) => {
+			const type = value?.trim().toLowerCase().replace(/^pg_catalog\./, '').replace(/\(\d+\)$/, '').replace(/!$/, '');
+			return type ? [type] : [];
+		});
+		if (types.some((type) => !scalarColumnTypes.has(type))) return false;
+		const json = types.some((type) => type === 'json' || type === 'jsonb') || jsonSchema?.type === 'object';
 		return json ? { matched: true, props: { storage: 'object' } } : true;
 	},
 	toColumns({ props }) {
