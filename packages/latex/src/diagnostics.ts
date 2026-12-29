@@ -7,7 +7,10 @@ export function latexSyntaxError(source: string): string | null {
 		const parser = new Parser();
 		parser.escapeHtml = true;
 		parser.parse(source);
-		return parser.lastDiagnostics.find(({ severity }) => severity === 'error')?.message ?? null;
+		return parser.lastDiagnostics.find(({ severity, message }) =>
+			severity === 'error' ||
+			/^(?:unclosed (?:environment |\\begin\{)|unexpected \\end\{|\\end\{[^}]+\} does not match \\begin\{)/.test(message)
+		)?.message ?? null;
 	} catch (error) {
 		return error instanceof Error ? error.message : 'Invalid LaTeX source.';
 	}

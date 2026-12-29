@@ -59,6 +59,13 @@ describe('LaTeX form field', () => {
 		expect(fields.validate(field, invalidTex, context)).toMatch(/could not parse/i);
 	});
 
+	it('rejects unclosed or mismatched environments but accepts extension warnings', () => {
+		const context = { node: field, values: {}, required: false };
+		expect(fields.validate(field, String.raw`\begin{pspicture}(0,0)(2,2)`, context)).toMatch(/unclosed environment 'pspicture'/);
+		expect(fields.validate(field, String.raw`\begin{pspicture}(0,0)(2,2)\end{psgraph}`, context)).toMatch(/does not match/);
+		expect(fields.validate(field, interactiveTex.split('\n').slice(1).join('\n'), context)).toBeNull();
+	});
+
 	// The renderer, not only the definition, must validate and submit what the user edited.
 	it('blocks empty submission, previews live, and preserves structured values', async () => {
 		const onSubmit = vi.fn();
