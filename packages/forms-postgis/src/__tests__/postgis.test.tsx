@@ -194,6 +194,7 @@ describe('PostGIS form pack', () => {
 					picker('wrapped', { name: 'wrapped', label: 'Wrapped', geometryType: 'Point', srid: 3857, defaultValue: { geojson: point, srid: 3857 } }),
 					picker('legacy', { name: 'legacy', label: 'Legacy', geometryType: 'Point', srid: 3857, defaultValue: { ...point, crs } }),
 					picker('source', { name: 'source', label: 'Source', srid: 3857 }),
+					picker('crsSource', { name: 'crsSource', label: 'CRS source', geometryType: 'LineString', srid: 3857, defaultValue: { ...route, crs } }),
 				],
 			}],
 		}, { id: 'postgis-srid-test' });
@@ -208,17 +209,19 @@ describe('PostGIS form pack', () => {
 		fireEvent.change(screen.getByRole('spinbutton', { name: 'Legacy x' }), { target: { value: '200' } });
 		const source = screen.getByRole('textbox', { name: 'Source' });
 		fireEvent.change(source, { target: { value: 'SRID=3857;LINESTRING(1000 2000,3000 4000)' } });
+		const crsSource = { ...route, coordinates: [[1000, 2000], [3000, 4000]], crs };
+		fireEvent.change(screen.getByRole('textbox', { name: 'CRS source' }), { target: { value: JSON.stringify(crsSource) } });
 		fireEvent.click(screen.getByRole('button', { name: 'Submit' }));
 		const wrapped = { geojson: { type: 'Point', coordinates: [-122, 40] }, srid: 3857 };
 		const legacy = { type: 'Point', coordinates: [200, 37], crs };
 		expect(onSubmit).toHaveBeenLastCalledWith({
-			wrapped, legacy,
+			wrapped, legacy, crsSource,
 			source: { geojson: { type: 'LineString', coordinates: [[1000, 2000], [3000, 4000]] }, srid: 3857 },
 		});
 		fireEvent.change(source, { target: { value: '{' } });
 		fireEvent.change(source, { target: { value: JSON.stringify(route) } });
 		fireEvent.click(screen.getByRole('button', { name: 'Submit' }));
-		expect(onSubmit).toHaveBeenLastCalledWith({ wrapped, legacy, source: { geojson: route, srid: 3857 } });
+		expect(onSubmit).toHaveBeenLastCalledWith({ wrapped, legacy, crsSource, source: { geojson: route, srid: 3857 } });
 	});
 
 	it('keeps malformed GeoJSON edits visible and submits a corrected non-Point geometry', () => {

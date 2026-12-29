@@ -134,9 +134,8 @@ export function GeometryPickerBlock({ props }: BlockProps) {
 							const geometry = parseGeometryValue(text);
 							const nextSrid = geometry?.srid ?? srid;
 							const wrapped = !!wrapper || !!activeDraft?.wrapped;
-							const next = geometry ? (nextSrid !== undefined || wrapped
-								? { geojson: geometry.geojson, ...(nextSrid === undefined ? {} : { srid: nextSrid }) }
-								: geometry.geojson) : text.trim() ? text : null;
+							const next = geometry ? withSpatialMetadata(geometry.geojson, { srid: nextSrid, wrapped })
+								: text.trim() ? text : null;
 							if (generic) setEditor('geojson');
 							setDraft({ text, value: next, srid: nextSrid, wrapped });
 							setValue(next);
