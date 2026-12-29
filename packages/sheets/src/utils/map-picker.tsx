@@ -265,7 +265,7 @@ const LeafletMapInner = lazy(() =>
 						if (feature.kind === 'point') return markers(feature.position, 0, selected, true, `point-${index}`, overview ? feature.part : undefined);
 						const closed = feature.kind === 'polygon' && feature.sequences[0]?.length >= 3;
 						return (
-							<React.Fragment key={index}>
+							<React.Fragment key={`${index}:${Boolean(overview)}`}>
 								{closed ? <Polygon positions={feature.sequences.filter((sequence) => sequence.length >= 3).map((sequence) => sequence.map(toLatLng))} pathOptions={pathOptions} eventHandlers={eventHandlers} /> : null}
 								{feature.sequences.map((sequence, sequenceIndex) => (
 									<React.Fragment key={sequenceIndex}>
