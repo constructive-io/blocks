@@ -252,7 +252,9 @@ export function TipTapMarkdownEditor({
 
 	useEffect(() => {
 		if (!editor || editor.isDestroyed) return;
-		editor.setEditable(editable);
+		if (editor.isEditable !== editable) {
+			editor.setEditable(editable, false);
+		}
 	}, [editor, editable]);
 
 	useEffect(() => {
