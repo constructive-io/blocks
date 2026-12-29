@@ -122,7 +122,7 @@ function IntegrationList({
 											<Button
 												variant="ghost"
 												static
-												className="h-auto w-full min-w-0 justify-start gap-3 rounded-none border-0 px-2.5 py-2.5 text-start before:rounded-none"
+												className="h-auto w-full min-w-0 justify-start gap-3 rounded-none border-0 px-2.5 py-2.5 text-start before:rounded-none focus-visible:ring-inset"
 												aria-label={`${isConnected ? 'Manage' : 'Add'} ${provider.name}`}
 												disabled={!card && !onConfigure}
 												onClick={() => configure(provider)}
