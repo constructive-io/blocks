@@ -37,6 +37,7 @@ import { createMetaContractFixture } from '../testing/meta-contract-fixture';
 import { buildMetaSchemaSdl } from '../testing/meta-schema';
 import { createModelBackend } from '../testing/model-backend';
 import { useSheetsTableCursor } from './use-sheets-table-cursor';
+import { createPostGraphileAdapter } from '../adapter/postgraphile-adapter';
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -152,6 +153,7 @@ function createHarness(): Harness {
 
 	const config: SheetsConfig = {
 		endpoint: 'mock://sheets',
+		adapter: createPostGraphileAdapter(),
 		auth: { mode: 'embedded', getToken: () => 'test' },
 		// Test-grade execute seam; the real SheetsExecuteFn is generic over the result.
 		execute: execute as SheetsConfig['execute'],

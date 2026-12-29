@@ -3,7 +3,7 @@
 import * as React from 'react';
 
 import { Alert, AlertDescription } from '@constructive-io/ui/alert';
-import type { SheetsConfig, SheetsExecuteFn } from '@constructive-io/sheets';
+import { createPostGraphileAdapter, type SheetsConfig, type SheetsExecuteFn } from '@constructive-io/sheets';
 import { createMockExecute, type MockTable } from '@constructive-io/sheets/testing';
 
 import { billingAccountScenario, DEMO_NOW, demoRedeemCode } from '@/components/ui/billing-account/fixtures';
@@ -168,6 +168,7 @@ function DataShowcase({ onAction, state }: { onAction: (message: string) => void
 
     return {
       endpoint: 'mock://feature-pack-data',
+      adapter: createPostGraphileAdapter(),
       databaseId: 'docs-preview',
       auth: { mode: 'standalone' },
       execute,

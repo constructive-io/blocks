@@ -16,7 +16,7 @@ import { setSheetsLogger } from '../utils/sheets-logger';
 import { setSheetsLocale } from '../utils/sheets-i18n';
 import { sheetsQueryKeys } from '../hooks/query-keys';
 
-interface SheetsProviderProps {
+export interface SheetsProviderProps {
 	config: SheetsConfig;
 	children: React.ReactNode;
 }

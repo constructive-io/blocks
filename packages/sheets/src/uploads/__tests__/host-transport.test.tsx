@@ -25,6 +25,7 @@ import { responseErrorsOf } from '../../context/sheets-execute';
 import { SheetsProvider } from '../../context/sheets-provider';
 import { Sheets } from '../../grid/sheets';
 import { createUploadBackends, type UploadBackends } from './upload-backends';
+import { createPostGraphileAdapter } from '../../adapter/postgraphile-adapter';
 
 vi.mock('@constructive-io/ui/toast', () => ({ toast: { error: vi.fn(), success: vi.fn(), info: vi.fn(), warning: vi.fn() } }));
 
@@ -125,6 +126,7 @@ describe('Sheets over a host transport', () => {
 		const host = hostTransport(backends, answerPut);
 		const config: SheetsConfig = {
 			endpoint: DATA,
+			adapter: createPostGraphileAdapter(),
 			auth: { mode: 'embedded', getToken: () => 'token-1', getIdentityKey: () => 'user-1' },
 			storage: { endpoint: STORAGE },
 			upload: { processing: { initialDelayMs: 10, maxDelayMs: 20, timeoutMs: 2_000 } },

@@ -16,6 +16,7 @@ import { createRoot, type Root } from 'react-dom/client';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { createPostGraphileAdapter } from '../../adapter/postgraphile-adapter';
 import type { SheetsRow } from '../row-model';
 import type { UseSheetsInternalResult } from '../use-sheets';
 import type { SheetsViewBindings } from '../view-state/use-sheets-view';
@@ -23,11 +24,13 @@ import { createSheetsViewState } from '../view-state/view-state';
 
 // --- Mocks -----------------------------------------------------------------
 
+const adapter = createPostGraphileAdapter();
+
 // SheetsDomInner reads `config` from context (config.onError) before/around the
 // load-state branches; a bare stub avoids needing a real <SheetsProvider>.
 vi.mock('../../context/sheets-context', async (importOriginal) => ({
 	...await importOriginal<typeof import('../../context/sheets-context')>(),
-	useSheetsContext: () => ({ config: {} }),
+	useSheetsContext: () => ({ config: { adapter } }),
 }));
 
 const refetchSpy = vi.fn();

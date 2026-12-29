@@ -26,6 +26,7 @@ import { SheetsProvider } from '../../context/sheets-provider';
 import { Sheets } from '../../grid/sheets';
 import type { SheetsHandle } from '../../grid/sheets.types';
 import { readDelimitedTable } from '../delimited-text';
+import { createPostGraphileAdapter } from '../../adapter/postgraphile-adapter';
 
 vi.mock('@constructive-io/ui/toast', () => ({
 	toast: { error: vi.fn(), success: vi.fn(), info: vi.fn(), warning: vi.fn() },
@@ -162,6 +163,7 @@ async function mountSheets(tableName: string, csvExport?: { protectFormulas?: bo
 			<SheetsProvider
 				config={{
 					endpoint: 'mock://sheets',
+					adapter: createPostGraphileAdapter(),
 					auth: { mode: 'embedded', getToken: () => 'test', getIdentityKey: () => 'user-1' },
 					execute: backend.execute,
 					queryClient,

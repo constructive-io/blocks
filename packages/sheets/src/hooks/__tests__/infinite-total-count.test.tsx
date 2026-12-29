@@ -12,6 +12,7 @@ import { SheetsProvider } from '../../context/sheets-provider';
 import { createMockExecute, type MockTable } from '../../testing/mock-sheets-provider';
 import { useSheetsInfiniteTable } from '../use-sheets-infinite-table';
 import { useSheetsTable } from '../use-sheets-table';
+import { createPostGraphileAdapter } from '../../adapter/postgraphile-adapter';
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -84,7 +85,7 @@ describe('infinite grid total count', () => {
 		await act(async () => {
 			root.render(
 				<SheetsProvider
-					config={{ endpoint: 'mock://sheets', auth: { mode: 'embedded', getToken: () => 'test' }, execute, queryClient }}
+					config={{ endpoint: 'mock://sheets', adapter: createPostGraphileAdapter(), auth: { mode: 'embedded', getToken: () => 'test' }, execute, queryClient }}
 				>
 					<Probe onRender={(harness) => (latest = harness)} />
 				</SheetsProvider>,

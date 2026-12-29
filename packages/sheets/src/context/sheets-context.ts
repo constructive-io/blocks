@@ -77,7 +77,7 @@ export type SheetsPutFn = (url: string, body: Blob, options: SheetsPutOptions) =
  */
 export interface SheetsTransport {
 	/**
-	 * Every GraphQL request: data, storage, and auth in standalone mode. Default: the global `fetch`.
+	 * Data and storage GraphQL requests. Default: the global `fetch`.
 	 * A host that sends cookies outside browser fetch must send a valid Origin.
 	 */
 	fetch?: SheetsFetchFn;
@@ -98,9 +98,9 @@ export interface SheetsStorageTransport {
 export interface SheetsConfig {
 	/** Data endpoint (app-public GraphQL) */
 	endpoint: string;
-	/** Auth endpoint (auth GraphQL). Defaults to the data endpoint. */
+	/** Auth endpoint for host integrations. Sheets does not create an auth client from it. */
 	authEndpoint?: string;
-	/** Host override for standalone auth operations. Defaults to the generated Constructive auth SDK. */
+	/** Host auth client. Required when using standalone auth operations. */
 	authClient?: SheetsAuthClient;
 	/** Database ID for multi-tenant scoping */
 	databaseId?: string;
@@ -145,8 +145,8 @@ export interface SheetsConfig {
 	views?: SheetsViewStorage;
 	/** Optional: inject existing QueryClient */
 	queryClient?: QueryClient;
-	/** Optional: inject a custom backend adapter. Defaults to the PostGraphile adapter. */
-	adapter?: SheetsBackendAdapter;
+	/** The host's backend adapter. */
+	adapter: SheetsBackendAdapter;
 	/** Optional: provider-level cell-type plugins (consumer override layer). */
 	plugins?: CellTypePlugin[];
 	/** Called on 401/UNAUTHENTICATED before the error is thrown. Host app handles token cleanup. */

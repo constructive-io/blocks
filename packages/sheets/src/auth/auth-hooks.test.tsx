@@ -4,6 +4,7 @@ import { act } from 'react';
 import { createRoot } from 'react-dom/client';
 import { expect, it, vi } from 'vitest';
 
+import { createPostGraphileAdapter } from '../adapter/postgraphile-adapter';
 import { SheetsProvider } from '../context/sheets-provider';
 import type { SheetsConfig, SheetsFetchFn } from '../context/sheets-context';
 import { useSheetsForgotPassword, useSheetsLogin, useSheetsRegister, useSheetsResetPassword } from './index';
@@ -57,6 +58,7 @@ it('uses an injected auth client without fetching, and rejects unsuccessful resu
 	const fetch = vi.fn<SheetsFetchFn>();
 	const resetInput = { newPassword: 'replacement', resetToken: 'fixture-reset-token', roleId: 'user-1' };
 	await withAuthHooks({
+		adapter: createPostGraphileAdapter(),
 		endpoint: '',
 		databaseId: 'auth-hooks-test',
 		auth: { mode: 'standalone' },
@@ -79,22 +81,18 @@ it('uses an injected auth client without fetching, and rejects unsuccessful resu
 	expect(fetch).not.toHaveBeenCalled();
 });
 
-it('sends generated auth through the host cookie transport and preserves GraphQL errors', async () => {
-	const endpoint = 'https://auth.example.test/graphql';
-	const origin = 'https://sheets.example.test';
-	const send = vi.fn<typeof globalThis.fetch>().mockResolvedValue(new Response(JSON.stringify({
-		errors: [{ message: 'Request rejected', extensions: { code: 'AUTH_REJECTED' } }],
-	}), { status: 403 }));
-	const fetch: SheetsFetchFn = (url, init) => send(url, {
-		...init,
-		credentials: 'include',
-		headers: { ...init.headers, Origin: origin },
-	});
+it('preserves errors from the host auth client', async () => {
+	const error = Object.assign(new Error('Request rejected'), { code: 'AUTH_REJECTED' });
 	await withAuthHooks({
+		adapter: createPostGraphileAdapter(),
 		endpoint: 'https://data.example.test/graphql',
-		authEndpoint: endpoint,
 		auth: { mode: 'standalone' },
-		transport: { fetch },
+		authClient: {
+			signIn: vi.fn(),
+			signUp: vi.fn(),
+			forgotPassword: vi.fn().mockRejectedValue(error),
+			resetPassword: vi.fn(),
+		},
 	}, async ({ forgot }) => {
 		await act(async () => {
 			await expect(forgot({ email: credentials.email })).rejects.toMatchObject({
@@ -102,13 +100,5 @@ it('sends generated auth through the host cookie transport and preserves GraphQL
 				code: 'AUTH_REJECTED',
 			});
 		});
-	});
-	expect(send).toHaveBeenCalledWith(endpoint, expect.objectContaining({
-		credentials: 'include',
-		headers: expect.objectContaining({ Origin: origin }),
-	}));
-	expect(JSON.parse(String(send.mock.calls[0]?.[1]?.body))).toMatchObject({
-		query: expect.stringContaining('forgotPassword(input:'),
-		variables: { input: { email: credentials.email } },
 	});
 });

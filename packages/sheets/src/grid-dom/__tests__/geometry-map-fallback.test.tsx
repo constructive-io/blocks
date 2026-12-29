@@ -16,6 +16,7 @@ import { SheetsProvider } from '../../context/sheets-provider';
 import { Sheets } from '../../grid/sheets';
 import type { RecordedMutation } from '../../testing/model-backend';
 import { createTortureBackend } from '../../adapter/__tests__/torture-backend';
+import { createPostGraphileAdapter } from '../../adapter/postgraphile-adapter';
 
 vi.mock('leaflet', () => {
 	throw new Error("Cannot find module 'leaflet'");
@@ -79,6 +80,7 @@ describe('geometry editor without the map', () => {
 		const backend = createTortureBackend({ server: 'v2' });
 		const config: SheetsConfig = {
 			endpoint: 'https://data.local/graphql',
+			adapter: createPostGraphileAdapter(),
 			auth: { mode: 'embedded', getToken: () => null, getIdentityKey: () => 'user-1' },
 			execute: backend.execute,
 			queryClient,

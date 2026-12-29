@@ -51,7 +51,9 @@ pnpm add @constructive-io/sheets @constructive-io/data @constructive-io/ui \
 `leaflet` (^1) and `react-leaflet` (^5) are optional peers for the map in the
 geometry editor (see "Map editor" below). Install the peers that
 `@constructive-io/ui` lists in its README as well. The npm package ships only
-built files (`dist`), with four entry points: `@constructive-io/sheets`,
+built files (`dist`): `@constructive-io/sheets`,
+`@constructive-io/sheets/presentational` (prop-driven components),
+`@constructive-io/sheets/containers` (provider, grid and host bindings),
 `@constructive-io/sheets/advanced` (editor and cell primitives),
 `@constructive-io/sheets/auth` (standalone sign-in) and
 `@constructive-io/sheets/testing` (an in-memory backend for tests and stories).
@@ -164,7 +166,7 @@ still be scrolled, and the grid's focus would scroll it away from its overlay ed
 'use client';
 
 import { useMemo } from 'react';
-import { Sheets, SheetsProvider, type SheetsConfig } from '@constructive-io/sheets';
+import { createPostGraphileAdapter, Sheets, SheetsProvider, type SheetsConfig } from '@constructive-io/sheets/containers';
 
 export function TasksGrid({ endpoint, getToken, userId }: {
   endpoint: string;
@@ -172,6 +174,7 @@ export function TasksGrid({ endpoint, getToken, userId }: {
   userId: string;
 }) {
   const config = useMemo<SheetsConfig>(() => ({
+    adapter: createPostGraphileAdapter(),
     endpoint,
     auth: { mode: 'embedded', getToken, getIdentityKey: () => userId },
     onAuthError: () => {
@@ -200,8 +203,9 @@ apart. Never return the token from it.
 'use client';
 
 import { useMemo, useState } from 'react';
-import { Sheets, SheetsProvider, SheetsTableSelector, useSheetsMeta } from '@constructive-io/sheets';
+import { createPostGraphileAdapter, Sheets, SheetsProvider, SheetsTableSelector, useSheetsMeta } from '@constructive-io/sheets';
 import { SheetsAuthGate } from '@constructive-io/sheets/auth';
+import { authClient } from './auth-client'; // host implementation of SheetsAuthClient
 
 function SpreadsheetContent() {
   const [activeTable, setActiveTable] = useState('');
@@ -228,8 +232,9 @@ function SpreadsheetContent() {
 
 export default function SpreadsheetPage() {
   const config = useMemo(() => ({
+    adapter: createPostGraphileAdapter(),
     endpoint: process.env.NEXT_PUBLIC_GRAPHQL_ENDPOINT!,
-    authEndpoint: process.env.NEXT_PUBLIC_AUTH_ENDPOINT!,
+    authClient,
     auth: { mode: 'standalone' as const },
   }), []);
   return (

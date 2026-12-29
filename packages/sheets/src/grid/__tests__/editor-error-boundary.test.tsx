@@ -7,6 +7,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { EditorErrorGuard } from '../feedback/editor-error-boundary';
 import { SheetsProvider } from '../../context/sheets-provider';
 import type { SheetsConfig } from '../../context/sheets-context';
+import { createPostGraphileAdapter } from '../../adapter/postgraphile-adapter';
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -22,6 +23,7 @@ function makeConfig(onError?: SheetsConfig['onError']): SheetsConfig {
 	return {
 		endpoint: 'https://example.com/graphql',
 		databaseId: 'db-test',
+		adapter: createPostGraphileAdapter(),
 		auth: { mode: 'embedded', getToken: () => null },
 		onError,
 	};

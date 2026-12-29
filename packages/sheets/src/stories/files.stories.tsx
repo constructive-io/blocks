@@ -26,6 +26,7 @@ import type { SheetsColumnLayout } from '../grid/view-state/view-state.types';
 import { renderCardStackRecordDrawer } from '../record/card-stack-record-drawer';
 import type { RecordMediaVariant } from '../record/record-display-options';
 import { createUploadBackends, type UploadBackends } from '../uploads/__tests__/upload-backends';
+import { createPostGraphileAdapter } from '../adapter/postgraphile-adapter';
 
 function scenicSvg(skyTop: string, skyBottom: string, sun: string, hillBack: string, hillFront: string, water?: string): string {
 	const waterRect = water ? `<rect x="0" y="138" width="320" height="62" fill="${water}" opacity="0.85"/>` : '';
@@ -214,6 +215,7 @@ function FilesGrid({
 	const config = useMemo<SheetsConfig>(
 		() => ({
 			endpoint: 'mock://files',
+			adapter: createPostGraphileAdapter(),
 			auth: { mode: 'embedded', getToken: () => 'story', getIdentityKey: () => 'story-user' },
 			execute: backends.data.execute,
 			storage: { endpoint: 'mock://storage', execute: withStoryImages(backends.storage.execute) },

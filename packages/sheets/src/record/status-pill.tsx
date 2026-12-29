@@ -113,15 +113,17 @@ function toneForChoice(value: string, label: string): PillTone {
 	return FALLBACK_TONES[hash % FALLBACK_TONES.length]!;
 }
 
+export interface StatusPillProps {
+	value: string;
+	label: string;
+	className?: string;
+}
+
 export function StatusPill({
 	value,
 	label,
 	className,
-}: {
-	value: string;
-	label: string;
-	className?: string;
-}) {
+}: StatusPillProps) {
 	const tone = toneForChoice(value, label);
 	return (
 		<span

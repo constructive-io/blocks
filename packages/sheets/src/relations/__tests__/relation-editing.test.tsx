@@ -17,6 +17,7 @@ import type { SheetsExecuteFn } from '../../context/sheets-execute';
 import { SheetsProvider } from '../../context/sheets-provider';
 import { Sheets } from '../../grid/sheets';
 import type { SheetsOpenTableRequest } from '../relation-navigation';
+import { createPostGraphileAdapter } from '../../adapter/postgraphile-adapter';
 
 vi.mock('@constructive-io/ui/toast', () => ({ toast: { error: vi.fn(), success: vi.fn(), info: vi.fn() } }));
 
@@ -103,6 +104,7 @@ async function render(tableName: string, options: RenderOptions = {}) {
 				<SheetsProvider
 					config={{
 						endpoint: 'mock://sheets',
+						adapter: createPostGraphileAdapter(),
 						auth: { mode: 'embedded', getToken: () => 'test', getIdentityKey: () => 'user-1' },
 						execute,
 						queryClient,

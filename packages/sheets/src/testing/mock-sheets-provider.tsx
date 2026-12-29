@@ -26,6 +26,7 @@ import { SheetsProvider } from '../context/sheets-provider';
 import type { SheetsExecuteFn, SheetsUploadFn, SheetsUploadOptions, SheetsUploadResult } from '../context/sheets-execute';
 import { buildMetaSchemaSdl } from './meta-schema';
 import { createModelBackend, type RecordedMutation } from './model-backend';
+import { createPostGraphileAdapter } from '../adapter/postgraphile-adapter';
 
 export type { RecordedMutation } from './model-backend';
 
@@ -223,6 +224,7 @@ export function MockSheetsProvider({ options, children }: MockSheetsProviderProp
 		<SheetsProvider
 			config={{
 				endpoint: 'mock://sheets',
+				adapter: createPostGraphileAdapter(),
 				auth: { mode: 'embedded', getToken: () => 'test' },
 				execute,
 				executeUpload,

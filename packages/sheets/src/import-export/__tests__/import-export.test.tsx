@@ -115,7 +115,7 @@ async function mount(
 					auth: { mode: 'embedded', getToken: () => 'test', getIdentityKey: () => 'user-1' },
 					execute,
 					queryClient,
-					adapter: options.adapter,
+					adapter: options.adapter ?? createPostGraphileAdapter(),
 				}}
 			>
 				<Controls table={table} view={options.view} workbookSources={options.workbookSources} />
@@ -1023,6 +1023,7 @@ async function mountSheets(tableName: string, setup?: (backend: TortureBackend) 
 			<SheetsProvider
 				config={{
 					endpoint: 'mock://sheets',
+					adapter: createPostGraphileAdapter(),
 					auth: { mode: 'embedded', getToken: () => 'test', getIdentityKey: () => 'user-1' },
 					execute: backend.execute,
 					queryClient,

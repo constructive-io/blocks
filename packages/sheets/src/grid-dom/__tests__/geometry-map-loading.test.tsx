@@ -15,6 +15,7 @@ import type { SheetsConfig } from '../../context/sheets-context';
 import { SheetsProvider } from '../../context/sheets-provider';
 import { Sheets } from '../../grid/sheets';
 import { createTortureBackend } from '../../adapter/__tests__/torture-backend';
+import { createPostGraphileAdapter } from '../../adapter/postgraphile-adapter';
 
 // The map's import never finishes in this file, so the editor stays in its loading state.
 vi.mock('leaflet', () => new Promise(() => {}));
@@ -62,6 +63,7 @@ describe('geometry editor while the map loads', () => {
 		const backend = createTortureBackend({ server: 'v2' });
 		const config: SheetsConfig = {
 			endpoint: 'https://data.local/graphql',
+			adapter: createPostGraphileAdapter(),
 			auth: { mode: 'embedded', getToken: () => null, getIdentityKey: () => 'user-1' },
 			execute: backend.execute,
 			queryClient,
@@ -102,6 +104,7 @@ describe('geometry editor while the map loads', () => {
 		const backend = createTortureBackend({ server: 'v2' });
 		const config: SheetsConfig = {
 			endpoint: 'https://data.local/graphql',
+			adapter: createPostGraphileAdapter(),
 			auth: { mode: 'embedded', getToken: () => null, getIdentityKey: () => 'user-1' },
 			execute: backend.execute,
 			queryClient,

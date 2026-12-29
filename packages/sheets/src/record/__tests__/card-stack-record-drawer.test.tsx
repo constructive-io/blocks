@@ -18,6 +18,7 @@ import type { SheetsHandle } from '../../grid/sheets.types';
 import type { SheetsRowIdentifier } from '../../row-identity';
 import { createTortureBackend, type TortureBackend } from '../../adapter/__tests__/torture-backend';
 import { renderCardStackRecordDrawer } from '../card-stack-record-drawer';
+import { createPostGraphileAdapter } from '../../adapter/postgraphile-adapter';
 
 const toast = vi.hoisted(() => ({ error: vi.fn(), success: vi.fn(), info: vi.fn(), warning: vi.fn() }));
 vi.mock('@constructive-io/ui/toast', () => ({ toast }));
@@ -69,6 +70,7 @@ describe('Sheets renderRecordDrawer with CardStackProvider', () => {
 		const config: SheetsConfig = {
 			endpoint: 'http://test.local/graphql',
 			execute: backend.execute,
+			adapter: createPostGraphileAdapter(),
 			auth: { mode: 'embedded', getToken: () => 'test-token' },
 			map: { tiles: 'off' },
 		};
@@ -139,6 +141,7 @@ describe('Sheets renderRecordDrawer with CardStackProvider', () => {
 		const config: SheetsConfig = {
 			endpoint: 'http://test.local/graphql',
 			execute: backend.execute,
+			adapter: createPostGraphileAdapter(),
 			auth: { mode: 'embedded', getToken: () => 'test-token' },
 		};
 		const handleRef = createRef<SheetsHandle>();
@@ -204,6 +207,7 @@ describe('Sheets renderRecordDrawer with CardStackProvider', () => {
 		const config: SheetsConfig = {
 			endpoint: 'http://test.local/graphql',
 			execute: backend.execute,
+			adapter: createPostGraphileAdapter(),
 			auth: { mode: 'embedded', getToken: () => 'test-token' },
 			map: { tiles: 'off' },
 		};
@@ -290,6 +294,7 @@ describe('Sheets renderRecordDrawer with CardStackProvider', () => {
 		const config: SheetsConfig = {
 			endpoint: 'http://test.local/graphql',
 			execute: backend.execute,
+			adapter: createPostGraphileAdapter(),
 			auth: { mode: 'embedded', getToken: () => 'test-token' },
 			map: { tiles: 'off' },
 		};

@@ -24,6 +24,7 @@ export interface SheetsRefetchSignal {
 }
 
 export interface SheetsWorkspaceProps {
+	adapter: SheetsConfig['adapter'];
 	endpoint: string;
 	/** Storage plane for media uploads; without it media cells stay read-only. */
 	storageEndpoint?: string | null;
@@ -90,6 +91,7 @@ function DraftCountObserver({ onChange }: { onChange: (count: number) => void })
  * handling, draft-count tracking, safe CSV export, and draft-preserving overlay.
  */
 export function SheetsWorkspace({
+	adapter,
 	endpoint,
 	storageEndpoint,
 	databaseId,
@@ -168,6 +170,7 @@ export function SheetsWorkspace({
 		() => ({
 			endpoint,
 			databaseId,
+			adapter,
 			auth: { mode: 'embedded', getToken, getIdentityKey: () => userId },
 			transport,
 			storage: storageEndpoint ? { endpoint: storageEndpoint } : undefined,
@@ -177,7 +180,7 @@ export function SheetsWorkspace({
 			logger,
 			queryClient,
 		}),
-		[endpoint, storageEndpoint, databaseId, transport, getToken, userId, filesType, onAuthError, onError, logger, queryClient],
+		[adapter, endpoint, storageEndpoint, databaseId, transport, getToken, userId, filesType, onAuthError, onError, logger, queryClient],
 	);
 
 	return (

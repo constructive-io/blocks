@@ -15,6 +15,7 @@ import type { SheetsHandle } from '../../grid/sheets.types';
 import { createUploadBackends } from '../../uploads/__tests__/upload-backends';
 import { CONSTRUCTIVE_STORAGE_OBJECT_MIME, openFilePickerCard } from '../card-stack-file-picker-card';
 import { renderCardStackRecordDrawer } from '../card-stack-record-drawer';
+import { createPostGraphileAdapter } from '../../adapter/postgraphile-adapter';
 import { parseExternalLink } from '@constructive-io/ui/storage';
 
 vi.mock('@constructive-io/ui/toast', () => ({
@@ -157,6 +158,7 @@ async function mountGrid({ failFirstFileWrite = false } = {}) {
 		<CardStackProvider>
 			<SheetsProvider config={{
 				endpoint: 'mock://files',
+				adapter: createPostGraphileAdapter(),
 				auth: { mode: 'embedded', getToken: () => 'test' },
 				execute: (document, variables) => {
 					if (failFirstFileWrite && /\bupdateDomainKind\(/.test(String(document))) {

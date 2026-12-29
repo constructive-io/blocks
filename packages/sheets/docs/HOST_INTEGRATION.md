@@ -48,14 +48,14 @@ referentially stable (for example with `useMemo`).
 |---|---|---|
 | `endpoint` | `string` | The data GraphQL endpoint. Required. |
 | `auth` | `{ mode: 'embedded', getToken, getIdentityKey? }` or `{ mode: 'standalone' }` | Where the bearer token comes from. Required. |
-| `authEndpoint` | `string` | The auth GraphQL endpoint, for standalone mode. |
+| `authClient` | `SheetsAuthClient` | Required to run standalone auth operations. The host owns the auth endpoint and transport. |
 | `databaseId` | `string` | The tenant database. Part of every cache key, and sent on uploads when the upload input has `databaseId`. |
 | `displayFields` | `Record<tableKeyOrName, string[]>` | The fields that label a record of a table (record titles, relation chips, pickers), in priority order. Tables without an entry use the built-in rule. |
 | `fieldTypeOverrides` | `Record<'Table.column', cellType>` | Forces the cell type of one column (for example `'Task.notes': 'textarea'`). Writes still go through the column's own parser. |
 | `locale` | `string` | BCP-47 locale for dates and numbers. Default `en-US`. |
 | `transport` | `{ fetch?, put? }` | How requests leave the page: the host's own `fetch` for every GraphQL request and `put` for upload bytes (see "Host transport"). |
 | `execute` | `SheetsExecuteFn` | Replaces the data executor (see "Custom executor"). |
-| `adapter` | `SheetsBackendAdapter` | Replaces the whole data layer (see "Custom adapter"). |
+| `adapter` | `SheetsBackendAdapter` | Required. Binds the data layer (see "Custom adapter"). |
 | `storage` | `{ endpoint, execute? }` | The tenant's storage endpoint, for uploads and file previews. |
 | `upload` | `SheetsUploadConfig` | Upload choices: bucket, owner, files table, per-column bindings, the confirmation wait (see "Media uploads"). |
 | `views` | `SheetsViewStorage` | Where saved views are kept (see "Saved views storage"). Default: browser local storage. |
@@ -190,8 +190,8 @@ A host that must not send requests from the page gives Sheets its own transport,
 `http://localhost:<port>`, or `file://`) is in no API's CORS list, so the host
 sends the requests from its own process instead.
 
-- `fetch` carries every GraphQL request: the data endpoint, the storage endpoint,
-  and the auth endpoint in standalone mode. It answers like the global `fetch`:
+- `fetch` carries GraphQL requests to the data and storage endpoints.
+  It answers like the global `fetch`:
   any HTTP status resolves, and a request that got no answer rejects. Sheets keeps
   its own handling of the answer (the bearer token it adds, 401 and
   `onAuthError`, partial rows, error codes). As with `put`, a rejection is a
@@ -212,8 +212,33 @@ sends the requests from its own process instead.
 
 ## Custom adapter
 
-`SheetsConfig.adapter` replaces the data layer. The default is
+`SheetsConfig.adapter` is required. For PostGraphile and `_meta`, choose
 `createPostGraphileAdapter()`, which builds every document from the table model.
+
+Use `@constructive-io/sheets/presentational` for UI that takes props and callbacks,
+and `@constructive-io/sheets/containers` for the provider and data-bound components.
+Create a harness once at the host boundary to bind the adapter and mappings:
+
+```tsx
+import { createPostGraphileContainerHarness, Sheets } from '@constructive-io/sheets/containers';
+
+const { Provider } = createPostGraphileContainerHarness({
+  endpoint,
+  auth,
+  fieldTypeOverrides: { 'Task.notes': 'textarea' },
+  displayFields: { Task: ['title'] },
+});
+
+<Provider overrides={{ databaseId }}>
+  <Sheets tableName="Task" />
+</Provider>
+```
+
+Use `createSheetsContainerHarness({ adapter, ...config })` for another backend.
+Its `uploadToFilesTable` helper runs outside React and binds the same adapter and
+any configured storage. For standalone auth, supply a storage executor or pass
+storage explicitly to the helper; it cannot read the provider's session.
+Provider overrides apply only to that provider, not to the headless helper.
 
 ```ts
 interface SheetsBackendAdapter {
@@ -484,6 +509,7 @@ All fields are optional.
 
 ```ts
 <SheetsProvider config={{
+	adapter,
 	endpoint: dataEndpoint,
 	storage: { endpoint: storageEndpoint },
 	databaseId,
@@ -526,11 +552,14 @@ the service already holds the same bytes, no PUT is sent and the existing file c
 back with `deduplicated: true`.
 
 ```ts
-import { uploadToFilesTable } from '@constructive-io/sheets';
+import { createPostGraphileAdapter, uploadToFilesTable } from '@constructive-io/sheets';
+
+const adapter = createPostGraphileAdapter();
 
 const storage = { endpoint: storageEndpoint, execute: storageExecute }; // keep one object: lookups are cached on it
 
 const { fileId, file, deduplicated } = await uploadToFilesTable({
+	adapter,
 	storage,
 	filesTable: 'AppFile', // TableModel.key, GraphQL type name, or the table model
 	file: picked,
@@ -548,7 +577,7 @@ const { fileId, file, deduplicated } = await uploadToFilesTable({
 | `ownerId`, `bucketKey`, `isPublic`, `databaseId` | Upload input values. Each is sent only when the mutation has that input field. Without `bucketKey`, `isPublic` (default `true`) picks the default bucket. |
 | `signal` | Cancels the request and the PUT; the promise rejects with an `AbortError`. |
 | `onProgress` | `{ loaded, total, percentage }` while the bytes are sent. |
-| `adapter` | Reads `_meta`, table models and bucket rows. Default: the built-in adapter. |
+| `adapter` | Required. Reads storage metadata, table models and bucket rows. |
 
 It resolves to `{ fileId, file, deduplicated }`, where `file` is the stored file
 exactly as the storage service returned it (the value a file column stores). It

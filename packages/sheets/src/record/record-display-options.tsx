@@ -30,10 +30,14 @@ export interface RecordDisplayOptions {
 
 const RecordDisplayOptionsContext = createContext<RecordDisplayOptions>({});
 
+export interface RecordDisplayOptionsProviderProps extends RecordDisplayOptions {
+	children: ReactNode;
+}
+
 export function RecordDisplayOptionsProvider({
 	children,
 	...options
-}: RecordDisplayOptions & { children: ReactNode }) {
+}: RecordDisplayOptionsProviderProps) {
 	const parent = useContext(RecordDisplayOptionsContext);
 	const value = useMemo<RecordDisplayOptions>(
 		() => ({

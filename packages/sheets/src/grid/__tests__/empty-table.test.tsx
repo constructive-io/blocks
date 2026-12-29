@@ -12,6 +12,7 @@ import type { SheetsConfig } from '../../context/sheets-context';
 import { SheetsProvider } from '../../context/sheets-provider';
 import { Sheets } from '../sheets';
 import { createTortureBackend } from '../../adapter/__tests__/torture-backend';
+import { createPostGraphileAdapter } from '../../adapter/postgraphile-adapter';
 
 vi.mock('@constructive-io/ui/toast', () => ({ toast: { error: vi.fn(), success: vi.fn(), info: vi.fn(), warning: vi.fn() } }));
 
@@ -54,6 +55,7 @@ describe('an empty table', () => {
 		backend.rows.Country!.length = 0;
 		const config: SheetsConfig = {
 			endpoint: 'https://data.local/graphql',
+			adapter: createPostGraphileAdapter(),
 			auth: { mode: 'embedded', getToken: () => null, getIdentityKey: () => 'user-1' },
 			execute: backend.execute,
 			queryClient,

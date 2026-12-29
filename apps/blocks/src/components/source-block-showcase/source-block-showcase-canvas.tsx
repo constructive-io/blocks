@@ -21,6 +21,7 @@ import {
   SHOWCASE_SCHEMA_INFO,
 } from './schema-builder-showcase-fixture';
 import {
+  createPostGraphileAdapter,
   Sheets,
   SheetsProvider,
   type SheetsConfig,
@@ -85,6 +86,7 @@ function SheetsShowcase() {
     const mock = createMockExecute({ tables: createSheetsTables() });
     return {
       endpoint: 'mock://source-block-sheets',
+      adapter: createPostGraphileAdapter(),
       databaseId: 'docs-tenant',
       auth: {
         mode: 'embedded',

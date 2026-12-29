@@ -11,6 +11,7 @@ import { SheetsProvider } from './sheets-provider';
 import type { SheetsUploadFn } from './sheets-execute';
 import { useSheetsStoreApi } from '../store/sheets-store';
 import { getStoredToken } from '../auth/utils/token-store';
+import { createPostGraphileAdapter } from '../adapter/postgraphile-adapter';
 
 vi.mock('../auth/utils/token-store', () => ({
 	getStoredToken: vi.fn(),
@@ -78,6 +79,7 @@ function createStandaloneConfig(databaseId: string, queryClient?: QueryClient): 
 	return {
 		endpoint: 'https://example.com/graphql',
 		databaseId,
+		adapter: createPostGraphileAdapter(),
 		auth: { mode: 'standalone' },
 		queryClient,
 	};
@@ -87,6 +89,7 @@ function createEmbeddedConfig(queryClient?: QueryClient, identityKey: string | n
 	return {
 		endpoint: 'https://example.com/graphql',
 		databaseId: 'db-embedded',
+		adapter: createPostGraphileAdapter(),
 		auth: { mode: 'embedded', getToken: () => null, getIdentityKey: () => identityKey },
 		queryClient,
 	};
@@ -350,6 +353,7 @@ describe('SheetsProvider lifecycle', () => {
 		const config: SheetsConfig = {
 			endpoint: 'https://example.com/graphql',
 			databaseId: 'db-embedded',
+			adapter: createPostGraphileAdapter(),
 			auth: { mode: 'embedded', getToken: () => token },
 		};
 		let latestScope: SheetsScopeKey | null = null;

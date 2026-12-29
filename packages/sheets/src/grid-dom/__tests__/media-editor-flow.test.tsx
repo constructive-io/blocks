@@ -10,6 +10,7 @@ import type { SheetsExecuteFn, SheetsUploadFn } from '../../context/sheets-execu
 import { SheetsProvider } from '../../context/sheets-provider';
 import { Sheets } from '../../grid/sheets';
 import { createMockExecute } from '../../testing/mock-sheets-provider';
+import { createPostGraphileAdapter } from '../../adapter/postgraphile-adapter';
 
 const toast = vi.hoisted(() => ({ error: vi.fn(), success: vi.fn(), info: vi.fn() }));
 vi.mock('@constructive-io/ui/toast', () => ({ toast }));
@@ -90,6 +91,7 @@ describe('Sheets media editor flows', () => {
 	async function render(execute: SheetsExecuteFn, executeUpload?: SheetsUploadFn) {
 		const config: SheetsConfig = {
 			endpoint: 'https://data.local/graphql',
+			adapter: createPostGraphileAdapter(),
 			auth: { mode: 'embedded', getToken: () => null, getIdentityKey: () => 'user-1' },
 			execute,
 			executeUpload,

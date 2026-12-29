@@ -24,6 +24,7 @@ import type { SheetsExecuteFn, SheetsExecuteOptions } from '../context/sheets-ex
 import { SheetsProvider } from '../context/sheets-provider';
 import { Sheets } from '../grid/sheets';
 import { createMockExecute, type MockTable, type MockTableField } from '../testing/mock-sheets-provider';
+import { createPostGraphileAdapter } from '../adapter/postgraphile-adapter';
 
 type Row = Record<string, unknown>;
 
@@ -151,6 +152,7 @@ function StressGrid({ rowCount, pageSize, delayMs, infiniteScroll, wide }: Stres
 	const table = useMemo(() => buildTable(rowCount, wide), [rowCount, wide]);
 	const config = useMemo<SheetsConfig>(() => ({
 		endpoint: 'mock://stress',
+		adapter: createPostGraphileAdapter(),
 		auth: { mode: 'embedded', getToken: () => 'story' },
 		execute: delayed(createMockExecute({ tables: [table] }).execute, delayMs),
 		queryClient: new QueryClient({

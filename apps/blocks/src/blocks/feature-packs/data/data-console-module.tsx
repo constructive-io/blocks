@@ -5,7 +5,7 @@ import type { DocumentNode } from 'graphql';
 import { print } from 'graphql';
 import { DatabaseIcon } from 'lucide-react';
 
-import type { SheetsConfig, SheetsExecuteFn } from '@constructive-io/sheets';
+import { createPostGraphileAdapter, type SheetsConfig, type SheetsExecuteFn } from '@constructive-io/sheets';
 
 import { DATA_FEATURE_PACK } from '../../../feature-packs';
 import { createConsoleIdentityKey, type IdentityScopedConsoleTransport } from '../../console-runtime';
@@ -71,6 +71,7 @@ function DataConsoleFeature({
   const execute = React.useMemo(() => createSheetsExecutor(scopedTransport), [scopedTransport]);
   const executeStorage = React.useMemo(() => createSheetsExecutor(storageTransport), [storageTransport]);
   const sheetsConfig = React.useMemo<SheetsConfig>(() => ({
+    adapter: createPostGraphileAdapter(),
     endpoint: dataEndpoint?.url ?? '',
     storage: storageEndpoint?.url && executeStorage ? { endpoint: storageEndpoint.url, execute: executeStorage } : undefined,
     databaseId: config.databaseId,
