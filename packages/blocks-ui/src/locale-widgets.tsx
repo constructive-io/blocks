@@ -126,13 +126,18 @@ export function TranslationsFieldBlock({ node, props }: BlockProps) {
 		localeKey: readString(props.localeKey),
 		defaultLocale: defaultLocale ?? form?.defaultLocale,
 	};
+	const translations = usesRows
+		? translationsFromRows(textValue(field.value), rows, binding)
+		: readTranslations(field.value);
 	const handleChange = (next: TranslationsValue) => {
 		if (!usesRows) {
 			field.setValue(Object.keys(next).length > 0 ? next : null);
 			return;
 		}
 		const written = translationsToRows(next, rows as TranslationRow[], binding);
-		if (written.baseValue !== textValue(field.value)) field.setValue(written.baseValue);
+		// A default-language row can differ from the base column; only an edit to that language writes the base.
+		const shown = translationsToRows(translations, rows as TranslationRow[], binding);
+		if (written.baseValue !== shown.baseValue) field.setValue(written.baseValue);
 		if (JSON.stringify(written.rows) !== JSON.stringify(rows)) setValue(rowsName, written.rows);
 	};
 
@@ -142,11 +147,7 @@ export function TranslationsFieldBlock({ node, props }: BlockProps) {
 				id={field.id}
 				label={typeof props.label === 'string' ? props.label : name}
 				required={field.required}
-				value={
-					usesRows
-						? translationsFromRows(textValue(field.value), rows, binding)
-						: readTranslations(field.value)
-				}
+				value={translations}
 				onChange={handleChange}
 				locales={locales}
 				defaultLocale={defaultLocale}

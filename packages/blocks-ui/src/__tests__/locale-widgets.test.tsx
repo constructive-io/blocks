@@ -88,3 +88,21 @@ it('writes translation rows keyed by langCode without losing sibling columns or 
 		translations: [{ id: 'r1', langCode: 'es', title: null, body: 'Mundo' }],
 	});
 });
+
+it('leaves the base column alone when another language is edited, even if a default-language row overrides it', () => {
+	const onChange = renderFields(
+		{ title: 'Source', translations: [{ id: 'r1', langCode: 'en', title: 'Override' }] },
+		translated('title', 'Title', 'Input', { storage: 'table' }),
+	);
+
+	pick('Form language', /Spanish/);
+	fireEvent.change(screen.getByLabelText('Title'), { target: { value: 'Hola' } });
+
+	expect(onChange).toHaveBeenLastCalledWith({
+		title: 'Source',
+		translations: [
+			{ id: 'r1', langCode: 'en', title: 'Override' },
+			{ langCode: 'es', title: 'Hola' },
+		],
+	});
+});
