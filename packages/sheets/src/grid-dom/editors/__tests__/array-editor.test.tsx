@@ -27,10 +27,11 @@ function makeProps(value: unknown, over: Partial<EditorProps> = {}): EditorProps
 	};
 }
 
-function typeInto(input: HTMLInputElement, text: string) {
+function typeInto(input: HTMLInputElement | HTMLTextAreaElement, text: string) {
 	// React tracks the input's value via its own setter; bypass it so the change
 	// event reflects the new value (jsdom controlled-input idiom).
-	const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!;
+	const prototype = input instanceof HTMLTextAreaElement ? HTMLTextAreaElement.prototype : HTMLInputElement.prototype;
+	const setter = Object.getOwnPropertyDescriptor(prototype, 'value')!.set!;
 	setter.call(input, text);
 	input.dispatchEvent(new Event('input', { bubbles: true }));
 }
@@ -149,6 +150,20 @@ describe('ArrayEditorDom (native EditorProps adapter)', () => {
 		}
 		await act(async () => button('Save')!.click());
 		expect(onCommit).toHaveBeenCalledExactlyOnceWith(expected);
+	});
+
+	it('preserves line breaks when editing and saving a multiline text item', async () => {
+		const column = { name: 'values', value: { kind: 'text', isArray: true } } as ColumnModel;
+		const onCommit = vi.fn();
+		const original = 'First line\nSecond line';
+		await act(async () => root.render(<ArrayEditorDom {...makeProps([original, 'other'], { column, onCommit })} />));
+		const edit = Array.from(container.querySelectorAll('button')).find((button) => button.getAttribute('aria-label') === `Edit ${original}`)!;
+		await act(async () => edit.click());
+		const input = container.querySelector<HTMLInputElement | HTMLTextAreaElement>('[aria-label="Edit item"]')!;
+		expect(input.value).toBe(original);
+		await act(async () => typeInto(input, 'First line\nUpdated second line'));
+		await act(async () => input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', ctrlKey: true, bubbles: true })));
+		expect(onCommit).toHaveBeenCalledExactlyOnceWith(['First line\nUpdated second line', 'other']);
 	});
 
 	it('can add the first item to an empty PostgreSQL array', async () => {

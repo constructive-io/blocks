@@ -42,7 +42,11 @@ export function ArrayEditor({ value, onChange, onFinished, validate, title = 'Li
 	const [input, setInput] = useState('');
 	const [editingIndex, setEditingIndex] = useState<number | null>(null);
 	const [error, setError] = useState<string | null>(null);
-	const inputRef = useRef<HTMLInputElement>(null);
+	const inputRef = useRef<HTMLInputElement | HTMLTextAreaElement | null>(null);
+	const setInputRef = useCallback((element: HTMLInputElement | HTMLTextAreaElement | null) => {
+		inputRef.current = element;
+	}, []);
+	const Input = editingIndex !== null && /[\r\n]/.test(String(list[editingIndex])) ? 'textarea' : 'input';
 	const keyContainerRef = useRef<HTMLDivElement>(null);
 
 	const handleCancel = useCallback(() => onFinished(undefined), [onFinished]);
@@ -144,8 +148,9 @@ export function ArrayEditor({ value, onChange, onFinished, validate, title = 'Li
 				return;
 			}
 			if (fromInput && e.key === 'Enter' && !e.metaKey && !e.ctrlKey) {
-				e.preventDefault();
 				e.stopPropagation();
+				if (e.shiftKey && e.target instanceof HTMLTextAreaElement) return;
+				e.preventDefault();
 				add();
 				return;
 			}
@@ -207,8 +212,8 @@ export function ArrayEditor({ value, onChange, onFinished, validate, title = 'Li
 						</Badge>
 					))}
 
-					<input
-						ref={inputRef}
+					<Input
+						ref={setInputRef}
 						autoFocus
 						value={input}
 						onChange={(e) => {
