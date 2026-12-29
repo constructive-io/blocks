@@ -1020,15 +1020,18 @@ function settleComputed(
 	}
 }
 
-/** Where `name` differs: `items.0.total` for a repeater that kept its length, otherwise the name itself. */
-function changedPaths(name: string, before: unknown, after: unknown, isRepeater: boolean): string[] {
+function isRecordList(value: unknown): value is Record<string, unknown>[] {
+	return Array.isArray(value) && value.every((row) => row !== null && typeof row === 'object' && !Array.isArray(row));
+}
+
+/** Where `path` differs: `items.0.total` for items at any depth in a list that kept its length, otherwise the path itself. */
+function changedPaths(path: string, before: unknown, after: unknown): string[] {
 	if (valuesEqual(before ?? null, after ?? null)) return [];
-	if (!isRepeater || !Array.isArray(before) || !Array.isArray(after) || before.length !== after.length) return [name];
-	const previousRows = readRepeaterRows(before);
-	return readRepeaterRows(after).flatMap((row, index) =>
-		[...new Set([...Object.keys(previousRows[index]), ...Object.keys(row)])]
-			.filter((key) => !valuesEqual(previousRows[index][key], row[key]))
-			.map((key) => `${name}.${index}.${key}`),
+	if (!isRecordList(before) || !isRecordList(after) || before.length !== after.length) return [path];
+	return after.flatMap((row, index) =>
+		[...new Set([...Object.keys(before[index]), ...Object.keys(row)])].flatMap((key) =>
+			changedPaths(`${path}.${index}.${key}`, before[index][key], row[key]),
+		),
 	);
 }
 
@@ -1088,13 +1091,13 @@ export function applyReactiveChanges(
 	return propagateChanges(root, previousValues, changes, options);
 }
 
-/** `original` holds the values before anything was calculated, when `changes` already include calculated ones. */
+/** `item` describes a repeater item whose `changes` were calculated: its values before that, and whether it was just added. */
 function propagateChanges(
 	root: UINode,
 	previousValues: Record<string, unknown>,
 	changes: Record<string, unknown>,
 	options: ApplyReactiveRulesOptions,
-	original?: Record<string, unknown>,
+	item?: { original: Record<string, unknown>; isNew: boolean },
 ): Record<string, unknown> {
 	const { fallbackScope, maxIterations = MAX_PASSES } = options;
 	const next: Record<string, unknown> = { ...previousValues, ...changes };
@@ -1109,13 +1112,13 @@ function propagateChanges(
 	const computedNodes = orderedComputedNodes(root);
 	const repeaters = repeaterNodes(root);
 	const repeaterNames = new Set(repeaters.map((node) => node.props.name as string));
-	const edited: Record<string, unknown> = original ?? { ...next };
+	const edited: Record<string, unknown> = item?.original ?? { ...next };
 	const derivedNames = [...computedNodes, ...repeaters].map((node) => node.props.name as string);
 
 	// A bound field writes all its keys, so most of them usually hold what they did before.
 	const changedSet = new Set<string>(
 		Object.keys(changes).flatMap((key) =>
-			changedPaths(key, previousValues[key], changes[key], repeaterNames.has(key)),
+			changedPaths(key, previousValues[key], changes[key]),
 		),
 	);
 	const resetApplied = new Set<string>(Object.keys(changes));
@@ -1180,10 +1183,9 @@ function propagateChanges(
 
 		let addedChange = false;
 		for (const name of derivedNames) {
-			const isRepeater = repeaterNames.has(name);
-			const original = isRepeater ? edited[name] : previousValues[name];
-			const fromOriginal = new Set(changedPaths(name, original, next[name], isRepeater));
-			for (const path of changedPaths(name, beforeWave.get(name), next[name], isRepeater)) {
+			const original = repeaterNames.has(name) ? edited[name] : previousValues[name];
+			const fromOriginal = new Set(changedPaths(name, original, next[name]));
+			for (const path of changedPaths(name, beforeWave.get(name), next[name])) {
 				if (!fromOriginal.has(path)) continue;
 				changedSet.add(path);
 				addedChange = true;
@@ -1192,26 +1194,26 @@ function propagateChanges(
 		if (addedChange && wave + 1 < maxIterations) continue;
 
 		// 3. The form is settled, so what differs in an item now is a real change its own resets can act on.
-		const itemsReset = updateRepeaterItems(repeaters, next, scope, (itemRoot, item, itemScope, { name, index }) => {
+		const itemsReset = updateRepeaterItems(repeaters, next, scope, (itemRoot, row, itemScope, { name, index }) => {
 			const before = readRepeaterRows(edited[name])[index];
-			if (!before) return item;
+			if (!before) return row;
 			// The first calculation of an item that was just added is not a change.
-			const isNew = index >= readRepeaterRows(previousValues[name]).length;
-			const changed = Object.keys(item).filter(
-				(key) => (!isNew || key in before) && !valuesEqual(before[key], item[key]),
+			const isNew = item?.isNew || index >= readRepeaterRows(previousValues[name]).length;
+			const changed = Object.keys(row).filter(
+				(key) => (!isNew || key in before) && !valuesEqual(before[key], row[key]),
 			);
-			if (changed.length === 0) return item;
+			if (changed.length === 0) return row;
 			return propagateChanges(
 				itemRoot,
-				{ ...item, ...Object.fromEntries(changed.map((key) => [key, before[key]])) },
-				Object.fromEntries(changed.map((key) => [key, item[key]])),
+				{ ...row, ...Object.fromEntries(changed.map((key) => [key, before[key]])) },
+				Object.fromEntries(changed.map((key) => [key, row[key]])),
 				{ fallbackScope: itemScope, maxIterations },
-				before,
+				{ original: before, isNew },
 			);
 		});
 		if (itemsReset.length === 0) break;
 		for (const name of itemsReset) {
-			for (const path of changedPaths(name, edited[name], next[name], true)) changedSet.add(path);
+			for (const path of changedPaths(name, edited[name], next[name])) changedSet.add(path);
 		}
 	}
 

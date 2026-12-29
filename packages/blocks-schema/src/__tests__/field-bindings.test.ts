@@ -222,6 +222,35 @@ describe('rules on bound and repeated fields', () => {
 			});
 		});
 
+		it('is kept on the nested items of an item just added', () => {
+			const page = node('Page', {}, [
+				rate,
+				node('RepeaterGroup', { name: 'orders' }, [node('RepeaterGroup', { name: 'lines' }, lineFields)]),
+			]);
+			const orders = [{ lines: [{ qty: 3, approval: 'ok' }] }];
+			expect(applyReactiveChanges(page, { rate: 5, orders: [] }, { orders })).toEqual({
+				rate: 5,
+				orders: [{ lines: [{ qty: 3, total: 15, approval: 'ok' }] }],
+			});
+		});
+
+		it('leaves alone what depends on another value of the same nested item', () => {
+			const page = node('Page', {}, [
+				rate,
+				node('Input', { name: 'formNote', dependsOn: ['orders.0.lines.0.qty'] }),
+				node('RepeaterGroup', { name: 'orders' }, [
+					node('Input', { name: 'note', dependsOn: ['lines.0.qty'] }),
+					node('RepeaterGroup', { name: 'lines' }, lineFields),
+				]),
+			]);
+			const before = { rate: 2, formNote: 'a', orders: [{ note: 'b', lines: [{ qty: 3, total: 6, approval: 'ok' }] }] };
+			expect(applyReactiveChanges(page, before, { rate: 5 })).toEqual({
+				rate: 5,
+				formNote: 'a',
+				orders: [{ note: 'b', lines: [{ qty: 3, total: 15 }] }],
+			});
+		});
+
 		it('is cleared by the first total of an existing item, and kept on an item just added', () => {
 			const page = node('Page', {}, [rate, node('RepeaterGroup', { name: 'items' }, lineFields)]);
 			const item = { qty: 3, approval: 'ok' };
