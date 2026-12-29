@@ -340,21 +340,29 @@ function StackCardInner({
 				/>
 			)}
 
-			{/* Header */}
-			{headerContent}
-
-			{/* Content */}
+			{/* Hidden once the back sliver's veil is solid, so covered controls leave the tab order */}
 			<div
-				data-slot="stack-card-content"
-				className="flex-1 overflow-auto"
-				style={{
-					// Allow vertical scroll but let us handle horizontal
-					touchAction: isMobile ? 'pan-y pinch-zoom' : undefined,
-				}}
-				// Gesture binding also on content area (touch target is often inside here)
-				{...(isTopCard && isMobile && gestureBind ? gestureBind() : {})}
+				className={cn(
+					'contents transition-[visibility] duration-120 motion-reduce:transition-none',
+					isBackSliver && !peekGestures.isDragging && 'invisible',
+				)}
 			>
-				{cardContent}
+				{/* Header */}
+				{headerContent}
+
+				{/* Content */}
+				<div
+					data-slot="stack-card-content"
+					className="flex-1 overflow-auto"
+					style={{
+						// Allow vertical scroll but let us handle horizontal
+						touchAction: isMobile ? 'pan-y pinch-zoom' : undefined,
+					}}
+					// Gesture binding also on content area (touch target is often inside here)
+					{...(isTopCard && isMobile && gestureBind ? gestureBind() : {})}
+				>
+					{cardContent}
+				</div>
 			</div>
 		</motion.div>
 	);
