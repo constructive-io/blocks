@@ -82,6 +82,7 @@ export function InlineSubmitField({
 	};
 
 	const handleKeyDown = (event: React.KeyboardEvent<HTMLInputElement | HTMLTextAreaElement>) => {
+		if (event.nativeEvent.isComposing || event.keyCode === 229) return;
 		if (event.key === 'Enter' && (!expandable || !event.shiftKey)) {
 			event.preventDefault();
 			void triggerSubmit();
