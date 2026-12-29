@@ -24,7 +24,7 @@ pnpm add @constructive-io/ui
 
 ### Peer Dependencies
 
-The root barrel exports the complete component library, so its runtime peers are
+The root barrel exports the core component library, so its runtime peers are
 required (modern npm and pnpm releases install them automatically). If your
 package manager does not auto-install peers, add them explicitly:
 
@@ -35,14 +35,39 @@ pnpm add @base-ui/react @internationalized/date @remixicon/react \
   react-resizable-panels sonner tailwindcss vaul
 ```
 
-The coding-agent transcript cards (`DiffViewer`, `ToolConfirmInline`,
-`CsvImportProposalCard`, `CsvWorkbookReviewCard`, `CsvWorkbookResultCard`) are
-root exports too. `DiffViewer` needs the optional `@pierre/diffs@~1.5.2` peer
+The coding-agent transcript cards `DiffViewer` and `ToolConfirmInline` are
+root exports. `DiffViewer` needs the optional `@pierre/diffs@~1.5.2` peer
 (React 18.3.1 or newer), which it loads on first use; install it only if you
 render diffs.
 
+Install these optional peers only for the subpaths you use:
+
+| UI subpath | Optional peer |
+| --- | --- |
+| `/contact-fields`, `/form-locale`, `/locale-switcher`, `/translations-field` | `@constructive-forms/country-flags` |
+| `/settings-cards` | `@constructive-io/integration-icons` |
+| `/coding-agent/cards` (CSV import cards) | `@constructive-io/tabular-import` |
+| `/storage` | `@constructive-io/data` |
+| `/connected` | `@constructive-io/data`, `@constructive-io/react`, `@tanstack/react-query` |
+| `/connected/integrations` | `@constructive-io/integration-icons` |
+
 `JsonInput` lazily loads the optional `react-ace` and `ace-builds` peers; install
 those two only when using the JSON editor.
+
+### Integration containers
+
+Use `IntegrationsCatalogCard` and `IntegrationConfigCard` from
+`@constructive-io/ui/settings-cards` when you already have presentation props.
+For a host-backed flow, pass an `IntegrationContainerAdapter` to
+`ConstructiveIntegrationsCatalog` and `ConstructiveIntegrationConfig` from
+`@constructive-io/ui/connected/integrations`. In a standalone catalog, use `onConfigure`
+to choose the provider for the config container.
+
+The adapter's `useConnections` hook returns a loading, error, or ready state.
+The host owns the fetch, mutations, OAuth flow, and refreshing connection state
+after changes. Only return safe editable defaults in `initialValuesByProvider`,
+not stored credentials. For custom containers, `useIntegrationContainerBindings`
+maps the same adapter to the presentation props.
 
 ## Setup
 

@@ -5,7 +5,7 @@ import {
 	type StorageObjectSummary,
 	type StorageTransport,
 } from '@constructive-io/data';
-import { pageContext } from '@constructive-io/data/page-context';
+import { pageContext } from '../../lib/page-context';
 import { FilmIcon, FolderOpenIcon, Grid2x2Icon, Grid3x3Icon, LayoutDashboardIcon, LayoutGridIcon, Link2Icon, ListIcon, SearchIcon, UploadIcon } from 'lucide-react';
 import * as React from 'react';
 

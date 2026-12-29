@@ -1,6 +1,6 @@
 'use client';
 
-import { pageContext } from '@constructive-io/data/page-context';
+import { pageContext } from '../../lib/page-context';
 import { ChevronRight, CircleDollarSign, CreditCard, FileText, Landmark, type LucideIcon, Receipt, Scale, Undo2, Wallet } from 'lucide-react';
 import * as React from 'react';
 

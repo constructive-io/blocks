@@ -8,16 +8,18 @@
 
 import {
 	FormLocaleProvider,
-	LocaleSwitcher,
-	TranslationsField,
 	useFormLocale,
+	type LocaleInput,
+} from '@constructive-io/ui/form-locale';
+import { LocaleSwitcher } from '@constructive-io/ui/locale-switcher';
+import {
+	TranslationsField,
 	translationsFromRows,
 	translationsToRows,
-	type LocaleInput,
 	type TranslationControl,
 	type TranslationRow,
 	type TranslationsValue,
-} from '@constructive-io/ui';
+} from '@constructive-io/ui/translations-field';
 import { BlockRenderer, RendererProvider, useRenderer } from 'blocks-renderer';
 import type { BlockProps } from 'blocks-renderer';
 import type { UINode } from 'blocks-schema';

@@ -116,6 +116,7 @@ const nonComponentSubpaths = new Set([
 	'./theme-presets',
 	'./theme-dials-config',
 	'./connected',
+	'./connected/integrations',
 ]);
 // Subpaths whose runtime statically imports an optional peer (or a peer subpath newer than the declared range)
 // stay out of the root barrel, so importing `@constructive-io/ui` never requires it. They still ship a subpath,
@@ -132,9 +133,18 @@ const subpathOnlyModules = new Set([
 	'entity-canvas',
 	'entity-shell',
 	'app-shell',
+	'contact-fields',
+	'settings-cards',
+	'form-locale',
+	'locale-switcher',
+	'translations-field',
+	'coding-agent/cards',
 ]);
-// Root exports cut from a registry block that has no subpath of its own, mapped to that block's registry item.
-const rootOnlyModules = new Map([['coding-agent/cards', 'coding-agent']]);
+const componentRegistryOwners = new Map([
+	['coding-agent/cards', 'coding-agent'],
+	['coding-agent/diff-viewer', 'coding-agent'],
+	['coding-agent/tool-confirm-inline', 'coding-agent'],
+]);
 const packageModules = sorted(
 	Object.keys(manifest.exports)
 		.filter((subpath) => subpath.startsWith('./') && !nonComponentSubpaths.has(subpath))
@@ -149,7 +159,7 @@ const registryModules = sorted(
 const failures = [
 	formatDifference(
 		'Root exports missing package subpaths',
-		difference(rootModules, packageModules).filter((moduleName) => !rootOnlyModules.has(moduleName)),
+		difference(rootModules, packageModules).filter((moduleName) => componentRegistryOwners.has(moduleName) === false),
 	),
 	formatDifference(
 		'Package subpaths missing root exports',
@@ -162,7 +172,7 @@ const failures = [
 	formatDifference(
 		'Root exports missing registry items',
 		difference(
-			[...rootModules.map((moduleName) => rootOnlyModules.get(moduleName) ?? moduleName), ...subpathOnlyModules],
+			[...rootModules, ...subpathOnlyModules].map((moduleName) => componentRegistryOwners.get(moduleName) ?? moduleName),
 			registryModules,
 		),
 	),

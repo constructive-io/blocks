@@ -1,6 +1,6 @@
 'use client';
 
-import { pageContext } from '@constructive-io/data/page-context';
+import { pageContext } from '../../lib/page-context';
 import { useDirection } from '@base-ui/react/direction-provider';
 import { Eye, Sparkles } from 'lucide-react';
 import * as React from 'react';

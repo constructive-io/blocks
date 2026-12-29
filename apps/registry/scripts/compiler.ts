@@ -527,6 +527,7 @@ const ALIAS_DEPENDENCIES = new Map<string, string>([
 	['@/lib/initial-focus', 'initial-focus'],
 	['@/lib/compose-refs', 'compose-refs'],
 	['@/lib/intl', 'intl'],
+	['@/lib/page-context', 'page-context'],
 	['@/lib/json-error-position', 'json-error-position'],
 	['@/lib/text-runs', 'text-runs'],
 	['@/lib/use-document-theme', 'use-document-theme'],

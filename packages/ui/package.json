@@ -1170,6 +1170,16 @@
         "default": "./dist/components/app-shell/index.cjs"
       }
     },
+    "./coding-agent/cards": {
+      "import": {
+        "types": "./dist/components/coding-agent/cards.d.ts",
+        "default": "./dist/components/coding-agent/cards.js"
+      },
+      "require": {
+        "types": "./dist/components/coding-agent/cards.d.cts",
+        "default": "./dist/components/coding-agent/cards.cjs"
+      }
+    },
     "./connected": {
       "import": {
         "types": "./dist/connected/index.d.ts",
@@ -1178,6 +1188,16 @@
       "require": {
         "types": "./dist/connected/index.d.cts",
         "default": "./dist/connected/index.cjs"
+      }
+    },
+    "./connected/integrations": {
+      "import": {
+        "types": "./dist/connected/constructive-integrations.d.ts",
+        "default": "./dist/connected/constructive-integrations.js"
+      },
+      "require": {
+        "types": "./dist/connected/constructive-integrations.d.cts",
+        "default": "./dist/connected/constructive-integrations.cjs"
       }
     },
     "./weekly-schedule": {
@@ -1443,10 +1463,6 @@
     "build-sb": "storybook build"
   },
   "dependencies": {
-    "@constructive-forms/country-flags": "workspace:^",
-    "@constructive-io/data": "workspace:^",
-    "@constructive-io/integration-icons": "workspace:^",
-    "@constructive-io/tabular-import": "^0.4.0",
     "blocks-renderer": "workspace:^",
     "blocks-schema": "workspace:^",
     "class-variance-authority": "^0.7.1",
@@ -1457,7 +1473,11 @@
   },
   "peerDependencies": {
     "@base-ui/react": "^1.0.0",
+    "@constructive-forms/country-flags": "workspace:^",
+    "@constructive-io/data": "workspace:^",
+    "@constructive-io/integration-icons": "workspace:^",
     "@constructive-io/react": "^1.24.0",
+    "@constructive-io/tabular-import": "^0.4.0",
     "@internationalized/date": "^3.0.0",
     "@pierre/diffs": "~1.5.2",
     "@remixicon/react": "^4.0.0",
@@ -1481,7 +1501,19 @@
     "vaul": "^1.0.0"
   },
   "peerDependenciesMeta": {
+    "@constructive-forms/country-flags": {
+      "optional": true
+    },
+    "@constructive-io/data": {
+      "optional": true
+    },
+    "@constructive-io/integration-icons": {
+      "optional": true
+    },
     "@constructive-io/react": {
+      "optional": true
+    },
+    "@constructive-io/tabular-import": {
       "optional": true
     },
     "@pierre/diffs": {
@@ -1502,7 +1534,11 @@
   },
   "devDependencies": {
     "@base-ui/react": "^1.0.0",
+    "@constructive-forms/country-flags": "workspace:^",
+    "@constructive-io/data": "workspace:^",
+    "@constructive-io/integration-icons": "workspace:^",
     "@constructive-io/react": "^1.24.0",
+    "@constructive-io/tabular-import": "^0.4.0",
     "@hookform/resolvers": "^5.2.2",
     "@internationalized/date": "^3.10.1",
     "@pierre/diffs": "~1.5.2",

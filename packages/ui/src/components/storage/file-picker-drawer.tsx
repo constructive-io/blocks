@@ -5,7 +5,7 @@ import {
 	type StorageObjectSummary,
 	type StorageTransport,
 } from '@constructive-io/data';
-import { pageContext } from '@constructive-io/data/page-context';
+import { pageContext } from '../../lib/page-context';
 import {
 	CheckIcon,
 	ChevronDownIcon,

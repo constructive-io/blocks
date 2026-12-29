@@ -26,7 +26,7 @@ import {
 	type StatePickerVariant,
 	type VatIdValue,
 	type VatIdVariant,
-} from '@constructive-io/ui';
+} from '@constructive-io/ui/contact-fields';
 import { useRenderer, type BlockProps } from 'blocks-renderer';
 
 import { FieldShell, textValue, useNodeField } from './field';

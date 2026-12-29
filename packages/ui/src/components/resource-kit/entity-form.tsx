@@ -1,6 +1,6 @@
 'use client';
 
-import { pageContext } from '@constructive-io/data/page-context';
+import { pageContext } from '../../lib/page-context';
 import { useQueries } from '@tanstack/react-query';
 import * as React from 'react';
 

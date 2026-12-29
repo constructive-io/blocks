@@ -1,6 +1,5 @@
 'use client';
 
-import { pageContext, type PageContextScopeInfo } from '@constructive-io/data/page-context';
 import {
 	applyReactiveChanges,
 	buildSubmissionValues,
@@ -28,6 +27,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
 import { readPath, resolveNodeProps, type BindingScope } from './bindings';
 import { RendererProvider, useRenderer } from './context';
+import { pageContext, type PageContextScopeInfo } from './page-context';
 import { resolveBlock } from './registry';
 import { isMissingPlugin, missingPluginMessage, UnknownBlock } from './unknown-block';
 import type { BlockRegistry, RenderMode, RendererContextValue, ValuesPatch } from './types';

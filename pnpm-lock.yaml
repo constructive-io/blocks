@@ -228,9 +228,6 @@ importers:
 
   packages/blocks-renderer:
     dependencies:
-      '@constructive-io/data':
-        specifier: workspace:^
-        version: link:../data
       blocks-schema:
         specifier: workspace:^
         version: link:../blocks-schema/dist
@@ -238,6 +235,9 @@ importers:
         specifier: workspace:^
         version: link:../json-renderer/dist
     devDependencies:
+      '@constructive-io/data':
+        specifier: workspace:^
+        version: link:../data
       '@types/react':
         specifier: ^19.3.0
         version: 19.3.0
@@ -298,6 +298,9 @@ importers:
       '@base-ui/react':
         specifier: ^1.0.0
         version: 1.6.0(@types/react@19.3.0)(react-dom@19.3.0(react@19.3.0))(react@19.3.0)
+      '@constructive-forms/country-flags':
+        specifier: workspace:^
+        version: link:../country-flags
       '@constructive-io/data':
         specifier: workspace:*
         version: link:../data
@@ -996,18 +999,6 @@ importers:
 
   packages/ui:
     dependencies:
-      '@constructive-forms/country-flags':
-        specifier: workspace:^
-        version: link:../country-flags
-      '@constructive-io/data':
-        specifier: workspace:^
-        version: link:../data
-      '@constructive-io/integration-icons':
-        specifier: workspace:^
-        version: link:../integration-icons
-      '@constructive-io/tabular-import':
-        specifier: ^0.4.0
-        version: 0.4.0
       blocks-renderer:
         specifier: workspace:^
         version: link:../blocks-renderer/dist
@@ -1033,9 +1024,21 @@ importers:
       '@base-ui/react':
         specifier: ^1.0.0
         version: 1.6.0(@types/react@19.3.0)(react-dom@19.3.0(react@19.3.0))(react@19.3.0)
+      '@constructive-forms/country-flags':
+        specifier: workspace:^
+        version: link:../country-flags
+      '@constructive-io/data':
+        specifier: workspace:^
+        version: link:../data
+      '@constructive-io/integration-icons':
+        specifier: workspace:^
+        version: link:../integration-icons
       '@constructive-io/react':
         specifier: ^1.24.0
         version: 1.24.0(@dataplan/json@1.0.2(grafast@1.3.0(graphql@16.15.0)))(@dataplan/pg@1.3.0(@dataplan/json@1.0.2(grafast@1.3.0(graphql@16.15.0)))(grafast@1.3.0(graphql@16.15.0))(graphile-config@1.1.3)(graphql@16.15.0)(pg-sql2@5.0.2)(pg@8.22.0))(@types/node@20.19.43)(@types/react-dom@19.2.3(@types/react@19.3.0))(@types/react@19.3.0)(grafserv@1.0.4(@types/node@20.19.43)(@types/react-dom@19.2.3(@types/react@19.3.0))(@types/react@19.3.0)(grafast@1.3.0(graphql@16.15.0))(graphile-config@1.1.3)(graphql@16.15.0)(hono@4.12.30)(react-dom@19.3.0(react@19.3.0))(react@19.3.0)(ws@8.23.4))(graphile-build@5.2.2(grafast@1.3.0(graphql@16.15.0))(graphile-config@1.1.3)(graphql@16.15.0))(hono@4.12.30)(pg-sql2@5.0.2)(pg@8.22.0)(react-dom@19.3.0(react@19.3.0))(react@19.3.0)(tamedevil@0.1.2)(ws@8.23.4)
+      '@constructive-io/tabular-import':
+        specifier: ^0.4.0
+        version: 0.4.0
       '@hookform/resolvers':
         specifier: ^5.2.2
         version: 5.4.0(react-hook-form@7.81.0(react@19.3.0))

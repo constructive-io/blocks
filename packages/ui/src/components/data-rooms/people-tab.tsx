@@ -1,6 +1,6 @@
 'use client';
 
-import { pageContext } from '@constructive-io/data/page-context';
+import { pageContext } from '../../lib/page-context';
 import { Ban, Building2, DoorOpen, Eye, FolderSymlink, Lock, LockOpen, type LucideIcon, Mail, MailX, MoreHorizontal, Rows3, Table2, UserMinus, UserPlus } from 'lucide-react';
 import * as React from 'react';
 
