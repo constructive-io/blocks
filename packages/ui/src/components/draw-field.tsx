@@ -108,12 +108,31 @@ function buildDrawValue(strokes: DrawStroke[], backgroundImageUrl?: string): Dra
 	};
 }
 
+function distanceToSegment(
+	point: [number, number],
+	start: [number, number],
+	end: [number, number],
+): number {
+	const [px, py] = point;
+	const [ax, ay] = start;
+	const [bx, by] = end;
+	const dx = bx - ax;
+	const dy = by - ay;
+	const lengthSq = dx * dx + dy * dy;
+	if (lengthSq === 0) return Math.hypot(px - ax, py - ay);
+	const t = Math.max(0, Math.min(1, ((px - ax) * dx + (py - ay) * dy) / lengthSq));
+	return Math.hypot(px - (ax + t * dx), py - (ay + t * dy));
+}
+
 function distanceToStroke(point: [number, number], stroke: DrawStroke): number {
+	const { points } = stroke;
+	if (points.length === 0) return Number.POSITIVE_INFINITY;
+	if (points.length === 1) {
+		return Math.hypot(point[0] - points[0][0], point[1] - points[0][1]);
+	}
 	let minDist = Number.POSITIVE_INFINITY;
-	for (const [sx, sy] of stroke.points) {
-		const dx = point[0] - sx;
-		const dy = point[1] - sy;
-		const dist = Math.hypot(dx, dy);
+	for (let i = 0; i < points.length - 1; i++) {
+		const dist = distanceToSegment(point, points[i], points[i + 1]);
 		if (dist < minDist) minDist = dist;
 	}
 	return minDist;
