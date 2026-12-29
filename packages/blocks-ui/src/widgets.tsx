@@ -1,5 +1,7 @@
 'use client';
 
+import { useState } from 'react';
+
 /**
  * Widget nodes → `@constructive-io/ui` controls.
  *
@@ -317,14 +319,19 @@ export function CurrencyInputBlock({ props }: BlockProps) {
 	const field = useNodeField(props);
 	const currencies = readCurrencies(props);
 	const fallbackCurrency = typeof props.currency === 'string' ? props.currency : currencies[0]?.code ?? 'USD';
+	const [selectedCurrency, setSelectedCurrency] = useState(fallbackCurrency);
+	const resolved = currencyValue(field.value, selectedCurrency);
 
 	return (
 		<FieldShell props={props} id={field.id} error={field.error}>
 			<CurrencyInput
 				id={field.id}
 				name={field.name}
-				value={currencyValue(field.value, fallbackCurrency)}
-				onChange={(next) => field.setValue(next)}
+				value={resolved}
+				onChange={(next) => {
+					setSelectedCurrency(next.currency);
+					field.setValue(next.amount === null ? null : next);
+				}}
 				currencies={currencies}
 				disabled={field.disabled}
 				readOnly={field.readOnly}
