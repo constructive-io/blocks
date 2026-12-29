@@ -71,7 +71,7 @@ export function MatrixFieldBlock({ props }: BlockProps) {
 				columns={columns}
 				mode={mode}
 				value={value}
-				onChange={(next) => field.setValue(next)}
+				onChange={(next) => field.setValue(Object.keys(next).length > 0 ? next : null)}
 				placeholder={field.placeholder}
 				disabled={field.disabled}
 				readOnly={field.readOnly}
