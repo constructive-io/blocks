@@ -60,6 +60,15 @@ import {
 	WebhookFieldBlock,
 } from './developer-fields';
 import {
+	ConsentCheckboxBlock,
+	CreditCardInputBlock,
+	DeliveryMethodBlock,
+	MaskedInputBlock,
+	MultiSelectBlock,
+	NumberRangeInputBlock,
+	PasswordStrengthInputBlock,
+} from './form-field-variants';
+import {
 	AssigneePickerBlock,
 	AutocompleteBlock,
 	AvatarPickerBlock,
@@ -187,6 +196,13 @@ export const widgetRegistry: BlockRegistry = {
 	AddressField: AddressFieldBlock,
 	SplitDateField: SplitDateFieldBlock,
 	VatIdField: VatIdFieldBlock,
+	MaskedInput: MaskedInputBlock,
+	CreditCardInput: CreditCardInputBlock,
+	PasswordStrengthInput: PasswordStrengthInputBlock,
+	NumberRangeInput: NumberRangeInputBlock,
+	MultiSelect: MultiSelectBlock,
+	DeliveryMethod: DeliveryMethodBlock,
+	ConsentCheckbox: ConsentCheckboxBlock,
 };
 
 /** Every layout type in `CONTAINER_NODE_TYPES`. */

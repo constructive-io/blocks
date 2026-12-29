@@ -5406,6 +5406,61 @@
       ]
     },
     {
+      "name": "form-field-variants",
+      "type": "registry:block",
+      "title": "Essential Form Field Variants",
+      "description": "Zero-dependency form field variants for text adornments, masked input, credit card input (Visa/Mastercard/Amex/Discover/Diners/JCB/UnionPay), password strength, search, URL, email, auto-grow textarea, number stepper, formatted number, numeric range, card/pill radio & checkbox groups, tri-state checkbox, and searchable multi-select.",
+      "categories": [
+        "form",
+        "block"
+      ],
+      "docs": "Import: `import { EnhancedTextField, MaskedInputField, CreditCardInputField, CreditCardBrandBadge, PasswordStrengthField, SearchInputField, UrlInputField, EmailInputField, AutoGrowTextareaField, NumberStepperField, FormattedNumberField, NumericRangeField, RadioGroupField, TriStateCheckbox, CheckboxGroupField, MultiSelectField } from '@/components/ui/form-field-variants'`",
+      "dependencies": [
+        "lucide-react"
+      ],
+      "registryDependencies": [
+        "checkbox",
+        "popover",
+        "radio-group",
+        "slider",
+        "use-controllable-state"
+      ],
+      "files": [
+        {
+          "path": "registry/constructive/blocks/form-field-variants/index.ts",
+          "type": "registry:component"
+        },
+        {
+          "path": "registry/constructive/blocks/form-field-variants/shared.ts",
+          "type": "registry:component"
+        },
+        {
+          "path": "registry/constructive/blocks/form-field-variants/text-fields.tsx",
+          "type": "registry:component"
+        },
+        {
+          "path": "registry/constructive/blocks/form-field-variants/textarea-fields.tsx",
+          "type": "registry:component"
+        },
+        {
+          "path": "registry/constructive/blocks/form-field-variants/number-fields.tsx",
+          "type": "registry:component"
+        },
+        {
+          "path": "registry/constructive/blocks/form-field-variants/credit-card-field.tsx",
+          "type": "registry:component"
+        },
+        {
+          "path": "registry/constructive/blocks/form-field-variants/delivery-fields.tsx",
+          "type": "registry:component"
+        },
+        {
+          "path": "registry/constructive/blocks/form-field-variants/choice-fields.tsx",
+          "type": "registry:component"
+        }
+      ]
+    },
+    {
       "name": "toast",
       "type": "registry:block",
       "title": "Toast Notifications",

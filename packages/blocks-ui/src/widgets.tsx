@@ -53,6 +53,16 @@ import type { UINodeConstraints, UINodeProps } from 'blocks-schema';
 import type { ReactNode } from 'react';
 
 import { FieldShell, readOptions, textValue, useNodeField } from './field';
+import {
+	EnhancedCheckboxGroupVariantBlock,
+	EnhancedInputVariantBlock,
+	EnhancedNumberVariantBlock,
+	EnhancedRadioGroupVariantBlock,
+	EnhancedTextareaVariantBlock,
+	hasEnhancedInputProps,
+	hasEnhancedNumberProps,
+	hasEnhancedTextareaProps,
+} from './form-field-variants';
 
 /** Native validation attributes the document already declares. */
 function inputConstraints(props: UINodeProps) {
@@ -180,11 +190,18 @@ function TextInput({ props, type }: { props: UINodeProps; type?: string }) {
 	);
 }
 
-export function InputBlock({ props }: BlockProps) {
-	return <TextInput props={props} />;
+export function InputBlock(blockProps: BlockProps) {
+	if (hasEnhancedInputProps(blockProps.props)) {
+		return <EnhancedInputVariantBlock {...blockProps} />;
+	}
+	return <TextInput props={blockProps.props} />;
 }
 
-export function TextareaBlock({ props }: BlockProps) {
+export function TextareaBlock(blockProps: BlockProps) {
+	if (hasEnhancedTextareaProps(blockProps.props)) {
+		return <EnhancedTextareaVariantBlock {...blockProps} />;
+	}
+	const { props } = blockProps;
 	const field = useNodeField(props);
 
 	return (
@@ -302,7 +319,11 @@ export function RichTextEditorBlock({ props }: BlockProps) {
 	);
 }
 
-export function NumberInputBlock({ props }: BlockProps) {
+export function NumberInputBlock(blockProps: BlockProps) {
+	if (hasEnhancedNumberProps(blockProps.props)) {
+		return <EnhancedNumberVariantBlock {...blockProps} />;
+	}
+	const { props } = blockProps;
 	const field = useNodeField(props);
 
 	return (
@@ -450,9 +471,18 @@ export function SelectBlock({ props }: BlockProps) {
 	);
 }
 
-export function RadioGroupBlock({ props }: BlockProps) {
-	const field = useNodeField(props);
+export function RadioGroupBlock(blockProps: BlockProps) {
+	const { props } = blockProps;
 	const options = readOptions(props);
+	const useEnhanced =
+		props.variant === 'card' ||
+		props.variant === 'pill' ||
+		options.some((opt) => Boolean(opt.description || opt.badge));
+	if (useEnhanced) {
+		return <EnhancedRadioGroupVariantBlock {...blockProps} />;
+	}
+
+	const field = useNodeField(props);
 	const horizontal = props.orientation === 'horizontal';
 
 	return (
@@ -474,9 +504,19 @@ export function RadioGroupBlock({ props }: BlockProps) {
 	);
 }
 
-export function CheckboxGroupBlock({ props }: BlockProps) {
-	const field = useNodeField(props);
+export function CheckboxGroupBlock(blockProps: BlockProps) {
+	const { props } = blockProps;
 	const options = readOptions(props);
+	const useEnhanced =
+		props.variant === 'card' ||
+		props.variant === 'pill' ||
+		Boolean(props.showSelectAll) ||
+		options.some((opt) => Boolean(opt.description || opt.badge));
+	if (useEnhanced) {
+		return <EnhancedCheckboxGroupVariantBlock {...blockProps} />;
+	}
+
+	const field = useNodeField(props);
 	const selected = stringArrayValue(field.value);
 	const horizontal = props.orientation !== 'vertical';
 
@@ -551,7 +591,20 @@ function BooleanField({
 }
 
 export function CheckboxBlock({ props }: BlockProps) {
-	return <BooleanField props={props} control={(args) => <Checkbox {...args} />} />;
+	const field = useNodeField(props);
+	const indeterminate = field.value === 'indeterminate' || Boolean(props.indeterminate);
+	return (
+		<BooleanField
+			props={props}
+			control={(args) => (
+				<Checkbox
+					{...args}
+					checked={indeterminate ? false : args.checked}
+					indeterminate={indeterminate}
+				/>
+			)}
+		/>
+	);
 }
 
 export function SwitchBlock({ props }: BlockProps) {

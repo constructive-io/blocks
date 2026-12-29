@@ -108,3 +108,12 @@ export {
 	WeeklyScheduleBlock,
 } from './logic-widgets';
 export { ColorPickerBlock, ColorTokenFieldBlock } from './color-widgets';
+export {
+	ConsentCheckboxBlock,
+	CreditCardInputBlock,
+	DeliveryMethodBlock,
+	MaskedInputBlock,
+	MultiSelectBlock,
+	NumberRangeInputBlock,
+	PasswordStrengthInputBlock,
+} from './form-field-variants';
