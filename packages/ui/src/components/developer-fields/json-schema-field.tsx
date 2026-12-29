@@ -1,11 +1,18 @@
 'use client';
 
 import * as React from 'react';
-import { ChevronDown, ChevronRight, Plus, X } from 'lucide-react';
+import { ChevronDown, ChevronRight } from 'lucide-react';
 
 import { useControllableState } from '../../lib/use-controllable-state';
 import { cn } from '../../lib/utils';
 import { Checkbox } from '../checkbox';
+import {
+	CollectionAddButton,
+	IconButton,
+	RemoveButton,
+	TreeConnector,
+	TreeConnectorItem,
+} from '../field-primitives';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../select';
 
 export const JSON_SCHEMA_PROPERTY_TYPES = [
@@ -33,6 +40,7 @@ export interface JsonSchemaFieldProps {
 	onChange?: (value: JsonSchemaProperty[]) => void;
 	defaultExpanded?: boolean;
 	disabled?: boolean;
+	readOnly?: boolean;
 	id?: string;
 	className?: string;
 }
@@ -47,18 +55,27 @@ interface TreeBranchProps {
 	properties: JsonSchemaProperty[];
 	onChange: (next: JsonSchemaProperty[]) => void;
 	disabled: boolean;
+	readOnly: boolean;
 	depth: number;
+	railOffsetPx: number;
 }
 
-function JsonSchemaPropertyList({ properties, onChange, disabled, depth }: TreeBranchProps) {
-	const [expandedObjects, setExpandedObjects] = React.useState<Record<string, boolean>>({});
+function JsonSchemaPropertyList({
+	properties,
+	onChange,
+	disabled,
+	readOnly,
+	depth,
+	railOffsetPx,
+}: TreeBranchProps) {
+	const [expandedContainers, setExpandedContainers] = React.useState<Record<string, boolean>>({});
 
 	const updateProp = (propId: string, patch: Partial<JsonSchemaProperty>) => {
 		onChange(
 			properties.map((prop) => {
 				if (prop.id !== propId) return prop;
 				const updated = { ...prop, ...patch };
-				if (patch.type === 'object' && !updated.properties) {
+				if ((patch.type === 'object' || patch.type === 'array') && !updated.properties) {
 					updated.properties = [];
 				}
 				return updated;
@@ -82,35 +99,46 @@ function JsonSchemaPropertyList({ properties, onChange, disabled, depth }: TreeB
 		]);
 	};
 
+	const hasAddRow = !readOnly;
+
 	return (
-		<div className="relative ml-2.5 border-l border-border pl-4">
-			<div className="grid gap-2.5 py-1.5">
-				{properties.map((prop) => {
-					const isObject = prop.type === 'object';
-					const isNestedOpen = expandedObjects[prop.id] ?? true;
+		<TreeConnector railOffsetPx={railOffsetPx}>
+			{properties.map((prop, index) => {
+				const isContainer = prop.type === 'object' || prop.type === 'array';
+				const isNestedOpen = expandedContainers[prop.id] ?? true;
+				const isLastItem = !hasAddRow && index === properties.length - 1;
 
-					return (
-						<div key={prop.id} data-slot="json-schema-property" className="relative grid gap-2">
-							<span
-								aria-hidden="true"
-								className="pointer-events-none absolute -left-4 top-5 h-px w-3 bg-border"
-							/>
-
-							<div className="flex items-center gap-2">
-								{isObject && (
-									<button
-										type="button"
+				return (
+					<TreeConnectorItem
+						key={prop.id}
+						data-slot="json-schema-property"
+						rowCenterPx={22}
+						isLast={isLastItem}
+						className="grid gap-2"
+					>
+						<div
+							data-slot="json-schema-row"
+							className="grid grid-cols-[minmax(4.75rem,1fr)_6.5rem_auto_2rem] items-center gap-2"
+						>
+							<div className="relative flex h-11 min-w-0 items-center rounded-lg border border-input bg-muted/55 shadow-2xs transition-[border-color,box-shadow] hover:not-has-disabled:not-has-focus-visible:border-foreground/25 has-focus-visible:border-ring has-focus-visible:ring-2 has-focus-visible:ring-ring/25 has-focus-visible:shadow-none has-disabled:opacity-64 dark:bg-muted/35">
+								{isContainer && (
+									<IconButton
+										size="xs"
+										variant="ghost"
 										disabled={disabled}
 										aria-label={isNestedOpen ? `Collapse ${prop.name}` : `Expand ${prop.name}`}
 										onClick={() =>
-											setExpandedObjects((prev) => ({ ...prev, [prop.id]: !isNestedOpen }))
+											setExpandedContainers((prev) => ({ ...prev, [prop.id]: !isNestedOpen }))
 										}
-										className="inline-flex size-6 shrink-0 items-center justify-center rounded text-muted-foreground hover:bg-accent hover:text-foreground"
+										className="ml-1"
 									>
-										{isNestedOpen ? <ChevronDown className="size-3.5" /> : <ChevronRight className="size-3.5" />}
-									</button>
+										{isNestedOpen ? (
+											<ChevronDown className="size-3.5" strokeWidth={1.75} />
+										) : (
+											<ChevronRight className="size-3.5" strokeWidth={1.75} />
+										)}
+									</IconButton>
 								)}
-
 								<input
 									type="text"
 									spellCheck={false}
@@ -118,93 +146,84 @@ function JsonSchemaPropertyList({ properties, onChange, disabled, depth }: TreeB
 									placeholder="property"
 									value={prop.name}
 									disabled={disabled}
+									readOnly={readOnly}
 									onChange={(event) => updateProp(prop.id, { name: event.target.value })}
 									className={cn(
-										'h-10 w-[5.75rem] min-w-0 shrink rounded-lg border border-border bg-muted/65 px-2.5 font-mono text-xs font-medium text-foreground outline-none transition-[border-color,box-shadow]',
-										'hover:not-disabled:not-focus-visible:border-foreground/25',
-										'focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/25',
-										'disabled:cursor-not-allowed disabled:opacity-64',
-										'dark:bg-muted/45',
+										'h-full w-full min-w-0 bg-transparent pr-2.5 font-mono text-xs font-medium leading-none text-foreground outline-none placeholder:text-muted-foreground/70',
+										isContainer ? 'pl-1' : 'pl-3',
 									)}
 								/>
-
-								<Select
-									value={prop.type}
-									onValueChange={(nextType) =>
-										updateProp(prop.id, { type: nextType as JsonSchemaPropertyType })
-									}
-									disabled={disabled}
-								>
-									<SelectTrigger
-										aria-label={`Type for ${prop.name || 'property'}`}
-										className="h-10 w-[6.5rem] min-w-0 shrink-0 rounded-lg"
-									>
-										<SelectValue />
-									</SelectTrigger>
-									<SelectContent>
-										{JSON_SCHEMA_PROPERTY_TYPES.map((typeOption) => (
-											<SelectItem key={typeOption} value={typeOption}>
-												{typeOption}
-											</SelectItem>
-										))}
-									</SelectContent>
-								</Select>
-
-								<label className="inline-flex shrink-0 cursor-pointer items-center gap-1.5 text-xs text-foreground select-none">
-									<Checkbox
-										checked={prop.required}
-										disabled={disabled}
-										aria-label={`Required for ${prop.name || 'property'}`}
-										onCheckedChange={(checked) => updateProp(prop.id, { required: Boolean(checked) })}
-										className="[&_[data-slot=checkbox-indicator]]:data-checked:bg-info"
-									/>
-									<span>required</span>
-								</label>
-
-								<button
-									type="button"
-									disabled={disabled}
-									aria-label={`Remove property ${prop.name || 'property'}`}
-									onClick={() => removeProp(prop.id)}
-									className={cn(
-										'ml-auto inline-flex size-7 shrink-0 items-center justify-center rounded-md text-muted-foreground outline-none transition-colors',
-										'hover:bg-destructive/10 hover:text-destructive focus-visible:ring-2 focus-visible:ring-ring/50',
-										'disabled:pointer-events-none disabled:opacity-50',
-									)}
-								>
-									<X className="size-3.5" />
-								</button>
 							</div>
 
-							{isObject && isNestedOpen && depth < 3 && (
-								<JsonSchemaPropertyList
-									properties={prop.properties ?? []}
-									onChange={(nested) => updateProp(prop.id, { properties: nested })}
-									disabled={disabled}
-									depth={depth + 1}
-								/>
-							)}
-						</div>
-					);
-				})}
+							<Select
+								value={prop.type}
+								onValueChange={(nextType) =>
+									updateProp(prop.id, { type: nextType as JsonSchemaPropertyType })
+								}
+								disabled={disabled || readOnly}
+							>
+								<SelectTrigger
+									size="lg"
+									aria-label={`Type for ${prop.name || 'property'}`}
+									className="h-11 min-h-11 w-full min-w-0 rounded-lg px-2.5 text-sm"
+								>
+									<SelectValue />
+								</SelectTrigger>
+								<SelectContent>
+									{JSON_SCHEMA_PROPERTY_TYPES.map((typeOption) => (
+										<SelectItem key={typeOption} value={typeOption}>
+											{typeOption}
+										</SelectItem>
+									))}
+								</SelectContent>
+							</Select>
 
-				<div>
-					<button
-						type="button"
+							<label className="inline-flex h-11 shrink-0 cursor-pointer items-center gap-2 text-xs text-foreground select-none">
+								<Checkbox
+									checked={prop.required}
+									disabled={disabled || readOnly}
+									aria-label={`Required for ${prop.name || 'property'}`}
+									onCheckedChange={(checked) => updateProp(prop.id, { required: Boolean(checked) })}
+									className="size-4.5 sm:size-4.5 [&_[data-slot=checkbox-control]]:size-4.5 [&_[data-slot=checkbox-control]]:sm:size-4.5 [&_[data-slot=checkbox-indicator]]:size-4.5 [&_[data-slot=checkbox-indicator]]:sm:size-4.5 [&_[data-slot=checkbox-indicator]]:data-checked:bg-info"
+								/>
+								<span className="leading-none">required</span>
+							</label>
+
+							<RemoveButton
+								variant="row"
+								disabled={disabled || readOnly}
+								aria-label={`Remove property ${prop.name || 'property'}`}
+								onClick={() => removeProp(prop.id)}
+							/>
+						</div>
+
+						{isContainer && isNestedOpen && depth < 3 && (
+							<JsonSchemaPropertyList
+								properties={prop.properties ?? []}
+								onChange={(nested) => updateProp(prop.id, { properties: nested })}
+								disabled={disabled}
+								readOnly={readOnly}
+								depth={depth + 1}
+								railOffsetPx={12}
+							/>
+						)}
+					</TreeConnectorItem>
+				);
+			})}
+
+			{hasAddRow && (
+				<TreeConnectorItem rowCenterPx={16} isLast showBranch={false}>
+					<CollectionAddButton
+						variant="inline"
 						disabled={disabled}
 						onClick={addProp}
-						className={cn(
-							'inline-flex h-8 items-center gap-1 rounded-md px-2 text-xs font-medium text-muted-foreground outline-none transition-colors',
-							'hover:bg-accent hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/50',
-							'disabled:pointer-events-none disabled:opacity-50',
-						)}
+						className="-ml-1"
 					>
-						<Plus className="size-3.5" aria-hidden="true" />
-						<span>Add property</span>
-					</button>
-				</div>
-			</div>
-		</div>
+						Add property
+					</CollectionAddButton>
+				</TreeConnectorItem>
+			)}
+		</TreeConnector>
 	);
 }
 
@@ -214,6 +233,7 @@ export function JsonSchemaField({
 	onChange,
 	defaultExpanded = true,
 	disabled = false,
+	readOnly = false,
 	id,
 	className,
 }: JsonSchemaFieldProps) {
@@ -229,21 +249,23 @@ export function JsonSchemaField({
 			id={id}
 			role="group"
 			data-slot="json-schema-field"
-			className={cn('grid gap-1 text-sm', className)}
+			className={cn('grid gap-0 text-sm', className)}
 		>
 			<button
 				type="button"
 				aria-expanded={expanded}
 				onClick={() => setExpanded((prev) => !prev)}
-				className="inline-flex w-fit items-center gap-1.5 rounded-md px-1 py-0.5 font-mono text-sm text-foreground outline-none hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring/50"
+				className="inline-flex h-7 w-fit cursor-pointer items-center gap-1 rounded-md px-1 font-mono text-sm leading-none text-foreground outline-none transition-colors hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring/40"
 			>
+				<span className="grid size-4 shrink-0 place-items-center text-muted-foreground" aria-hidden="true">
+					{expanded ? (
+						<ChevronDown className="size-3.5" strokeWidth={1.75} />
+					) : (
+						<ChevronRight className="size-3.5" strokeWidth={1.75} />
+					)}
+				</span>
 				{expanded ? (
-					<ChevronDown className="size-4 text-muted-foreground" aria-hidden="true" />
-				) : (
-					<ChevronRight className="size-4 text-muted-foreground" aria-hidden="true" />
-				)}
-				{expanded ? (
-					<span>{'{'}</span>
+					<span data-slot="json-schema-open-brace">{'{'}</span>
 				) : (
 					<span>
 						{'{ '}
@@ -259,9 +281,17 @@ export function JsonSchemaField({
 						properties={properties}
 						onChange={setProperties}
 						disabled={disabled}
+						readOnly={readOnly}
 						depth={0}
+						railOffsetPx={27}
 					/>
-					<div className="px-1 font-mono text-sm text-foreground">{'}'}</div>
+					<div
+						data-slot="json-schema-close-brace"
+						className="inline-flex h-6 items-center gap-1 px-1 font-mono text-sm leading-none text-foreground"
+					>
+						<span className="size-4 shrink-0" aria-hidden="true" />
+						<span>{'}'}</span>
+					</div>
 				</>
 			)}
 		</div>

@@ -5248,6 +5248,29 @@
       ]
     },
     {
+      "name": "field-primitives",
+      "type": "registry:ui",
+      "title": "Field Primitives",
+      "description": "Shared visual and geometric form primitives: compound input groups, addons, icon/remove/add buttons, field chips, circular/step indicators, dot matrices, tree connectors, and selection rows.",
+      "categories": [
+        "form"
+      ],
+      "docs": "Import: `import { CompoundInputGroup, InputAddon, IconButton, RemoveButton, CollectionAddButton, FieldChip, CircularIndicator, StepIndicator, DotMatrix, TreeConnector, SelectionRow } from '@/components/ui/field-primitives'`",
+      "dependencies": [
+        "class-variance-authority",
+        "lucide-react"
+      ],
+      "registryDependencies": [
+        "cn"
+      ],
+      "files": [
+        {
+          "path": "registry/constructive/ui/field-primitives.tsx",
+          "type": "registry:ui"
+        }
+      ]
+    },
+    {
       "name": "developer-fields",
       "type": "registry:block",
       "title": "Developer Infrastructure Fields",
@@ -5262,6 +5285,7 @@
       ],
       "registryDependencies": [
         "checkbox",
+        "field-primitives",
         "input",
         "popover",
         "radio-group",

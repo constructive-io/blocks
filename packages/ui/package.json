@@ -750,6 +750,16 @@
         "default": "./dist/components/spatial-inputs/index.cjs"
       }
     },
+    "./field-primitives": {
+      "import": {
+        "types": "./dist/components/field-primitives.d.ts",
+        "default": "./dist/components/field-primitives.js"
+      },
+      "require": {
+        "types": "./dist/components/field-primitives.d.cts",
+        "default": "./dist/components/field-primitives.cjs"
+      }
+    },
     "./developer-fields": {
       "import": {
         "types": "./dist/components/developer-fields/index.d.ts",

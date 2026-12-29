@@ -4,6 +4,7 @@ import * as React from 'react';
 
 import { useControllableState } from '../../lib/use-controllable-state';
 import { cn } from '../../lib/utils';
+import { StepIndicator, type StepIndicatorItem } from '../field-primitives';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../select';
 
 export const RETRY_STRATEGIES = ['exponential', 'linear', 'fixed'] as const;
@@ -23,6 +24,7 @@ export interface RetryPolicyFieldProps {
 	maxAttempts?: number;
 	showParameters?: boolean;
 	disabled?: boolean;
+	readOnly?: boolean;
 	id?: string;
 	className?: string;
 }
@@ -63,6 +65,7 @@ export function RetryPolicyField({
 	maxAttempts = 6,
 	showParameters = false,
 	disabled = false,
+	readOnly = false,
 	id,
 	className,
 }: RetryPolicyFieldProps) {
@@ -71,51 +74,54 @@ export function RetryPolicyField({
 		defaultProp: defaultValue,
 		onChange,
 	});
+	const [activeStepIndex, setActiveStepIndex] = React.useState<number | null>(null);
 
 	const delays = React.useMemo(() => computeRetryDelays(current), [current]);
-	const maxDelay = Math.max(...delays, 1);
+	const resolvedActiveIndex =
+		activeStepIndex !== null && activeStepIndex < delays.length
+			? activeStepIndex
+			: delays.length - 1;
+
+	const steps = React.useMemo<StepIndicatorItem[]>(
+		() =>
+			delays.map((delay, index) => {
+				const isActive = index === resolvedActiveIndex;
+				const labelText = formatDelay(delay);
+				return {
+					id: `${index}-${delay}`,
+					active: isActive,
+					ariaLabel: `Retry attempt ${index + 1}: ${labelText}`,
+					label: (
+						<span
+							data-slot="retry-policy-delay"
+							data-active={isActive ? 'true' : 'false'}
+							className={cn(
+								'inline-flex h-7 min-w-[2.5rem] items-center justify-center rounded-md border px-2 font-mono text-xs leading-none tabular-nums transition-colors',
+								isActive
+									? 'border-[color-mix(in_oklab,var(--info)_32%,var(--card))] bg-info/10 font-medium text-info-foreground dark:border-[color-mix(in_oklab,var(--info)_40%,var(--card))] dark:bg-info/16'
+									: 'border-border bg-muted/45 text-foreground dark:bg-input/32',
+							)}
+						>
+							{labelText}
+						</span>
+					),
+				};
+			}),
+		[delays, resolvedActiveIndex],
+	);
 
 	return (
 		<div
 			data-slot="retry-policy-field"
 			className={cn('grid gap-4', className)}
 		>
-			<div
-				data-slot="retry-policy-timeline"
-				className="relative grid pt-1"
-				style={{ gridTemplateColumns: `repeat(${delays.length}, minmax(0, 1fr))` }}
-			>
-				{delays.length > 1 && (
-					<div
-						aria-hidden="true"
-						className="pointer-events-none absolute top-[1.125rem] right-[12%] left-[12%] h-0.5 bg-border"
-					/>
-				)}
-
-				{delays.map((delay, index) => {
-					const ratio = delays.length === 1 ? 1 : delay / maxDelay;
-					const sizePx = Math.round(11 + ratio * 13);
-					const isPeak = index === delays.length - 1;
-
-					return (
-						<div key={`${index}-${delay}`} className="relative z-10 flex flex-col items-center gap-2.5">
-							<div className="flex h-7 items-center justify-center">
-								<span
-									aria-hidden="true"
-									style={{ width: `${sizePx}px`, height: `${sizePx}px` }}
-									className={cn(
-										'rounded-full border-2 border-info transition-all duration-150',
-										isPeak ? 'bg-info shadow-xs' : 'bg-background dark:bg-card',
-									)}
-								/>
-							</div>
-
-							<span className="inline-flex h-7 min-w-[2.25rem] items-center justify-center rounded-md border border-border bg-background px-2 font-mono text-xs text-foreground shadow-2xs tabular-nums dark:bg-input/32">
-								{formatDelay(delay)}
-							</span>
-						</div>
-					);
-				})}
+			<div data-slot="retry-policy-timeline" className="pt-0.5">
+				<StepIndicator
+					steps={steps}
+					nodeSize={16}
+					disabled={disabled || readOnly}
+					onSelectStep={(index) => setActiveStepIndex(index)}
+				/>
 			</div>
 
 			<div className={cn('grid gap-2', showParameters && 'sm:grid-cols-[minmax(0,1fr)_auto_auto]')}>
@@ -124,9 +130,14 @@ export function RetryPolicyField({
 					onValueChange={(nextStrategy) =>
 						setCurrent({ ...current, strategy: nextStrategy as RetryStrategy })
 					}
-					disabled={disabled}
+					disabled={disabled || readOnly}
 				>
-					<SelectTrigger id={id} aria-label="Retry backoff strategy" className="h-10 w-full rounded-lg">
+					<SelectTrigger
+						id={id}
+						size="lg"
+						aria-label="Retry backoff strategy"
+						className="h-11 min-h-11 w-full rounded-lg"
+					>
 						<SelectValue />
 					</SelectTrigger>
 					<SelectContent>
@@ -140,8 +151,8 @@ export function RetryPolicyField({
 
 				{showParameters && (
 					<>
-						<label className="flex h-10 items-center gap-1.5 rounded-lg border border-input bg-background px-2.5 text-xs text-muted-foreground shadow-2xs dark:bg-input/32">
-							<span>Attempts</span>
+						<label className="flex h-11 items-center gap-2 rounded-lg border border-input bg-background px-3 text-xs text-muted-foreground shadow-2xs dark:bg-input/32">
+							<span className="leading-none">Attempts</span>
 							<input
 								type="number"
 								min={minAttempts}
@@ -149,6 +160,7 @@ export function RetryPolicyField({
 								aria-label="Retry attempts"
 								value={current.attempts}
 								disabled={disabled}
+								readOnly={readOnly}
 								onChange={(event) => {
 									const next = Number(event.target.value);
 									if (Number.isFinite(next)) {
@@ -158,12 +170,12 @@ export function RetryPolicyField({
 										});
 									}
 								}}
-								className="w-10 bg-transparent text-right font-mono text-xs text-foreground outline-none tabular-nums"
+								className="w-10 bg-transparent text-right font-mono text-xs leading-none text-foreground outline-none tabular-nums"
 							/>
 						</label>
 
-						<label className="flex h-10 items-center gap-1.5 rounded-lg border border-input bg-background px-2.5 text-xs text-muted-foreground shadow-2xs dark:bg-input/32">
-							<span>Base (s)</span>
+						<label className="flex h-11 items-center gap-2 rounded-lg border border-input bg-background px-3 text-xs text-muted-foreground shadow-2xs dark:bg-input/32">
+							<span className="leading-none">Base (s)</span>
 							<input
 								type="number"
 								min={1}
@@ -171,6 +183,7 @@ export function RetryPolicyField({
 								aria-label="Base delay seconds"
 								value={current.baseDelaySeconds}
 								disabled={disabled}
+								readOnly={readOnly}
 								onChange={(event) => {
 									const next = Number(event.target.value);
 									if (Number.isFinite(next)) {
@@ -180,7 +193,7 @@ export function RetryPolicyField({
 										});
 									}
 								}}
-								className="w-10 bg-transparent text-right font-mono text-xs text-foreground outline-none tabular-nums"
+								className="w-10 bg-transparent text-right font-mono text-xs leading-none text-foreground outline-none tabular-nums"
 							/>
 						</label>
 					</>

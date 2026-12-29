@@ -18,6 +18,8 @@ export interface CronScheduleFieldProps {
 	onChange?: (value: CronScheduleValue) => void;
 	timezones?: readonly string[];
 	disabled?: boolean;
+	readOnly?: boolean;
+	invalid?: boolean;
 	id?: string;
 	className?: string;
 }
@@ -124,6 +126,8 @@ export function CronScheduleField({
 	onChange,
 	timezones = DEFAULT_TIMEZONES,
 	disabled = false,
+	readOnly = false,
+	invalid = false,
 	id,
 	className,
 }: CronScheduleFieldProps) {
@@ -133,6 +137,8 @@ export function CronScheduleField({
 		onChange,
 	});
 
+	const inputRefs = React.useRef<Array<HTMLInputElement | null>>([]);
+	const [focusedIndex, setFocusedIndex] = React.useState<number | null>(null);
 	const parsedSegments = React.useMemo(() => parseSegments(current.expression), [current.expression]);
 	const [draftSegments, setDraftSegments] = React.useState<Record<number, string>>({});
 	const segments = React.useMemo(
@@ -168,6 +174,7 @@ export function CronScheduleField({
 	};
 
 	const handleSegmentBlur = (index: number) => {
+		setFocusedIndex((prev) => (prev === index ? null : prev));
 		if (!(index in draftSegments)) return;
 		setDraftSegments((prev) => {
 			const copy = { ...prev };
@@ -177,6 +184,25 @@ export function CronScheduleField({
 		const next = [...parsedSegments] as [string, string, string, string, string];
 		next[index] = '*';
 		setCurrent({ ...current, expression: next.join(' ') });
+	};
+
+	const handleSegmentKeyDown = (index: number, event: React.KeyboardEvent<HTMLInputElement>) => {
+		const input = event.currentTarget;
+		const atStart = input.selectionStart === 0 && input.selectionEnd === 0;
+		const atEnd =
+			input.selectionStart === input.value.length && input.selectionEnd === input.value.length;
+
+		if (event.key === 'ArrowLeft' && atStart && index > 0) {
+			event.preventDefault();
+			const prev = inputRefs.current[index - 1];
+			prev?.focus();
+			prev?.select();
+		} else if (event.key === 'ArrowRight' && atEnd && index < SEGMENT_META.length - 1) {
+			event.preventDefault();
+			const next = inputRefs.current[index + 1];
+			next?.focus();
+			next?.select();
+		}
 	};
 
 	const handleTimezoneChange = (timezone: string) => {
@@ -194,54 +220,88 @@ export function CronScheduleField({
 	return (
 		<div
 			data-slot="cron-schedule-field"
-			className={cn('grid gap-3', className)}
+			className={cn('grid gap-2.5', className)}
 		>
-			<div className="grid grid-cols-5 gap-2">
-				{SEGMENT_META.map((meta, index) => (
-					<input
-						key={meta.key}
-						id={index === 0 ? id : undefined}
-						type="text"
-						inputMode="text"
-						spellCheck={false}
-						aria-label={meta.label}
-						title={meta.label}
-						value={segments[index]}
-						placeholder={meta.placeholder}
-						disabled={disabled}
-						onChange={(event) => handleSegmentChange(index, event.target.value)}
-						onBlur={() => handleSegmentBlur(index)}
-						className={cn(
-							'h-10 w-full min-w-0 rounded-lg border border-input bg-background px-2 text-center font-mono text-sm text-foreground shadow-2xs outline-none transition-[border-color,box-shadow]',
-							'hover:not-disabled:not-focus-visible:border-foreground/25',
-							'focus-visible:border-info focus-visible:ring-2 focus-visible:ring-info/25',
-							'disabled:cursor-not-allowed disabled:opacity-64',
-							'dark:bg-input/32',
-						)}
-					/>
-				))}
+			<div data-slot="cron-schedule-segments" className="grid grid-cols-5 gap-2">
+				{SEGMENT_META.map((meta, index) => {
+					const segValue = segments[index];
+					const showOpticalAsterisk = segValue === '*' && focusedIndex !== index;
+
+					return (
+						<div key={meta.key} className="relative min-w-0">
+							<input
+								ref={(el) => {
+									inputRefs.current[index] = el;
+								}}
+								id={index === 0 ? id : undefined}
+								type="text"
+								inputMode="text"
+								spellCheck={false}
+								aria-label={meta.label}
+								aria-invalid={invalid || undefined}
+								title={meta.label}
+								value={segValue}
+								placeholder={meta.placeholder}
+								disabled={disabled}
+								readOnly={readOnly}
+								onFocus={() => setFocusedIndex(index)}
+								onChange={(event) => handleSegmentChange(index, event.target.value)}
+								onBlur={() => handleSegmentBlur(index)}
+								onKeyDown={(event) => handleSegmentKeyDown(index, event)}
+								className={cn(
+									'h-11 w-full min-w-0 rounded-lg border border-input bg-background px-2 text-center font-mono text-sm leading-none text-foreground tabular-nums shadow-2xs outline-none transition-[border-color,box-shadow]',
+									'hover:not-disabled:not-focus-visible:not-aria-invalid:border-foreground/25',
+									'focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/25 focus-visible:shadow-none',
+									'aria-invalid:border-destructive/60 focus-visible:aria-invalid:border-destructive focus-visible:aria-invalid:ring-destructive/20',
+									'disabled:cursor-not-allowed disabled:opacity-64 disabled:shadow-none',
+									'dark:bg-input/32',
+									showOpticalAsterisk && 'text-transparent caret-foreground selection:bg-transparent',
+								)}
+							/>
+							{showOpticalAsterisk && (
+								<span
+									aria-hidden="true"
+									data-slot="cron-optical-asterisk"
+									className={cn(
+										'pointer-events-none absolute inset-0 grid place-items-center font-mono text-sm text-foreground select-none',
+										disabled && 'opacity-64',
+									)}
+								>
+									{/* Monospace '*' glyphs sit above the x-height center; nudge down optically to match digit centers. */}
+									<span className="translate-y-[0.16em] leading-none">*</span>
+								</span>
+							)}
+						</div>
+					);
+				})}
 			</div>
 
-			<div className="flex flex-wrap items-center gap-2">
+			<div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2">
 				<div
 					data-slot="cron-schedule-summary"
 					className={cn(
-						'flex h-10 min-w-0 flex-1 items-center gap-2 rounded-lg border border-input bg-background px-3 text-sm text-foreground shadow-2xs',
+						'flex h-11 min-w-0 items-center gap-2.5 rounded-lg border border-input bg-background px-3.5 text-sm text-foreground shadow-2xs',
 						'dark:bg-input/32',
+						disabled && 'opacity-64',
 					)}
 				>
-					<Calendar className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
-					<span className="truncate">{summary}</span>
+					<Calendar
+						className="size-4 shrink-0 text-muted-foreground"
+						strokeWidth={1.75}
+						aria-hidden="true"
+					/>
+					<span className="truncate leading-none">{summary}</span>
 				</div>
 
 				<Select
 					value={current.timezone}
 					onValueChange={handleTimezoneChange}
-					disabled={disabled}
+					disabled={disabled || readOnly}
 				>
 					<SelectTrigger
+						size="lg"
 						aria-label="Timezone"
-						className="h-10 w-auto min-w-[6.5rem] shrink-0 rounded-lg"
+						className="h-11 min-h-11 w-auto min-w-[5.75rem] shrink-0 rounded-lg px-3"
 					>
 						<SelectValue placeholder="UTC" />
 					</SelectTrigger>
