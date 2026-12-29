@@ -5708,6 +5708,78 @@
       ]
     },
     {
+      "name": "developer-fields",
+      "type": "registry:block",
+      "title": "Developer Infrastructure Fields",
+      "description": "Zero-dependency developer infrastructure form fields: cron schedule, environment variables, JSON Schema builder, webhook, branch picker, secret reference, retry policy, and release rollout.",
+      "categories": [
+        "form",
+        "block"
+      ],
+      "docs": "Import: `import { CronScheduleField, EnvVarsField, JsonSchemaField, WebhookField, BranchPickerField, SecretRefField, RetryPolicyField, ReleaseRolloutField } from '@/components/ui/developer-fields'`",
+      "dependencies": [
+        "lucide-react"
+      ],
+      "registryDependencies": [
+        "@constructive/checkbox",
+        "@constructive/input",
+        "@constructive/popover",
+        "@constructive/radio-group",
+        "@constructive/select",
+        "@constructive/slider",
+        "@constructive/use-controllable-state",
+        "@constructive/cn",
+        "@constructive/constructive-theme"
+      ],
+      "files": [
+        {
+          "path": "registry/constructive/blocks/developer-fields/index.ts",
+          "type": "registry:component",
+          "target": "@ui/developer-fields/index.ts"
+        },
+        {
+          "path": "registry/constructive/blocks/developer-fields/cron-schedule-field.tsx",
+          "type": "registry:component",
+          "target": "@ui/developer-fields/cron-schedule-field.tsx"
+        },
+        {
+          "path": "registry/constructive/blocks/developer-fields/env-vars-field.tsx",
+          "type": "registry:component",
+          "target": "@ui/developer-fields/env-vars-field.tsx"
+        },
+        {
+          "path": "registry/constructive/blocks/developer-fields/json-schema-field.tsx",
+          "type": "registry:component",
+          "target": "@ui/developer-fields/json-schema-field.tsx"
+        },
+        {
+          "path": "registry/constructive/blocks/developer-fields/webhook-field.tsx",
+          "type": "registry:component",
+          "target": "@ui/developer-fields/webhook-field.tsx"
+        },
+        {
+          "path": "registry/constructive/blocks/developer-fields/branch-picker-field.tsx",
+          "type": "registry:component",
+          "target": "@ui/developer-fields/branch-picker-field.tsx"
+        },
+        {
+          "path": "registry/constructive/blocks/developer-fields/secret-ref-field.tsx",
+          "type": "registry:component",
+          "target": "@ui/developer-fields/secret-ref-field.tsx"
+        },
+        {
+          "path": "registry/constructive/blocks/developer-fields/retry-policy-field.tsx",
+          "type": "registry:component",
+          "target": "@ui/developer-fields/retry-policy-field.tsx"
+        },
+        {
+          "path": "registry/constructive/blocks/developer-fields/release-rollout-field.tsx",
+          "type": "registry:component",
+          "target": "@ui/developer-fields/release-rollout-field.tsx"
+        }
+      ]
+    },
+    {
       "name": "toast",
       "type": "registry:block",
       "title": "Toast Notifications",
