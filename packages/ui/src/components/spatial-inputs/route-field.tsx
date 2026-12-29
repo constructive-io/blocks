@@ -129,9 +129,21 @@ function RouteField({
 			const last = waypoints[waypoints.length - 1];
 			const nextX = coords ? coords[0] : clamp((last ? last.x + 36 : 80) % (VIEW_W - 60) + 30, PAD, VIEW_W - PAD);
 			const nextY = coords ? coords[1] : clamp(last ? (last.y > VIEW_H / 2 ? last.y - 38 : last.y + 38) : 110, PAD, VIEW_H - PAD);
+			let maxId = 0;
+			const existingIds = new Set<string>();
+			for (const wp of waypoints) {
+				existingIds.add(wp.id);
+				const match = /^wp-(\d+)$/.exec(wp.id);
+				if (match) {
+					const num = Number(match[1]);
+					if (num > maxId) maxId = num;
+				}
+			}
+			let nextNum = maxId + 1;
+			while (existingIds.has(`wp-${nextNum}`)) nextNum += 1;
 			const next: RouteWaypoint[] = [
 				...waypoints,
-				{ id: `wp-${waypoints.length + 1}`, x: roundTo(nextX, 1), y: roundTo(nextY, 1) },
+				{ id: `wp-${nextNum}`, x: roundTo(nextX, 1), y: roundTo(nextY, 1) },
 			];
 			setSelectedIndex(next.length - 1);
 			setValue(toRouteValue(next));
@@ -141,7 +153,7 @@ function RouteField({
 
 	const removeWaypoint = useCallback(
 		(index: number) => {
-			if (disabled || waypoints.length <= 1) return;
+			if (disabled || waypoints.length <= 2) return;
 			const next = waypoints.filter((_, i) => i !== index);
 			setSelectedIndex(Math.min(index, next.length - 1));
 			setValue(toRouteValue(next));
