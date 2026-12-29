@@ -104,13 +104,43 @@ function parseCss2FamilyParam(param: string): ParsedGoogleFont | null {
 	};
 }
 
+const CSS1_NAMED_WEIGHTS: Record<string, number> = {
+	thin: 100,
+	hairline: 100,
+	extralight: 200,
+	ultralight: 200,
+	light: 300,
+	regular: 400,
+	normal: 400,
+	book: 400,
+	r: 400,
+	medium: 500,
+	semibold: 600,
+	demibold: 600,
+	bold: 700,
+	b: 700,
+	extrabold: 800,
+	ultrabold: 800,
+	black: 900,
+	heavy: 900,
+};
+
 function parseCss1Variant(token: string): { ital: 0 | 1; weight: number } | null {
 	const cleaned = token.trim().toLowerCase();
 	if (!cleaned) return null;
-	if (cleaned === 'regular' || cleaned === 'r') return { ital: 0, weight: 400 };
 	if (cleaned === 'italic' || cleaned === 'i') return { ital: 1, weight: 400 };
-	if (cleaned === 'bold' || cleaned === 'b') return { ital: 0, weight: 700 };
-	if (cleaned === 'bolditalic' || cleaned === 'bi') return { ital: 1, weight: 700 };
+	if (cleaned === 'bi') return { ital: 1, weight: 700 };
+
+	const namedWeight = CSS1_NAMED_WEIGHTS[cleaned];
+	if (namedWeight !== undefined) return { ital: 0, weight: namedWeight };
+
+	for (const suffix of ['italic', 'i']) {
+		if (cleaned.endsWith(suffix)) {
+			const base = cleaned.slice(0, -suffix.length);
+			const italicWeight = CSS1_NAMED_WEIGHTS[base];
+			if (italicWeight !== undefined) return { ital: 1, weight: italicWeight };
+		}
+	}
 
 	const match = /^(\d{3})(i|italic)?$/.exec(cleaned);
 	if (!match) return null;

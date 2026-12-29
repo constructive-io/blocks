@@ -47,10 +47,11 @@ describe('parseGoogleFontsSnippet', () => {
 	});
 
 	it('parses legacy CSS1 links with pipe-separated families and converts variants to CSS2 specs', () => {
-		const snippet = '<link href="http://fonts.googleapis.com/css?family=Vollkorn|Crimson+Text:400,400i,700" rel="stylesheet" type="text/css">';
+		const snippet = '<link href="http://fonts.googleapis.com/css?family=Vollkorn|Crimson+Text:400,400i,700|Roboto:light,mediumitalic,bold" rel="stylesheet" type="text/css">';
 		expect(parseGoogleFontsSnippet(snippet)).toEqual([
 			{ family: 'Vollkorn', spec: 'Vollkorn', stylesCount: 1 },
 			{ family: 'Crimson Text', spec: 'Crimson+Text:ital,wght@0,400;0,700;1,400', stylesCount: 3 },
+			{ family: 'Roboto', spec: 'Roboto:ital,wght@0,300;0,700;1,500', stylesCount: 3 },
 		]);
 	});
 
