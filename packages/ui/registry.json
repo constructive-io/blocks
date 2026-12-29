@@ -3721,8 +3721,11 @@
         "cn",
         "button",
         "badge",
+        "checkbox",
         "dialog",
+        "dropdown-menu",
         "input",
+        "popover",
         "workspace-kit"
       ],
       "files": [
@@ -3736,6 +3739,10 @@
         },
         {
           "path": "registry/constructive/blocks/storage/file-picker.tsx",
+          "type": "registry:component"
+        },
+        {
+          "path": "registry/constructive/blocks/storage/file-picker-drawer.tsx",
           "type": "registry:component"
         },
         {
