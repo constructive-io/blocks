@@ -12,7 +12,7 @@ import {
 	Plus,
 	RefreshCw,
 	Upload,
-	Video,
+	Film,
 	X,
 } from 'lucide-react';
 
@@ -144,7 +144,7 @@ export function RecordMediaField({
 			disabled={busy}
 			onClick={onOpenVideoLink}
 		>
-			<Video aria-hidden />
+			<Film aria-hidden />
 		</Button>
 	) : null;
 

@@ -5,7 +5,7 @@ import {
 	type StorageObjectSummary,
 	type StorageTransport,
 } from '@constructive-io/data';
-import { FolderOpenIcon, Grid2x2Icon, Grid3x3Icon, LayoutDashboardIcon, LayoutGridIcon, Link2Icon, ListIcon, SearchIcon, UploadIcon, VideoIcon } from 'lucide-react';
+import { FilmIcon, FolderOpenIcon, Grid2x2Icon, Grid3x3Icon, LayoutDashboardIcon, LayoutGridIcon, Link2Icon, ListIcon, SearchIcon, UploadIcon } from 'lucide-react';
 import * as React from 'react';
 
 import { cn } from '../../lib/utils';
@@ -374,7 +374,7 @@ export function FilePicker({
 										}
 										className="h-8 gap-1.5 text-xs"
 									>
-										<VideoIcon className="size-3.5" aria-hidden="true" />
+										<FilmIcon className="size-3.5" aria-hidden="true" />
 										Add video link
 									</Button>
 								) : null}

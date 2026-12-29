@@ -364,6 +364,7 @@ function useRecordFileActions(field: RecordFieldProps) {
 		: false;
 	if (!canChoose) return null;
 	const isImageOnly = model?.kind === 'image' || (!model && cell.meta?.cellType === 'image');
+	const allowsVideoLinkShortcut = !isImageOnly && (Boolean(model?.multiple) || /video/i.test(column.name));
 	return {
 		choose: () => open({
 			transport: filePickerTransport(context, model),
@@ -377,7 +378,7 @@ function useRecordFileActions(field: RecordFieldProps) {
 			onCommit: saveObjects,
 			onCommitLink: (link) => save([externalLinkElement(column, link)]),
 		}),
-		openVideoLink: !isImageOnly && openLink
+		openVideoLink: allowsVideoLinkShortcut && openLink
 			? () => openLink({
 				mode: 'video',
 				onCommit: (link) => save([externalLinkElement(column, link)]),

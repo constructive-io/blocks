@@ -2,7 +2,7 @@
 
 import { useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { QueryClientContext, QueryClientProvider, type QueryClient } from '@tanstack/react-query';
-import { FolderOpen, Link2, Video } from 'lucide-react';
+import { Film, FolderOpen, Link2 } from 'lucide-react';
 import type { ColumnModel, StorageTransport } from '@constructive-io/data';
 import { Button } from '@constructive-io/ui/button';
 import { useOptionalCardStack, type CardStackApi } from '@constructive-io/ui/stack';
@@ -204,7 +204,7 @@ export function openExternalLinkCard(stack: CardStackApi, { mode = 'any', title,
 		id,
 		title: title ?? (mode === 'video' ? 'Add Video Link' : 'External Link'),
 		description: mode === 'video' ? 'Paste a Vimeo, Vimeo Pro, YouTube, or direct video URL.' : 'Paste a Vimeo, YouTube, or direct file URL.',
-		icon: mode === 'video' ? <Video className='size-5' /> : <Link2 className='size-5' />,
+		icon: mode === 'video' ? <Film className='size-5' /> : <Link2 className='size-5' />,
 		headerSize: 'lg',
 		width: width ?? 440,
 		Component: ExternalLinkStackCard,
@@ -232,7 +232,7 @@ export function openFilePickerCard(stack: CardStackApi, { width, onCommit, onCom
 		id: linkId,
 		title: mode === 'video' ? 'Add Video Link' : 'External Link',
 		description: mode === 'video' ? 'Paste a Vimeo, Vimeo Pro, YouTube, or direct video URL.' : 'Paste a Vimeo, YouTube, or direct file URL.',
-		icon: mode === 'video' ? <Video className='size-5' /> : <Link2 className='size-5' />,
+		icon: mode === 'video' ? <Film className='size-5' /> : <Link2 className='size-5' />,
 		headerSize: 'lg',
 		width: 440,
 		Component: ExternalLinkStackCard,
