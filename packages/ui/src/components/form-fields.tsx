@@ -354,6 +354,7 @@ export function QuantityInput({
 				}}
 				onBlur={() => {
 					setFocused(false);
+					if (readOnly || disabled) return;
 					const raw = draft.trim();
 					if (raw === '') {
 						onChange?.(null);
@@ -369,6 +370,7 @@ export function QuantityInput({
 					}
 				}}
 				onChange={(event) => {
+					if (readOnly || disabled) return;
 					const raw = event.target.value;
 					setDraft(raw);
 					const trimmed = raw.trim();
@@ -376,7 +378,7 @@ export function QuantityInput({
 						onChange?.(null);
 						return;
 					}
-					if (/^-?\d*\.?\d*$/.test(trimmed) && trimmed !== '-' && trimmed !== '.' && trimmed !== '-.') {
+					if (trimmed !== '-' && trimmed !== '.' && trimmed !== '-.' && !/[eE][+-]?$/.test(trimmed)) {
 						const parsed = Number(trimmed);
 						if (Number.isFinite(parsed)) {
 							onChange?.(clamp(parsed));
