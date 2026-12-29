@@ -91,6 +91,32 @@ export function MatrixField({
 		setMatrix(next);
 	};
 
+	const handleSingleKeyDown = (
+		event: React.KeyboardEvent<HTMLButtonElement>,
+		rowId: string,
+		colIndex: number,
+	) => {
+		if (locked || columns.length === 0) return;
+		let nextIndex = -1;
+		if (event.key === 'ArrowRight' || event.key === 'ArrowDown') {
+			nextIndex = (colIndex + 1) % columns.length;
+		} else if (event.key === 'ArrowLeft' || event.key === 'ArrowUp') {
+			nextIndex = (colIndex - 1 + columns.length) % columns.length;
+		} else if (event.key === 'Home') {
+			nextIndex = 0;
+		} else if (event.key === 'End') {
+			nextIndex = columns.length - 1;
+		}
+		if (nextIndex < 0) return;
+		event.preventDefault();
+		const nextCol = columns[nextIndex];
+		if (!nextCol) return;
+		selectSingle(rowId, nextCol.id);
+		const group = event.currentTarget.closest('[data-matrix-row]');
+		const radios = group?.querySelectorAll<HTMLButtonElement>('[role="radio"]');
+		radios?.[nextIndex]?.focus();
+	};
+
 	if (rows.length === 0 || columns.length === 0) {
 		return (
 			<div
@@ -145,9 +171,15 @@ export function MatrixField({
 						</tr>
 					</thead>
 					<tbody className="divide-y divide-border">
-						{rows.map((row) => (
+						{rows.map((row) => {
+							const selectedColId =
+								mode === 'single' && typeof matrix[row.id] === 'string'
+									? (matrix[row.id] as string)
+									: null;
+							return (
 							<tr
 								key={row.id}
+								data-matrix-row={row.id}
 								className="transition-colors hover:bg-muted/25 dark:hover:bg-muted/15"
 							>
 								<th scope="row" className="px-3.5 py-3 align-middle text-sm font-medium text-foreground">
@@ -158,9 +190,11 @@ export function MatrixField({
 										</span>
 									)}
 								</th>
-								{columns.map((col) => {
+								{columns.map((col, colIndex) => {
 									const selected = isCellSelected(matrix, row.id, col.id, mode);
 									const label = `${row.label}: ${col.label}`;
+									const radioTabIndex =
+										selected || (!selectedColId && colIndex === 0) ? 0 : -1;
 									return (
 										<td key={col.id} className="px-2.5 py-3 text-center align-middle">
 											<div className="flex items-center justify-center">
@@ -171,8 +205,10 @@ export function MatrixField({
 														aria-checked={selected}
 														aria-label={label}
 														name={`${groupPrefix}-${row.id}`}
+														tabIndex={radioTabIndex}
 														disabled={locked}
 														onClick={() => selectSingle(row.id, col.id)}
+														onKeyDown={(event) => handleSingleKeyDown(event, row.id, colIndex)}
 														className={cn(
 															'inline-flex size-4 items-center justify-center rounded-full border transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1',
 															selected
@@ -207,7 +243,8 @@ export function MatrixField({
 									);
 								})}
 							</tr>
-						))}
+							);
+						})}
 					</tbody>
 				</table>
 			</div>
@@ -219,29 +256,51 @@ export function MatrixField({
 					invalid && 'rounded-lg ring-1 ring-destructive/80 p-1',
 				)}
 			>
-				{rows.map((row) => (
+				{rows.map((row) => {
+					const selectedColId =
+						mode === 'single' && typeof matrix[row.id] === 'string'
+							? (matrix[row.id] as string)
+							: null;
+					return (
 					<fieldset
 						key={row.id}
+						data-matrix-row={row.id}
 						className="rounded-lg border border-border bg-background p-3 dark:bg-card/40"
 					>
 						<legend className="text-sm font-medium text-foreground">{row.label}</legend>
 						{row.description && (
 							<p className="mt-0.5 text-xs text-muted-foreground">{row.description}</p>
 						)}
-						<div className="mt-2.5 flex flex-wrap gap-1.5">
-							{columns.map((col) => {
+						<div
+							role={mode === 'single' ? 'radiogroup' : undefined}
+							aria-label={mode === 'single' ? row.label : undefined}
+							className="mt-2.5 flex flex-wrap gap-1.5"
+						>
+							{columns.map((col, colIndex) => {
 								const selected = isCellSelected(matrix, row.id, col.id, mode);
+								const radioTabIndex =
+									mode === 'single'
+										? selected || (!selectedColId && colIndex === 0)
+											? 0
+											: -1
+										: undefined;
 								return (
 									<button
 										key={col.id}
 										type="button"
 										role={mode === 'single' ? 'radio' : 'checkbox'}
 										aria-checked={selected}
+										tabIndex={radioTabIndex}
 										disabled={locked}
 										onClick={() =>
 											mode === 'single'
 												? selectSingle(row.id, col.id)
 												: toggleMultiple(row.id, col.id, !selected)
+										}
+										onKeyDown={
+											mode === 'single'
+												? (event) => handleSingleKeyDown(event, row.id, colIndex)
+												: undefined
 										}
 										className={cn(
 											'inline-flex items-center gap-1.5 rounded-md border px-2.5 py-1.5 text-xs font-medium transition-colors',
@@ -257,7 +316,8 @@ export function MatrixField({
 							})}
 						</div>
 					</fieldset>
-				))}
+					);
+				})}
 			</div>
 		</div>
 	);
