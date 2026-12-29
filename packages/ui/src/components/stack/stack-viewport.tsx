@@ -17,6 +17,7 @@ import { useStackGestures } from './use-stack-gestures';
 import { useStackResponsive } from './use-stack-responsive';
 import {
 	calculateResponsiveOffset,
+	getSideBySidePeekSpace,
 	isCardVisible,
 	parseWidthToPixels,
 	type ResponsiveOffsetResult,
@@ -131,8 +132,11 @@ export function CardStackViewport({
 			totalCards: cards.length,
 			defaultPeekOffset: config.defaultPeekOffset,
 			layoutMode: config.layoutMode,
+			sideBySidePeekSpace: config.layoutMode === 'side-by-side'
+				? getSideBySidePeekSpace(cards, peekDepth, config.defaultPeekOffset)
+				: 0,
 		});
-	}, [viewportWidth, cardWidths, cards.length, config.defaultPeekOffset, config.layoutMode]);
+	}, [viewportWidth, cardWidths, cards, peekDepth, config.defaultPeekOffset, config.layoutMode]);
 
 	// Determine if we should use mobile/collapsed mode
 	const useFullScreen = isMobile || responsiveOffset.shouldCollapse;

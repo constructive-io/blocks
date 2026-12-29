@@ -122,7 +122,12 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-export const Integrations: Story = { args: { initialSection: 'integrations' } };
+export const Integrations: Story = {
+	args: { initialSection: 'integrations' },
+	parameters: {
+		docs: { description: { story: 'Choose a service to open its configuration, or open My Integrations and select a connected service to see four-card paging. The exposed strips return you to earlier cards.' } },
+	},
+};
 export const Publish: Story = { args: { initialSection: 'publish' } };
 export const SiteProfile: Story = { args: { initialSection: 'site-profile' } };
 export const Users: Story = { args: { initialSection: 'users' } };
