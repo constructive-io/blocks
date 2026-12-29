@@ -123,9 +123,9 @@ function BucketConfigForm({
 				</SheetDescription>
 			</SheetHeader>
 
-			<div className={cn('flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto border-t px-4 py-4', dashedRule)}>
+			<div className={cn('flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto border-t px-4 py-4', dashedRule)}>
 				{/* Key */}
-				<div className='flex flex-col gap-1.5'>
+				<div className='flex flex-col gap-1'>
 					<Label htmlFor='bucket-key' className={FIELD_LABEL}>Key</Label>
 					<Input
 						id='bucket-key'
@@ -194,7 +194,7 @@ function BucketConfigForm({
 
 				{/* Allowed MIME types */}
 				{supports('allowedMimeTypes') && (
-					<div className='flex flex-col gap-1.5'>
+					<div className='flex flex-col gap-1'>
 						<Label className={FIELD_LABEL}>Allowed MIME types</Label>
 						<ChipsInput
 							value={value.allowedMimeTypes}
@@ -208,7 +208,7 @@ function BucketConfigForm({
 
 				{/* Max file size */}
 				{supports('maxFileSize') && (
-					<div className='flex flex-col gap-1.5'>
+					<div className='flex flex-col gap-1'>
 						<Label htmlFor='max-file-size' className={FIELD_LABEL}>Max file size</Label>
 						<div className='flex items-center gap-2'>
 							<Input
@@ -233,7 +233,7 @@ function BucketConfigForm({
 
 				{/* Allowed origins (CORS) */}
 				{supports('allowedOrigins') && (
-					<div className='flex flex-col gap-1.5'>
+					<div className='flex flex-col gap-1'>
 						<Label className={FIELD_LABEL}>Allowed origins (CORS)</Label>
 						<ChipsInput
 							value={value.allowedOrigins}
@@ -246,7 +246,7 @@ function BucketConfigForm({
 
 				{/* Description */}
 				{supports('description') && (
-					<div className='flex flex-col gap-1.5'>
+					<div className='flex flex-col gap-1'>
 						<Label htmlFor='bucket-description' className={FIELD_LABEL}>Description</Label>
 						<Textarea
 							id='bucket-description'
@@ -342,7 +342,7 @@ function ChipsInput({ value, onChange, placeholder, ariaLabel }: ChipsInputProps
 	return (
 		<div
 			className={cn(
-				`flex min-h-9 flex-wrap items-center gap-1.5 rounded-lg border border-input bg-background px-2.5 py-1.5 text-sm shadow-2xs transition-[border-color,box-shadow]
+				`flex min-h-10 flex-wrap items-center gap-1.5 rounded-lg border border-input bg-background px-2.5 py-1.5 text-sm shadow-2xs transition-[border-color,box-shadow]
 				hover:border-foreground/25 focus-within:border-ring focus-within:ring-2 focus-within:ring-ring/25 dark:bg-input/32`,
 			)}
 		>

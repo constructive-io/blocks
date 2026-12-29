@@ -31,7 +31,7 @@ export function PublishSettingsCard({
 	const invalidSubdomain = value.subdomain.length > 0 && value.subdomain.length < 3;
 
 	return (
-		<div className="grid gap-4 p-5 sm:p-6">
+		<div className="grid gap-3 p-5 sm:p-6">
 			<div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border bg-muted/30 p-4">
 				<Label className="flex cursor-pointer items-center gap-3">
 					<Switch

@@ -24,7 +24,7 @@ export function SiteProfileCard({ value, onChange, onUploadPhoto, onOpenFilePick
 	const { pending, error, saved, run } = useSettingsAction();
 
 	return (
-		<div className="grid gap-4 p-5 sm:p-6">
+		<div className="grid gap-3 p-5 sm:p-6">
 			<SettingsField label="Site name">
 				{(id) => <Input id={id} value={value.name} disabled={!onChange} onChange={(event) => onChange?.({ ...value, name: event.currentTarget.value })} />}
 			</SettingsField>

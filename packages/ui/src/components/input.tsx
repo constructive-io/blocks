@@ -48,13 +48,13 @@ function Input({ className, size = 'default', unstyled = false, ...props }: Inpu
 					'w-full min-w-0 text-ellipsis rounded-[inherit] bg-transparent px-3 outline-none pointer-coarse:min-h-11',
 					isFloating
 						? 'h-11 pt-4.5 pb-1 leading-none placeholder:text-transparent sm:h-10'
-						: 'h-9 leading-9 placeholder:text-subtle-foreground',
+						: 'h-10 leading-10 placeholder:text-subtle-foreground',
 					size === 'sm' &&
 						(isFloating
 							? 'h-10 px-2.5 pt-4 pb-1 sm:h-9'
-							: 'h-8 px-2.5 leading-8'),
+							: 'h-9 px-2.5 leading-9'),
 					size === 'lg' &&
-						(isFloating ? 'h-12 pt-5 pb-1.5 sm:h-11' : 'h-10 leading-10'),
+						(isFloating ? 'h-12 pt-5 pb-1.5 sm:h-11' : 'h-11 leading-11'),
 					props.type === 'search' &&
 						'[&::-webkit-search-cancel-button]:appearance-none [&::-webkit-search-decoration]:appearance-none [&::-webkit-search-results-button]:appearance-none [&::-webkit-search-results-decoration]:appearance-none',
 					props.type === 'file' &&

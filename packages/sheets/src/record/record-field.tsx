@@ -275,7 +275,7 @@ function TextValue({ id, label, column, value, numeric, describedBy, placeholder
 		onKeyDown: handleKeyDown,
 		spellCheck: false,
 		className: cn(
-			'placeholder:text-subtle-foreground bg-background border-input hover:border-foreground/25 focus-visible:border-ring focus-visible:ring-ring/25 dark:bg-input/32 min-h-9 w-full rounded-lg border px-3 py-1.5 text-sm leading-5 shadow-2xs outline-none transition-[border-color,box-shadow] focus-visible:ring-2',
+			'placeholder:text-subtle-foreground bg-background border-input hover:border-foreground/25 focus-visible:border-ring focus-visible:ring-ring/25 dark:bg-input/32 min-h-10 w-full rounded-lg border px-3 py-2 text-sm leading-5 shadow-2xs outline-none transition-[border-color,box-shadow] focus-visible:ring-2',
 			numeric && 'tabular-nums',
 			canCopy && 'pe-8',
 		),
@@ -331,7 +331,7 @@ function BooleanValue({ name, column, value, describedBy, onSave }: {
 			role='radiogroup'
 			aria-label={name}
 			aria-describedby={describedBy}
-			className='border-input bg-muted/40 inline-flex min-h-9 w-fit items-center gap-0.5 rounded-lg border p-0.5 shadow-2xs'
+			className='border-input bg-muted/40 inline-flex min-h-10 w-fit items-center gap-0.5 rounded-lg border p-0.5 shadow-2xs'
 		>
 			{choices.map((choice) => {
 				const selected = current === choice.value;
@@ -339,7 +339,7 @@ function BooleanValue({ name, column, value, describedBy, onSave }: {
 					<label
 						key={choice.label}
 						className={cn(
-							'flex h-7.5 cursor-pointer items-center justify-center rounded-md px-3 text-xs font-medium transition-colors select-none focus-within:ring-2 focus-within:ring-ring/40 has-[:focus-visible]:forced-colors:outline-2 has-[:focus-visible]:forced-colors:outline-offset-1 has-[:focus-visible]:forced-colors:outline-[Highlight]',
+							'flex h-8.5 cursor-pointer items-center justify-center rounded-md px-3 text-xs font-medium transition-colors select-none focus-within:ring-2 focus-within:ring-ring/40 has-[:focus-visible]:forced-colors:outline-2 has-[:focus-visible]:forced-colors:outline-offset-1 has-[:focus-visible]:forced-colors:outline-[Highlight]',
 							selected
 								? 'bg-background text-foreground ring-border/60 shadow-xs ring-1 forced-colors:border forced-colors:border-[Highlight] forced-colors:bg-[Highlight] forced-colors:text-[HighlightText]'
 								: 'text-muted-foreground hover:text-foreground',
@@ -602,7 +602,7 @@ export function RecordField(props: RecordFieldProps) {
 				title={actionLabel}
 				aria-describedby={[`${inputId}-value`, notes].filter(Boolean).join(' ')}
 				onClick={openEditor}
-				className='bg-background border-input hover:border-foreground/25 focus-visible:border-ring focus-visible:ring-ring/25 dark:bg-input/32 flex min-h-9 w-full cursor-pointer items-center justify-between gap-2 rounded-lg border px-3 py-1.5 text-left shadow-2xs outline-none transition-[border-color,box-shadow] focus-visible:ring-2'
+				className='bg-background border-input hover:border-foreground/25 focus-visible:border-ring focus-visible:ring-ring/25 dark:bg-input/32 flex min-h-10 w-full cursor-pointer items-center justify-between gap-2 rounded-lg border px-3 py-2 text-left shadow-2xs outline-none transition-[border-color,box-shadow] focus-visible:ring-2'
 			>
 				<span id={`${inputId}-value`} className='flex min-w-0 flex-1 flex-wrap items-center gap-1'>
 					{choiceValues.length > 0 ? (
@@ -616,7 +616,7 @@ export function RecordField(props: RecordFieldProps) {
 				<ChevronDown aria-hidden className='text-muted-foreground size-4 shrink-0' />
 			</button>
 		) : (
-			<div className='bg-background border-input hover:border-foreground/25 dark:bg-input/32 flex min-h-9 items-start justify-between gap-2 rounded-lg border py-1 ps-3 pe-1.5 shadow-2xs transition-[border-color,box-shadow]'>
+			<div className='bg-background border-input hover:border-foreground/25 dark:bg-input/32 flex min-h-10 items-start justify-between gap-2 rounded-lg border py-1.5 ps-3 pe-1.5 shadow-2xs transition-[border-color,box-shadow]'>
 				{/* A one-line value shares the Edit button's center line; a taller value keeps the button at its top. */}
 				<div className='flex min-h-7 min-w-0 flex-1 flex-col justify-center'>
 					<FieldValue cell={cell} value={value} name={name} recordId={props.recordId} readOnlyReason={readOnlyReason} emptyText={emptyText} />
@@ -673,7 +673,7 @@ export function RecordField(props: RecordFieldProps) {
 			data-slot='record-field'
 			data-field={name}
 			{...(props.rowIdentifier !== null && pageContext.field({ field: name }))}
-			className={cn('group/field flex flex-col gap-1.5', fileActions && dropTarget && 'rounded-lg ring-2 ring-foreground/40 ring-offset-2')}
+			className={cn('group/field flex flex-col gap-1', fileActions && dropTarget && 'rounded-lg ring-2 ring-foreground/40 ring-offset-2')}
 			data-drop-target={fileActions && dropTarget ? 'true' : undefined}
 			onDragEnter={fileActions ? hoverDrop : undefined}
 			onDragOver={fileActions ? hoverDrop : undefined}

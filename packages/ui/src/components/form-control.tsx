@@ -99,7 +99,7 @@ function FormControl({ children, label, id, layout = 'stacked', error, className
 
   return (
     // `grid-cols-1` is minmax(0, 1fr): an unbreakable error or label wraps instead of widening the whole control.
-    <div className={cn('grid min-w-0 grid-cols-1 gap-1.5', className)}>
+    <div className={cn('grid min-w-0 grid-cols-1 gap-1', className)}>
       <Label htmlFor={inputId} className={cn('text-xs font-medium leading-4 text-foreground/85 [overflow-wrap:anywhere]', error && 'text-destructive')}>
         {label}
       </Label>

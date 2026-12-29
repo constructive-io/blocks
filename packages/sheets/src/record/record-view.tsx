@@ -352,7 +352,7 @@ export function RecordView({
 					showMediaVariantToggle={showMediaToggle}
 					onMediaVariantChange={setMediaVariant}
 				>
-					<div className='flex flex-col gap-4'>
+					<div className='flex flex-col gap-3'>
 						{visibleLayout.map((item) =>
 							item.kind === 'field' ? (
 								<RecordField

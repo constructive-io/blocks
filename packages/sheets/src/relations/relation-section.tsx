@@ -126,7 +126,7 @@ export function RelationSection({
 			aria-labelledby={headingId}
 			data-slot='relation-section'
 			data-relation={relation.fieldName}
-			className='flex flex-col gap-1.5'
+			className='flex flex-col gap-1'
 			onKeyDown={handleKeyDown}
 		>
 			<div className='flex min-h-4 items-center justify-between gap-2'>

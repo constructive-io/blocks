@@ -59,7 +59,7 @@ function FieldInput({
 				{label}
 				<select
 					id={id}
-					className='border-input bg-background dark:bg-input/32 hover:border-foreground/25 focus-visible:border-ring focus-visible:ring-ring/25 h-9 w-full rounded-lg border px-3 text-sm shadow-2xs outline-none transition-[border-color,box-shadow] focus-visible:ring-2'
+					className='border-input bg-background dark:bg-input/32 hover:border-foreground/25 focus-visible:border-ring focus-visible:ring-ring/25 h-10 w-full rounded-lg border px-3 text-sm shadow-2xs outline-none transition-[border-color,box-shadow] focus-visible:ring-2'
 					value={typeof value === 'string' ? value : ''}
 					aria-invalid={Boolean(error) || undefined}
 					onChange={(event) => onChange(event.target.value === '' ? undefined : event.target.value)}
@@ -124,7 +124,7 @@ export function RelationCreateForm({ targetName, plan, onSubmit, onCancel }: Rel
 				const id = `${baseId}-${field.name}`;
 				const error = errors[field.name];
 				return (
-					<div key={field.name} className='flex flex-col gap-1.5'>
+					<div key={field.name} className='flex flex-col gap-1'>
 						<FieldInput
 							field={field}
 							id={id}
