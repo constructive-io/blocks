@@ -50,9 +50,27 @@ export interface ModelDocument<TData, TVariables extends Record<string, unknown>
 	variables: TVariables;
 }
 
+export interface NestedRelationSelection {
+	/** GraphQL field name of the relation on the parent `TableModel`. */
+	fieldName: string;
+	/** Resolved `TableModel` of the related table. */
+	model: TableModel;
+	/**
+	 * Readable columns to select on the related table. Primary key and local
+	 * key fields of nested relations are always included. Omitted: every readable column.
+	 */
+	columns?: readonly string[];
+	/** Further nested relations to select on the related table. */
+	relations?: readonly RelationSelectionEntry[];
+	/** Page size of list/connection relations. Defaults to the parent's `relationPageSize`. */
+	pageSize?: number;
+}
+
+export type RelationSelectionEntry = string | NestedRelationSelection;
+
 export interface RelationSelectionOptions {
-	/** Relations to select: every readable one, none, or these field names. Default `'none'`. */
-	relations?: 'all' | 'none' | readonly string[];
+	/** Relations to select: every readable one, none, or these field names / nested selections. Default `'none'`. */
+	relations?: 'all' | 'none' | readonly RelationSelectionEntry[];
 	/** Page size of list relations. Default {@link DEFAULT_RELATION_PAGE_SIZE}. */
 	relationPageSize?: number;
 }
@@ -269,24 +287,77 @@ function listColumnNames(model: TableModel, requested: readonly string[] | undef
 	return model.columns.filter((column) => column.readable && wanted.has(column.name)).map((column) => column.name);
 }
 
-function relationSelection(relation: RelationModel, pageSize: number): string {
-	const fields = [...new Set([...relation.target.primaryKey, ...relation.target.labelFields])].join(' ');
+interface SelectedRelationNode {
+	relation: RelationModel;
+	selection: string;
+	children: readonly SelectedRelationNode[];
+}
+
+function wrapRelationSelection(relation: RelationModel, fields: string, pageSize: number): string {
 	const page = relation.pageArg ? `(${relation.pageArg}: ${pageSize})` : '';
 	if (relation.shape === 'object') return `${relation.fieldName} { ${fields} }`;
 	if (relation.shape === 'list') return `${relation.fieldName}${page} { ${fields} }`;
 	return `${relation.fieldName}${page} { nodes { ${fields} }${relation.hasTotalCount ? ' totalCount' : ''} }`;
 }
 
-function selectedRelations(model: TableModel, choice: RelationSelectionOptions['relations']): RelationModel[] {
+function relationSelection(relation: RelationModel, pageSize: number): string {
+	const fields = [...new Set([...relation.target.primaryKey, ...relation.target.labelFields])].join(' ');
+	return wrapRelationSelection(relation, fields, pageSize);
+}
+
+function resolveRelationNode(
+	model: TableModel,
+	entry: RelationSelectionEntry,
+	defaultPageSize: number,
+): SelectedRelationNode | null {
+	const fieldName = typeof entry === 'string' ? entry : entry.fieldName;
+	const relation = model.relations.find((candidate) => candidate.fieldName === fieldName);
+	if (!relation) {
+		throw new TableModelError('UNKNOWN_FIELD', `"${fieldName}" is not a relation of this table.`, { tableKey: model.key });
+	}
+	// An unreadable relation carries its reason in the model; the rest of the row still loads.
+	if (!relation.readable) return null;
+	if (typeof entry === 'string') {
+		return { relation, selection: relationSelection(relation, defaultPageSize), children: [] };
+	}
+	if (entry.model.name !== relation.targetName && (!relation.targetKey || entry.model.key !== relation.targetKey)) {
+		throw new TableModelError(
+			'UNKNOWN_FIELD',
+			`Relation "${fieldName}" targets "${relation.targetName}", not "${entry.model.name}".`,
+			{ tableKey: model.key },
+		);
+	}
+	const pageSize =
+		entry.pageSize !== undefined && Number.isInteger(entry.pageSize) && entry.pageSize > 0
+			? entry.pageSize
+			: defaultPageSize;
+	const children = selectedRelationNodes(entry.model, entry.relations, pageSize);
+	const childRelations = children.map((node) => node.relation);
+	const columns = listColumnNames(entry.model, entry.columns, childRelations);
+	const fields = [columnsSelection(entry.model, columns), ...children.map((node) => node.selection)]
+		.filter(Boolean)
+		.join(' ');
+	return {
+		relation,
+		selection: wrapRelationSelection(relation, fields || '__typename', pageSize),
+		children,
+	};
+}
+
+function selectedRelationNodes(
+	model: TableModel,
+	choice: RelationSelectionOptions['relations'],
+	defaultPageSize: number,
+): SelectedRelationNode[] {
 	if (!choice || choice === 'none') return [];
-	if (choice === 'all') return model.relations.filter((relation) => relation.readable);
-	return choice.flatMap((fieldName) => {
-		const relation = model.relations.find((candidate) => candidate.fieldName === fieldName);
-		if (!relation) {
-			throw new TableModelError('UNKNOWN_FIELD', `"${fieldName}" is not a relation of this table.`, { tableKey: model.key });
-		}
-		// An unreadable relation carries its reason in the model; the rest of the row still loads.
-		return relation.readable ? [relation] : [];
+	if (choice === 'all') {
+		return model.relations
+			.filter((relation) => relation.readable)
+			.map((relation) => ({ relation, selection: relationSelection(relation, defaultPageSize), children: [] }));
+	}
+	return choice.flatMap((entry) => {
+		const node = resolveRelationNode(model, entry, defaultPageSize);
+		return node ? [node] : [];
 	});
 }
 
@@ -296,16 +367,25 @@ function pageSizeOf(options: RelationSelectionOptions): number {
 }
 
 /** Flatten connection relations to arrays and keep their totals beside the row. */
-function readRow(row: unknown, relations: readonly RelationModel[]): RowRecord {
+function readRow(row: unknown, relations: readonly SelectedRelationNode[]): RowRecord {
 	if (!row || typeof row !== 'object') return {};
 	const next: RowRecord = { ...(row as RowRecord) };
 	const totals: Record<string, number> = {};
-	for (const relation of relations) {
-		if (relation.shape !== 'connection') continue;
-		const value = next[relation.fieldName] as { nodes?: unknown; totalCount?: unknown } | null | undefined;
-		if (!value || typeof value !== 'object') continue;
-		next[relation.fieldName] = Array.isArray(value.nodes) ? value.nodes : [];
-		if (typeof value.totalCount === 'number') totals[relation.fieldName] = value.totalCount;
+	for (const node of relations) {
+		const { relation, children } = node;
+		if (relation.shape === 'connection') {
+			const value = next[relation.fieldName] as { nodes?: unknown; totalCount?: unknown } | null | undefined;
+			if (!value || typeof value !== 'object') continue;
+			const nodes = Array.isArray(value.nodes) ? value.nodes : [];
+			next[relation.fieldName] = children.length > 0 ? nodes.map((item) => readRow(item, children)) : nodes;
+			if (typeof value.totalCount === 'number') totals[relation.fieldName] = value.totalCount;
+		} else if (relation.shape === 'list' && children.length > 0) {
+			const value = next[relation.fieldName];
+			if (Array.isArray(value)) next[relation.fieldName] = value.map((item) => readRow(item, children));
+		} else if (relation.shape === 'object' && children.length > 0) {
+			const value = next[relation.fieldName];
+			if (value && typeof value === 'object') next[relation.fieldName] = readRow(value, children);
+		}
 	}
 	if (Object.keys(totals).length > 0) next[RELATION_TOTAL_COUNTS_KEY] = totals;
 	return next;
@@ -424,7 +504,7 @@ function buildListProjection(
 	list: ListOperationModel,
 	options: ListDocumentOptions,
 	rowSelection: string,
-	relations: readonly RelationModel[] = [],
+	relations: readonly SelectedRelationNode[] = [],
 	operation = 'List',
 ): ListDocument {
 	const withTotal = list.totalCount && options.totalCount !== false;
@@ -460,8 +540,9 @@ export function buildListDocument(model: TableModel, options: ListDocumentOption
 	const list = model.operations.list;
 	if (!list) throw unavailable(model, 'list');
 
-	const relations = selectedRelations(model, options.relations);
 	const pageSize = pageSizeOf(options);
+	const relationNodes = selectedRelationNodes(model, options.relations, pageSize);
+	const relations = relationNodes.map((node) => node.relation);
 	const columns = listColumnNames(model, options.columns, relations);
 	const selectedNames = new Set(columns ?? model.columns.filter((column) => column.readable).map((column) => column.name));
 	for (const relation of relations) selectedNames.add(relation.fieldName);
@@ -469,10 +550,10 @@ export function buildListDocument(model: TableModel, options: ListDocumentOption
 		.filter((name) => !selectedNames.has(name));
 	const rowSelection = [
 		columnsSelection(model, columns),
-		...relations.map((relation) => relationSelection(relation, pageSize)),
+		...relationNodes.map((node) => node.selection),
 		...extraFields,
 	].filter(Boolean).join(' ');
-	return buildListProjection(model, list, options, rowSelection, relations);
+	return buildListProjection(model, list, options, rowSelection, relationNodes);
 }
 
 export function buildTotalCountDocument(model: TableModel, options: TotalCountDocumentOptions = {}): TotalCountDocument {

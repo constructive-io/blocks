@@ -14,6 +14,7 @@ import * as React from 'react';
 import {
 	AvatarPickerField,
 	AvatarUploadField,
+	UserAvatar,
 	type AvatarChooseFileHandler,
 	type AvatarPickerFieldProps,
 	type AvatarUploadHandler,
@@ -25,6 +26,7 @@ import {
 	type PickerPageInfo,
 	type PickerSearchHandler,
 	type RelationQueryParams,
+	type UserAvatarProps,
 } from '@constructive-io/ui';
 import type { BlockProps } from 'blocks-renderer';
 
@@ -110,6 +112,131 @@ export interface UserDirectoryContextValue extends UserDirectorySourceConfig {
 
 const UserDirectoryContext = React.createContext<UserDirectoryContextValue | null>(null);
 
+interface PendingBatchEntry {
+	id: string;
+	resolve: (item: PickerOption | null) => void;
+}
+
+interface BatchBucket {
+	cache: Map<string, PickerOption | null>;
+	inFlight: Map<string, Promise<PickerOption | null>>;
+	pending: Map<string, PendingBatchEntry[]>;
+	scheduled: boolean;
+	resolver: UserDirectoryResolveByIdsHandler;
+	context: UserDirectorySearchContext;
+	resolveAvatarUrl?: UserAvatarUrlResolver;
+}
+
+interface UserDirectoryBatcher {
+	getCached: (bucketKey: string, id: string) => PickerOption | null | undefined;
+	load: (
+		bucketKey: string,
+		id: string,
+		resolver: UserDirectoryResolveByIdsHandler,
+		context: UserDirectorySearchContext,
+		resolveAvatarUrl?: UserAvatarUrlResolver,
+	) => Promise<PickerOption | null>;
+}
+
+function createUserDirectoryBatcher(): UserDirectoryBatcher {
+	const buckets = new Map<string, BatchBucket>();
+
+	function getOrCreateBucket(
+		bucketKey: string,
+		resolver: UserDirectoryResolveByIdsHandler,
+		context: UserDirectorySearchContext,
+		resolveAvatarUrl?: UserAvatarUrlResolver,
+	): BatchBucket {
+		let bucket = buckets.get(bucketKey);
+		if (!bucket) {
+			bucket = {
+				cache: new Map(),
+				inFlight: new Map(),
+				pending: new Map(),
+				scheduled: false,
+				resolver,
+				context,
+				resolveAvatarUrl,
+			};
+			buckets.set(bucketKey, bucket);
+		} else {
+			bucket.resolver = resolver;
+			bucket.context = context;
+			bucket.resolveAvatarUrl = resolveAvatarUrl;
+		}
+		return bucket;
+	}
+
+	function flushBucket(bucket: BatchBucket) {
+		bucket.scheduled = false;
+		if (bucket.pending.size === 0) return;
+
+		const batch = new Map(bucket.pending);
+		bucket.pending.clear();
+		const ids = [...batch.keys()];
+
+		Promise.resolve()
+			.then(() => bucket.resolver(ids, bucket.context))
+			.then((items) => {
+				const normalized = normalizeUserDirectoryItems(
+					items,
+					bucket.context.fieldMapping,
+					bucket.resolveAvatarUrl,
+					bucket.context.table,
+				);
+				const byId = new Map(normalized.map((item) => [item.value, item]));
+				for (const [id, waiters] of batch) {
+					const resolved = byId.get(id) ?? null;
+					bucket.cache.set(id, resolved);
+					bucket.inFlight.delete(id);
+					for (const waiter of waiters) waiter.resolve(resolved);
+				}
+			})
+			.catch(() => {
+				for (const [id, waiters] of batch) {
+					bucket.inFlight.delete(id);
+					for (const waiter of waiters) waiter.resolve(null);
+				}
+			});
+	}
+
+	return {
+		getCached(bucketKey, id) {
+			return buckets.get(bucketKey)?.cache.get(id);
+		},
+		load(bucketKey, id, resolver, context, resolveAvatarUrl) {
+			const bucket = getOrCreateBucket(bucketKey, resolver, context, resolveAvatarUrl);
+			if (bucket.cache.has(id)) return Promise.resolve(bucket.cache.get(id) ?? null);
+			const existing = bucket.inFlight.get(id);
+			if (existing) return existing;
+
+			const promise = new Promise<PickerOption | null>((resolve) => {
+				const waiters = bucket.pending.get(id) ?? [];
+				waiters.push({ id, resolve });
+				bucket.pending.set(id, waiters);
+				if (!bucket.scheduled) {
+					bucket.scheduled = true;
+					queueMicrotask(() => flushBucket(bucket));
+				}
+			});
+			bucket.inFlight.set(id, promise);
+			return promise;
+		},
+	};
+}
+
+const UserDirectoryBatcherContext = React.createContext<UserDirectoryBatcher | null>(null);
+const fallbackBatchers = new WeakMap<UserDirectoryResolveByIdsHandler, UserDirectoryBatcher>();
+
+function getFallbackBatcher(resolver: UserDirectoryResolveByIdsHandler): UserDirectoryBatcher {
+	let batcher = fallbackBatchers.get(resolver);
+	if (!batcher) {
+		batcher = createUserDirectoryBatcher();
+		fallbackBatchers.set(resolver, batcher);
+	}
+	return batcher;
+}
+
 export interface UserDirectoryProviderProps extends UserDirectoryContextValue {
 	children: React.ReactNode;
 }
@@ -157,7 +284,18 @@ export function UserDirectoryProvider({
 		],
 	);
 
-	return <UserDirectoryContext.Provider value={value}>{children}</UserDirectoryContext.Provider>;
+	const batcher = React.useMemo(
+		() => createUserDirectoryBatcher(),
+		[resolveUsersByIds, sources],
+	);
+
+	return (
+		<UserDirectoryContext.Provider value={value}>
+			<UserDirectoryBatcherContext.Provider value={batcher}>
+				{children}
+			</UserDirectoryBatcherContext.Provider>
+		</UserDirectoryContext.Provider>
+	);
 }
 
 /** Returns the nearest `UserDirectoryProvider` config, or `null` when none is mounted. */
@@ -165,12 +303,49 @@ export function useUserDirectory(): UserDirectoryContextValue | null {
 	return React.useContext(UserDirectoryContext);
 }
 
-function readStringProp(record: Record<string, unknown>, key?: string): string | undefined {
+function readValueByPath(record: Record<string, unknown>, key?: string): unknown {
 	if (!key) return undefined;
-	const value = record[key];
+	if (key in record) return record[key];
+	if (!key.includes('.')) return undefined;
+	let current: unknown = record;
+	for (const segment of key.split('.')) {
+		if (!current || typeof current !== 'object') return undefined;
+		current = (current as Record<string, unknown>)[segment];
+	}
+	return current;
+}
+
+function readStringProp(record: Record<string, unknown>, key?: string): string | undefined {
+	const value = readValueByPath(record, key);
 	if (value === undefined || value === null) return undefined;
 	const text = String(value).trim();
 	return text.length > 0 ? text : undefined;
+}
+
+function nestedProfileSources(record: Record<string, unknown>): Record<string, unknown>[] {
+	const sources: Record<string, unknown>[] = [];
+	const user = record.user && typeof record.user === 'object' ? (record.user as Record<string, unknown>) : undefined;
+	const directProfile =
+		(record.profile && typeof record.profile === 'object' ? (record.profile as Record<string, unknown>) : undefined) ??
+		(record.userProfile && typeof record.userProfile === 'object' ? (record.userProfile as Record<string, unknown>) : undefined);
+	const userProfile =
+		(user?.profile && typeof user.profile === 'object' ? (user.profile as Record<string, unknown>) : undefined) ??
+		(user?.userProfile && typeof user.userProfile === 'object' ? (user.userProfile as Record<string, unknown>) : undefined);
+	if (userProfile) sources.push(userProfile);
+	if (directProfile) sources.push(directProfile);
+	if (user) sources.push(user);
+	sources.push(record);
+	return sources;
+}
+
+function readFirstString(sources: readonly Record<string, unknown>[], keys: readonly string[]): string | undefined {
+	for (const source of sources) {
+		for (const key of keys) {
+			const value = readStringProp(source, key);
+			if (value) return value;
+		}
+	}
+	return undefined;
 }
 
 function isPreNormalizedOption(item: UserDirectoryItem, mapping: ResolvedUserFieldMapping): item is PickerOption {
@@ -208,26 +383,22 @@ export function normalizeUserDirectoryItem(
 	const id = readStringProp(record, mapping.idField);
 	if (!id) return null;
 
+	const sources = nestedProfileSources(record);
 	const explicitName = readStringProp(record, mapping.nameField);
 	const label =
 		explicitName ??
 		(mapping.nameField === 'name'
-			? readStringProp(record, 'displayName') ??
-				readStringProp(record, 'fullName') ??
-				readStringProp(record, 'username') ??
-				readStringProp(record, 'email')
-			: undefined) ??
+			? readFirstString(sources, ['displayName', 'fullName', 'name', 'nickname', 'username', 'email'])
+			: readFirstString(sources, [mapping.nameField])) ??
 		id;
 
 	const subtitle = mapping.subtitleField
-		? readStringProp(record, mapping.subtitleField)
-		: readStringProp(record, 'email');
+		? readStringProp(record, mapping.subtitleField) ?? readFirstString(sources, [mapping.subtitleField])
+		: readFirstString([record, ...sources.slice(0, -1)], ['email', 'workEmail', 'handle', 'username']);
 
 	const rawAvatar = mapping.avatarField
-		? readStringProp(record, mapping.avatarField)
-		: readStringProp(record, 'avatarUrl') ??
-			readStringProp(record, 'avatar_url') ??
-			readStringProp(record, 'avatar');
+		? readStringProp(record, mapping.avatarField) ?? readFirstString(sources, [mapping.avatarField])
+		: readFirstString(sources, ['avatarUrl', 'avatar_url', 'avatar', 'profilePicture', 'photo']);
 
 	const avatarUrl = rawAvatar
 		? resolveAvatarUrl
@@ -241,7 +412,7 @@ export function normalizeUserDirectoryItem(
 	return {
 		value: id,
 		label,
-		...(subtitle ? { subtitle } : {}),
+		...(subtitle && subtitle !== label ? { subtitle } : {}),
 		...(avatarUrl ? { avatarUrl } : {}),
 		...(badge ? { badge } : {}),
 		...(initials ? { initials } : {}),
@@ -573,6 +744,257 @@ export function UserPicker({
 			placeholder={resolvedPlaceholder}
 			searchPlaceholder={searchPlaceholder}
 			emptyMessage={emptyMessage}
+		/>
+	);
+}
+
+// ---------------------------------------------------------------------------
+// Batched user profile resolution & UserProfileAvatar
+// ---------------------------------------------------------------------------
+
+export interface UseResolvedUserOptions {
+	/** Source table name (e.g. `'users'`, `'org_members'`). Overrides `UserDirectoryProvider.table`. */
+	table?: string;
+	/** Named source key in `UserDirectoryProvider.sources`. Defaults to `table`. */
+	source?: string;
+	/** Field mapping overrides for normalizing the resolved user record. */
+	fieldMapping?: UserFieldMapping;
+	/** Default query parameters override. */
+	queryParams?: RelationQueryParams;
+	/** Optional ID hydration handler overriding `UserDirectoryProvider.resolveUsersByIds`. */
+	resolveUsersByIds?: UserDirectoryResolveByIdsHandler;
+	/** Optional avatar URL resolver overriding `UserDirectoryProvider.resolveAvatarUrl`. */
+	resolveAvatarUrl?: UserAvatarUrlResolver;
+}
+
+export interface UseResolvedUserResult {
+	user: PickerOption | null;
+	loading: boolean;
+}
+
+/**
+ * Resolves a single user ID through the nearest `UserDirectoryProvider` (or an
+ * explicit `resolveUsersByIds` handler), automatically deduping and batching all
+ * lookups mounted in the same frame into one request.
+ */
+export function useResolvedUser(
+	userId: string | null | undefined,
+	{
+		table,
+		source,
+		fieldMapping,
+		queryParams,
+		resolveUsersByIds,
+		resolveAvatarUrl,
+	}: UseResolvedUserOptions = {},
+): UseResolvedUserResult {
+	const directory = useUserDirectory();
+	const providerBatcher = React.useContext(UserDirectoryBatcherContext);
+	const sourceKey = source ?? table;
+	const sourceConfig = sourceKey && directory?.sources ? directory.sources[sourceKey] : undefined;
+
+	const effectiveTable = table ?? sourceConfig?.table ?? source ?? directory?.table ?? 'users';
+	const effectiveMapping = React.useMemo<ResolvedUserFieldMapping>(() => {
+		const merged: UserFieldMapping = {
+			...directory?.fieldMapping,
+			...sourceConfig?.fieldMapping,
+			...fieldMapping,
+		};
+		return {
+			...merged,
+			idField: merged.idField ?? 'id',
+			nameField: merged.nameField ?? 'name',
+		};
+	}, [directory?.fieldMapping, sourceConfig?.fieldMapping, fieldMapping]);
+
+	const mergedQueryParams = React.useMemo<RelationQueryParams | undefined>(() => {
+		const base = directory?.queryParams;
+		const src = sourceConfig?.queryParams;
+		if (!base && !src && !queryParams) return undefined;
+		return {
+			...base,
+			...src,
+			...queryParams,
+			...(base?.filter || src?.filter || queryParams?.filter
+				? { filter: { ...base?.filter, ...src?.filter, ...queryParams?.filter } }
+				: {}),
+		};
+	}, [directory?.queryParams, sourceConfig?.queryParams, queryParams]);
+
+	const effectiveResolveByIds =
+		resolveUsersByIds ?? sourceConfig?.resolveUsersByIds ?? directory?.resolveUsersByIds;
+	const effectiveResolveAvatarUrl =
+		resolveAvatarUrl ?? sourceConfig?.resolveAvatarUrl ?? directory?.resolveAvatarUrl;
+
+	const mappingKey = JSON.stringify(effectiveMapping);
+	const queryParamsKey = mergedQueryParams ? JSON.stringify(mergedQueryParams) : '';
+	const bucketKey = `${sourceKey ?? ''}|${effectiveTable}|${mappingKey}|${queryParamsKey}`;
+
+	const batcher = React.useMemo(() => {
+		if (!effectiveResolveByIds) return null;
+		if (resolveUsersByIds || !providerBatcher) return getFallbackBatcher(effectiveResolveByIds);
+		return providerBatcher;
+	}, [effectiveResolveByIds, resolveUsersByIds, providerBatcher]);
+
+	const normalizedId = typeof userId === 'string' && userId.trim().length > 0 ? userId.trim() : null;
+	const cached = normalizedId && batcher ? batcher.getCached(bucketKey, normalizedId) : undefined;
+
+	const [state, setState] = React.useState<{
+		key: string;
+		user: PickerOption | null;
+		loading: boolean;
+	}>(() => ({
+		key: `${bucketKey}:${normalizedId ?? ''}`,
+		user: cached ?? null,
+		loading: Boolean(normalizedId && effectiveResolveByIds && cached === undefined),
+	}));
+
+	const currentKey = `${bucketKey}:${normalizedId ?? ''}`;
+
+	React.useEffect(() => {
+		if (!normalizedId || !effectiveResolveByIds || !batcher) {
+			setState({ key: currentKey, user: null, loading: false });
+			return;
+		}
+		const hit = batcher.getCached(bucketKey, normalizedId);
+		if (hit !== undefined) {
+			setState({ key: currentKey, user: hit, loading: false });
+			return;
+		}
+
+		let cancelled = false;
+		setState({ key: currentKey, user: null, loading: true });
+
+		batcher
+			.load(
+				bucketKey,
+				normalizedId,
+				effectiveResolveByIds,
+				{
+					table: effectiveTable,
+					fieldMapping: effectiveMapping,
+					queryParams: mergedQueryParams,
+				},
+				effectiveResolveAvatarUrl,
+			)
+			.then((resolved) => {
+				if (!cancelled) setState({ key: currentKey, user: resolved, loading: false });
+			});
+
+		return () => {
+			cancelled = true;
+		};
+	}, [
+		currentKey,
+		bucketKey,
+		normalizedId,
+		batcher,
+		effectiveResolveByIds,
+		effectiveTable,
+		effectiveMapping,
+		mergedQueryParams,
+		effectiveResolveAvatarUrl,
+	]);
+
+	if (cached !== undefined) return { user: cached, loading: false };
+	if (state.key !== currentKey) {
+		return {
+			user: null,
+			loading: Boolean(normalizedId && effectiveResolveByIds),
+		};
+	}
+	return { user: state.user, loading: state.loading };
+}
+
+export interface UserProfileAvatarProps
+	extends Omit<UserAvatarProps, 'name' | 'subtitle' | 'avatarUrl' | 'initials' | 'loading'>,
+		UseResolvedUserOptions {
+	/** User (or member) ID to look up via `UserDirectoryProvider` (batched & deduped). */
+	userId?: string | null;
+	/** Pre-loaded user/profile record or `PickerOption` (skips network lookup when provided). */
+	user?: UserDirectoryItem | null;
+	/** Fallback display name shown while loading or if lookup returns no match. Defaults to `userId`. */
+	fallbackName?: string;
+	/** Optional explicit display name override. */
+	name?: string | null;
+	/** Optional explicit subtitle override. */
+	subtitle?: string | null;
+	/** Optional explicit avatar URL override. */
+	avatarUrl?: string | null;
+	/** Optional explicit initials override. */
+	initials?: string | null;
+}
+
+/**
+ * Connected read-only user avatar and badge component. Given a `userId` (or a
+ * pre-loaded `user` record), resolves the user's profile through
+ * `UserDirectoryProvider` with automatic microtask batching and deduplication,
+ * and renders their circular profile avatar (with initials fallback), display
+ * name, and optional subtitle.
+ */
+export function UserProfileAvatar({
+	userId,
+	user,
+	table,
+	source,
+	fieldMapping,
+	queryParams,
+	resolveUsersByIds,
+	resolveAvatarUrl,
+	fallbackName,
+	name,
+	subtitle,
+	avatarUrl,
+	initials,
+	...avatarProps
+}: UserProfileAvatarProps) {
+	const directory = useUserDirectory();
+	const sourceKey = source ?? table;
+	const sourceConfig = sourceKey && directory?.sources ? directory.sources[sourceKey] : undefined;
+	const effectiveTable = table ?? sourceConfig?.table ?? source ?? directory?.table ?? 'users';
+	const effectiveResolveAvatarUrl =
+		resolveAvatarUrl ?? sourceConfig?.resolveAvatarUrl ?? directory?.resolveAvatarUrl;
+	const effectiveMapping = React.useMemo<ResolvedUserFieldMapping>(() => {
+		const merged: UserFieldMapping = {
+			...directory?.fieldMapping,
+			...sourceConfig?.fieldMapping,
+			...fieldMapping,
+		};
+		return {
+			...merged,
+			idField: merged.idField ?? 'id',
+			nameField: merged.nameField ?? 'name',
+		};
+	}, [directory?.fieldMapping, sourceConfig?.fieldMapping, fieldMapping]);
+
+	const preloaded = React.useMemo(
+		() => (user ? normalizeUserDirectoryItem(user, effectiveMapping, effectiveResolveAvatarUrl, effectiveTable) : null),
+		[user, effectiveMapping, effectiveResolveAvatarUrl, effectiveTable],
+	);
+
+	const { user: fetched, loading } = useResolvedUser(preloaded ? null : userId, {
+		table,
+		source,
+		fieldMapping,
+		queryParams,
+		resolveUsersByIds,
+		resolveAvatarUrl,
+	});
+
+	const resolved = preloaded ?? fetched;
+	const displayName = name ?? resolved?.label ?? fallbackName ?? (typeof userId === 'string' ? userId : undefined);
+	const displaySubtitle = subtitle ?? resolved?.subtitle;
+	const displayAvatarUrl = avatarUrl ?? resolved?.avatarUrl;
+	const displayInitials = initials ?? resolved?.initials;
+
+	return (
+		<UserAvatar
+			{...avatarProps}
+			name={displayName}
+			subtitle={displaySubtitle}
+			avatarUrl={displayAvatarUrl}
+			initials={displayInitials}
+			loading={!preloaded && loading}
 		/>
 	);
 }

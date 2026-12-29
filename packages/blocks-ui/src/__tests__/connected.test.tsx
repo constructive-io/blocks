@@ -18,6 +18,7 @@ import {
 	ConstructiveUserDirectoryProvider,
 	createConstructiveAvatarUploadAdapter,
 	createConstructiveUserDirectoryAdapter,
+	UserProfileAvatar,
 } from '../connected';
 import { defaultBlockRegistry, UserPicker } from '../index';
 
@@ -499,5 +500,444 @@ describe('ConstructiveAvatarUpload', () => {
 		await pickFile(/ada\.png/);
 		await waitFor(() => expect(onChange).toHaveBeenCalledWith({ avatar: ADA_PHOTO }));
 		expect(((await screen.findByRole('img')) as HTMLImageElement).src).toBe(`https://storage.test/${ADA_PHOTO}?w=192`);
+	});
+});
+
+describe('profile relation traversal and batched UserProfileAvatar', () => {
+	const ALAN_PHOTO = '44444444-4444-4444-8444-444444444444';
+
+	const profileSchema = buildSchema(`
+		scalar JSON
+		type UserProfile {
+			id: ID!
+			userId: ID!
+			displayName: String
+			handle: String
+			bio: String
+			avatar: JSON
+		}
+		type User {
+			id: ID!
+			username: String
+			email: String
+			profile: UserProfile
+		}
+		type OrgMembership {
+			id: ID!
+			userId: ID!
+			role: String
+			user: User
+		}
+		type PageInfo { hasNextPage: Boolean!, hasPreviousPage: Boolean!, startCursor: String, endCursor: String }
+		type UsersConnection { nodes: [User]!, totalCount: Int!, pageInfo: PageInfo! }
+		type UserProfilesConnection { nodes: [UserProfile]!, totalCount: Int!, pageInfo: PageInfo! }
+		type OrgMembershipsConnection { nodes: [OrgMembership]!, totalCount: Int!, pageInfo: PageInfo! }
+		input IDFilter { equalTo: ID, in: [ID!] }
+		input StringFilter { equalTo: String, includesInsensitive: String }
+		input UserProfileFilter {
+			and: [UserProfileFilter!]
+			or: [UserProfileFilter!]
+			id: IDFilter
+			userId: IDFilter
+			displayName: StringFilter
+			handle: StringFilter
+			bio: StringFilter
+		}
+		input UserFilter {
+			and: [UserFilter!]
+			or: [UserFilter!]
+			id: IDFilter
+			username: StringFilter
+			email: StringFilter
+			profile: UserProfileFilter
+		}
+		input OrgMembershipFilter {
+			and: [OrgMembershipFilter!]
+			or: [OrgMembershipFilter!]
+			id: IDFilter
+			userId: IDFilter
+			role: StringFilter
+			user: UserFilter
+		}
+		enum UserOrderBy { NATURAL PRIMARY_KEY_ASC PRIMARY_KEY_DESC USERNAME_ASC EMAIL_ASC }
+		enum OrgMembershipOrderBy { NATURAL PRIMARY_KEY_ASC PRIMARY_KEY_DESC ROLE_ASC }
+		type Query {
+			users(first: Int, after: String, where: UserFilter, orderBy: [UserOrderBy!]): UsersConnection
+			userProfiles(first: Int, where: UserProfileFilter): UserProfilesConnection
+			orgMemberships(first: Int, after: String, where: OrgMembershipFilter, orderBy: [OrgMembershipOrderBy!]): OrgMembershipsConnection
+		}
+	`);
+
+	const idType = { gqlType: 'ID', pgType: 'uuid', isArray: false };
+	const jsonType = { gqlType: 'JSON', pgType: 'jsonb', isArray: false };
+
+	const userProfileMeta: MetaschemaTable = {
+		name: 'UserProfile',
+		schemaName: 'app_public',
+		query: { all: 'userProfiles' },
+		fields: [
+			{ name: 'id', isPrimaryKey: true, type: idType },
+			{ name: 'userId', type: idType },
+			{ name: 'displayName', type: text },
+			{ name: 'handle', type: text },
+			{ name: 'bio', type: text },
+			{ name: 'avatar', type: jsonType },
+		],
+	};
+
+	const userMeta: MetaschemaTable = {
+		name: 'User',
+		schemaName: 'app_public',
+		query: { all: 'users' },
+		fields: [
+			{ name: 'id', isPrimaryKey: true, type: idType },
+			{ name: 'username', type: text },
+			{ name: 'email', type: text },
+		],
+		relations: {
+			hasOne: [{ fieldName: 'profile', isUnique: true, referencedBy: { name: 'UserProfile' }, keys: [{ name: 'userId', type: idType }] }],
+		},
+	};
+
+	const orgMembershipMeta: MetaschemaTable = {
+		name: 'OrgMembership',
+		schemaName: 'app_public',
+		query: { all: 'orgMemberships' },
+		fields: [
+			{ name: 'id', isPrimaryKey: true, type: idType },
+			{ name: 'userId', type: idType },
+			{ name: 'role', type: text },
+		],
+		relations: {
+			belongsTo: [{ fieldName: 'user', isUnique: false, references: { name: 'User' }, keys: [{ name: 'userId', type: idType }] }],
+		},
+	};
+
+	interface ProfileRow {
+		id: string;
+		userId: string;
+		displayName: string | null;
+		handle: string | null;
+		bio: string | null;
+		avatar: unknown;
+	}
+	interface UserRow {
+		id: string;
+		username: string;
+		email: string;
+		profile: ProfileRow | null;
+	}
+	interface MembershipRow {
+		id: string;
+		userId: string;
+		role: string;
+		user: UserRow;
+	}
+
+	const userRows: UserRow[] = [
+		{
+			id: 'u1',
+			username: 'countess',
+			email: 'ada@analytical.io',
+			profile: {
+				id: 'p1',
+				userId: 'u1',
+				displayName: 'Ada Lovelace',
+				handle: '@ada',
+				bio: 'Analytical engine architect',
+				avatar: { id: ADA_PHOTO, key: 'avatars/ada.png' },
+			},
+		},
+		{
+			id: 'u2',
+			username: 'enigma',
+			email: 'alan@bletchley.uk',
+			profile: {
+				id: 'p2',
+				userId: 'u2',
+				displayName: 'Alan Turing',
+				handle: '@turing',
+				bio: 'Universal machine theorist',
+				avatar: { id: ALAN_PHOTO, key: 'avatars/alan.png' },
+			},
+		},
+		{
+			id: 'u3',
+			username: 'cobol_queen',
+			email: 'grace@navy.mil',
+			profile: null,
+		},
+	];
+
+	const membershipRows: MembershipRow[] = [
+		{ id: 'mem1', userId: 'u1', role: 'owner', user: userRows[0] },
+		{ id: 'mem2', userId: 'u2', role: 'admin', user: userRows[1] },
+		{ id: 'mem3', userId: 'u3', role: 'member', user: userRows[2] },
+	];
+
+	function matchesNested(record: Record<string, unknown> | null | undefined, where: Where = {}): boolean {
+		return Object.entries(where).every(([key, value]) => {
+			if (key === 'and') return (value as Where[]).every((part) => matchesNested(record, part));
+			if (key === 'or') return (value as Where[]).some((part) => matchesNested(record, part));
+			if (!record) return false;
+			const cell = record[key];
+			if (
+				cell &&
+				typeof cell === 'object' &&
+				!Array.isArray(cell) &&
+				value &&
+				typeof value === 'object' &&
+				!('equalTo' in value) &&
+				!('in' in value) &&
+				!('includesInsensitive' in value)
+			) {
+				return matchesNested(cell as Record<string, unknown>, value as Where);
+			}
+			if (cell === null && value && typeof value === 'object' && !('equalTo' in value) && !('in' in value) && !('includesInsensitive' in value)) {
+				return false;
+			}
+			const ops = value as { equalTo?: unknown; in?: unknown[]; includesInsensitive?: string };
+			return (
+				(ops.equalTo === undefined || cell === ops.equalTo) &&
+				(!ops.in || ops.in.includes(cell)) &&
+				(!ops.includesInsensitive || (cell != null && String(cell).toLowerCase().includes(ops.includesInsensitive.toLowerCase())))
+			);
+		});
+	}
+
+	function createProfileHarness() {
+		const queries: Array<{ source: string; variables?: Record<string, unknown> }> = [];
+		const root = {
+			users({ first = 100, where }: { first?: number; where?: Where }) {
+				const nodes = userRows.filter((row) => matchesNested(row as unknown as Record<string, unknown>, where)).slice(0, first);
+				return {
+					nodes,
+					totalCount: nodes.length,
+					pageInfo: { hasNextPage: false, hasPreviousPage: false, startCursor: nodes[0]?.id ?? null, endCursor: nodes.at(-1)?.id ?? null },
+				};
+			},
+			userProfiles({ first = 100, where }: { first?: number; where?: Where }) {
+				const profiles = userRows.map((u) => u.profile).filter((p): p is ProfileRow => p !== null);
+				const nodes = profiles.filter((row) => matchesNested(row as unknown as Record<string, unknown>, where)).slice(0, first);
+				return {
+					nodes,
+					totalCount: nodes.length,
+					pageInfo: { hasNextPage: false, hasPreviousPage: false, startCursor: nodes[0]?.id ?? null, endCursor: nodes.at(-1)?.id ?? null },
+				};
+			},
+			orgMemberships({ first = 100, where }: { first?: number; where?: Where }) {
+				const nodes = membershipRows.filter((row) => matchesNested(row as unknown as Record<string, unknown>, where)).slice(0, first);
+				return {
+					nodes,
+					totalCount: nodes.length,
+					pageInfo: { hasNextPage: false, hasPreviousPage: false, startCursor: nodes[0]?.id ?? null, endCursor: nodes.at(-1)?.id ?? null },
+				};
+			},
+		};
+		const execute: GraphQLExecutor = async <T,>(source: string, variables?: Record<string, unknown>) => {
+			if (!source.includes('__type') && !source.includes('__schema')) queries.push({ source, variables });
+			const res = await graphql({ schema: profileSchema, source, variableValues: variables, rootValue: root });
+			if (res.errors?.length) throw new Error(res.errors.map((e) => e.message).join('\n'));
+			return res.data as T;
+		};
+		const getImageUrls = vi.fn(async (ids: readonly string[], options?: { width?: number }) => {
+			return new Map(ids.map((id) => [id, `https://storage.test/${id}?w=${options?.width ?? 0}`]));
+		});
+		const storage: StorageTransport = fakeStorage({
+			getImageUrls,
+		});
+		const resolver = createTableModelResolver([userMeta, userProfileMeta, orgMembershipMeta]);
+		return { execute, queries, storage, getImageUrls, resolver };
+	}
+
+	const defaultFieldMapping = { idField: 'id', nameField: 'name' };
+
+	it('auto-detects users -> profile (hasOne), resolves Storage API avatars, and searches across user and profile fields', async () => {
+		const { execute, storage, getImageUrls, resolver } = createProfileHarness();
+		const adapter = createConstructiveUserDirectoryAdapter({
+			execute,
+			table: 'User',
+			storage,
+			avatarWidth: 160,
+			resolver,
+		});
+
+		const all = await adapter.fetchUsers({ table: 'User', query: '', first: 20, fieldMapping: defaultFieldMapping });
+		expect(all.items).toEqual([
+			expect.objectContaining({
+				value: 'u1',
+				label: 'Ada Lovelace',
+				subtitle: 'ada@analytical.io',
+				avatarUrl: `https://storage.test/${ADA_PHOTO}?w=160`,
+			}),
+			expect.objectContaining({
+				value: 'u2',
+				label: 'Alan Turing',
+				subtitle: 'alan@bletchley.uk',
+				avatarUrl: `https://storage.test/${ALAN_PHOTO}?w=160`,
+			}),
+			expect.objectContaining({
+				value: 'u3',
+				label: 'cobol_queen',
+				subtitle: 'grace@navy.mil',
+			}),
+		]);
+		expect(all.items[2]).not.toHaveProperty('avatarUrl');
+		expect(getImageUrls).toHaveBeenCalledWith([ADA_PHOTO, ALAN_PHOTO], { width: 160 });
+
+		// Search by profile bio (lives on UserProfile, not User)
+		const byBio = await adapter.fetchUsers({ table: 'User', query: 'Analytical engine', first: 20, fieldMapping: defaultFieldMapping });
+		expect(byBio.items.map((item) => item.value)).toEqual(['u1']);
+
+		// Search by profile handle
+		const byHandle = await adapter.fetchUsers({ table: 'User', query: '@turing', first: 20, fieldMapping: defaultFieldMapping });
+		expect(byHandle.items.map((item) => item.value)).toEqual(['u2']);
+
+		// Search by base user email (lives on User, even when profile is null)
+		const byEmail = await adapter.fetchUsers({ table: 'User', query: 'grace@navy', first: 20, fieldMapping: defaultFieldMapping });
+		expect(byEmail.items.map((item) => item.value)).toEqual(['u3']);
+	});
+
+	it('auto-detects org_members -> user -> profile 2-level traversal and searches across nested user and profile fields', async () => {
+		const { execute, storage, resolver } = createProfileHarness();
+		const adapter = createConstructiveUserDirectoryAdapter({
+			execute,
+			table: 'OrgMembership',
+			storage,
+			avatarWidth: 128,
+			resolver,
+		});
+
+		const all = await adapter.fetchUsers({ table: 'OrgMembership', query: '', first: 20, fieldMapping: defaultFieldMapping });
+		expect(all.items).toEqual([
+			expect.objectContaining({
+				value: 'mem1',
+				label: 'Ada Lovelace',
+				subtitle: 'ada@analytical.io',
+				avatarUrl: `https://storage.test/${ADA_PHOTO}?w=128`,
+			}),
+			expect.objectContaining({
+				value: 'mem2',
+				label: 'Alan Turing',
+				subtitle: 'alan@bletchley.uk',
+				avatarUrl: `https://storage.test/${ALAN_PHOTO}?w=128`,
+			}),
+			expect.objectContaining({
+				value: 'mem3',
+				label: 'cobol_queen',
+				subtitle: 'grace@navy.mil',
+			}),
+		]);
+
+		// Search by 2-hop nested profile field
+		const byNestedBio = await adapter.fetchUsers({ table: 'OrgMembership', query: 'Universal machine', first: 20, fieldMapping: defaultFieldMapping });
+		expect(byNestedBio.items.map((item) => item.value)).toEqual(['mem2']);
+
+		// Search by 1-hop nested user email
+		const byNestedEmail = await adapter.fetchUsers({ table: 'OrgMembership', query: 'ada@analytical', first: 20, fieldMapping: defaultFieldMapping });
+		expect(byNestedEmail.items.map((item) => item.value)).toEqual(['mem1']);
+
+		// Disabling profileRelation skips UserProfile traversal and falls back to User fields
+		const withoutProfile = createConstructiveUserDirectoryAdapter({
+			execute,
+			table: 'OrgMembership',
+			profileRelation: false,
+			storage,
+			resolver,
+		});
+		const noProfileResults = await withoutProfile.fetchUsers({ table: 'OrgMembership', query: '', first: 20, fieldMapping: defaultFieldMapping });
+		expect(noProfileResults.items[0]).toEqual(
+			expect.objectContaining({
+				value: 'mem1',
+				label: 'countess',
+				subtitle: 'ada@analytical.io',
+			}),
+		);
+		expect(noProfileResults.items[0]).not.toHaveProperty('avatarUrl');
+	});
+
+	it('batches 20 UserProfileAvatar lookups into one GraphQL query and one Storage getImageUrls call', async () => {
+		const { execute, queries, storage, getImageUrls, resolver } = createProfileHarness();
+		const adapter = createConstructiveUserDirectoryAdapter({
+			execute,
+			table: 'User',
+			storage,
+			avatarWidth: 128,
+			resolver,
+		});
+
+		// 20 rows referencing only 3 distinct users (u1, u2, u3)
+		const rowUserIds = Array.from({ length: 20 }, (_, i) => ['u1', 'u2', 'u3'][i % 3]);
+
+		render(
+			<ConstructiveUserDirectoryProvider {...adapter}>
+				<div>
+					{rowUserIds.map((userId, index) => (
+						<UserProfileAvatar
+							key={index}
+							userId={userId}
+							showSubtitle
+							data-testid={`avatar-row-${index}`}
+						/>
+					))}
+				</div>
+			</ConstructiveUserDirectoryProvider>,
+		);
+
+		await waitFor(() => {
+			expect(screen.getAllByText('Ada Lovelace')).toHaveLength(7);
+		});
+
+		// Exactly ONE GraphQL query for all 20 avatars, deduplicated to the 3 unique IDs
+		expect(queries).toHaveLength(1);
+		expect(getImageUrls).toHaveBeenCalledTimes(1);
+		expect(getImageUrls).toHaveBeenCalledWith([ADA_PHOTO, ALAN_PHOTO], { width: 128 });
+
+		// Row 0 (u1): Ada Lovelace with adaptive Storage API avatar + email subtitle
+		const row0 = screen.getByTestId('avatar-row-0');
+		expect(within(row0).getByText('Ada Lovelace')).toBeDefined();
+		expect(within(row0).getByText('ada@analytical.io')).toBeDefined();
+		expect((within(row0).getByRole('img', { name: /Ada Lovelace/ }) as HTMLImageElement).src).toBe(
+			`https://storage.test/${ADA_PHOTO}?w=128`,
+		);
+
+		// Row 2 (u3): Grace has no profile and no avatar -> falls back to username + initials
+		const row2 = screen.getByTestId('avatar-row-2');
+		expect(within(row2).getByText('cobol_queen')).toBeDefined();
+		expect(within(row2).getByText('grace@navy.mil')).toBeDefined();
+		expect(within(row2).queryByRole('img')).toBeNull();
+	});
+
+	it('renders a preloaded user record with nested profile without issuing a query', async () => {
+		const { execute, queries, storage, resolver } = createProfileHarness();
+		const adapter = createConstructiveUserDirectoryAdapter({
+			execute,
+			table: 'User',
+			storage,
+			resolver,
+		});
+
+		render(
+			<ConstructiveUserDirectoryProvider {...adapter}>
+				<UserProfileAvatar
+					user={{
+						id: 'u1',
+						email: 'ada@analytical.io',
+						profile: {
+							displayName: 'Ada Lovelace',
+							avatarUrl: 'https://cdn.test/ada.png',
+						},
+					}}
+					showSubtitle
+				/>
+			</ConstructiveUserDirectoryProvider>,
+		);
+
+		expect(screen.getByText('Ada Lovelace')).toBeDefined();
+		expect(screen.getByText('ada@analytical.io')).toBeDefined();
+		expect((screen.getByRole('img', { name: /Ada Lovelace/ }) as HTMLImageElement).src).toBe(
+			'https://cdn.test/ada.png',
+		);
+		expect(queries).toHaveLength(0);
 	});
 });

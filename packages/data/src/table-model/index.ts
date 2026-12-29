@@ -124,6 +124,8 @@ export type {
 	ListResult,
 	ModelDocument,
 	MutationDocumentOptions,
+	NestedRelationSelection,
+	RelationSelectionEntry,
 	RelationSelectionOptions,
 	ResponseErrorLike,
 	RowDocument,

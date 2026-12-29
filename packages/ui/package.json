@@ -570,6 +570,16 @@
         "default": "./dist/components/avatar.cjs"
       }
     },
+    "./user-avatar": {
+      "import": {
+        "types": "./dist/components/user-avatar.d.ts",
+        "default": "./dist/components/user-avatar.js"
+      },
+      "require": {
+        "types": "./dist/components/user-avatar.d.cts",
+        "default": "./dist/components/user-avatar.cjs"
+      }
+    },
     "./item": {
       "import": {
         "types": "./dist/components/item.d.ts",
