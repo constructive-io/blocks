@@ -10,6 +10,7 @@
  * submissions.
  */
 
+import { useState } from 'react';
 import {
 	AvailabilitySlots,
 	ConditionBuilder,
@@ -209,16 +210,53 @@ export function PermissionsMatrixBlock({ props }: BlockProps) {
 	);
 }
 
+function isPlainObject(value: unknown): value is Record<string, unknown> {
+	return Boolean(value && typeof value === 'object' && !Array.isArray(value));
+}
+
+function recordToKeyValuePairs(record: Record<string, unknown>): KeyValuePair[] {
+	return Object.entries(record).map(([key, value], index) => ({
+		id: `kv-${index}-${key}`,
+		key,
+		value: value == null ? '' : typeof value === 'string' ? value : JSON.stringify(value),
+	}));
+}
+
+function keyValuePairsToRecord(pairs: KeyValuePair[]): Record<string, string> {
+	const out: Record<string, string> = {};
+	for (const pair of pairs) {
+		const k = pair.key.trim();
+		if (k.length > 0) {
+			out[k] = pair.value;
+		}
+	}
+	return out;
+}
+
 export function KeyValuePairsBlock({ props }: BlockProps) {
 	const field = useNodeField(props);
-	const val = Array.isArray(field.value) ? (field.value as KeyValuePair[]) : [];
+	const objectMode = props.objectMode === true || isPlainObject(field.value);
+	const [draftPairs, setDraftPairs] = useState<KeyValuePair[] | null>(null);
+
+	const val: KeyValuePair[] = objectMode
+		? draftPairs ?? (isPlainObject(field.value) ? recordToKeyValuePairs(field.value) : [])
+		: Array.isArray(field.value)
+			? (field.value as KeyValuePair[])
+			: [];
 
 	return (
 		<FieldShell props={props} id={field.id} error={field.error}>
 			<KeyValuePairs
 				id={field.id}
 				value={val}
-				onChange={(next) => field.setValue(next)}
+				onChange={(next) => {
+					if (objectMode) {
+						setDraftPairs(next);
+						field.setValue(keyValuePairsToRecord(next));
+					} else {
+						field.setValue(next);
+					}
+				}}
 				keyPlaceholder={typeof props.keyPlaceholder === 'string' ? props.keyPlaceholder : undefined}
 				valuePlaceholder={typeof props.valuePlaceholder === 'string' ? props.valuePlaceholder : undefined}
 				disabled={field.disabled}

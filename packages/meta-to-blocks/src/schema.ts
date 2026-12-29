@@ -436,9 +436,9 @@ function semanticAnnotation(
 		return { ui: { widget: 'ColorPicker' } };
 	}
 
-	// Structured JSON key-value columns → KeyValuePairs (general JSON stays JsonEditor).
+	// Structured JSON key-value columns → KeyValuePairs in object mode (general JSON stays JsonEditor).
 	if (scalar.format === 'json' && (pg === 'json' || pg === 'jsonb' || !pg) && KV_JSON_NAME_RE.test(field.name)) {
-		return { ui: { widget: 'KeyValuePairs' } };
+		return { ui: { widget: 'KeyValuePairs', props: { objectMode: true } } };
 	}
 
 	// String domain / name inference when no explicit format is already set.
