@@ -244,7 +244,7 @@ export interface UINodePropsBase {
 	subtitleField?: string;
 	avatarField?: string;
 	imageField?: string;
-	targets?: UIPolymorphicTarget[];
+	targets?: unknown[];
 	orientation?: FieldOrientation;
 	width?: FieldWidth;
 	gap?: RowGap;

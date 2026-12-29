@@ -114,7 +114,7 @@ export const uiNodePropsSchema = nodePropsSchema.extend({
 	subtitleField: z.string().optional(),
 	avatarField: z.string().optional(),
 	imageField: z.string().optional(),
-	targets: z.array(uiPolymorphicTargetSchema).optional(),
+	targets: z.array(z.union([uiPolymorphicTargetSchema, z.record(z.string(), z.unknown())])).optional(),
 	orientation: fieldOrientationSchema.optional(),
 	width: fieldWidthSchema.optional(),
 	gap: rowGapSchema.optional(),
