@@ -4,7 +4,7 @@
 // its linked records, previous/next through the grid's rows, and delete.
 
 import { useMemo, useRef, useState } from 'react';
-import { ChevronDown, ChevronLeft, ChevronUp, Info, Lock, Trash2 } from 'lucide-react';
+import { ChevronDown, ChevronLeft, ChevronUp, Info, Trash2 } from 'lucide-react';
 
 import { readCellError, resolveRowIdentity, type TableModel } from '@constructive-io/data';
 import { pageContext, rowIdentityToPageContextId } from '@constructive-io/data/page-context';
@@ -79,14 +79,16 @@ function RecordIdInfoPopover({
 }) {
 	const entries = items.map((item) => {
 		const cell = recordFieldCell(registry, model, item, record[item.field.name], readCellError(record, item.field.name) !== null);
+		const displayLabel = item.field.name.toLowerCase() === 'id' ? 'ID' : item.field.label;
 		return {
 			name: item.field.name,
 			label: item.field.label,
+			displayLabel,
 			displayData: cell.displayData,
 			readOnlyReason: item.readOnlyReason,
 		};
 	});
-	const label = entries.length === 1 ? 'Record ID' : 'Record IDs';
+	const triggerLabel = entries.length === 1 ? entries[0]!.displayLabel : 'IDs';
 	return (
 		<Popover>
 			<PopoverTrigger openOnHover delay={100} closeDelay={150} asChild>
@@ -94,7 +96,7 @@ function RecordIdInfoPopover({
 					size='icon-xs'
 					variant='ghost'
 					className='text-muted-foreground hover:text-foreground'
-					aria-label={label}
+					aria-label={triggerLabel}
 					data-slot='record-id-info-trigger'
 				>
 					<Info aria-hidden className='size-4' />
@@ -104,42 +106,34 @@ function RecordIdInfoPopover({
 				align='end'
 				side='bottom'
 				sideOffset={6}
+				showArrow
 				data-slot='record-id-info-popover'
-				className='w-auto max-w-96 min-w-56 p-2.5'
+				className='border-border/80 w-auto max-w-[calc(100vw-2rem)] rounded-md px-2 py-1 shadow-sm'
 			>
-				<div className='flex flex-col gap-2'>
-					<p className='text-muted-foreground text-[11px] font-medium'>{label}</p>
-					<div className='flex flex-col gap-1.5'>
-						{entries.map((entry) => (
-							<div
-								key={entry.name}
-								data-slot='record-id-info-row'
-								data-field={entry.name}
-								className='border-border/50 bg-muted/40 flex items-center justify-between gap-2 rounded-md border py-1 ps-2.5 pe-1'
-							>
-								<div className='min-w-0 flex-1'>
-									{entries.length > 1 ? (
-										<p className='text-muted-foreground text-[10px] font-medium'>{entry.label}</p>
-									) : null}
-									<p className='text-foreground font-mono text-xs tabular-nums break-all select-all'>
-										{entry.displayData || 'Empty'}
-									</p>
-									{entry.readOnlyReason ? (
-										<p
-											data-slot='record-field-reason'
-											className='text-muted-foreground/85 mt-0.5 flex items-start gap-1 text-[10px] leading-3.5'
-										>
-											<Lock aria-hidden className='mt-0.5 size-2.5 shrink-0' />
-											{entry.readOnlyReason}
-										</p>
-									) : null}
-								</div>
-								{entry.displayData ? (
-									<CopyValueButton text={entry.displayData} label={entry.label} />
-								) : null}
-							</div>
-						))}
-					</div>
+				<div className='flex flex-col gap-1'>
+					{entries.map((entry) => (
+						<div
+							key={entry.name}
+							data-slot='record-id-info-row'
+							data-field={entry.name}
+							title={entry.readOnlyReason ?? undefined}
+							className='flex min-w-0 items-center gap-2'
+						>
+							<span className='text-muted-foreground shrink-0 text-[11px] font-medium'>{entry.displayLabel}</span>
+							<span aria-hidden className='bg-border/70 h-3.5 w-px shrink-0' />
+							<span className='text-foreground min-w-0 truncate font-mono text-[11px] tabular-nums select-all'>
+								{entry.displayData || 'Empty'}
+							</span>
+							{entry.readOnlyReason ? (
+								<span data-slot='record-field-reason' className='sr-only'>
+									{entry.readOnlyReason}
+								</span>
+							) : null}
+							{entry.displayData ? (
+								<CopyValueButton text={entry.displayData} label={entry.label} className='size-6 shrink-0' />
+							) : null}
+						</div>
+					))}
 				</div>
 			</PopoverContent>
 		</Popover>
