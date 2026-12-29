@@ -52,6 +52,7 @@ export {
 	InputBlock,
 	JsonEditorBlock,
 	LocationInputBlock,
+	MarkdownEditorBlock,
 	MediaOptionPickerBlock,
 	NumberInputBlock,
 	PeoplePickerBlock,

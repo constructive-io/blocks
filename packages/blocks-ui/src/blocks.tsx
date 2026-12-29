@@ -7,7 +7,7 @@
  * renderer's visible `UnknownBlock` until a host registers them.
  */
 
-import { Button, Card, CardContent, CardDescription, CardHeader, CardTitle } from '@constructive-io/ui';
+import { Button, Card, CardContent, CardDescription, CardHeader, CardTitle, Markdown } from '@constructive-io/ui';
 import { useRenderer } from 'blocks-renderer';
 import type { BlockProps } from 'blocks-renderer';
 import type { UINodeProps } from 'blocks-schema';
@@ -54,13 +54,18 @@ export function ActionBarBlock({ props, children }: BlockProps) {
 }
 
 /**
- * Markdown source is rendered as pre-wrapped text rather than parsed: a parser
- * is a dependency and an XSS surface, and a host that wants one registers it.
+ * Renders markdown using `@constructive-io/ui`'s zero-dependency `Markdown`
+ * component (escaped HTML output, safe by default). Hosts that need full GFM
+ * tables or custom extensions can override `Markdown` via `composeRegistry`.
  */
 export function MarkdownBlock({ props }: BlockProps) {
 	const content = text(props, 'content', 'text', 'markdown') ?? '';
 
-	return <div className="whitespace-pre-wrap text-sm leading-relaxed">{content}</div>;
+	return (
+		<Markdown className={typeof props.className === 'string' ? props.className : undefined}>
+			{content}
+		</Markdown>
+	);
 }
 
 export function StatCardBlock({ props }: BlockProps) {

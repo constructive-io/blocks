@@ -24,6 +24,7 @@ import {
 	JsonFieldInput,
 	Label,
 	LocationFieldInput,
+	MarkdownEditor,
 	ProgressSlider,
 	QuantityInput,
 	Radio,
@@ -253,6 +254,29 @@ export function JsonEditorBlock({ props }: BlockProps) {
 				readOnly={field.readOnly}
 				required={field.required}
 				invalid={Boolean(field.error)}
+				{...(field.placeholder ? { placeholder: field.placeholder } : {})}
+			/>
+		</FieldShell>
+	);
+}
+
+export function MarkdownEditorBlock({ props }: BlockProps) {
+	const field = useNodeField(props);
+	const variant = props.variant === 'compact' ? 'compact' : 'full';
+	const minHeight = typeof props.minHeight === 'number' && Number.isFinite(props.minHeight) ? props.minHeight : undefined;
+
+	return (
+		<FieldShell props={props} id={field.id} error={field.error}>
+			<MarkdownEditor
+				id={field.id}
+				name={field.name}
+				variant={variant}
+				value={textValue(field.value)}
+				onChange={(next) => field.setValue(next)}
+				disabled={field.disabled}
+				readOnly={field.readOnly}
+				aria-invalid={Boolean(field.error) || undefined}
+				{...(minHeight !== undefined ? { minHeight } : {})}
 				{...(field.placeholder ? { placeholder: field.placeholder } : {})}
 			/>
 		</FieldShell>

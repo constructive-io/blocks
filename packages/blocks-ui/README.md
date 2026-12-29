@@ -84,10 +84,12 @@ query runtime and a data source, so they are left out and fall back to the
 renderer's visible unknown-node placeholder. Register them with your own
 data-bound components (for example against `@constructive-io/data`).
 
-`CodeEditor`, `MarkdownEditor`, and `JsonEditor` render as a monospace textarea:
-a real editor is a heavy dependency, so it belongs in the host that wants it.
-`FileUpload` records the selected file name only — the byte upload needs your
-storage adapter.
+`CodeEditor` renders as a monospace textarea and `MarkdownEditor` uses the
+zero-dependency `@constructive-io/ui/markdown-editor` fallback (`full` and
+`compact` variants). Hosts that want a full WYSIWYG TipTap markdown editor can
+compose `@constructive-io/forms-markdown`'s `markdownFormRegistry` over
+`defaultBlockRegistry`. `FileUpload` records the selected file name only — the
+byte upload needs your storage adapter.
 
 ## Form state
 
