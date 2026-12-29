@@ -62,6 +62,8 @@ integration-icons list --category 'Cloudflare ecosystem'
 integration-icons categories
 ```
 
+When `--contact-sheet` is set and `--mono-color` is omitted, dumped mono SVGs use a light fill so `currentColor` glyphs stay visible on the sheet’s dark mono tiles (images do not inherit CSS color).
+
 PNG rasterization is intentionally omitted: this repo does not already depend on a lightweight rasterizer, and pulling in something like `sharp` only for dumps would be heavy for an icon dump tool.
 
 ## Categories
