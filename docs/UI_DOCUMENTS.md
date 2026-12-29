@@ -1,0 +1,76 @@
+# UI documents: the spec and where everything lives
+
+A **UI document** is a JSON tree of typed nodes that describes a form, an admin
+screen, or a page. It is the one format Constructive uses for declarative UI.
+This page is the map: what the spec is, which package owns each part, and where
+the original design lives.
+
+## The spec
+
+The format was designed in the planning issues **"UI Schema + Flow Spec v1.0"**
+(`constructive-planning#495`) and **"Consolidated plan: one JSON block renderer
+over the Blocks registry"** (`constructive-planning#1822`), which builds on
+"Dashboard 2.0: JSON-Rendered Agentic UI" (`constructive-planning#971`).
+
+The normative, published definition is [`packages/blocks-schema`](../packages/blocks-schema):
+
+```json
+{
+  "formatVersion": "1.0",
+  "type": "UISchema",
+  "id": "orders-form",
+  "meta": { "title": "Orders" },
+  "page": { "type": "Page", "key": "page", "props": {}, "children": [] }
+}
+```
+
+Each node is `{ type, key, props, children, bindings?, actions? }`. Nodes are
+pure data: no functions and no control flow. Bindings read values from data
+sources, flows, and form state; actions name a flow or a handler to run on an
+event such as `submit`. Logic stays in components and flows, never in the
+document.
+
+`UISchema` and `UIDocument` name the same envelope. `UISchema` is the name the
+dashboard form builder stores; `UIDocument` is the name used in code.
+
+## Packages
+
+| Package | Role |
+|---|---|
+| [`json-renderer`](../packages/json-renderer) | Framework-agnostic core: envelope, node tree, validation, composition, binding resolution, and the adapter contract. No node vocabulary of its own. |
+| [`blocks-schema`](../packages/blocks-schema) | The Constructive document format: node types (`Page`, `Form`, `Grid`, `GridColumn`, `Section`, `Tabs`, and the field inputs), Zod parsers, JSON Schema export, compose and override helpers. No React. |
+| [`blocks-renderer`](../packages/blocks-renderer) | React adapter: walks a document, resolves each node type in a registry, handles bindings and form state, and shows a visible fallback for unknown types. |
+| [`blocks-ui`](../packages/blocks-ui) | The default registry: every document node type mapped to an `@constructive-io/ui` component. |
+| [`meta-to-blocks`](../packages/meta-to-blocks) | Generates form, list, and detail documents from a `_meta` table. |
+| [`json-schema-to-blocks`](../packages/json-schema-to-blocks) | Generates a form document from a JSON Schema. |
+| [`flow-to-blocks`](../packages/flow-to-blocks) | Evaluates a flow-based-programming graph (`@fbp/spec`) into a document. |
+
+A document can therefore be hand-authored, generated from `_meta`, generated
+from a JSON Schema, or computed by a flow. All four render through the same
+renderer.
+
+## Related code outside this repository
+
+- **Flow spec and runtime:** the `@fbp/*` packages in `constructive-io/fbp`.
+  UI document actions call flows; `flow-to-blocks` uses the same evaluator.
+- **Versioned storage:** `constructive-db` stores JSON trees in its
+  content-addressed object store (`pgpm-modules/object-store`,
+  `pgpm-modules/object-tree`; see `docs/architecture/object-store-and-transactor.md`
+  and the `merkle-versioned-head` skill there). Flow graphs and site pages are
+  already stored this way, with commits and a published pointer.
+- **Form builder:** the drag-and-drop form builder currently lives in
+  `constructive-io/dashboard` (`apps/admin/src/components/form-builder`,
+  `apps/admin/src/lib/form-builder`). It edits a `UISchema` document and saves
+  it in the table's `smart_tags` under `formBuilderConfig`. `blocks-schema` was
+  extracted from it.
+
+## Status
+
+- Shipped: the spec and renderer packages above, and versioned page storage in
+  `constructive-db`.
+- Not done: moving table forms from `smart_tags` into versioned documents, and
+  a form builder in this repository. That half of `constructive-planning#1822`
+  was closed without follow-through.
+
+When you design anything that stores or renders a form, a record layout, or a
+generated screen, start from this format instead of inventing a new one.

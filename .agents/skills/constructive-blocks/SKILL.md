@@ -23,6 +23,10 @@ catalog snapshot, or fixed package version.
 Read [surface selection and ownership](references/surfaces-and-ownership.md)
 before choosing a root for an application block, feature pack, or Console Kit.
 
+For JSON-described forms, record layouts, generated screens, or stored pages,
+read [UI documents](references/ui-documents.md) first: there is one document
+format (`blocks-schema`), and new layout formats must not be invented.
+
 ## Follow the live workflow
 
 Examples use pnpm. Match the consumer's package manager: `npx`, `pnpm dlx`, or
