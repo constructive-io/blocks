@@ -264,4 +264,27 @@ describe('rules on bound and repeated fields', () => {
 			});
 		});
 	});
+
+	it('leaves alone what depends on an untouched item when the list holds an empty row', () => {
+		const page = node('Page', {}, [
+			node('Input', { name: 'note', dependsOn: ['items.1.sku'] }),
+			node('RepeaterGroup', { name: 'items' }, [node('Input', { name: 'sku' }), node('NumberInput', { name: 'qty' })]),
+		]);
+		const before = { note: 'keep', items: [null, { sku: 'A', qty: 1 }] };
+		const items = [{}, { sku: 'A', qty: 2 }];
+		expect(applyReactiveChanges(page, before, { items })).toEqual({ note: 'keep', items });
+	});
+
+	it('resets on a value that is calculated as null', () => {
+		const calculated = { computed: { fieldRef: 'source' } };
+		const page = node('Page', {}, [
+			node('Input', { name: 'source' }),
+			node('Input', { name: 'copy', ...calculated }),
+			node('Input', { name: 'a', resetWhen: { field: 'copy', op: 'eq', value: null } }),
+			node('Input', { name: 'b', resetWhen: { field: 'items.0.copy', op: 'eq', value: null } }),
+			node('RepeaterGroup', { name: 'items' }, [node('Input', { name: 'copy', ...calculated })]),
+		]);
+		const result = applyReactiveChanges(page, { a: 'x', b: 'x', items: [{}] }, { source: null });
+		expect(result).toEqual({ source: null, copy: null, items: [{ copy: null }] });
+	});
 });

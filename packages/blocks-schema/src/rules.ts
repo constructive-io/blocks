@@ -1020,17 +1020,23 @@ function settleComputed(
 	}
 }
 
-function isRecordList(value: unknown): value is Record<string, unknown>[] {
-	return Array.isArray(value) && value.every((row) => row !== null && typeof row === 'object' && !Array.isArray(row));
+function isRowList(value: unknown): value is unknown[] {
+	return Array.isArray(value) && value.every((row) => row == null || (typeof row === 'object' && !Array.isArray(row)));
+}
+
+/** A key that was missing and one written as `null` are both empty, so filling one in is not an edit. */
+function sameEdit(before: unknown, after: unknown): boolean {
+	return valuesEqual(before ?? null, after ?? null);
 }
 
 /** Where `path` differs: `items.0.total` for items at any depth in a list that kept its length, otherwise the path itself. */
-function changedPaths(path: string, before: unknown, after: unknown): string[] {
-	if (valuesEqual(before ?? null, after ?? null)) return [];
-	if (!isRecordList(before) || !isRecordList(after) || before.length !== after.length) return [path];
-	return after.flatMap((row, index) =>
-		[...new Set([...Object.keys(before[index]), ...Object.keys(row)])].flatMap((key) =>
-			changedPaths(`${path}.${index}.${key}`, before[index][key], row[key]),
+function changedPaths(path: string, before: unknown, after: unknown, same = valuesEqual): string[] {
+	if (same(before, after)) return [];
+	if (!isRowList(before) || !isRowList(after) || before.length !== after.length) return [path];
+	const previousRows = readRepeaterRows(before);
+	return readRepeaterRows(after).flatMap((row, index) =>
+		[...new Set([...Object.keys(previousRows[index]), ...Object.keys(row)])].flatMap((key) =>
+			changedPaths(`${path}.${index}.${key}`, previousRows[index][key], row[key], same),
 		),
 	);
 }
@@ -1118,7 +1124,7 @@ function propagateChanges(
 	// A bound field writes all its keys, so most of them usually hold what they did before.
 	const changedSet = new Set<string>(
 		Object.keys(changes).flatMap((key) =>
-			changedPaths(key, previousValues[key], changes[key]),
+			changedPaths(key, previousValues[key], changes[key], sameEdit),
 		),
 	);
 	const resetApplied = new Set<string>(Object.keys(changes));
