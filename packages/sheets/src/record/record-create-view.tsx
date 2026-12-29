@@ -147,7 +147,7 @@ export function RecordCreateView({ entry, registry, typeOverrides, mediaReason, 
 					))}
 				</div>
 			) : (
-				<div className='flex flex-col gap-4'>
+				<div className='flex flex-col gap-3.5'>
 					{layout.map((item) =>
 						item.kind === 'field' ? (
 							<RecordField

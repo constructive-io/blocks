@@ -146,13 +146,13 @@ export function RelationEditorBody({ editor, layout = 'overlay', picker }: Relat
 
 			{/* One action row, so the link actions line up and share spacing. */}
 			{(editable || editor.linkPending) && !creating ? (
-				<div className='flex flex-wrap items-center gap-2'>
+				<div className='flex flex-wrap items-center gap-1.5 pt-0.5'>
 					{(capability.canLink || editor.linkPending) && !showPicker ? (
 						<Button
 							ref={picker?.toggleRef}
 							type='button'
 							variant='outline'
-							size='sm'
+							size={layout === 'section' ? 'xs' : 'sm'}
 							disabled={Boolean(replaceReason) || editor.linkPending}
 							title={replaceReason ?? undefined}
 							onClick={() => setPickerOpen(true)}
@@ -164,7 +164,7 @@ export function RelationEditorBody({ editor, layout = 'overlay', picker }: Relat
 					<Button
 						type='button'
 						variant='ghost'
-						size='sm'
+						size={layout === 'section' ? 'xs' : 'sm'}
 						// A leading ghost button has no visible box: pull it out by its padding so its
 						// icon lines up with the content above.
 						className={(capability.canLink || editor.linkPending) && !showPicker ? undefined : '-ms-2'}
@@ -177,7 +177,7 @@ export function RelationEditorBody({ editor, layout = 'overlay', picker }: Relat
 					</Button>
 					{/* In the cell editor, Clear is in the shared footer. */}
 					{layout === 'section' && !isList && capability.canUnlink && hasLink ? (
-						<Button type='button' variant='ghost' size='sm' disabled={saving} onClick={editor.clear}>
+						<Button type='button' variant='ghost' size='xs' disabled={saving} onClick={editor.clear}>
 							Clear link
 						</Button>
 					) : null}

@@ -4,19 +4,21 @@
 // its linked records, previous/next through the grid's rows, and delete.
 
 import { useMemo, useRef, useState } from 'react';
-import { ChevronDown, ChevronLeft, ChevronUp, Trash2 } from 'lucide-react';
+import { ChevronDown, ChevronLeft, ChevronUp, Info, Trash2 } from 'lucide-react';
 
 import { readCellError, resolveRowIdentity, type TableModel } from '@constructive-io/data';
 import { pageContext, rowIdentityToPageContextId } from '@constructive-io/data/page-context';
 import { Button } from '@constructive-io/ui/button';
+import { Popover, PopoverContent, PopoverTrigger } from '@constructive-io/ui/popover';
 import { SheetDescription, SheetHeader, SheetTitle } from '@constructive-io/ui/sheet';
 
 import type { CellTypeRegistry } from '../cell-types/cell-type-registry';
 import { writeErrorMessages } from '../grid/feedback/write-errors';
 import type { SheetsOpenRecordRequest } from '../relations/relation-navigation';
+import { isCompactUuidField } from '../utils/uuid.utils';
 import { RecordDisplayOptionsProvider, useRecordDisplayOptions, type RecordMediaVariant } from './record-display-options';
-import { RecordField } from './record-field';
-import { recordFieldCell, recordLayout } from './record-layout';
+import { CopyValueButton, RecordField } from './record-field';
+import { recordFieldCell, recordLayout, type RecordLayoutItem } from './record-layout';
 import type { RecordRelationSectionComponent } from './record-relation-section';
 import { identifierOfKey, recordTitle, type RecordPanelRecordEntry } from './record-target';
 import { useRecord } from './use-record';
@@ -56,6 +58,82 @@ export interface RecordViewProps {
 
 function operationIssue(model: TableModel, operation: 'delete'): string | null {
 	return model.issues.find((issue) => issue.scope === 'operation' && issue.target === operation)?.message ?? null;
+}
+
+type RecordFieldLayoutItem = Extract<RecordLayoutItem, { kind: 'field' }>;
+
+function isTuckedRecordIdField(item: RecordLayoutItem): item is RecordFieldLayoutItem {
+	return item.kind === 'field' && item.readOnlyReason !== null && isCompactUuidField(item.cellType, item.field.name);
+}
+
+function RecordIdInfoPopover({
+	items,
+	model,
+	record,
+	registry,
+}: {
+	items: readonly RecordFieldLayoutItem[];
+	model: TableModel;
+	record: Readonly<Record<string, unknown>>;
+	registry: CellTypeRegistry;
+}) {
+	const entries = items.map((item) => {
+		const cell = recordFieldCell(registry, model, item, record[item.field.name], readCellError(record, item.field.name) !== null);
+		return {
+			name: item.field.name,
+			label: item.field.label,
+			displayData: cell.displayData,
+		};
+	});
+	const label = entries.length === 1 ? 'Record ID' : 'Record IDs';
+	return (
+		<Popover>
+			<PopoverTrigger openOnHover delay={100} closeDelay={150} asChild>
+				<Button
+					size='icon-xs'
+					variant='ghost'
+					className='text-muted-foreground hover:text-foreground'
+					aria-label={label}
+					data-slot='record-id-info-trigger'
+				>
+					<Info aria-hidden className='size-4' />
+				</Button>
+			</PopoverTrigger>
+			<PopoverContent
+				align='end'
+				side='bottom'
+				sideOffset={6}
+				data-slot='record-id-info-popover'
+				className='w-auto max-w-96 min-w-56 p-2.5'
+			>
+				<div className='flex flex-col gap-2'>
+					<p className='text-muted-foreground text-[11px] font-medium'>{label}</p>
+					<div className='flex flex-col gap-1.5'>
+						{entries.map((entry) => (
+							<div
+								key={entry.name}
+								data-slot='record-id-info-row'
+								data-field={entry.name}
+								className='border-border/50 bg-muted/40 flex items-center justify-between gap-2 rounded-md border py-1 ps-2.5 pe-1'
+							>
+								<div className='min-w-0 flex-1'>
+									{entries.length > 1 ? (
+										<p className='text-muted-foreground text-[10px] font-medium'>{entry.label}</p>
+									) : null}
+									<p className='text-foreground font-mono text-xs tabular-nums break-all select-all'>
+										{entry.displayData || 'Empty'}
+									</p>
+								</div>
+								{entry.displayData ? (
+									<CopyValueButton text={entry.displayData} label={entry.label} />
+								) : null}
+							</div>
+						))}
+					</div>
+				</div>
+			</PopoverContent>
+		</Popover>
+	);
 }
 
 export function RecordView({
@@ -107,6 +185,15 @@ export function RecordView({
 		() => (model ? recordLayout(model, { mode: 'update', row: record, withRelations: RelationSection !== null, typeOverrides, mediaReason }) : []),
 		[model, record, RelationSection, typeOverrides, mediaReason],
 	);
+	const { idFields, visibleLayout } = useMemo(() => {
+		const tucked: RecordFieldLayoutItem[] = [];
+		const visible: RecordLayoutItem[] = [];
+		for (const item of layout) {
+			if (isTuckedRecordIdField(item)) tucked.push(item);
+			else visible.push(item);
+		}
+		return visible.length > 0 ? { idFields: tucked, visibleLayout: visible } : { idFields: [], visibleLayout: layout };
+	}, [layout]);
 
 	const title = model && record ? recordTitle(model, record) : entry.label || 'Loading record…';
 	const identity = data.metaTable && record && !data.error ? resolveRowIdentity(data.metaTable, entry.key) : undefined;
@@ -137,9 +224,9 @@ export function RecordView({
 			{...(identity?.status === 'identified' && pageContext.record({
 				entity: identity.identity.tableName, id: rowIdentityToPageContextId(identity.identity), label: title, state: ['open'],
 			}))}
-			className='flex min-h-0 flex-1 flex-col gap-5'
+			className='flex min-h-0 flex-1 flex-col gap-4'
 		>
-			<HeaderTag className={surface === 'sheet' ? 'gap-2' : 'flex flex-col gap-2.5'}>
+			<HeaderTag className={surface === 'sheet' ? 'border-border/50 gap-2 border-b pb-3' : 'border-border/50 flex flex-col gap-2 border-b pb-3'}>
 				{/* Pulled up so its icons share a center line with the panel's close button. */}
 				<div className={displayOptions.inStackCard ? 'flex items-center gap-2' : '-mt-1.5 flex items-center gap-1'}>
 					{onBack ? (
@@ -154,7 +241,10 @@ export function RecordView({
 					) : (
 						<span className='text-muted-foreground truncate text-xs font-medium'>{entry.tableName}</span>
 					)}
-					<div className='ms-auto flex items-center gap-1'>
+					<div className='ms-auto flex items-center gap-0.5'>
+						{model && record && idFields.length > 0 ? (
+							<RecordIdInfoPopover items={idFields} model={model} record={record} registry={registry} />
+						) : null}
 						{navigation ? (
 							<>
 								<Button
@@ -258,8 +348,8 @@ export function RecordView({
 					showMediaVariantToggle={showMediaToggle}
 					onMediaVariantChange={setMediaVariant}
 				>
-					<div className='flex flex-col gap-5'>
-						{layout.map((item) =>
+					<div className='flex flex-col gap-3.5'>
+						{visibleLayout.map((item) =>
 							item.kind === 'field' ? (
 								<RecordField
 									key={item.field.name}
