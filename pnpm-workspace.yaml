@@ -8,7 +8,7 @@ packages:
 # Most malicious releases are found and yanked well inside that window.
 minimumReleaseAge: 2880
 
-# Exempt from the wait: 8 scope glob(s), 40 first-party package(s).
+# Exempt from the wait: 8 scope glob(s), 48 first-party package(s).
 # First-party membership comes from what pyramation publishes on npm — waiting on your own release protects nothing.
 minimumReleaseAgeExclude:
   - "@constructive-db/*"
@@ -23,6 +23,10 @@ minimumReleaseAgeExclude:
   - "@agentic-kit/metering"
   - "@agentic-kit/ollama"
   - "@agentic-kit/protocol"
+  - "@latex2js/macros"
+  - "@latex2js/pstricks"
+  - "@latex2js/settings"
+  - "@latex2js/utils"
   - etag-hash
   - gql-ast
   - graphile-bucket-provisioner-plugin
@@ -45,7 +49,11 @@ minimumReleaseAgeExclude:
   - graphile-upload-plugin
   - inflekt
   - komoji
+  - latex2js
+  - latex2react
   - makage
+  - mathjaxjs
+  - mathjaxjs-react
   - mime-bytes
   - nested-obj
   - node-type-registry

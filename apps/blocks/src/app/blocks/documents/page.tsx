@@ -235,6 +235,21 @@ export default function DocumentsPage() {
       </DocSection>
 
       <DocSection
+        description="Edit and validate interactive LaTeX in a form, then preview a .tex file in cell, card, and full slots."
+        id="latex"
+        title="LaTeX pack"
+      >
+        <ApplicationBlockShowcasePreview
+          block={{
+            title: 'LaTeX pack',
+            previewHeight: 1050,
+            previewDescription: '',
+          }}
+          previewPath={withBase('/blocks/documents/latex/')}
+        />
+      </DocSection>
+
+      <DocSection
         description="Edit PostGIS geometry and geography columns or bound coordinates, and preview GeoJSON files in cell, card, and full slots."
         id="postgis"
         title="PostGIS and GeoJSON"

@@ -39,6 +39,7 @@
     "@constructive-io/forms-markdown": "workspace:*",
     "@constructive-io/forms-postgis": "workspace:*",
     "@constructive-io/graphql-types": "^3.4.3",
+    "@constructive-io/latex": "workspace:*",
     "@constructive-io/schema-builder": "workspace:*",
     "@constructive-io/sdk": "1.28.1",
     "@constructive-io/sheets": "workspace:*",

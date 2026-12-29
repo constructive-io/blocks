@@ -22,6 +22,7 @@
 @source '../../../../packages/blocks-ui/src';
 @source '../../../../packages/forms-markdown/src';
 @source '../../../../packages/forms-postgis/src';
+@source '../../../../packages/latex/src';
 
 html {
   scroll-padding-top: 4.5rem;

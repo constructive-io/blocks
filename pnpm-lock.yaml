@@ -74,6 +74,9 @@ importers:
       '@constructive-io/graphql-types':
         specifier: ^3.4.3
         version: 3.14.0
+      '@constructive-io/latex':
+        specifier: workspace:*
+        version: link:../../packages/latex
       '@constructive-io/schema-builder':
         specifier: workspace:*
         version: link:../../packages/schema-builder
@@ -658,6 +661,64 @@ importers:
         specifier: ^5.1.2
         version: 5.1.2(@types/node@24.19.4)(jsdom@26.1.0)(msw@2.15.0(@types/node@24.19.4)(typescript@5.9.3))(vite@7.3.6(@types/node@24.19.4)(jiti@2.7.0)(lightningcss@1.32.0)(tsx@4.23.1)(yaml@2.9.0))
     publishDirectory: dist
+
+  packages/latex:
+    dependencies:
+      latex2js:
+        specifier: ^4.6.2
+        version: 4.6.2
+      latex2react:
+        specifier: ^4.5.2
+        version: 4.5.2(react-dom@19.3.0(react@19.3.0))(react@19.3.0)
+      lucide-react:
+        specifier: ^0.525.0
+        version: 0.525.0(react@19.3.0)
+    devDependencies:
+      '@base-ui/react':
+        specifier: ^1.0.0
+        version: 1.6.0(@types/react@19.3.0)(react-dom@19.3.0(react@19.3.0))(react@19.3.0)
+      '@constructive-io/blocks-ui':
+        specifier: workspace:*
+        version: link:../blocks-ui
+      '@constructive-io/ui':
+        specifier: workspace:*
+        version: link:../ui
+      '@testing-library/react':
+        specifier: ^16.3.1
+        version: 16.3.2(@testing-library/dom@10.4.1)(@types/react-dom@19.2.3(@types/react@19.3.0))(@types/react@19.3.0)(react-dom@19.3.0(react@19.3.0))(react@19.3.0)
+      '@types/react':
+        specifier: ^19.3.0
+        version: 19.3.0
+      '@types/react-dom':
+        specifier: ^19.2.3
+        version: 19.2.3(@types/react@19.3.0)
+      blocks-renderer:
+        specifier: workspace:^
+        version: link:../blocks-renderer/dist
+      blocks-schema:
+        specifier: workspace:^
+        version: link:../blocks-schema/dist
+      jsdom:
+        specifier: ^26.1.0
+        version: 26.1.0
+      react:
+        specifier: ^19.3.0
+        version: 19.3.0
+      react-dom:
+        specifier: ^19.3.0
+        version: 19.3.0(react@19.3.0)
+      tsrs:
+        specifier: 7.1.0-beta.tsrs5
+        version: 7.1.0-beta.tsrs5
+      tsup:
+        specifier: ^8.5.1
+        version: 8.5.1(jiti@2.7.0)(postcss@8.5.19)(tsx@4.23.1)(typescript@5.9.3)(yaml@2.9.0)
+      typescript:
+        specifier: ^5.9.3
+        version: 5.9.3
+      vitest:
+        specifier: ^5.1.2
+        version: 5.1.2(@types/node@24.19.4)(jsdom@26.1.0)(msw@2.15.0(@types/node@24.19.4)(typescript@5.9.3))(vite@7.3.6(@types/node@24.19.4)(jiti@2.7.0)(lightningcss@1.32.0)(tsx@4.23.1)(yaml@2.9.0))
 
   packages/meta-to-blocks:
     dependencies:
@@ -2367,6 +2428,18 @@ packages:
 
   '@keyv/serialize@1.1.1':
     resolution: {integrity: sha512-dXn3FZhPv0US+7dtJsIi2R+c7qWYiReoEh5zUntWCf4oSpMNib8FDhSoed6m3QyZdx5hK7iLFkYk3rNxwt8vTA==}
+
+  '@latex2js/macros@3.3.0':
+    resolution: {integrity: sha512-XbxAs0LzpTKZ6h8yQMPhKmNe3Kn9WS7zrcK3NCHwGOZnXH0T5aP07g9MiPlZGr+vKHLM0OWTYhPyW+zjoIyC5w==}
+
+  '@latex2js/pstricks@4.3.0':
+    resolution: {integrity: sha512-aEqH3mx5aYPkbHBg3eoqiORtUQyVroeU4ltWq8IYU2aVnYm4Z34lPKL0D2vNv74iOG+2SWtSSTnqYSnh9lgJww==}
+
+  '@latex2js/settings@4.3.0':
+    resolution: {integrity: sha512-UMaEotA6OosVJuvNVk/5xrols33Vlz7s4kUZpAF5g7iymnnNdKC5nuL5pXyXAAC3Fezv5/gxcKHr3PP6wi5UAw==}
+
+  '@latex2js/utils@4.3.0':
+    resolution: {integrity: sha512-b8wEcHmS+17cWgV6KbvOpyNA97GMvlHNjjizh/EkHNYGlbGDPBfTnXSt5AABevCvEtaaCy0Auspn1C7k8SBK6w==}
 
   '@lerna/create@8.2.4':
     resolution: {integrity: sha512-A8AlzetnS2WIuhijdAzKUyFpR5YbLLfV3luQ4lzBgIBgRfuoBDZeF+RSZPhra+7A6/zTUlrbhKZIOi/MNhqgvQ==}
@@ -7247,6 +7320,15 @@ packages:
   komoji@0.9.3:
     resolution: {integrity: sha512-+X5iBR2Ou92rE+myGboZdeSr6HzN7d661FD7W2jXmhBiebqTdvHFi/VdHsIOVmj7Hk9hFlUIDbjaUSiYvWuIvw==}
 
+  latex2js@4.6.2:
+    resolution: {integrity: sha512-usc4RErkIyoOX9MADkr/XLPCivKDKy3ShMX04O88qnD/aHAksB6a1FVtTq9zkpg0sDDBeKO8qxzbfAbKmM09YQ==}
+
+  latex2react@4.5.2:
+    resolution: {integrity: sha512-iqAZB4sxeut3SOuLVMugyniLQOykcrdGO8DBndH38gd/5xS1dIsvk2Oq77W50z110PHosa7VNyyPUMsj1m5HRw==}
+    peerDependencies:
+      react: '>=16.8.0'
+      react-dom: '>=16.8.0'
+
   leaflet@1.9.4:
     resolution: {integrity: sha512-nxS1ynzJOmOlHp+iL3FyWqK89GtNL8U8rvlMOsQdTTssxZwCXh8N2NB3GDQOL+YR3XnWyZAxwQixURb+FA74PA==}
 
@@ -7515,6 +7597,14 @@ packages:
   math-intrinsics@1.1.0:
     resolution: {integrity: sha512-/IXtbwEk5HTPyEwyKX6hGkYXxM9nbj64B+ilVJnC/R6B0pH5G4V3b0pVbL7DBj4tkhBAppbQUlf6F6Xl9LHu1g==}
     engines: {node: '>= 0.4'}
+
+  mathjaxjs-react@4.3.0:
+    resolution: {integrity: sha512-l4aAocmiVvlu/neUawD0NL7TQcgs7n2aeVU2cCCPb3fWe5/oTRbotdFYxuLb5abWnBIpbNMMm3lJ2R+kgmufEw==}
+    peerDependencies:
+      react: ^18.0.0 || ^19.0.0
+
+  mathjaxjs@4.3.0:
+    resolution: {integrity: sha512-E2w+HIrwJ2ZLONEZF/mM70hQ6wK6XSaTkcFZVMnTKMDOfvHYJiFMuqYZC82xSNx6hzKvl/MFj74SDN0+EwpoQQ==}
 
   mdast-util-to-hast@13.2.1:
     resolution: {integrity: sha512-cctsq2wp5vTsLIcaymblUriiTcZd0CwWtCbLvrOzYCDZoWyMNV8sZ7krj09FSnsiJi3WVsHLM4k6Dq/yaPyCXA==}
@@ -12141,6 +12231,19 @@ snapshots:
       keyv: 5.6.0
 
   '@keyv/serialize@1.1.1': {}
+
+  '@latex2js/macros@3.3.0': {}
+
+  '@latex2js/pstricks@4.3.0':
+    dependencies:
+      '@latex2js/settings': 4.3.0
+      '@latex2js/utils': 4.3.0
+
+  '@latex2js/settings@4.3.0':
+    dependencies:
+      '@latex2js/utils': 4.3.0
+
+  '@latex2js/utils@4.3.0': {}
 
   '@lerna/create@8.2.4(@types/node@24.13.3)(encoding@0.1.13)(typescript@5.9.3)':
     dependencies:
@@ -18034,6 +18137,24 @@ snapshots:
 
   komoji@0.9.3: {}
 
+  latex2js@4.6.2:
+    dependencies:
+      '@latex2js/pstricks': 4.3.0
+      '@latex2js/settings': 4.3.0
+      '@latex2js/utils': 4.3.0
+      entities: 6.0.1
+
+  latex2react@4.5.2(react-dom@19.3.0(react@19.3.0))(react@19.3.0):
+    dependencies:
+      '@latex2js/macros': 3.3.0
+      '@latex2js/pstricks': 4.3.0
+      '@latex2js/utils': 4.3.0
+      latex2js: 4.6.2
+      mathjaxjs: 4.3.0
+      mathjaxjs-react: 4.3.0(react@19.3.0)
+      react: 19.3.0
+      react-dom: 19.3.0(react@19.3.0)
+
   leaflet@1.9.4: {}
 
   lerna@8.2.4(@types/node@24.13.3)(encoding@0.1.13):
@@ -18369,6 +18490,13 @@ snapshots:
       remove-accents: 0.5.0
 
   math-intrinsics@1.1.0: {}
+
+  mathjaxjs-react@4.3.0(react@19.3.0):
+    dependencies:
+      mathjaxjs: 4.3.0
+      react: 19.3.0
+
+  mathjaxjs@4.3.0: {}
 
   mdast-util-to-hast@13.2.1:
     dependencies:

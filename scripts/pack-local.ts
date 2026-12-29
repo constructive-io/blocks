@@ -21,7 +21,8 @@ const packages = [
   'flow-to-blocks',
   '@constructive-io/blocks-ui',
   '@constructive-io/forms-markdown',
-  '@constructive-io/forms-postgis'
+  '@constructive-io/forms-postgis',
+  '@constructive-io/latex'
 ];
 
 function run(command: string, args: string[], options?: { ignoreLifecycleScripts?: boolean }): Promise<void> {
