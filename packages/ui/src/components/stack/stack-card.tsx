@@ -26,9 +26,9 @@ const reducedMotionTransition = { duration: 0 } as const;
 
 /** Veil strength by number of cards in front; deeper cards recede further. */
 function getPeekVeilOpacity(cardsAbove: number) {
-	if (cardsAbove <= 1) return 'opacity-40 dark:opacity-35';
-	if (cardsAbove === 2) return 'opacity-50 dark:opacity-45';
-	return 'opacity-60 dark:opacity-55';
+	if (cardsAbove <= 1) return 'opacity-50 dark:opacity-45';
+	if (cardsAbove === 2) return 'opacity-60 dark:opacity-55';
+	return 'opacity-70 dark:opacity-65';
 }
 
 export type StackCardProps = {
@@ -301,7 +301,7 @@ function StackCardInner({
 					!hasPeekZone
 						? 'opacity-0'
 						: isPeekHovered || peekGestures.isDragging
-							? 'opacity-15'
+							? 'opacity-20'
 							: getPeekVeilOpacity(totalCards - index - 1),
 				)}
 				style={{ zIndex }}
