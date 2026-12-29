@@ -58,10 +58,10 @@ export function SettingsMenuCard({
 						aria-current={active || undefined}
 						title={section.subtitle}
 						onClick={() => onSelectSection(section)}
-						className="h-auto min-h-15 w-full justify-start gap-3 rounded-lg px-3 py-2.5 text-start group-data-[is-peeking=true]/stack-card:px-0 aria-[current=true]:border-border aria-[current=true]:bg-muted/80"
+						className="h-auto min-h-15 w-full justify-start gap-3 rounded-lg px-3 py-2.5 text-start group-data-[is-peeking=true]/stack-card:gap-2 group-data-[is-peeking=true]/stack-card:px-1.5 aria-[current=true]:border-border aria-[current=true]:bg-muted/80"
 					>
-						<span className="flex size-9 shrink-0 items-center justify-center rounded-md bg-muted text-muted-foreground group-data-[is-peeking=true]/stack-card:hidden">
-							<Icon aria-hidden="true" />
+						<span className="flex size-9 shrink-0 items-center justify-center rounded-md bg-muted text-muted-foreground">
+							<Icon aria-hidden="true" className="size-5" />
 						</span>
 						<span className="grid min-w-0 flex-1 gap-0.5">
 							<span className="truncate font-semibold">{section.title}</span>
