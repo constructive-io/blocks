@@ -283,13 +283,20 @@ function toFiniteNumber(value: unknown): number | null {
 	return null;
 }
 
+const ISO_NAIVE_DATETIME_RE = /^\d{4}-\d{2}-\d{2}[T ]\d{2}:\d{2}(:\d{2}(\.\d+)?)?$/;
+
 function toTimestamp(value: unknown): number | null {
 	if (value instanceof Date) {
 		const ms = value.getTime();
 		return Number.isNaN(ms) ? null : ms;
 	}
-	if (typeof value === 'string' && ISO_DATE_RE.test(value.trim())) {
-		const ms = Date.parse(value.trim());
+	if (typeof value === 'string') {
+		const trimmed = value.trim();
+		if (!ISO_DATE_RE.test(trimmed)) return null;
+		const normalized = ISO_NAIVE_DATETIME_RE.test(trimmed)
+			? `${trimmed.replace(' ', 'T')}Z`
+			: trimmed;
+		const ms = Date.parse(normalized);
 		return Number.isNaN(ms) ? null : ms;
 	}
 	return null;
