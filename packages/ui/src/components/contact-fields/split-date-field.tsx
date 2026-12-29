@@ -78,7 +78,9 @@ function controlBoxClass({
 
 function toIso(year: number | null, month: number | null, day: number | null): string {
 	if (!year || !month || !day) return '';
-	if (year < 1000 || year > 9999 || month < 1 || month > 12 || day < 1 || day > 31) return '';
+	if (year < 1000 || year > 9999 || month < 1 || month > 12 || day < 1) return '';
+	const daysInMonth = new Date(Date.UTC(year, month, 0)).getUTCDate();
+	if (day > daysInMonth) return '';
 	return `${String(year).padStart(4, '0')}-${String(month).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
 }
 
@@ -115,6 +117,15 @@ export function SplitDateField({
 }: SplitDateFieldProps) {
 	const [monthOpen, setMonthOpen] = React.useState(false);
 	const current = normalizeSplitDateValue(value);
+	const [dayInput, setDayInput] = React.useState(() => (current.day === null ? '' : String(current.day)));
+	React.useEffect(() => {
+		const nextText = current.day === null ? '' : String(current.day);
+		setDayInput((prev) => {
+			if (current.day === null && prev === '0') return prev;
+			if (current.day !== null && Number(prev) === current.day && /^0\d$/.test(prev)) return prev;
+			return nextText;
+		});
+	}, [current.day]);
 	const baseId = id ?? name ?? 'split-date';
 
 	const update = (patch: Partial<Pick<SplitDateValue, 'month' | 'day' | 'year'>>) => {
@@ -190,7 +201,7 @@ export function SplitDateField({
 					maxLength={2}
 					aria-label="Day"
 					placeholder="Day"
-					value={current.day === null ? '' : String(current.day)}
+					value={dayInput}
 					disabled={disabled}
 					readOnly={readOnly}
 					required={required}
@@ -198,11 +209,22 @@ export function SplitDateField({
 					onChange={(event) => {
 						const digits = event.target.value.replace(/\D/g, '').slice(0, 2);
 						if (!digits) {
+							setDayInput('');
 							update({ day: null });
 							return;
 						}
-						const parsed = Math.min(31, Math.max(1, Number(digits)));
-						update({ day: parsed });
+						const raw = Number(digits);
+						if (raw === 0) {
+							setDayInput(digits);
+							update({ day: null });
+							return;
+						}
+						const clamped = Math.min(31, raw);
+						setDayInput(clamped !== raw ? String(clamped) : digits);
+						update({ day: clamped });
+					}}
+					onBlur={() => {
+						setDayInput(current.day === null ? '' : String(current.day));
 					}}
 					className="h-full w-full min-w-0 rounded-[inherit] bg-transparent px-3 text-sm tabular-nums outline-none placeholder:text-subtle-foreground disabled:cursor-not-allowed"
 				/>
