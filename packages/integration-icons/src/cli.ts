@@ -142,14 +142,18 @@ async function runExport(options: ExportOptions): Promise<void> {
     variantsToWrite.add('mono');
   }
 
+  // Contact-sheet mono tiles sit on a dark field; default currentColor→black would vanish in <img>.
+  const monoColorForWrite =
+    options.monoColor ?? (options.contactSheet ? '#f5f5f4' : undefined);
+
   let written = 0;
   for (const variant of variantsToWrite) {
     const variantDir = path.join(outDir, variant);
     await mkdir(variantDir, { recursive: true });
     for (const icon of selected) {
       let svg = readIconSvg(icon.slug, variant);
-      if (variant === 'mono' && options.monoColor) {
-        svg = applyMonoColor(svg, options.monoColor);
+      if (variant === 'mono' && monoColorForWrite) {
+        svg = applyMonoColor(svg, monoColorForWrite);
       }
       await writeFile(path.join(variantDir, `${icon.slug}.svg`), svg, 'utf8');
       written += 1;
