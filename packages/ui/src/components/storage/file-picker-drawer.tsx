@@ -1350,7 +1350,17 @@ export function StorageFilePickerDrawer({
 			for (const obj of chosen) {
 				try {
 					const url = obj.downloadUrl ?? (await transport.getDownloadUrl(obj.id));
-					if (url && typeof window !== 'undefined') {
+					if (!url) continue;
+					if (typeof document !== 'undefined') {
+						const anchor = document.createElement('a');
+						anchor.href = url;
+						anchor.download = objectDisplayName(obj);
+						anchor.rel = 'noopener noreferrer';
+						anchor.style.display = 'none';
+						document.body.appendChild(anchor);
+						anchor.click();
+						anchor.remove();
+					} else if (typeof window !== 'undefined') {
 						window.open(url, '_blank', 'noopener,noreferrer');
 					}
 				} catch (err) {
