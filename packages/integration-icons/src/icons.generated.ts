@@ -34,7 +34,8 @@ export const icons = [
     category: "Email & communications",
     group: "Video & WebRTC",
     color: "color/agora.svg",
-    mono: "mono/agora.svg"
+    mono: "mono/agora.svg",
+    darkMono: true
   },
   {
     slug: "airtable",
@@ -106,7 +107,8 @@ export const icons = [
     category: "Business & productivity",
     group: "Analytics",
     color: "color/amplitude.svg",
-    mono: "mono/amplitude.svg"
+    mono: "mono/amplitude.svg",
+    darkMono: true
   },
   {
     slug: "ansible",
@@ -114,7 +116,8 @@ export const icons = [
     category: "Infrastructure",
     group: "Infrastructure",
     color: "color/ansible.svg",
-    mono: "mono/ansible.svg"
+    mono: "mono/ansible.svg",
+    darkMono: true
   },
   {
     slug: "ant-ling",
@@ -130,7 +133,8 @@ export const icons = [
     category: "Bonus: brands already in the company logo sets",
     group: "Bonus: brands already in the company logo sets",
     color: "color/anthropic.svg",
-    mono: "mono/anthropic.svg"
+    mono: "mono/anthropic.svg",
+    darkMono: true
   },
   {
     slug: "apify",
@@ -162,7 +166,8 @@ export const icons = [
     category: "Bonus: brands already in the company logo sets",
     group: "Bonus: brands already in the company logo sets",
     color: "color/apple.svg",
-    mono: "mono/apple.svg"
+    mono: "mono/apple.svg",
+    darkMono: true
   },
   {
     slug: "apple-apns",
@@ -170,7 +175,8 @@ export const icons = [
     category: "Email & communications",
     group: "Push notifications",
     color: "color/apple-apns.svg",
-    mono: "mono/apple-apns.svg"
+    mono: "mono/apple-apns.svg",
+    darkMono: true
   },
   {
     slug: "argocd",
@@ -210,7 +216,8 @@ export const icons = [
     category: "Business & productivity",
     group: "CRM",
     color: "color/attio.svg",
-    mono: "mono/attio.svg"
+    mono: "mono/attio.svg",
+    darkMono: true
   },
   {
     slug: "auth0",
@@ -314,7 +321,8 @@ export const icons = [
     category: "AI",
     group: "AI",
     color: "color/baseten.svg",
-    mono: "mono/baseten.svg"
+    mono: "mono/baseten.svg",
+    darkMono: true
   },
   {
     slug: "bigcommerce",
@@ -322,7 +330,8 @@ export const icons = [
     category: "Business & productivity",
     group: "E-commerce",
     color: "color/bigcommerce.svg",
-    mono: "mono/bigcommerce.svg"
+    mono: "mono/bigcommerce.svg",
+    darkMono: true
   },
   {
     slug: "bitbucket",
@@ -346,7 +355,8 @@ export const icons = [
     category: "Media & file APIs",
     group: "AI image & video",
     color: "color/black-forest-labs.svg",
-    mono: "mono/black-forest-labs.svg"
+    mono: "mono/black-forest-labs.svg",
+    darkMono: true
   },
   {
     slug: "bolt",
@@ -370,7 +380,8 @@ export const icons = [
     category: "Common application APIs",
     group: "Payments",
     color: "color/braintree.svg",
-    mono: "mono/braintree.svg"
+    mono: "mono/braintree.svg",
+    darkMono: true
   },
   {
     slug: "brave-search",
@@ -394,7 +405,8 @@ export const icons = [
     category: "Common application APIs",
     group: "Web scraping",
     color: "color/bright-data.svg",
-    mono: "mono/bright-data.svg"
+    mono: "mono/bright-data.svg",
+    darkMono: true
   },
   {
     slug: "browserbase",
@@ -410,7 +422,8 @@ export const icons = [
     category: "Common application APIs",
     group: "Browser automation",
     color: "color/browserless.svg",
-    mono: "mono/browserless.svg"
+    mono: "mono/browserless.svg",
+    darkMono: true
   },
   {
     slug: "browserstack",
@@ -466,7 +479,8 @@ export const icons = [
     category: "Common application APIs",
     group: "Scheduling",
     color: "color/cal-com.svg",
-    mono: "mono/cal-com.svg"
+    mono: "mono/cal-com.svg",
+    darkMono: true
   },
   {
     slug: "calendly",
@@ -490,7 +504,8 @@ export const icons = [
     category: "Networking, DNS & security",
     group: "Fraud detection",
     color: "color/castle.svg",
-    mono: "mono/castle.svg"
+    mono: "mono/castle.svg",
+    darkMono: true
   },
   {
     slug: "cerebras",
@@ -530,7 +545,8 @@ export const icons = [
     category: "CI/CD",
     group: "CI/CD",
     color: "color/circleci.svg",
-    mono: "mono/circleci.svg"
+    mono: "mono/circleci.svg",
+    darkMono: true
   },
   {
     slug: "citus",
@@ -767,7 +783,8 @@ export const icons = [
     category: "AI",
     group: "AI",
     color: "color/cognition.svg",
-    mono: "mono/cognition.svg"
+    mono: "mono/cognition.svg",
+    darkMono: true
   },
   {
     slug: "constructive",
@@ -783,7 +800,8 @@ export const icons = [
     category: "Containers",
     group: "Containers",
     color: "color/containerd.svg",
-    mono: "mono/containerd.svg"
+    mono: "mono/containerd.svg",
+    darkMono: true
   },
   {
     slug: "convoy",
@@ -904,7 +922,8 @@ export const icons = [
     group: "Credentials and protocols",
     color: "color/cred-mcp.svg",
     mono: "mono/cred-mcp.svg",
-    envVar: "MCP_AUTH_TOKEN"
+    envVar: "MCP_AUTH_TOKEN",
+    darkMono: true
   },
   {
     slug: "cred-mtls",
@@ -922,7 +941,8 @@ export const icons = [
     group: "Credentials and protocols",
     color: "color/cred-oauth.svg",
     mono: "mono/cred-oauth.svg",
-    envVar: "OAUTH_CLIENT_SECRET"
+    envVar: "OAUTH_CLIENT_SECRET",
+    darkMono: true
   },
   {
     slug: "cred-openid-connect",
@@ -1035,7 +1055,8 @@ export const icons = [
     category: "Developer tools",
     group: "Developer tools",
     color: "color/cursor.svg",
-    mono: "mono/cursor.svg"
+    mono: "mono/cursor.svg",
+    darkMono: true
   },
   {
     slug: "customer-io",
@@ -1059,7 +1080,8 @@ export const icons = [
     category: "Email & communications",
     group: "Video & WebRTC",
     color: "color/daily.svg",
-    mono: "mono/daily.svg"
+    mono: "mono/daily.svg",
+    darkMono: true
   },
   {
     slug: "datadog",
@@ -1083,7 +1105,8 @@ export const icons = [
     category: "Common application APIs",
     group: "Translation",
     color: "color/deepl.svg",
-    mono: "mono/deepl.svg"
+    mono: "mono/deepl.svg",
+    darkMono: true
   },
   {
     slug: "deepseek",
@@ -1099,7 +1122,8 @@ export const icons = [
     category: "Languages & runtimes",
     group: "Languages & runtimes",
     color: "color/deno.svg",
-    mono: "mono/deno.svg"
+    mono: "mono/deno.svg",
+    darkMono: true
   },
   {
     slug: "devsms",
@@ -1115,7 +1139,8 @@ export const icons = [
     category: "Common application APIs",
     group: "Shipping",
     color: "color/dhl.svg",
-    mono: "mono/dhl.svg"
+    mono: "mono/dhl.svg",
+    darkMono: true
   },
   {
     slug: "digicert",
@@ -1171,7 +1196,8 @@ export const icons = [
     category: "Common application APIs",
     group: "Electronic signatures",
     color: "color/documenso.svg",
-    mono: "mono/documenso.svg"
+    mono: "mono/documenso.svg",
+    darkMono: true
   },
   {
     slug: "docusign",
@@ -1195,7 +1221,8 @@ export const icons = [
     category: "CI/CD",
     group: "CI/CD",
     color: "color/drone.svg",
-    mono: "mono/drone.svg"
+    mono: "mono/drone.svg",
+    darkMono: true
   },
   {
     slug: "dropbox",
@@ -1259,7 +1286,8 @@ export const icons = [
     category: "Email & communications",
     group: "Voice AI",
     color: "color/elevenlabs.svg",
-    mono: "mono/elevenlabs.svg"
+    mono: "mono/elevenlabs.svg",
+    darkMono: true
   },
   {
     slug: "envoy",
@@ -1291,7 +1319,8 @@ export const icons = [
     category: "Frameworks",
     group: "Frameworks",
     color: "color/expo.svg",
-    mono: "mono/expo.svg"
+    mono: "mono/expo.svg",
+    darkMono: true
   },
   {
     slug: "external-secrets",
@@ -1299,7 +1328,8 @@ export const icons = [
     category: "Core integrations",
     group: "Core integrations",
     color: "color/external-secrets.svg",
-    mono: "mono/external-secrets.svg"
+    mono: "mono/external-secrets.svg",
+    darkMono: true
   },
   {
     slug: "facebook",
@@ -1331,7 +1361,8 @@ export const icons = [
     category: "Common application APIs",
     group: "Shipping",
     color: "color/fedex.svg",
-    mono: "mono/fedex.svg"
+    mono: "mono/fedex.svg",
+    darkMono: true
   },
   {
     slug: "filestack",
@@ -1379,7 +1410,8 @@ export const icons = [
     category: "Common application APIs",
     group: "Feature flags",
     color: "color/flagsmith.svg",
-    mono: "mono/flagsmith.svg"
+    mono: "mono/flagsmith.svg",
+    darkMono: true
   },
   {
     slug: "fly-io",
@@ -1387,7 +1419,8 @@ export const icons = [
     category: "Deploy and CI",
     group: "Deploy and CI",
     color: "color/fly-io.svg",
-    mono: "mono/fly-io.svg"
+    mono: "mono/fly-io.svg",
+    darkMono: true
   },
   {
     slug: "forgejo",
@@ -1411,7 +1444,8 @@ export const icons = [
     category: "Networking, DNS & security",
     group: "CAPTCHA",
     color: "color/friendly-captcha.svg",
-    mono: "mono/friendly-captcha.svg"
+    mono: "mono/friendly-captcha.svg",
+    darkMono: true
   },
   {
     slug: "gandi",
@@ -1427,7 +1461,8 @@ export const icons = [
     category: "Common application APIs",
     group: "Maps & geocoding",
     color: "color/geoapify.svg",
-    mono: "mono/geoapify.svg"
+    mono: "mono/geoapify.svg",
+    darkMono: true
   },
   {
     slug: "gitea",
@@ -1443,7 +1478,8 @@ export const icons = [
     category: "Bonus: brands already in the company logo sets",
     group: "Bonus: brands already in the company logo sets",
     color: "color/github.svg",
-    mono: "mono/github.svg"
+    mono: "mono/github.svg",
+    darkMono: true
   },
   {
     slug: "github-actions",
@@ -1459,7 +1495,8 @@ export const icons = [
     category: "Bonus: brands already in the company logo sets",
     group: "Bonus: brands already in the company logo sets",
     color: "color/github-copilot.svg",
-    mono: "mono/github-copilot.svg"
+    mono: "mono/github-copilot.svg",
+    darkMono: true
   },
   {
     slug: "github-packages",
@@ -1659,7 +1696,8 @@ export const icons = [
     category: "Deploy and CI",
     group: "Deploy and CI",
     color: "color/helm.svg",
-    mono: "mono/helm.svg"
+    mono: "mono/helm.svg",
+    darkMono: true
   },
   {
     slug: "help-scout",
@@ -1731,7 +1769,8 @@ export const icons = [
     category: "Email & communications",
     group: "Email verification",
     color: "color/hunter.svg",
-    mono: "mono/hunter.svg"
+    mono: "mono/hunter.svg",
+    darkMono: true
   },
   {
     slug: "imagekit",
@@ -1747,7 +1786,8 @@ export const icons = [
     category: "Core integrations",
     group: "Core integrations",
     color: "color/imagemagick.svg",
-    mono: "mono/imagemagick.svg"
+    mono: "mono/imagemagick.svg",
+    darkMono: true
   },
   {
     slug: "imgix",
@@ -1755,7 +1795,8 @@ export const icons = [
     category: "Media & file APIs",
     group: "Image processing",
     color: "color/imgix.svg",
-    mono: "mono/imgix.svg"
+    mono: "mono/imgix.svg",
+    darkMono: true
   },
   {
     slug: "infisical",
@@ -1771,7 +1812,8 @@ export const icons = [
     category: "Messaging & queues",
     group: "Messaging & queues",
     color: "color/inngest.svg",
-    mono: "mono/inngest.svg"
+    mono: "mono/inngest.svg",
+    darkMono: true
   },
   {
     slug: "instagram",
@@ -1787,7 +1829,8 @@ export const icons = [
     category: "Business & productivity",
     group: "Customer support",
     color: "color/intercom.svg",
-    mono: "mono/intercom.svg"
+    mono: "mono/intercom.svg",
+    darkMono: true
   },
   {
     slug: "ipinfo",
@@ -1867,7 +1910,8 @@ export const icons = [
     category: "Messaging & queues",
     group: "Messaging & queues",
     color: "color/kafka.svg",
-    mono: "mono/kafka.svg"
+    mono: "mono/kafka.svg",
+    darkMono: true
   },
   {
     slug: "keycloak",
@@ -1907,7 +1951,8 @@ export const icons = [
     category: "Business & productivity",
     group: "Marketing",
     color: "color/kit.svg",
-    mono: "mono/kit.svg"
+    mono: "mono/kit.svg",
+    darkMono: true
   },
   {
     slug: "klaviyo",
@@ -1915,7 +1960,8 @@ export const icons = [
     category: "Business & productivity",
     group: "Marketing",
     color: "color/klaviyo.svg",
-    mono: "mono/klaviyo.svg"
+    mono: "mono/klaviyo.svg",
+    darkMono: true
   },
   {
     slug: "knative",
@@ -1939,7 +1985,8 @@ export const icons = [
     category: "API & GraphQL",
     group: "API & GraphQL",
     color: "color/kong.svg",
-    mono: "mono/kong.svg"
+    mono: "mono/kong.svg",
+    darkMono: true
   },
   {
     slug: "kubernetes",
@@ -1963,7 +2010,8 @@ export const icons = [
     category: "Common application APIs",
     group: "Feature flags",
     color: "color/launchdarkly.svg",
-    mono: "mono/launchdarkly.svg"
+    mono: "mono/launchdarkly.svg",
+    darkMono: true
   },
   {
     slug: "lemon-squeezy",
@@ -2043,7 +2091,8 @@ export const icons = [
     category: "Business & productivity",
     group: "Marketing",
     color: "color/mailchimp.svg",
-    mono: "mono/mailchimp.svg"
+    mono: "mono/mailchimp.svg",
+    darkMono: true
   },
   {
     slug: "mailersend",
@@ -2075,7 +2124,8 @@ export const icons = [
     category: "Email & communications",
     group: "Email testing",
     color: "color/mailtrap.svg",
-    mono: "mono/mailtrap.svg"
+    mono: "mono/mailtrap.svg",
+    darkMono: true
   },
   {
     slug: "make",
@@ -2099,7 +2149,8 @@ export const icons = [
     category: "SQL databases",
     group: "SQL databases",
     color: "color/mariadb.svg",
-    mono: "mono/mariadb.svg"
+    mono: "mono/mariadb.svg",
+    darkMono: true
   },
   {
     slug: "maven",
@@ -2115,7 +2166,8 @@ export const icons = [
     category: "Networking, DNS & security",
     group: "Fraud detection",
     color: "color/maxmind.svg",
-    mono: "mono/maxmind.svg"
+    mono: "mono/maxmind.svg",
+    darkMono: true
   },
   {
     slug: "mcp",
@@ -2123,7 +2175,8 @@ export const icons = [
     category: "AI",
     group: "AI",
     color: "color/mcp.svg",
-    mono: "mono/mcp.svg"
+    mono: "mono/mcp.svg",
+    darkMono: true
   },
   {
     slug: "meilisearch",
@@ -2131,7 +2184,8 @@ export const icons = [
     category: "Common application APIs",
     group: "Search",
     color: "color/meilisearch.svg",
-    mono: "mono/meilisearch.svg"
+    mono: "mono/meilisearch.svg",
+    darkMono: true
   },
   {
     slug: "mercury",
@@ -2139,7 +2193,8 @@ export const icons = [
     category: "Common application APIs",
     group: "Banking",
     color: "color/mercury.svg",
-    mono: "mono/mercury.svg"
+    mono: "mono/mercury.svg",
+    darkMono: true
   },
   {
     slug: "messagebird",
@@ -2147,7 +2202,8 @@ export const icons = [
     category: "Email & communications",
     group: "SMS & phone",
     color: "color/messagebird.svg",
-    mono: "mono/messagebird.svg"
+    mono: "mono/messagebird.svg",
+    darkMono: true
   },
   {
     slug: "meta",
@@ -2235,7 +2291,8 @@ export const icons = [
     category: "Common application APIs",
     group: "Banking",
     color: "color/modern-treasury.svg",
-    mono: "mono/modern-treasury.svg"
+    mono: "mono/modern-treasury.svg",
+    darkMono: true
   },
   {
     slug: "monday",
@@ -2259,7 +2316,8 @@ export const icons = [
     category: "AI",
     group: "AI",
     color: "color/moonshot-ai.svg",
-    mono: "mono/moonshot-ai.svg"
+    mono: "mono/moonshot-ai.svg",
+    darkMono: true
   },
   {
     slug: "mux",
@@ -2331,7 +2389,8 @@ export const icons = [
     category: "Frameworks",
     group: "Frameworks",
     color: "color/nextdotjs.svg",
-    mono: "mono/nextdotjs.svg"
+    mono: "mono/nextdotjs.svg",
+    darkMono: true
   },
   {
     slug: "nginx",
@@ -2347,7 +2406,8 @@ export const icons = [
     category: "Networking",
     group: "Networking",
     color: "color/ngrok.svg",
-    mono: "mono/ngrok.svg"
+    mono: "mono/ngrok.svg",
+    darkMono: true
   },
   {
     slug: "nodedotjs",
@@ -2363,7 +2423,8 @@ export const icons = [
     category: "Business & productivity",
     group: "Productivity",
     color: "color/notion.svg",
-    mono: "mono/notion.svg"
+    mono: "mono/notion.svg",
+    darkMono: true
   },
   {
     slug: "novu",
@@ -2371,7 +2432,8 @@ export const icons = [
     category: "Email & communications",
     group: "Notification infrastructure",
     color: "color/novu.svg",
-    mono: "mono/novu.svg"
+    mono: "mono/novu.svg",
+    darkMono: true
   },
   {
     slug: "npm",
@@ -2411,7 +2473,8 @@ export const icons = [
     category: "Standards and protocols",
     group: "Standards and protocols",
     color: "color/oauth.svg",
-    mono: "mono/oauth.svg"
+    mono: "mono/oauth.svg",
+    darkMono: true
   },
   {
     slug: "okta",
@@ -2427,7 +2490,8 @@ export const icons = [
     category: "Bonus: brands already in the company logo sets",
     group: "Bonus: brands already in the company logo sets",
     color: "color/ollama.svg",
-    mono: "mono/ollama.svg"
+    mono: "mono/ollama.svg",
+    darkMono: true
   },
   {
     slug: "onedrive",
@@ -2435,7 +2499,8 @@ export const icons = [
     category: "Media & file APIs",
     group: "File storage",
     color: "color/onedrive.svg",
-    mono: "mono/onedrive.svg"
+    mono: "mono/onedrive.svg",
+    darkMono: true
   },
   {
     slug: "onesignal",
@@ -2459,7 +2524,8 @@ export const icons = [
     category: "Bonus: brands already in the company logo sets",
     group: "Bonus: brands already in the company logo sets",
     color: "color/openai.svg",
-    mono: "mono/openai.svg"
+    mono: "mono/openai.svg",
+    darkMono: true
   },
   {
     slug: "openbao",
@@ -2475,7 +2541,8 @@ export const icons = [
     category: "Bonus: brands already in the company logo sets",
     group: "Bonus: brands already in the company logo sets",
     color: "color/opencode.svg",
-    mono: "mono/opencode.svg"
+    mono: "mono/opencode.svg",
+    darkMono: true
   },
   {
     slug: "openid-connect",
@@ -2507,7 +2574,8 @@ export const icons = [
     category: "Observability",
     group: "Observability",
     color: "color/opentelemetry.svg",
-    mono: "mono/opentelemetry.svg"
+    mono: "mono/opentelemetry.svg",
+    darkMono: true
   },
   {
     slug: "opentofu",
@@ -2587,7 +2655,8 @@ export const icons = [
     category: "Common application APIs",
     group: "PDF generation",
     color: "color/pdfshift.svg",
-    mono: "mono/pdfshift.svg"
+    mono: "mono/pdfshift.svg",
+    darkMono: true
   },
   {
     slug: "perplexity",
@@ -2635,7 +2704,8 @@ export const icons = [
     category: "Postgres ecosystem",
     group: "Postgres ecosystem",
     color: "color/pgbackrest.svg",
-    mono: "mono/pgbackrest.svg"
+    mono: "mono/pgbackrest.svg",
+    darkMono: true
   },
   {
     slug: "pgbouncer",
@@ -2651,7 +2721,8 @@ export const icons = [
     category: "Bonus: brands already in the company logo sets",
     group: "Bonus: brands already in the company logo sets",
     color: "color/pglite.svg",
-    mono: "mono/pglite.svg"
+    mono: "mono/pglite.svg",
+    darkMono: true
   },
   {
     slug: "pgvector",
@@ -2667,7 +2738,8 @@ export const icons = [
     category: "Vector databases",
     group: "Vector databases",
     color: "color/pinecone.svg",
-    mono: "mono/pinecone.svg"
+    mono: "mono/pinecone.svg",
+    darkMono: true
   },
   {
     slug: "pipedream",
@@ -2675,7 +2747,8 @@ export const icons = [
     category: "Business & productivity",
     group: "Automation",
     color: "color/pipedream.svg",
-    mono: "mono/pipedream.svg"
+    mono: "mono/pipedream.svg",
+    darkMono: true
   },
   {
     slug: "pipedrive",
@@ -2691,7 +2764,8 @@ export const icons = [
     category: "Common application APIs",
     group: "Banking",
     color: "color/plaid.svg",
-    mono: "mono/plaid.svg"
+    mono: "mono/plaid.svg",
+    darkMono: true
   },
   {
     slug: "planetscale",
@@ -2699,7 +2773,8 @@ export const icons = [
     category: "Database platforms",
     group: "Database platforms",
     color: "color/planetscale.svg",
-    mono: "mono/planetscale.svg"
+    mono: "mono/planetscale.svg",
+    darkMono: true
   },
   {
     slug: "plausible",
@@ -2707,7 +2782,8 @@ export const icons = [
     category: "Business & productivity",
     group: "Analytics",
     color: "color/plausible.svg",
-    mono: "mono/plausible.svg"
+    mono: "mono/plausible.svg",
+    darkMono: true
   },
   {
     slug: "playwright",
@@ -2723,7 +2799,8 @@ export const icons = [
     category: "Email & communications",
     group: "SMS & phone",
     color: "color/plivo.svg",
-    mono: "mono/plivo.svg"
+    mono: "mono/plivo.svg",
+    darkMono: true
   },
   {
     slug: "podman",
@@ -2739,7 +2816,8 @@ export const icons = [
     category: "Networking, DNS & security",
     group: "DNS",
     color: "color/porkbun.svg",
-    mono: "mono/porkbun.svg"
+    mono: "mono/porkbun.svg",
+    darkMono: true
   },
   {
     slug: "postgis",
@@ -2811,7 +2889,8 @@ export const icons = [
     category: "Email & communications",
     group: "Push notifications",
     color: "color/pusher.svg",
-    mono: "mono/pusher.svg"
+    mono: "mono/pusher.svg",
+    darkMono: true
   },
   {
     slug: "pypi",
@@ -2843,7 +2922,8 @@ export const icons = [
     category: "Business & productivity",
     group: "Accounting",
     color: "color/quickbooks.svg",
-    mono: "mono/quickbooks.svg"
+    mono: "mono/quickbooks.svg",
+    darkMono: true
   },
   {
     slug: "qwen",
@@ -2867,7 +2947,8 @@ export const icons = [
     category: "Common application APIs",
     group: "Maps & geocoding",
     color: "color/radar.svg",
-    mono: "mono/radar.svg"
+    mono: "mono/radar.svg",
+    darkMono: true
   },
   {
     slug: "radius",
@@ -2883,7 +2964,8 @@ export const icons = [
     category: "Deployment",
     group: "Deployment",
     color: "color/railway.svg",
-    mono: "mono/railway.svg"
+    mono: "mono/railway.svg",
+    darkMono: true
   },
   {
     slug: "react",
@@ -2923,7 +3005,8 @@ export const icons = [
     category: "Deployment",
     group: "Deployment",
     color: "color/render.svg",
-    mono: "mono/render.svg"
+    mono: "mono/render.svg",
+    darkMono: true
   },
   {
     slug: "replicate",
@@ -2931,7 +3014,8 @@ export const icons = [
     category: "AI infrastructure",
     group: "AI infrastructure",
     color: "color/replicate.svg",
-    mono: "mono/replicate.svg"
+    mono: "mono/replicate.svg",
+    darkMono: true
   },
   {
     slug: "resend",
@@ -2939,7 +3023,8 @@ export const icons = [
     category: "Email and SMS",
     group: "Email and SMS",
     color: "color/resend.svg",
-    mono: "mono/resend.svg"
+    mono: "mono/resend.svg",
+    darkMono: true
   },
   {
     slug: "retell-ai",
@@ -2947,7 +3032,8 @@ export const icons = [
     category: "Email & communications",
     group: "Voice AI",
     color: "color/retell-ai.svg",
-    mono: "mono/retell-ai.svg"
+    mono: "mono/retell-ai.svg",
+    darkMono: true
   },
   {
     slug: "rubygems",
@@ -2971,7 +3057,8 @@ export const icons = [
     category: "Media & file APIs",
     group: "AI image & video",
     color: "color/runway.svg",
-    mono: "mono/runway.svg"
+    mono: "mono/runway.svg",
+    darkMono: true
   },
   {
     slug: "rust",
@@ -2979,7 +3066,8 @@ export const icons = [
     category: "Languages & runtimes",
     group: "Languages & runtimes",
     color: "color/rust.svg",
-    mono: "mono/rust.svg"
+    mono: "mono/rust.svg",
+    darkMono: true
   },
   {
     slug: "rustfs",
@@ -3019,7 +3107,8 @@ export const icons = [
     category: "Standards and protocols",
     group: "Standards and protocols",
     color: "color/scim.svg",
-    mono: "mono/scim.svg"
+    mono: "mono/scim.svg",
+    darkMono: true
   },
   {
     slug: "scrapingbee",
@@ -3083,7 +3172,8 @@ export const icons = [
     category: "Common application APIs",
     group: "Shipping",
     color: "color/shippo.svg",
-    mono: "mono/shippo.svg"
+    mono: "mono/shippo.svg",
+    darkMono: true
   },
   {
     slug: "shopify",
@@ -3107,7 +3197,8 @@ export const icons = [
     category: "Email & communications",
     group: "SMS & phone",
     color: "color/sinch.svg",
-    mono: "mono/sinch.svg"
+    mono: "mono/sinch.svg",
+    darkMono: true
   },
   {
     slug: "slack",
@@ -3203,7 +3294,8 @@ export const icons = [
     category: "Common application APIs",
     group: "Browser automation",
     color: "color/steel.svg",
-    mono: "mono/steel.svg"
+    mono: "mono/steel.svg",
+    darkMono: true
   },
   {
     slug: "stripe",
@@ -3267,7 +3359,8 @@ export const icons = [
     category: "Networking",
     group: "Networking",
     color: "color/tailscale.svg",
-    mono: "mono/tailscale.svg"
+    mono: "mono/tailscale.svg",
+    darkMono: true
   },
   {
     slug: "tavily",
@@ -3307,7 +3400,8 @@ export const icons = [
     category: "Email & communications",
     group: "SMS & phone",
     color: "color/telnyx.svg",
-    mono: "mono/telnyx.svg"
+    mono: "mono/telnyx.svg",
+    darkMono: true
   },
   {
     slug: "temporal",
@@ -3315,7 +3409,8 @@ export const icons = [
     category: "Messaging & queues",
     group: "Messaging & queues",
     color: "color/temporal.svg",
-    mono: "mono/temporal.svg"
+    mono: "mono/temporal.svg",
+    darkMono: true
   },
   {
     slug: "terraform",
@@ -3355,7 +3450,8 @@ export const icons = [
     category: "Common application APIs",
     group: "Weather",
     color: "color/tomorrow-io.svg",
-    mono: "mono/tomorrow-io.svg"
+    mono: "mono/tomorrow-io.svg",
+    darkMono: true
   },
   {
     slug: "tomtom",
@@ -3363,7 +3459,8 @@ export const icons = [
     category: "Common application APIs",
     group: "Maps & geocoding",
     color: "color/tomtom.svg",
-    mono: "mono/tomtom.svg"
+    mono: "mono/tomtom.svg",
+    darkMono: true
   },
   {
     slug: "traefik",
@@ -3379,7 +3476,8 @@ export const icons = [
     category: "Media & file APIs",
     group: "File uploads",
     color: "color/transloadit.svg",
-    mono: "mono/transloadit.svg"
+    mono: "mono/transloadit.svg",
+    darkMono: true
   },
   {
     slug: "trigger-dev",
@@ -3427,7 +3525,8 @@ export const icons = [
     category: "Core integrations",
     group: "Core integrations",
     color: "color/typesafe.svg",
-    mono: "mono/typesafe.svg"
+    mono: "mono/typesafe.svg",
+    darkMono: true
   },
   {
     slug: "typescript",
@@ -3507,7 +3606,8 @@ export const icons = [
     category: "Email & communications",
     group: "Voice AI",
     color: "color/vapi.svg",
-    mono: "mono/vapi.svg"
+    mono: "mono/vapi.svg",
+    darkMono: true
   },
   {
     slug: "vercel",
@@ -3515,7 +3615,8 @@ export const icons = [
     category: "Bonus: brands already in the company logo sets",
     group: "Bonus: brands already in the company logo sets",
     color: "color/vercel.svg",
-    mono: "mono/vercel.svg"
+    mono: "mono/vercel.svg",
+    darkMono: true
   },
   {
     slug: "verdaccio",
@@ -3563,7 +3664,8 @@ export const icons = [
     category: "Email and SMS",
     group: "Email and SMS",
     color: "color/vonage.svg",
-    mono: "mono/vonage.svg"
+    mono: "mono/vonage.svg",
+    darkMono: true
   },
   {
     slug: "vscode",
@@ -3587,7 +3689,8 @@ export const icons = [
     category: "Media & file APIs",
     group: "Object storage",
     color: "color/wasabi.svg",
-    mono: "mono/wasabi.svg"
+    mono: "mono/wasabi.svg",
+    darkMono: true
   },
   {
     slug: "weatherapi",
@@ -3651,7 +3754,8 @@ export const icons = [
     category: "OAuth & social",
     group: "OAuth & social",
     color: "color/x.svg",
-    mono: "mono/x.svg"
+    mono: "mono/x.svg",
+    darkMono: true
   },
   {
     slug: "xai-grok",
@@ -3659,7 +3763,8 @@ export const icons = [
     category: "AI",
     group: "AI",
     color: "color/xai-grok.svg",
-    mono: "mono/xai-grok.svg"
+    mono: "mono/xai-grok.svg",
+    darkMono: true
   },
   {
     slug: "xero",
@@ -3675,7 +3780,8 @@ export const icons = [
     category: "AI",
     group: "AI",
     color: "color/xiaomi-mimo.svg",
-    mono: "mono/xiaomi-mimo.svg"
+    mono: "mono/xiaomi-mimo.svg",
+    darkMono: true
   },
   {
     slug: "youtube",
@@ -3691,7 +3797,8 @@ export const icons = [
     category: "AI",
     group: "AI",
     color: "color/z-ai.svg",
-    mono: "mono/z-ai.svg"
+    mono: "mono/z-ai.svg",
+    darkMono: true
   },
   {
     slug: "zapier",
@@ -3707,7 +3814,8 @@ export const icons = [
     category: "Business & productivity",
     group: "Customer support",
     color: "color/zendesk.svg",
-    mono: "mono/zendesk.svg"
+    mono: "mono/zendesk.svg",
+    darkMono: true
   },
   {
     slug: "zerobounce",

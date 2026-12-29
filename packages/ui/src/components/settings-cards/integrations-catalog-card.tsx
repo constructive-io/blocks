@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useId, useMemo, useState } from 'react';
+import { useCallback, useDeferredValue, useEffect, useId, useMemo, useRef, useState } from 'react';
 import {
 	RiAddLine,
 	RiArrowLeftLine,
@@ -41,6 +41,13 @@ function StackedGoogleFontsCard({ card: _card, ...props }: GoogleFontsIntegratio
 }
 
 const emptyConnectedIds: readonly string[] = [];
+const INITIAL_VISIBLE_COUNT = 40;
+const VISIBLE_STEP = 40;
+
+type IndexedProvider = {
+	provider: IntegrationProvider;
+	haystack: string;
+};
 
 type IntegrationListProps = IntegrationsCatalogCardProps & {
 	connectedOnly?: boolean;
@@ -57,24 +64,76 @@ function IntegrationList({
 	connectedOnly = false,
 }: IntegrationListProps) {
 	const [search, setSearch] = useState('');
+	const deferredSearch = useDeferredValue(search);
+	const [visibleCount, setVisibleCount] = useState(INITIAL_VISIBLE_COUNT);
+	const sentinelRef = useRef<HTMLDivElement>(null);
 	const headingId = useId();
-	const connected = new Set(connectedIds);
-	const baseList = connectedOnly
-		? providers.filter((provider) => connected.has(provider.id))
-		: providers;
-	const showSearch = !connectedOnly || baseList.length >= 5;
-	const query = showSearch ? search.trim().toLowerCase() : '';
-	const matches = baseList.filter((provider) =>
-		query === '' ||
-		[provider.name, provider.description, provider.category].some((text) => text?.toLowerCase().includes(query)),
+
+	const connected = useMemo(() => new Set(connectedIds), [connectedIds]);
+
+	const indexedProviders = useMemo<readonly IndexedProvider[]>(
+		() =>
+			providers.map((provider) => ({
+				provider,
+				haystack: `${provider.name}\0${provider.description}\0${provider.category ?? ''}\0${provider.id}`.toLowerCase(),
+			})),
+		[providers],
 	);
-	const groups = new Map<string, IntegrationProvider[]>();
-	for (const provider of matches) {
-		const category = provider.category || 'Other';
-		const group = groups.get(category);
-		if (group) group.push(provider);
-		else groups.set(category, [provider]);
-	}
+
+	const baseList = useMemo(
+		() => (connectedOnly ? indexedProviders.filter((entry) => connected.has(entry.provider.id)) : indexedProviders),
+		[connectedOnly, indexedProviders, connected],
+	);
+
+	const showSearch = !connectedOnly || baseList.length >= 5;
+	const query = showSearch ? deferredSearch.trim().toLowerCase() : '';
+
+	const matches = useMemo(
+		() =>
+			query === ''
+				? baseList.map((entry) => entry.provider)
+				: baseList.filter((entry) => entry.haystack.includes(query)).map((entry) => entry.provider),
+		[baseList, query],
+	);
+
+	// Reset scroll window when the query changes so filtered results start cleanly at the top.
+	useEffect(() => {
+		setVisibleCount(INITIAL_VISIBLE_COUNT);
+	}, [query, connectedOnly]);
+
+	const hasMore = matches.length > visibleCount;
+
+	useEffect(() => {
+		if (!hasMore || typeof IntersectionObserver === 'undefined') return;
+		const node = sentinelRef.current;
+		if (!node) return;
+		const observer = new IntersectionObserver(
+			(entries) => {
+				if (entries.some((entry) => entry.isIntersecting)) {
+					setVisibleCount((current) => Math.min(matches.length, current + VISIBLE_STEP));
+				}
+			},
+			{ rootMargin: '300px 0px' },
+		);
+		observer.observe(node);
+		return () => observer.disconnect();
+	}, [hasMore, matches.length]);
+
+	const visibleMatches = useMemo(
+		() => (hasMore ? matches.slice(0, visibleCount) : matches),
+		[matches, hasMore, visibleCount],
+	);
+
+	const groups = useMemo(() => {
+		const map = new Map<string, IntegrationProvider[]>();
+		for (const provider of visibleMatches) {
+			const category = provider.category || 'Other';
+			const group = map.get(category);
+			if (group) group.push(provider);
+			else map.set(category, [provider]);
+		}
+		return Array.from(map.entries());
+	}, [visibleMatches]);
 
 	function configure(provider: IntegrationProvider) {
 		if (onConfigure) {
@@ -132,11 +191,13 @@ function IntegrationList({
 				<h3 className="text-xs font-semibold tracking-wider text-muted-foreground uppercase">
 					{connectedOnly ? 'Connected services' : 'Integration catalog'}
 				</h3>
-				<span className="text-xs text-muted-foreground">{matches.length} {matches.length === 1 ? 'service' : 'services'}</span>
+				<span className="text-xs tabular-nums text-muted-foreground">
+					{matches.length} {matches.length === 1 ? 'service' : 'services'}
+				</span>
 			</div>
-			{groups.size > 0 ? (
+			{groups.length > 0 ? (
 				<div className="mt-3 grid gap-4">
-					{Array.from(groups, ([category, group], index) => (
+					{groups.map(([category, group], index) => (
 						<div key={category}>
 							<h4 className="mb-1.5 text-xs font-medium text-muted-foreground" id={`${headingId}-${index}`}>{category}</h4>
 							<ul aria-labelledby={`${headingId}-${index}`} className="divide-y overflow-hidden rounded-xl border">
@@ -167,6 +228,17 @@ function IntegrationList({
 							</ul>
 						</div>
 					))}
+					{hasMore && (
+						<div ref={sentinelRef} className="flex justify-center pt-1">
+							<Button
+								variant="outline"
+								size="sm"
+								onClick={() => setVisibleCount((current) => Math.min(matches.length, current + VISIBLE_STEP))}
+							>
+								Show more ({matches.length - visibleCount} remaining)
+							</Button>
+						</div>
+					)}
 				</div>
 			) : (
 				<div role="status" className="mt-3 grid justify-items-center gap-2 rounded-xl border border-dashed p-8 text-center">
@@ -232,7 +304,10 @@ export function IntegrationsCatalogCard({
 	const stack = useOptionalCardStack();
 	const mineCardId = card ? `${card.id}-mine` : undefined;
 	const googleFontsCardId = 'integration-google-fonts';
-	const connectedCount = providers.filter((provider) => connectedIds.includes(provider.id)).length;
+	const connectedCount = useMemo(
+		() => providers.filter((provider) => connectedIds.includes(provider.id)).length,
+		[providers, connectedIds],
+	);
 
 	useEffect(() => {
 		if (mineCardId && stack?.has(mineCardId)) {

@@ -11,6 +11,8 @@ export type IconDefinition = {
   mono: string;
   /** Suggested credential or product environment variable, when known. */
   envVar?: string;
+  /** True when the color SVG is dark monochrome/B&W and should switch to mono in dark mode. */
+  darkMono?: boolean;
 };
 
 export type ListIconsOptions = {

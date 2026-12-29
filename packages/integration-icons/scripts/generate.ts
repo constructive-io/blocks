@@ -1,4 +1,4 @@
-import { readFileSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -12,16 +12,88 @@ type ManifestEntry = {
   envVar?: string;
 };
 
+const CHUNK_SIZE = 20;
+
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const manifestPath = path.join(root, 'icons', 'manifest.json');
+const iconsRoot = path.join(root, 'icons');
+const manifestPath = path.join(iconsRoot, 'manifest.json');
 const outPath = path.join(root, 'src', 'icons.generated.ts');
+const chunksDir = path.join(root, 'src', 'chunks.generated');
 
 const manifest = JSON.parse(readFileSync(manifestPath, 'utf8')) as ManifestEntry[];
+
+function parseHex(hex: string): { r: number; g: number; b: number } | null {
+  let normalized = hex.replace('#', '');
+  if (normalized.length === 3) {
+    normalized = normalized
+      .split('')
+      .map((c) => c + c)
+      .join('');
+  }
+  if (normalized.length !== 6) return null;
+  const r = Number.parseInt(normalized.slice(0, 2), 16);
+  const g = Number.parseInt(normalized.slice(2, 4), 16);
+  const b = Number.parseInt(normalized.slice(4, 6), 16);
+  if (Number.isNaN(r) || Number.isNaN(g) || Number.isNaN(b)) return null;
+  return { r, g, b };
+}
+
+function luminance({ r, g, b }: { r: number; g: number; b: number }): number {
+  return (0.299 * r + 0.587 * g + 0.114 * b) / 255;
+}
+
+function saturation({ r, g, b }: { r: number; g: number; b: number }): number {
+  const max = Math.max(r, g, b);
+  const min = Math.min(r, g, b);
+  return max === 0 ? 0 : (max - min) / max;
+}
+
+function isDarkMonochromeSvg(svg: string): boolean {
+  const body = svg.replace(/<defs>[\s\S]*?<\/defs>/g, '');
+  if (/(?:fill|stroke)="url\(/.test(body)) return false;
+
+  const rawColors = [...body.matchAll(/(?:fill|stroke)="([^"]+)"/g)]
+    .map((match) => match[1]!)
+    .filter((value) => value !== 'none');
+
+  const colors = rawColors
+    .map((value) => {
+      if (value === 'black' || value === 'currentColor') return { r: 0, g: 0, b: 0 };
+      if (value === 'white') return { r: 255, g: 255, b: 255 };
+      if (value.startsWith('#')) return parseHex(value);
+      return null;
+    })
+    .filter((color): color is { r: number; g: number; b: number } => color !== null);
+
+  if (colors.length === 0) return false;
+  const nonWhite = colors.filter((color) => luminance(color) < 0.85);
+  if (nonWhite.length === 0) return false;
+
+  return nonWhite.every(
+    (color) => luminance(color) < 0.16 || (saturation(color) < 0.15 && luminance(color) < 0.3),
+  );
+}
 
 const sorted = [...manifest].sort((a, b) => a.slug.localeCompare(b.slug));
 
 function quote(value: string): string {
   return JSON.stringify(value);
+}
+
+const colorSvgs = new Map<string, string>();
+const monoSvgs = new Map<string, string>();
+const darkMonoSlugs = new Set<string>();
+
+for (const entry of sorted) {
+  const colorRel = entry.color.startsWith('color/') ? entry.color : `color/${entry.color}`;
+  const monoRel = entry.mono.startsWith('mono/') ? entry.mono : `mono/${entry.mono}`;
+  const colorSvg = readFileSync(path.join(iconsRoot, colorRel), 'utf8').trim();
+  const monoSvg = readFileSync(path.join(iconsRoot, monoRel), 'utf8').trim();
+  colorSvgs.set(entry.slug, colorSvg);
+  monoSvgs.set(entry.slug, monoSvg);
+  if (isDarkMonochromeSvg(colorSvg)) {
+    darkMonoSlugs.add(entry.slug);
+  }
 }
 
 const lines: string[] = [
@@ -34,15 +106,18 @@ const lines: string[] = [
 ];
 
 for (const entry of sorted) {
+  const colorRel = entry.color.startsWith('color/') ? entry.color : `color/${entry.color}`;
+  const monoRel = entry.mono.startsWith('mono/') ? entry.mono : `mono/${entry.mono}`;
   const env = entry.envVar ? `,\n    envVar: ${quote(entry.envVar)}` : '';
+  const darkMono = darkMonoSlugs.has(entry.slug) ? ',\n    darkMono: true' : '';
   lines.push(
     `  {`,
     `    slug: ${quote(entry.slug)},`,
     `    name: ${quote(entry.displayName)},`,
     `    category: ${quote(entry.category)},`,
     `    group: ${quote(entry.group)},`,
-    `    color: ${quote(entry.color.startsWith('color/') ? entry.color : `color/${entry.color}`)},`,
-    `    mono: ${quote(entry.mono.startsWith('mono/') ? entry.mono : `mono/${entry.mono}`)}${env}`,
+    `    color: ${quote(colorRel)},`,
+    `    mono: ${quote(monoRel)}${env}${darkMono}`,
     `  },`,
   );
 }
@@ -55,4 +130,69 @@ lines.push(
 );
 
 writeFileSync(outPath, `${lines.join('\n')}\n`);
-console.log(`Wrote ${sorted.length} icons to ${path.relative(root, outPath)}`);
+
+// Group icons in manifest category order into small lazy-loaded chunks (~20 icons each)
+// so browsing sequentially loads only the visible categories.
+rmSync(chunksDir, { recursive: true, force: true });
+mkdirSync(chunksDir, { recursive: true });
+
+const orderedForChunks = [...manifest];
+const chunkCount = Math.ceil(orderedForChunks.length / CHUNK_SIZE);
+const chunkIndexBySlug: Record<string, number> = {};
+
+for (let i = 0; i < chunkCount; i++) {
+  const slice = orderedForChunks.slice(i * CHUNK_SIZE, (i + 1) * CHUNK_SIZE);
+  const pad = String(i).padStart(2, '0');
+  const colorMap: Record<string, string> = {};
+  const monoMap: Record<string, string> = {};
+  for (const entry of slice) {
+    chunkIndexBySlug[entry.slug] = i;
+    colorMap[entry.slug] = colorSvgs.get(entry.slug)!;
+    monoMap[entry.slug] = monoSvgs.get(entry.slug)!;
+  }
+  writeFileSync(
+    path.join(chunksDir, `color-${pad}.ts`),
+    `// Generated by scripts/generate.ts — do not edit by hand.\nexport const svgs: Record<string, string> = ${JSON.stringify(colorMap)};\n`,
+  );
+  writeFileSync(
+    path.join(chunksDir, `mono-${pad}.ts`),
+    `// Generated by scripts/generate.ts — do not edit by hand.\nexport const svgs: Record<string, string> = ${JSON.stringify(monoMap)};\n`,
+  );
+}
+
+const colorCases = Array.from({ length: chunkCount }, (_, i) => {
+  const pad = String(i).padStart(2, '0');
+  return `    case ${i}: return import('./color-${pad}.js');`;
+}).join('\n');
+
+const monoCases = Array.from({ length: chunkCount }, (_, i) => {
+  const pad = String(i).padStart(2, '0');
+  return `    case ${i}: return import('./mono-${pad}.js');`;
+}).join('\n');
+
+writeFileSync(
+  path.join(chunksDir, 'index.ts'),
+  `// Generated by scripts/generate.ts — do not edit by hand.
+export type SvgChunkModule = { svgs: Record<string, string> };
+
+export const chunkIndexBySlug: Record<string, number> = ${JSON.stringify(chunkIndexBySlug)};
+
+export function loadColorChunk(index: number): Promise<SvgChunkModule> {
+  switch (index) {
+${colorCases}
+    default: return Promise.resolve({ svgs: {} });
+  }
+}
+
+export function loadMonoChunk(index: number): Promise<SvgChunkModule> {
+  switch (index) {
+${monoCases}
+    default: return Promise.resolve({ svgs: {} });
+  }
+}
+`,
+);
+
+console.log(
+  `Wrote ${sorted.length} icons (${darkMonoSlugs.size} darkMono) and ${chunkCount} lazy chunks to ${path.relative(root, outPath)}`,
+);

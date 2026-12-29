@@ -11,6 +11,7 @@ const requestedPort = Number(process.env.LOCAL_NPM_REGISTRY_PORT ?? 4873);
 let listeningPort = requestedPort;
 const artifacts = join(root, '.artifacts', 'npm');
 const defaultPackageDirectories = [
+  'packages/integration-icons',
   'packages/ui',
   'packages/data',
   'packages/command-palette',
