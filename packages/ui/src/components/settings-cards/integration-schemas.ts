@@ -24,6 +24,8 @@ export interface IntegrationInputFieldOptions {
 	description?: string;
 	required?: boolean;
 	defaultValue?: string;
+	/** Render as a multiline `Textarea` (e.g. PEM `.p8` signing keys). */
+	multiline?: boolean;
 }
 
 export interface ApiKeyIntegrationDocumentOptions extends IntegrationDocumentBaseOptions {
@@ -121,12 +123,27 @@ export function createApiKeyIntegrationDocument(options: ApiKeyIntegrationDocume
 	const secret = options.secretField ?? {};
 	const secretName = secret.name ?? 'apiKey';
 	const children: UINode[] = [
-		inputNode(secretName, secretName, secret.label ?? 'API key', {
-			inputType: 'password',
-			required: secret.required ?? true,
-			...(secret.placeholder ? { placeholder: secret.placeholder } : {}),
-			...(secret.description ? { description: secret.description } : {}),
-		}),
+		secret.multiline
+			? {
+					type: 'Textarea',
+					key: secretName,
+					props: {
+						name: secretName,
+						label: secret.label ?? 'API key',
+						required: secret.required ?? true,
+						secret: true,
+						rows: 4,
+						...(secret.placeholder ? { placeholder: secret.placeholder } : {}),
+						...(secret.description ? { description: secret.description } : {}),
+					},
+					children: [],
+				}
+			: inputNode(secretName, secretName, secret.label ?? 'API key', {
+					inputType: 'password',
+					required: secret.required ?? true,
+					...(secret.placeholder ? { placeholder: secret.placeholder } : {}),
+					...(secret.description ? { description: secret.description } : {}),
+				}),
 	];
 
 	if (options.orgIdField) {
@@ -649,8 +666,10 @@ export function isOAuthDocument(document: UIDocument): boolean {
 }
 
 function relaxConnectedSecrets(node: UINode): UINode {
-	const isPassword = node.type === 'Input' && node.props.inputType === 'password';
-	const nextProps = isPassword && node.props.required ? { ...node.props, required: false } : node.props;
+	const isSecret =
+		(node.type === 'Input' && node.props.inputType === 'password') ||
+		(node.type === 'Textarea' && Boolean(node.props.secret));
+	const nextProps = isSecret && node.props.required ? { ...node.props, required: false } : node.props;
 	const nextChildren = node.children.map(relaxConnectedSecrets);
 	if (nextProps === node.props && nextChildren.every((child, index) => child === node.children[index])) {
 		return node;

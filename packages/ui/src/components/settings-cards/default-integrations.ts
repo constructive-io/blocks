@@ -522,7 +522,12 @@ const CURATED_OVERRIDES: Record<string, CuratedOverride> = {
 			id: 'apple-apns',
 			title: 'Apple APNs',
 			icon: 'apple-apns',
-			secretField: { name: 'signingKey', label: 'APNs signing key (.p8)' },
+			secretField: {
+				name: 'signingKey',
+				label: 'APNs signing key (.p8)',
+				multiline: true,
+				placeholder: '-----BEGIN PRIVATE KEY-----\n...\n-----END PRIVATE KEY-----',
+			},
 			orgIdField: { name: 'teamId', label: 'Team ID', required: true },
 		}),
 	},
