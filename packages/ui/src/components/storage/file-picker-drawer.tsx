@@ -646,7 +646,9 @@ export function FilePickerDrawer({
 							<DropdownMenuContent align="start" className="min-w-48">
 								<DropdownMenuRadioGroup
 									value={selectedBucketId ?? ''}
-									onValueChange={(value) => onSelectBucket(value)}
+									onValueChange={(value) => {
+										if (typeof value === 'string') onSelectBucket(value);
+									}}
 								>
 									{buckets.map((bucket) => (
 										<DropdownMenuRadioItem key={bucket.id} value={bucket.id}>
@@ -739,7 +741,9 @@ export function FilePickerDrawer({
 					<DropdownMenuContent align="end" className="min-w-36">
 						<DropdownMenuRadioGroup
 							value={view}
-							onValueChange={(value) => setView(value as FilePickerDrawerView)}
+							onValueChange={(value) => {
+								if (typeof value === 'string') setView(value as FilePickerDrawerView);
+							}}
 						>
 							{VIEW_OPTIONS.map(({ value, label, icon: OptionIcon }) => (
 								<DropdownMenuRadioItem key={value} value={value}>
