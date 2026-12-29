@@ -125,7 +125,7 @@ function deriveInitials(label: string, explicit?: string): string {
 	return parts[0]!.charAt(0).toUpperCase();
 }
 
-function fieldBoxClass({
+export function fieldBoxClass({
 	invalid,
 	valid,
 	readOnly,
@@ -1738,112 +1738,6 @@ export function RatingInput({
 				);
 			})}
 		</div>
-	);
-}
-
-// ---------------------------------------------------------------------------
-// ColorFieldInput (swatch + hex + popover picker)
-// ---------------------------------------------------------------------------
-
-const DEFAULT_COLOR_SWATCHES = [
-	'#18181B',
-	'#52525B',
-	'#01A1FF',
-	'#10B981',
-	'#F59E0B',
-	'#EF4444',
-	'#8B5CF6',
-	'#EC4899',
-] as const;
-
-export interface ColorFieldInputProps {
-	id?: string;
-	value: string;
-	onChange?: (value: string) => void;
-	swatches?: readonly string[];
-	disabled?: boolean;
-	readOnly?: boolean;
-	invalid?: boolean;
-	className?: string;
-}
-
-export function ColorFieldInput({
-	id,
-	value,
-	onChange,
-	swatches = DEFAULT_COLOR_SWATCHES,
-	disabled,
-	readOnly,
-	invalid,
-	className,
-}: ColorFieldInputProps) {
-	const [open, setOpen] = React.useState(false);
-	const hex = value || '#18181B';
-
-	return (
-		<Popover open={open && !disabled && !readOnly} onOpenChange={setOpen}>
-			<PopoverTrigger asChild>
-				<button
-					id={id}
-					type="button"
-					disabled={disabled}
-					aria-invalid={invalid || undefined}
-					data-slot="color-field-input"
-					className={fieldBoxClass({
-						invalid,
-						readOnly,
-						disabled,
-						className: cn('justify-between gap-2 px-2.5 text-start outline-none', className),
-					})}
-				>
-					<span className="flex min-w-0 items-center gap-2.5">
-						<span
-							aria-hidden="true"
-							className="size-6 shrink-0 rounded-md border border-black/10 dark:border-white/15"
-							style={{ backgroundColor: hex }}
-						/>
-						<span className="truncate font-mono text-sm uppercase">{hex}</span>
-					</span>
-					<ChevronDown aria-hidden="true" className="size-4 shrink-0 text-muted-foreground" />
-				</button>
-			</PopoverTrigger>
-			<PopoverContent align="start" className="w-56 p-3">
-				<div className="mb-2.5 grid grid-cols-4 gap-2">
-					{swatches.map((swatch) => (
-						<button
-							key={swatch}
-							type="button"
-							aria-label={`Select color ${swatch}`}
-							onClick={() => {
-								onChange?.(swatch);
-								setOpen(false);
-							}}
-							className={cn(
-								'flex h-8 w-full items-center justify-center rounded-md border border-black/10 transition-transform hover:scale-105 dark:border-white/15',
-								hex.toUpperCase() === swatch.toUpperCase() && 'ring-2 ring-ring ring-offset-1',
-							)}
-							style={{ backgroundColor: swatch }}
-						/>
-					))}
-				</div>
-				<div className="flex items-center gap-2">
-					<input
-						type="color"
-						aria-label="Custom color"
-						value={/^#[0-9a-fA-F]{6}$/.test(hex) ? hex : '#18181B'}
-						onChange={(event) => onChange?.(event.target.value.toUpperCase())}
-						className="h-8 w-9 shrink-0 cursor-pointer rounded border border-input bg-transparent p-0.5"
-					/>
-					<input
-						type="text"
-						aria-label="Hex color code"
-						value={hex}
-						onChange={(event) => onChange?.(event.target.value.toUpperCase())}
-						className="h-8 w-full min-w-0 rounded-md border border-input bg-background px-2 font-mono text-xs uppercase outline-none focus-visible:border-ring"
-					/>
-				</div>
-			</PopoverContent>
-		</Popover>
 	);
 }
 

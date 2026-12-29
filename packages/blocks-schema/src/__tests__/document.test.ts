@@ -306,6 +306,7 @@ describe('zod schemas', () => {
 					}),
 					node({ type: 'RatingInput', key: 'rating', props: { name: 'rating', defaultValue: 4 } }),
 					node({ type: 'ColorPicker', key: 'color', props: { name: 'color', defaultValue: '#01A1FF' } }),
+					node({ type: 'ColorTokenField', key: 'tone', props: { name: 'tone', variant: 'tokens', defaultValue: 'blue' } }),
 					node({ type: 'SegmentedControl', key: 'view', props: { name: 'view', defaultValue: 'list' } }),
 					node({ type: 'RichTextEditor', key: 'rich', props: { name: 'rich', defaultValue: 'Review' } }),
 					node({ type: 'ImageUpload', key: 'image', props: { name: 'image', defaultValue: { name: 'coast.jpg', url: '' } } }),
@@ -318,7 +319,7 @@ describe('zod schemas', () => {
 		);
 
 		const parsed = parseDocument(unifiedDoc);
-		expect(collectFieldNames(parsed.page)).toHaveLength(17);
+		expect(collectFieldNames(parsed.page)).toHaveLength(18);
 		expect(() =>
 			parseNode({
 				type: 'Select',
