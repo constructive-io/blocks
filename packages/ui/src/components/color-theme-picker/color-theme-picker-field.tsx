@@ -86,11 +86,19 @@ function ThemePreview({ preset }: { preset: FormThemePreset }) {
 	);
 }
 
-function Control({ label, htmlFor, children }: { label: string; htmlFor?: string; children: React.ReactNode }) {
+interface ControlProps {
+	label: string;
+	htmlFor?: string;
+	/** Reserves room for options with longer labels. */
+	wide?: boolean;
+	children: React.ReactNode;
+}
+
+function Control({ label, htmlFor, wide, children }: ControlProps) {
 	const labelId = React.useId();
 	const labelClass = 'text-xs font-medium text-muted-foreground';
 	return (
-		<div role="group" aria-labelledby={labelId} className="flex min-w-0 flex-1 basis-48 flex-col gap-1">
+		<div role="group" aria-labelledby={labelId} className={cn('flex min-w-0 flex-1 flex-col gap-1', wide ? 'basis-72' : 'basis-48')}>
 			{htmlFor ? (
 				<label id={labelId} htmlFor={htmlFor} className={labelClass}>
 					{label}
@@ -228,7 +236,7 @@ export function ColorThemePickerField({
 							readOnly={readOnly}
 						/>
 					</Control>
-					<Control label="Radius">
+					<Control label="Radius" wide>
 						<SegmentedControl
 							value={value?.radius ?? ''}
 							onChange={(radius) => override({ radius: radius as FormTheme['radius'] })}
