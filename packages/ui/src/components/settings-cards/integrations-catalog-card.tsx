@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useId, useState } from 'react';
+import { useCallback, useEffect, useId, useMemo, useState } from 'react';
 import {
 	RiAddLine,
 	RiArrowLeftLine,
@@ -16,19 +16,28 @@ import { useOptionalCardStack } from '../stack/stack-context';
 import type { CardInjectedProps } from '../stack/stack.types';
 
 import { DEFAULT_INTEGRATIONS } from './default-integrations';
+import {
+	GoogleFontsIntegrationCard,
+	type GoogleFontsIntegrationCardProps,
+} from './google-fonts-integration-card';
 import { IntegrationConfigCard, type IntegrationConfigCardProps } from './integration-config-card';
 import { IntegrationIconBadge } from './integration-icons';
-import type { IntegrationProvider } from './types';
+import type { GoogleFontsValue, IntegrationProvider } from './types';
 
 export interface IntegrationsCatalogCardProps extends Pick<IntegrationConfigCardProps, 'onConnect' | 'onDisconnect'> {
 	providers?: readonly IntegrationProvider[];
 	connectedIds?: readonly string[];
 	card?: CardInjectedProps['card'];
 	onConfigure?: (provider: IntegrationProvider) => void;
+	googleFonts?: Omit<GoogleFontsIntegrationCardProps, 'compactHeader' | 'provider'>;
 }
 
 function StackedIntegrationConfigCard({ card, ...props }: IntegrationConfigCardProps & CardInjectedProps) {
 	return <IntegrationConfigCard {...props} compactHeader onComplete={card.close} />;
+}
+
+function StackedGoogleFontsCard({ card: _card, ...props }: GoogleFontsIntegrationCardProps & CardInjectedProps) {
+	return <GoogleFontsIntegrationCard {...props} compactHeader />;
 }
 
 const emptyConnectedIds: readonly string[] = [];
@@ -44,6 +53,7 @@ function IntegrationList({
 	onConnect,
 	onDisconnect,
 	onConfigure,
+	googleFonts,
 	connectedOnly = false,
 }: IntegrationListProps) {
 	const [search, setSearch] = useState('');
@@ -70,6 +80,21 @@ function IntegrationList({
 		if (onConfigure) {
 			onConfigure(provider);
 		} else if (card) {
+			if (provider.id === 'google-fonts') {
+				card.push({
+					id: `integration-${provider.id}`,
+					title: provider.name,
+					description: 'Free fonts library',
+					icon: <IntegrationIconBadge provider={provider} bare />,
+					headerSize: 'lg',
+					Component: StackedGoogleFontsCard,
+					props: {
+						provider,
+						...googleFonts,
+					},
+				});
+				return;
+			}
 			card.push({
 				id: `integration-${provider.id}`,
 				title: provider.name,
@@ -175,10 +200,38 @@ export function IntegrationsCatalogCard({
 	onConnect,
 	onDisconnect,
 	onConfigure,
+	googleFonts,
 }: IntegrationsCatalogCardProps) {
 	const [showingMine, setShowingMine] = useState(false);
+	const [uncontrolledGoogleFonts, setUncontrolledGoogleFonts] = useState<GoogleFontsValue>(
+		() => googleFonts?.defaultValue ?? { enabled: true, fonts: [] },
+	);
+	const isGoogleFontsControlled = googleFonts?.value !== undefined;
+	const googleFontsValue = isGoogleFontsControlled ? googleFonts.value : uncontrolledGoogleFonts;
+	const externalOnGoogleFontsChange = googleFonts?.onChange;
+	const handleGoogleFontsChange = useCallback(
+		(next: GoogleFontsValue) => {
+			if (!isGoogleFontsControlled) {
+				setUncontrolledGoogleFonts(next);
+			}
+			externalOnGoogleFontsChange?.(next);
+		},
+		[isGoogleFontsControlled, externalOnGoogleFontsChange],
+	);
+	const googleFontsStylesheetKey = googleFonts?.stylesheetKey;
+	const googleFontsDefaultValue = googleFonts?.defaultValue;
+	const resolvedGoogleFonts = useMemo<IntegrationsCatalogCardProps['googleFonts']>(
+		() => ({
+			defaultValue: googleFontsDefaultValue,
+			stylesheetKey: googleFontsStylesheetKey,
+			value: googleFontsValue,
+			onChange: handleGoogleFontsChange,
+		}),
+		[googleFontsDefaultValue, googleFontsStylesheetKey, googleFontsValue, handleGoogleFontsChange],
+	);
 	const stack = useOptionalCardStack();
 	const mineCardId = card ? `${card.id}-mine` : undefined;
+	const googleFontsCardId = 'integration-google-fonts';
 	const connectedCount = providers.filter((provider) => connectedIds.includes(provider.id)).length;
 
 	useEffect(() => {
@@ -189,9 +242,18 @@ export function IntegrationsCatalogCard({
 				onConnect,
 				onDisconnect,
 				onConfigure,
+				googleFonts: resolvedGoogleFonts,
 			});
 		}
-	}, [mineCardId, stack, providers, connectedIds, onConnect, onDisconnect, onConfigure]);
+	}, [mineCardId, stack, providers, connectedIds, onConnect, onDisconnect, onConfigure, resolvedGoogleFonts]);
+
+	useEffect(() => {
+		if (resolvedGoogleFonts && stack?.has(googleFontsCardId)) {
+			stack.updateProps<GoogleFontsIntegrationCardProps>(googleFontsCardId, {
+				...resolvedGoogleFonts,
+			});
+		}
+	}, [stack, resolvedGoogleFonts]);
 
 	function openMyIntegrations() {
 		if (!card) {
@@ -205,7 +267,7 @@ export function IntegrationsCatalogCard({
 			icon: <RiPlugLine className="size-5" />,
 			headerSize: 'lg',
 			Component: MyIntegrationsCard,
-			props: { providers, connectedIds, onConnect, onDisconnect, onConfigure },
+			props: { providers, connectedIds, onConnect, onDisconnect, onConfigure, googleFonts: resolvedGoogleFonts },
 		});
 	}
 
@@ -216,7 +278,7 @@ export function IntegrationsCatalogCard({
 					<RiArrowLeftLine aria-hidden="true" /> Back to all integrations
 				</Button>
 				<IntegrationList
-					{...{ providers, connectedIds, card, onConnect, onDisconnect, onConfigure }}
+					{...{ providers, connectedIds, card, onConnect, onDisconnect, onConfigure, googleFonts: resolvedGoogleFonts }}
 					connectedOnly
 				/>
 			</div>
@@ -244,7 +306,7 @@ export function IntegrationsCatalogCard({
 				</span>
 			</Button>
 			<IntegrationList
-				{...{ providers, connectedIds, card, onConnect, onDisconnect, onConfigure }}
+				{...{ providers, connectedIds, card, onConnect, onDisconnect, onConfigure, googleFonts: resolvedGoogleFonts }}
 			/>
 		</div>
 	);

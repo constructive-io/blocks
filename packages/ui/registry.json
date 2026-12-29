@@ -5073,6 +5073,14 @@
           "type": "registry:lib"
         },
         {
+          "path": "registry/constructive/blocks/settings-cards/google-fonts.ts",
+          "type": "registry:lib"
+        },
+        {
+          "path": "registry/constructive/blocks/settings-cards/google-fonts-integration-card.tsx",
+          "type": "registry:component"
+        },
+        {
           "path": "registry/constructive/blocks/settings-cards/integration-icons.tsx",
           "type": "registry:component"
         },

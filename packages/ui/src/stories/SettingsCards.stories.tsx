@@ -3,7 +3,9 @@ import type { Meta, StoryObj } from '@storybook/react-vite';
 
 import { Button } from '../components/button';
 import {
+	GoogleFontsIntegrationCard,
 	SettingsStack,
+	type GoogleFontsValue,
 	type PasswordSettingsValue,
 	type PublishSettingsValue,
 	type SettingsSectionId,
@@ -24,8 +26,19 @@ function PhotoLibrary({ onPick, card }: { onPick: (url: string) => void } & Card
 	);
 }
 
+const initialGoogleFonts: GoogleFontsValue = {
+	enabled: true,
+	fonts: [
+		{ family: 'Abril Fatface', spec: 'Abril+Fatface', stylesCount: 1, enabled: false },
+		{ family: 'Archivo Narrow', spec: 'Archivo+Narrow:ital,wght@0,400;0,700;1,400', stylesCount: 3, enabled: false },
+		{ family: 'Averia Serif Libre', spec: 'Averia+Serif+Libre:ital,wght@0,400;0,700;1,400', stylesCount: 3, enabled: true },
+		{ family: 'Crimson Text', spec: 'Crimson+Text:wght@400;600', stylesCount: 2, enabled: false },
+	],
+};
+
 function SettingsCardsDemo({ initialSection }: { initialSection?: SettingsSectionId }) {
-	const [connected, setConnected] = useState(['stripe', 'github']);
+	const [connected, setConnected] = useState(['stripe', 'github', 'google-fonts']);
+	const [googleFonts, setGoogleFonts] = useState<GoogleFontsValue>(initialGoogleFonts);
 	const [publish, setPublish] = useState<PublishSettingsValue>({ published: true, subdomain: 'studio-north', customDomain: 'www.studio-north.example' });
 	const [profile, setProfile] = useState<SiteProfileValue>({
 		name: 'Studio North',
@@ -107,6 +120,18 @@ function SettingsCardsDemo({ initialSection }: { initialSection?: SettingsSectio
 					connectedIds: connected,
 					onConnect: (id) => setConnected((current) => current.includes(id) ? current : [...current, id]),
 					onDisconnect: (id) => setConnected((current) => current.filter((item) => item !== id)),
+					googleFonts: {
+						value: googleFonts,
+						onChange: (next) => {
+							setGoogleFonts(next);
+							const hasActiveFonts = next.enabled && next.fonts.some((font) => font.enabled);
+							setConnected((current) =>
+								hasActiveFonts
+									? (current.includes('google-fonts') ? current : [...current, 'google-fonts'])
+									: current.filter((item) => item !== 'google-fonts'),
+							);
+						},
+					},
 				}}
 			/>
 		</>
@@ -131,3 +156,32 @@ export const Integrations: Story = {
 export const Publish: Story = { args: { initialSection: 'publish' } };
 export const SiteProfile: Story = { args: { initialSection: 'site-profile' } };
 export const Users: Story = { args: { initialSection: 'users' } };
+
+function GoogleFontsStandaloneDemo({ dark = false }: { dark?: boolean }) {
+	const [googleFonts, setGoogleFonts] = useState<GoogleFontsValue>(initialGoogleFonts);
+	return (
+		<div className={dark ? 'dark min-h-dvh bg-background p-8 text-foreground' : 'min-h-dvh bg-muted/30 p-8 text-foreground'}>
+			<div className="mx-auto w-[440px] overflow-hidden rounded-2xl border border-border bg-card shadow-lg">
+				<GoogleFontsIntegrationCard
+					value={googleFonts}
+					onChange={setGoogleFonts}
+					stylesheetKey={dark ? 'story-dark' : 'story-light'}
+				/>
+			</div>
+		</div>
+	);
+}
+
+export const GoogleFonts: Story = {
+	render: () => <GoogleFontsStandaloneDemo />,
+	parameters: {
+		docs: { description: { story: 'Google Fonts integration card with snippet parser, live font stylesheet loading, and installed font previews in light theme.' } },
+	},
+};
+
+export const GoogleFontsDark: Story = {
+	render: () => <GoogleFontsStandaloneDemo dark />,
+	parameters: {
+		docs: { description: { story: 'Google Fonts integration card in dark theme.' } },
+	},
+};
