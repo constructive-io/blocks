@@ -10,16 +10,23 @@
 import { Field } from '@constructive-io/ui';
 import { useBlockField } from 'blocks-renderer';
 import { UI_TONES, type UINodeProps, type UITone } from 'blocks-schema';
-import { useId } from 'react';
+import { createContext, useContext, useId } from 'react';
 import type { ReactNode } from 'react';
 
 const KNOWN_TONES = new Set<string>(UI_TONES);
+
+/**
+ * Set by a widget that wraps another field node (`TranslationsField`): the inner
+ * field takes this control id and drops its own label and error chrome.
+ */
+export const WrappedFieldContext = createContext<string | null>(null);
 
 /** The value/error wiring for one widget node, plus a stable control id. */
 export function useNodeField(props: UINodeProps) {
 	const name = typeof props.name === 'string' ? props.name : undefined;
 	const { value, error: fieldError, setValue, mode } = useBlockField(name);
-	const id = useId();
+	const generatedId = useId();
+	const id = useContext(WrappedFieldContext) ?? generatedId;
 	const error = fieldError ?? (typeof props.error === 'string' && props.error.length > 0 ? props.error : undefined);
 
 	return {
@@ -48,7 +55,9 @@ export interface FieldShellProps {
  * in the document (they still carry a value) but render nothing.
  */
 export function FieldShell({ props, id, error, children }: FieldShellProps) {
+	const wrapped = useContext(WrappedFieldContext) !== null;
 	if (props.hidden) return null;
+	if (wrapped) return <>{children}</>;
 
 	const label = typeof props.label === 'string' ? props.label : (props.name as string | undefined) ?? '';
 

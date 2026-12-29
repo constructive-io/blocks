@@ -6614,6 +6614,73 @@
       ]
     },
     {
+      "name": "form-locale",
+      "type": "registry:ui",
+      "title": "Form Locale",
+      "description": "Shared active language and language list for translated form fields.",
+      "categories": [
+        "form"
+      ],
+      "docs": "Import: `import { FormLocaleProvider } from '@/components/ui/form-locale'`",
+      "dependencies": [
+        "lucide-react"
+      ],
+      "registryDependencies": [
+        "cn",
+        "command",
+        "contact-fields",
+        "popover",
+        "use-controllable-state"
+      ],
+      "files": [
+        {
+          "path": "registry/constructive/ui/form-locale.tsx",
+          "type": "registry:ui"
+        }
+      ]
+    },
+    {
+      "name": "locale-switcher",
+      "type": "registry:ui",
+      "title": "Locale Switcher",
+      "description": "Form-level language bar with completion counts, as tabs, a dropdown, or pills.",
+      "categories": [
+        "form"
+      ],
+      "docs": "Import: `import { LocaleSwitcher } from '@/components/ui/locale-switcher'`",
+      "registryDependencies": [
+        "cn",
+        "form-locale"
+      ],
+      "files": [
+        {
+          "path": "registry/constructive/ui/locale-switcher.tsx",
+          "type": "registry:ui"
+        }
+      ]
+    },
+    {
+      "name": "translations-field",
+      "type": "registry:ui",
+      "title": "Translations Field",
+      "description": "Per-language text editing around any field, stored as a locale map or translation rows.",
+      "categories": [
+        "form"
+      ],
+      "docs": "Import: `import { TranslationsField } from '@/components/ui/translations-field'`",
+      "registryDependencies": [
+        "cn",
+        "form-locale",
+        "use-controllable-state"
+      ],
+      "files": [
+        {
+          "path": "registry/constructive/ui/translations-field.tsx",
+          "type": "registry:ui"
+        }
+      ]
+    },
+    {
       "name": "decorative-blocks",
       "type": "registry:ui",
       "title": "Decorative Form Blocks",

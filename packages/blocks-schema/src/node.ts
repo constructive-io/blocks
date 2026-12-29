@@ -116,6 +116,7 @@ export const WIDGET_NODE_TYPES = [
 	'AddressField',
 	'SplitDateField',
 	'VatIdField',
+	'TranslationsField',
 	'MaskedInput',
 	'CreditCardInput',
 	'PasswordStrengthInput',
@@ -143,6 +144,7 @@ export const CONTAINER_NODE_TYPES = [
 	'Tab',
 	'AuthGate',
 	'SignInPrompt',
+	'FormLocaleProvider',
 ] as const;
 
 /** Document-level blocks (screens, not fields). */
@@ -158,6 +160,7 @@ export const BLOCK_NODE_TYPES = [
 	'Button',
 	'MagicLinkCard',
 	'TotpSetupCard',
+	'LocaleSwitcher',
 	'FormTitle',
 	'StaticText',
 	'StaticImage',

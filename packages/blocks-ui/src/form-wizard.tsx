@@ -135,6 +135,12 @@ function formatSummaryValue(value: unknown, options?: UINodeProps['options']): s
 	return resolveOptionLabel(value, options) ?? String(value);
 }
 
+function formatTranslations(value: unknown): string {
+	if (!value || typeof value !== 'object') return formatSummaryValue(value);
+	const texts = Object.entries(value).filter(([, translation]) => typeof translation === 'string' && translation.trim());
+	return texts.length > 0 ? texts.map(([locale, translation]) => `${locale.toUpperCase()}: ${translation}`).join(', ') : '—';
+}
+
 export function FormWizardBlock({ node, props }: BlockProps) {
 	const { values, setError, scope, mode, onAction } = useRenderer();
 
@@ -192,12 +198,15 @@ export function FormWizardBlock({ node, props }: BlockProps) {
 			collectVisibleWidgets(stepNode, values, scope, widgets);
 
 			const fields: FormWizardSummaryField[] = [];
-			for (const { props: fieldProps } of widgets) {
+			for (const { node: widgetNode, props: fieldProps } of widgets) {
 				const name = text(fieldProps, 'name');
 				if (!name) continue;
 				fields.push({
 					label: text(fieldProps, 'label') ?? name,
-					value: formatSummaryValue(values[name], fieldProps.options),
+					value:
+						widgetNode.type === 'TranslationsField'
+							? formatTranslations(values[name])
+							: formatSummaryValue(values[name], fieldProps.options),
 				});
 			}
 

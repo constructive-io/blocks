@@ -656,6 +656,25 @@ export {
 	slugify,
 	type SlugFieldProps,
 } from './components/slug-field';
+export {
+	COMMON_LOCALES,
+	FormLocaleProvider,
+	useFormLocale,
+	type FormLocaleProviderProps,
+	type LocaleInput,
+	type LocaleOption,
+} from './components/form-locale';
+export { LocaleSwitcher, type LocaleSwitcherProps, type LocaleSwitcherVariant } from './components/locale-switcher';
+export {
+	TranslationsField,
+	translationsFromRows,
+	translationsToRows,
+	type TranslationControl,
+	type TranslationRow,
+	type TranslationRowsBinding,
+	type TranslationsFieldProps,
+	type TranslationsValue,
+} from './components/translations-field';
 
 // Decorative form blocks & generic media/matrix/draw fields
 export {
