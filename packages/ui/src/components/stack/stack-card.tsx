@@ -281,6 +281,8 @@ function StackCardInner({
 				'bg-background',
 				'shadow-lg',
 				'border-l border-border',
+				// Soft dim on cards behind the top one so the active card reads as the focus.
+				!isTopCard && 'after:pointer-events-none after:absolute after:inset-0 after:bg-foreground/4 after:content-[""]',
 				className,
 			)}
 			// Gesture binding for swipe-to-dismiss (from @use-gesture/react)
