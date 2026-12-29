@@ -38,11 +38,14 @@ export const sceneAssetFieldDefinition = defineFormField<Record<string, unknown>
 	defaultValue: () => null,
 	supportedColumnTypes,
 	match: ({ columnName, pgType, udtName, gqlType, subtype, nodeType, format, isArray, jsonSchema }) => {
-		const columnType = (pgType ?? udtName)?.trim().toLowerCase().replace(/^.*\./, '');
-		if (isArray || (columnType && !supportedColumnTypes.includes(columnType))) return false;
-		const schemaTypes = Array.isArray(jsonSchema?.type) ? jsonSchema.type : [jsonSchema?.type];
-		if (schemaTypes.some((type) => type !== undefined && type !== 'null' && type !== 'object')) return false;
-		if (!columnType && gqlType && /^(?:string|id|int|float|boolean)!?$/i.test(gqlType.trim())) return false;
+		if (isArray) return false;
+		const supportedColumn = [pgType, udtName, subtype, nodeType].some((type) =>
+			type && supportedColumnTypes.includes(type.trim().toLowerCase().replace(/^.*\./, '')));
+		if (!supportedColumn) {
+			if (pgType?.trim() || udtName?.trim() || (gqlType && /^(?:string|id|int|float|boolean)!?$/i.test(gqlType.trim()))) return false;
+			const schemaTypes = Array.isArray(jsonSchema?.type) ? jsonSchema.type : [jsonSchema?.type];
+			if (schemaTypes.some((type) => type !== undefined && type !== 'null' && type !== 'object')) return false;
+		}
 		return [columnName, subtype, nodeType, format, jsonSchema?.format].some((hint) =>
 			typeof hint === 'string' && /(?:^|[^a-z0-9])(?:3d|scene|spatial|model)(?:$|[^a-z0-9])/i.test(hint.replace(/([a-z])([A-Z])/g, '$1 $2')));
 	},
