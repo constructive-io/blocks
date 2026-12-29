@@ -736,7 +736,7 @@ export function createConstructiveUserDirectoryAdapter({
 							first: batch.length,
 							columns: selection.columns,
 							relations: selection.relations,
-							where: wrapAtPath(idFilterPath, { [filter.field]: batched ? { in: batch } : { equalTo: batch[0] } }),
+							where: wrapFilterPath(idFilterPath, { [filter.field]: batched ? { in: batch } : { equalTo: batch[0] } }),
 							totalCount: false,
 							pageInfo: false,
 						}),
