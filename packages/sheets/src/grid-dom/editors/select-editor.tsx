@@ -18,6 +18,7 @@ import { readArrayValue } from '../../cell-types/array-value';
 import { fieldLabel } from '../../cell-types/field-label';
 import { OVERLAY_SM } from '../../grid/editors/overlay-presets';
 import { choiceLabel } from '../../cell-types/column-value';
+import { StatusPill } from '../../record/status-pill';
 import { cn } from '../../utils/cn';
 import type { EditorProps } from './editor-props';
 
@@ -126,7 +127,7 @@ export function SelectEditorDom({ value, column, colKey, cell, onCommit }: Edito
 					}}
 					placeholder='Search options'
 					spellCheck={false}
-					className='bg-muted/40 border-border/40 rounded-[calc(var(--radius-lg)-5px)] border px-2.5 py-1.5 text-sm outline-none focus-visible:border-ring/60 focus-visible:ring-[3px] focus-visible:ring-ring/35'
+					className='bg-background border-input rounded-md border px-2.5 py-1.5 text-sm outline-none transition-[border-color,box-shadow] focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/25'
 					autoFocus
 				/>
 			) : null}
@@ -158,16 +159,10 @@ export function SelectEditorDom({ value, column, colKey, cell, onCommit }: Edito
 									index === clampedActive && 'bg-muted',
 								)}
 							>
-								{/* The chip swaps surfaces with the highlighted row (popover on muted), so its shape stays visible. */}
-								<span
-									className={cn(
-										'text-muted-foreground truncate rounded-md px-2 py-0.5 text-xs font-medium',
-										index === clampedActive ? 'bg-popover' : 'bg-muted',
-									)}
-									title={option.label}
-								>
-									{isUnknown ? choiceLabel(column, option.value) : option.label}
-								</span>
+								<StatusPill
+									value={option.value}
+									label={isUnknown ? choiceLabel(column, option.value) : option.label}
+								/>
 								{isUnknown ? <span className='text-muted-foreground text-xs'>Not in the list</span> : null}
 								{isSelected ? <Check aria-hidden className='size-4 shrink-0' /> : null}
 							</li>

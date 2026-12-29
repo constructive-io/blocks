@@ -8,7 +8,7 @@
 // field. A field that cannot be changed shows why.
 
 import { useContext, useEffect, useId, useMemo, useRef, useState, type DragEvent } from 'react';
-import { Check, Circle, Copy, Eye, FolderOpen, Lock, Maximize2, Pencil, RectangleHorizontal, Square } from 'lucide-react';
+import { Check, ChevronDown, Circle, Copy, Eye, FolderOpen, Lock, Maximize2, Pencil, RectangleHorizontal, Square } from 'lucide-react';
 
 import type { ColumnModel, TableModel } from '@constructive-io/data';
 import { pageContext } from '@constructive-io/data/page-context';
@@ -17,7 +17,9 @@ import type { StorageObject } from '@constructive-io/ui/storage';
 import { toast } from '@constructive-io/ui/toast';
 
 import type { CellTypeRegistry } from '../cell-types/cell-type-registry';
+import { readArrayValue } from '../cell-types/array-value';
 import { TABULAR_TEXT_TYPES } from '../cell-types/cell-type-groups';
+import { choiceLabel } from '../cell-types/column-value';
 import { GeometryCellView } from '../cell-model/views/geometry-view';
 import { ImageCellView } from '../cell-model/views/image-view';
 import type { CellProps } from '../cell-model/cell-props';
@@ -39,6 +41,7 @@ import { externalLinkElement } from '../uploads/external-link-value';
 import { useOpenGeometryMapCard } from './card-stack-map-card';
 import { useRecordDisplayOptions, type RecordMediaVariant } from './record-display-options';
 import { RecordMediaField } from './record-media-field';
+import { StatusPill } from './status-pill';
 
 /** Editors render inline in the panel; this bounds their own scroll areas. */
 const EDITOR_MAX_HEIGHT = 420;
@@ -272,7 +275,7 @@ function TextValue({ id, label, column, value, numeric, describedBy, placeholder
 		onKeyDown: handleKeyDown,
 		spellCheck: false,
 		className: cn(
-			'placeholder:text-muted-foreground bg-background border-border/70 hover:border-border focus-visible:border-ring focus-visible:ring-ring/30 min-h-9 w-full rounded-lg border px-3 py-1.5 text-sm leading-5 shadow-2xs outline-none transition-colors focus-visible:ring-[3px]',
+			'placeholder:text-subtle-foreground bg-background border-input hover:border-foreground/25 focus-visible:border-ring focus-visible:ring-ring/25 dark:bg-input/32 min-h-9 w-full rounded-lg border px-3 py-1.5 text-sm leading-5 shadow-2xs outline-none transition-[border-color,box-shadow] focus-visible:ring-2',
 			numeric && 'tabular-nums',
 			canCopy && 'pe-8',
 		),
@@ -328,7 +331,7 @@ function BooleanValue({ name, column, value, describedBy, onSave }: {
 			role='radiogroup'
 			aria-label={name}
 			aria-describedby={describedBy}
-			className='border-border/70 bg-muted/40 inline-flex min-h-9 w-fit items-center gap-0.5 rounded-lg border p-0.5'
+			className='border-input bg-muted/40 inline-flex min-h-9 w-fit items-center gap-0.5 rounded-lg border p-0.5 shadow-2xs'
 		>
 			{choices.map((choice) => {
 				const selected = current === choice.value;
@@ -533,6 +536,12 @@ export function RecordField(props: RecordFieldProps) {
 		const Editor = intent.editor;
 		const viewing = Boolean(readOnlyReason);
 		const actionLabel = `${viewing ? 'View' : 'Edit'} ${label}`;
+		const isChoiceField = cellType === 'select' || cellType === 'enum' || cellType === 'multi-select' || Boolean(column.value.options?.length);
+		const choiceValues = isChoiceField
+			? (column.value.isArray || cellType === 'multi-select'
+				? (readArrayValue(value) ?? (typeof value === 'string' ? [value] : [])).filter((entry): entry is string => typeof entry === 'string' && entry !== '')
+				: typeof value === 'string' && value !== '' ? [value] : [])
+			: [];
 		control = editing ? (
 			<EditorFocusTrap onEscape={closeEditor} className='relative min-w-0 [&>div>*]:max-w-full! [&>div>*]:min-w-0!'>
 				<OverlayMeasureContext.Provider value={EDITOR_MEASURE}>
@@ -585,8 +594,29 @@ export function RecordField(props: RecordFieldProps) {
 					if (await props.onSave(next, false)) props.onInvalidate();
 				}}
 			/>
+		) : isChoiceField ? (
+			<button
+				ref={editButtonRef}
+				type='button'
+				aria-label={actionLabel}
+				title={actionLabel}
+				aria-describedby={notes}
+				onClick={openEditor}
+				className='bg-background border-input hover:border-foreground/25 focus-visible:border-ring focus-visible:ring-ring/25 dark:bg-input/32 flex min-h-9 w-full cursor-pointer items-center justify-between gap-2 rounded-lg border px-3 py-1.5 text-left shadow-2xs outline-none transition-[border-color,box-shadow] focus-visible:ring-2'
+			>
+				<span className='flex min-w-0 flex-1 flex-wrap items-center gap-1'>
+					{choiceValues.length > 0 ? (
+						choiceValues.map((entry) => (
+							<StatusPill key={entry} value={entry} label={choiceLabel(column, entry)} />
+						))
+					) : (
+						<span className='text-muted-foreground text-sm'>{emptyText}</span>
+					)}
+				</span>
+				<ChevronDown aria-hidden className='text-muted-foreground size-4 shrink-0' />
+			</button>
 		) : (
-			<div className='bg-background border-border/70 hover:border-border flex min-h-9 items-start justify-between gap-2 rounded-lg border py-1 ps-3 pe-1.5 shadow-2xs transition-colors'>
+			<div className='bg-background border-input hover:border-foreground/25 dark:bg-input/32 flex min-h-9 items-start justify-between gap-2 rounded-lg border py-1 ps-3 pe-1.5 shadow-2xs transition-[border-color,box-shadow]'>
 				{/* A one-line value shares the Edit button's center line; a taller value keeps the button at its top. */}
 				<div className='flex min-h-7 min-w-0 flex-1 flex-col justify-center'>
 					<FieldValue cell={cell} value={value} name={name} recordId={props.recordId} readOnlyReason={readOnlyReason} emptyText={emptyText} />
@@ -659,10 +689,10 @@ export function RecordField(props: RecordFieldProps) {
 				void fileActions.drop(event.dataTransfer.getData(CONSTRUCTIVE_STORAGE_OBJECT_MIME)).finally(() => { dropping.current = false; });
 			} : undefined}
 		>
-			<div className='flex min-h-5 items-center justify-between gap-2'>
-				<label htmlFor={intent.mode === 'inline-edit' ? inputId : undefined} className='text-muted-foreground flex items-center gap-1 text-xs font-medium'>
+			<div className='flex min-h-4 items-center justify-between gap-2'>
+				<label htmlFor={intent.mode === 'inline-edit' ? inputId : undefined} className='text-foreground/85 flex items-center gap-1 text-xs font-medium leading-4'>
 					{label}
-					{required ? <span aria-hidden>*</span> : null}
+					{required ? <span aria-hidden className='text-muted-foreground'>*</span> : null}
 				</label>
 				{saving ? (
 					<span className='text-muted-foreground text-xs font-normal'>Saving…</span>
@@ -700,9 +730,9 @@ export function RecordField(props: RecordFieldProps) {
 			{control}
 			{notes ? (
 				<div id={noteId} className='flex flex-col gap-0.5'>
-					{description ? <p className='text-muted-foreground/85 text-[11px] leading-4'>{description}</p> : null}
+					{description ? <p className='text-muted-foreground text-xs leading-4'>{description}</p> : null}
 					{readOnlyReason ? (
-						<p data-slot='record-field-reason' className='text-muted-foreground/85 flex items-start gap-1 text-[11px] leading-4'>
+						<p data-slot='record-field-reason' className='text-muted-foreground flex items-start gap-1 text-xs leading-4'>
 							<Lock aria-hidden className='mt-0.5 size-3 shrink-0' />
 							{readOnlyReason}
 						</p>

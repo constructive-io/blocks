@@ -68,7 +68,7 @@ interface BucketConfigSheetProps {
 
 const VISIBILITY_OPTIONS: BucketVisibility[] = ['private', 'public', 'temp'];
 
-const FIELD_LABEL = 'text-[0.8125rem] font-medium text-foreground';
+const FIELD_LABEL = 'text-xs font-medium leading-4 text-foreground/85';
 const FIELD_HINT = 'text-xs text-muted-foreground';
 
 function toFormValue(initial?: Partial<StorageBucket>): BucketConfigValue {
@@ -116,14 +116,14 @@ function BucketConfigForm({
 		<form onSubmit={handleSubmit} className='flex min-h-0 flex-1 flex-col'>
 			<SheetHeader className='space-y-1 p-4 pe-12 pb-3 text-start'>
 				<SheetTitle className='text-sm font-medium'>{mode === 'create' ? 'New bucket' : 'Edit bucket'}</SheetTitle>
-				<SheetDescription className='text-[0.8125rem]'>
+				<SheetDescription className='text-xs'>
 					{mode === 'create'
 						? 'Configure a new storage bucket.'
 						: 'Update this bucket’s configuration.'}
 				</SheetDescription>
 			</SheetHeader>
 
-			<div className={cn('flex min-h-0 flex-1 flex-col gap-5 overflow-y-auto border-t px-4 py-4', dashedRule)}>
+			<div className={cn('flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto border-t px-4 py-4', dashedRule)}>
 				{/* Key */}
 				<div className='flex flex-col gap-1.5'>
 					<Label htmlFor='bucket-key' className={FIELD_LABEL}>Key</Label>
@@ -342,8 +342,8 @@ function ChipsInput({ value, onChange, placeholder, ariaLabel }: ChipsInputProps
 	return (
 		<div
 			className={cn(
-				`flex min-h-9 flex-wrap items-center gap-1.5 rounded-lg border border-input bg-card px-2 py-1.5 shadow-2xs
-				focus-within:border-ring/60 focus-within:ring-[3px] focus-within:ring-ring/35`,
+				`flex min-h-9 flex-wrap items-center gap-1.5 rounded-lg border border-input bg-background px-2.5 py-1.5 text-sm shadow-2xs transition-[border-color,box-shadow]
+				hover:border-foreground/25 focus-within:border-ring focus-within:ring-2 focus-within:ring-ring/25 dark:bg-input/32`,
 			)}
 		>
 			{value.map((chip, index) => (
@@ -355,7 +355,7 @@ function ChipsInput({ value, onChange, placeholder, ariaLabel }: ChipsInputProps
 						type='button'
 						aria-label={`Remove ${chip}`}
 						onClick={() => removeAt(index)}
-						className='inline-flex size-4 cursor-pointer items-center justify-center rounded-[4px] hover:bg-foreground/10'
+						className='inline-flex size-4 cursor-pointer items-center justify-center rounded-sm hover:bg-foreground/10'
 					>
 						<XIcon className='size-3' aria-hidden />
 					</button>
@@ -375,7 +375,7 @@ function ChipsInput({ value, onChange, placeholder, ariaLabel }: ChipsInputProps
 				onBlur={commit}
 				placeholder={value.length === 0 ? placeholder : undefined}
 				aria-label={ariaLabel}
-				className='min-w-24 flex-1 bg-transparent text-[0.8125rem] outline-none placeholder:text-subtle-foreground'
+				className='min-w-24 flex-1 bg-transparent text-sm outline-none placeholder:text-subtle-foreground'
 			/>
 		</div>
 	);

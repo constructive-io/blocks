@@ -44,7 +44,7 @@ export function SiteDefaultsCard({
 
 	return (
 		<form
-			className="grid gap-6 p-5 sm:p-6"
+			className="grid gap-4 p-5 sm:p-6"
 			onSubmit={(event) => {
 				event.preventDefault();
 				if (onSave && !pending) void run(() => onSave(value), 'Could not save site defaults.');
@@ -61,10 +61,10 @@ export function SiteDefaultsCard({
 			<section className="grid gap-4 rounded-xl border bg-muted/30 p-4">
 				<div className="space-y-1">
 					<h3 className="text-sm font-semibold">Search metadata</h3>
-					<p className="text-sm text-muted-foreground">Used when a page does not have its own title or description.</p>
+					<p className="text-xs text-muted-foreground">Used when a page does not have its own title or description.</p>
 				</div>
 				<SettingsField label="SEO meta title">
-					{(id) => <Input id={id} size="lg" value={value.metaTitle} disabled={pending || !onChange} onChange={(event) => onChange?.({ ...value, metaTitle: event.currentTarget.value })} />}
+					{(id) => <Input id={id} value={value.metaTitle} disabled={pending || !onChange} onChange={(event) => onChange?.({ ...value, metaTitle: event.currentTarget.value })} />}
 				</SettingsField>
 				<SettingsField label="SEO meta description">
 					{(id) => <Textarea id={id} rows={3} value={value.metaDescription} disabled={pending || !onChange} onChange={(event) => onChange?.({ ...value, metaDescription: event.currentTarget.value })} />}
@@ -72,7 +72,7 @@ export function SiteDefaultsCard({
 			</section>
 			<SettingsError message={error} />
 			{saved && <p role="status" className="text-sm text-muted-foreground">Site defaults saved.</p>}
-			<Button size="lg" type="submit" className="justify-self-start border-transparent bg-foreground text-background shadow-none hover:bg-foreground/90" disabled={pending || !onSave}>Save</Button>
+			<Button type="submit" className="justify-self-start border-transparent bg-foreground text-background shadow-none hover:bg-foreground/90" disabled={pending || !onSave}>Save</Button>
 		</form>
 	);
 }

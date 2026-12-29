@@ -48,9 +48,9 @@ function FieldInput({
 		);
 	}
 	const label = (
-		<Label htmlFor={id} className='text-xs' title={field.description ?? undefined}>
+		<Label htmlFor={id} className='text-xs font-medium leading-4 text-foreground/85' title={field.description ?? undefined}>
 			{field.label}
-			{field.required ? <span aria-hidden> *</span> : null}
+			{field.required ? <span aria-hidden className='text-muted-foreground'> *</span> : null}
 		</Label>
 	);
 	if (field.options && field.options.length > 0) {
@@ -59,7 +59,7 @@ function FieldInput({
 				{label}
 				<select
 					id={id}
-					className='border-input bg-background h-8 w-full rounded-md border px-2 text-sm'
+					className='border-input bg-background dark:bg-input/32 hover:border-foreground/25 focus-visible:border-ring focus-visible:ring-ring/25 h-9 w-full rounded-lg border px-3 text-sm shadow-2xs outline-none transition-[border-color,box-shadow] focus-visible:ring-2'
 					value={typeof value === 'string' ? value : ''}
 					aria-invalid={Boolean(error) || undefined}
 					onChange={(event) => onChange(event.target.value === '' ? undefined : event.target.value)}
@@ -79,7 +79,6 @@ function FieldInput({
 			{label}
 			<Input
 				id={id}
-				size='sm'
 				value={typeof value === 'string' ? value : ''}
 				maxLength={field.maxLength ?? undefined}
 				aria-invalid={Boolean(error) || undefined}
@@ -118,14 +117,14 @@ export function RelationCreateForm({ targetName, plan, onSubmit, onCancel }: Rel
 	};
 
 	return (
-		<form aria-label={`New ${targetName}`} className='space-y-2 rounded-md border p-2' onSubmit={(event) => void handleSubmit(event)}>
-			<div className='text-xs font-medium'>New {targetName}</div>
+		<form aria-label={`New ${targetName}`} className='border-input bg-background space-y-3 rounded-lg border p-3 shadow-2xs' onSubmit={(event) => void handleSubmit(event)}>
+			<div className='text-xs font-semibold text-foreground'>New {targetName}</div>
 			{fields.length === 0 ? <p className='text-muted-foreground text-xs'>No fields are needed.</p> : null}
 			{fields.map((field) => {
 				const id = `${baseId}-${field.name}`;
 				const error = errors[field.name];
 				return (
-					<div key={field.name} className='space-y-1'>
+					<div key={field.name} className='flex flex-col gap-1.5'>
 						<FieldInput
 							field={field}
 							id={id}
@@ -152,7 +151,7 @@ export function RelationCreateForm({ targetName, plan, onSubmit, onCancel }: Rel
 				<Button type='button' variant='outline' size='sm' onClick={onCancel} disabled={submitting}>
 					Back
 				</Button>
-				<Button type='submit' size='sm' disabled={submitting}>
+				<Button type='submit' size='sm' className='border-transparent bg-foreground text-background shadow-none hover:bg-foreground/90' disabled={submitting}>
 					{submitting ? 'Creating…' : 'Create'}
 				</Button>
 			</div>

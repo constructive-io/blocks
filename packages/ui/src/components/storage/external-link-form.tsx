@@ -44,12 +44,11 @@ export function ExternalLinkForm({ onSubmit, disabled = false, mode = 'any' }: E
 					}}
 					placeholder={isVideoMode ? 'https://vimeo.com/…, Vimeo Pro, YouTube, or video URL' : 'https://vimeo.com/…, YouTube, or a file URL'}
 					aria-label={isVideoMode ? 'Video link URL' : 'External link URL'}
-					className="h-8 min-w-0 flex-1 text-xs"
+					className="min-w-0 flex-1"
 				/>
 				<Button
 					type="button"
-					size="sm"
-					className="h-8 border-foreground bg-foreground text-background hover:border-foreground/90 hover:bg-foreground/90 disabled:border-border disabled:bg-muted disabled:text-muted-foreground"
+					className="border-foreground bg-foreground text-background hover:border-foreground/90 hover:bg-foreground/90 disabled:border-border disabled:bg-muted disabled:text-muted-foreground"
 					disabled={!validLink || disabled}
 					onClick={submit}
 				>

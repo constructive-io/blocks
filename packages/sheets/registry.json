@@ -1413,6 +1413,11 @@
           "type": "registry:component"
         },
         {
+          "path": "registry/constructive/blocks/sheets/record/record-display-options.tsx",
+          "target": "@ui/sheets/record/record-display-options.tsx",
+          "type": "registry:component"
+        },
+        {
           "path": "registry/constructive/blocks/sheets/record/record-field.tsx",
           "target": "@ui/sheets/record/record-field.tsx",
           "type": "registry:component"
@@ -1445,6 +1450,11 @@
         {
           "path": "registry/constructive/blocks/sheets/record/record-view.tsx",
           "target": "@ui/sheets/record/record-view.tsx",
+          "type": "registry:component"
+        },
+        {
+          "path": "registry/constructive/blocks/sheets/record/status-pill.tsx",
+          "target": "@ui/sheets/record/status-pill.tsx",
           "type": "registry:component"
         },
         {
@@ -1790,6 +1800,11 @@
         {
           "path": "registry/constructive/blocks/sheets/utils/use-resize-observer.ts",
           "target": "@ui/sheets/utils/use-resize-observer.ts",
+          "type": "registry:lib"
+        },
+        {
+          "path": "registry/constructive/blocks/sheets/utils/uuid.utils.ts",
+          "target": "@ui/sheets/utils/uuid.utils.ts",
           "type": "registry:lib"
         }
       ]

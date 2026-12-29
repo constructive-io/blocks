@@ -209,13 +209,13 @@ describe('RelationSection', () => {
 	it('offers "Change link" for a to-one relation that has a link and "Add link" when it has none', async () => {
 		const linus = { id: '00000000-0000-4000-8000-0000000000a3', email: 'linus@example.com', fullName: 'Linus Torvalds', managerId: ADA };
 		const first = await render({ table: 'Person', field: 'manager', record: linus, recordKey: linus.id });
-		await waitUntil(() => button(first.section, 'Change link'), 'the change link button');
-		expect(button(first.section, 'Add link')).toBeUndefined();
+		await waitUntil(() => first.section.querySelector<HTMLButtonElement>('button[aria-label="Change link"]'), 'the change link button');
+		expect(first.section.querySelector('button[aria-label="Add link"]')).toBeNull();
 		await act(async () => root.unmount());
 		root = createRoot(container);
 
 		const second = await render({ table: 'Person', field: 'manager', record: ADA_ROW, recordKey: ADA });
-		await waitUntil(() => button(second.section, 'Add link'), 'the add link button');
+		await waitUntil(() => second.section.querySelector<HTMLButtonElement>('button[aria-label="Add link"]'), 'the add link button');
 	});
 
 	it('shows no remove control for a required link, only the reason', async () => {
@@ -233,9 +233,14 @@ describe('RelationSection', () => {
 
 	it('cannot replace a hasOne link that must stay, and says why', async () => {
 		const { section } = await render({ table: 'Person', field: 'personProfile', record: ADA_ROW, recordKey: ADA });
-		const change = await waitUntil(() => button(section, 'Change link'), 'the change link button');
-		await waitUntil(() => change.title === 'Each linked record must keep this link, so it cannot be removed.', 'the reason');
-		expect(change.disabled).toBe(true);
+		const trigger = await enabled(section, 'button[aria-label="Change link"]');
+		await click(trigger);
+		const choose = await waitUntil(
+			() => Array.from(document.querySelectorAll<HTMLButtonElement>('[role="menuitem"]')).find((entry) => entry.textContent?.trim() === 'Choose existing') ?? null,
+			'the choose existing menu item',
+		);
+		await waitUntil(() => choose.title === 'Each linked record must keep this link, so it cannot be removed.', 'the reason');
+		expect(choose.disabled).toBe(true);
 	});
 
 	it('hides the open control when the host has no handler', async () => {
@@ -247,7 +252,13 @@ describe('RelationSection', () => {
 	it('hands a belongsTo choice on a new record back instead of writing it', async () => {
 		const onCommitPatch = vi.fn();
 		const { backend, section } = await render({ table: 'Person', field: 'manager', record: {}, recordKey: null, onCommitPatch });
-		await click(await usable(section, 'Add link'));
+		const trigger = await enabled(section, 'button[aria-label="Add link"]');
+		await click(trigger);
+		const choose = await waitUntil(
+			() => Array.from(document.querySelectorAll<HTMLButtonElement>('[role="menuitem"]')).find((entry) => entry.textContent?.trim() === 'Choose existing' && !entry.disabled) ?? null,
+			'a usable Choose existing item',
+		);
+		await click(choose);
 		await click(await option(section, 'Grace Hopper'));
 		await click(await waitUntil(() => button(section, 'Apply'), 'the apply button'));
 

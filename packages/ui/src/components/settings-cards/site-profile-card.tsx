@@ -24,9 +24,9 @@ export function SiteProfileCard({ value, onChange, onUploadPhoto, onOpenFilePick
 	const { pending, error, saved, run } = useSettingsAction();
 
 	return (
-		<div className="grid gap-6 p-5 sm:p-6">
+		<div className="grid gap-4 p-5 sm:p-6">
 			<SettingsField label="Site name">
-				{(id) => <Input id={id} size="lg" value={value.name} disabled={!onChange} onChange={(event) => onChange?.({ ...value, name: event.currentTarget.value })} />}
+				{(id) => <Input id={id} value={value.name} disabled={!onChange} onChange={(event) => onChange?.({ ...value, name: event.currentTarget.value })} />}
 			</SettingsField>
 			<SettingsField label="Site description">
 				{(id) => <Textarea id={id} rows={4} value={value.description} disabled={!onChange} onChange={(event) => onChange?.({ ...value, description: event.currentTarget.value })} />}
@@ -51,10 +51,10 @@ export function SiteProfileCard({ value, onChange, onUploadPhoto, onOpenFilePick
 								if (file && onUploadPhoto) void run(() => onUploadPhoto(file), 'Could not upload the profile image.');
 							}}
 						/>
-						<Button size="lg" variant="outline" disabled={pending || !onUploadPhoto} onClick={() => fileInput.current?.click()}>
+						<Button variant="outline" disabled={pending || !onUploadPhoto} onClick={() => fileInput.current?.click()}>
 							<RiUpload2Line aria-hidden="true" /> Upload Photo
 						</Button>
-						<Button size="icon-lg" variant="outline" aria-label="Open file picker" disabled={pending || !onOpenFilePicker} onClick={() => onOpenFilePicker?.(card)}>
+						<Button size="icon" variant="outline" aria-label="Open file picker" disabled={pending || !onOpenFilePicker} onClick={() => onOpenFilePicker?.(card)}>
 							<RiFolderOpenLine aria-hidden="true" />
 						</Button>
 					</div>

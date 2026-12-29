@@ -48,9 +48,9 @@ function ConfigField({
 	const isPassword = field.type === 'password';
 
 	return (
-		<div className="grid min-w-0 gap-2">
+		<div className="grid min-w-0 gap-1.5">
 			<div className="flex items-center justify-between gap-2">
-				<Label htmlFor={id} className="text-sm font-medium">
+				<Label htmlFor={id} className="text-xs font-medium leading-4 text-foreground/85">
 					{field.label}
 				</Label>
 				<span className="text-xs text-muted-foreground">
@@ -61,7 +61,6 @@ function ConfigField({
 				<Input
 					id={id}
 					name={field.id}
-					size="lg"
 					type={isPassword && revealed ? 'text' : (field.type ?? 'text')}
 					autoComplete={isPassword ? 'new-password' : undefined}
 					placeholder={connected ? 'Leave blank to keep current value' : field.placeholder}
@@ -76,7 +75,7 @@ function ConfigField({
 						aria-label={revealed ? `Hide ${field.label}` : `Show ${field.label}`}
 						aria-pressed={revealed}
 						onClick={() => setRevealed((current) => !current)}
-						className="absolute end-1.5 top-1/2 flex size-7 -translate-y-1/2 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50 disabled:pointer-events-none disabled:opacity-50"
+						className="absolute end-1.5 top-1/2 flex size-7 -translate-y-1/2 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/25 disabled:pointer-events-none disabled:opacity-50"
 					>
 						{revealed ? <RiEyeOffLine aria-hidden="true" className="size-4" /> : <RiEyeLine aria-hidden="true" className="size-4" />}
 					</button>
@@ -132,12 +131,12 @@ export function IntegrationConfigCard({
 					<div className="space-y-2.5">
 						<div className="flex flex-wrap items-center justify-between gap-2">
 							{connected ? (
-								<Badge variant="success" className="gap-1.5 rounded-full px-2 py-0.5 text-[11px]">
+								<Badge variant="success" className="gap-1.5 rounded-full px-2 py-0.5 text-xs">
 									<span aria-hidden="true" className="size-1.5 rounded-full bg-emerald-500" />
 									Connected
 								</Badge>
 							) : (
-								<Badge variant="outline" className="gap-1.5 rounded-full px-2 py-0.5 text-[11px] text-muted-foreground">
+								<Badge variant="outline" className="gap-1.5 rounded-full px-2 py-0.5 text-xs text-muted-foreground">
 									<span aria-hidden="true" className="size-1.5 rounded-full bg-muted-foreground/50" />
 									Not connected
 								</Badge>
@@ -154,7 +153,7 @@ export function IntegrationConfigCard({
 								</a>
 							)}
 						</div>
-						<p className="text-[13px] leading-relaxed text-muted-foreground">{provider.description}</p>
+						<p className="text-sm leading-relaxed text-muted-foreground">{provider.description}</p>
 					</div>
 				) : (
 					<div className="flex items-start gap-4 py-1">
@@ -163,18 +162,18 @@ export function IntegrationConfigCard({
 							<div className="flex flex-wrap items-center gap-2">
 								<h3 className="text-base font-semibold tracking-tight text-foreground">{provider.name}</h3>
 								{connected ? (
-									<Badge variant="success" className="gap-1.5 rounded-full px-2 py-0.5 text-[11px]">
+									<Badge variant="success" className="gap-1.5 rounded-full px-2 py-0.5 text-xs">
 										<span aria-hidden="true" className="size-1.5 rounded-full bg-emerald-500" />
 										Connected
 									</Badge>
 								) : (
-									<Badge variant="outline" className="gap-1.5 rounded-full px-2 py-0.5 text-[11px] text-muted-foreground">
+									<Badge variant="outline" className="gap-1.5 rounded-full px-2 py-0.5 text-xs text-muted-foreground">
 										<span aria-hidden="true" className="size-1.5 rounded-full bg-muted-foreground/50" />
 										Not connected
 									</Badge>
 								)}
 							</div>
-							<p className="mt-1 text-[13px] leading-relaxed text-muted-foreground">{provider.description}</p>
+							<p className="mt-1 text-sm leading-relaxed text-muted-foreground">{provider.description}</p>
 							{(provider.category || provider.docsUrl) && (
 								<div className="mt-3 flex flex-wrap items-center gap-2.5 text-xs text-muted-foreground">
 									{provider.category && <span>{provider.category}</span>}
@@ -199,7 +198,7 @@ export function IntegrationConfigCard({
 				)}
 			</div>
 
-			<div className="flex-1 space-y-5 px-6 py-6">
+			<div className="flex-1 space-y-4 px-5 py-5 sm:px-6">
 				{fields.length > 0 ? (
 					fields.map((field) => (
 						<ConfigField

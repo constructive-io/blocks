@@ -119,9 +119,9 @@ function RecordIdInfoPopover({
 							title={entry.readOnlyReason ?? undefined}
 							className='flex min-w-0 items-center gap-2'
 						>
-							<span className='text-muted-foreground shrink-0 text-[11px] font-medium'>{entry.displayLabel}</span>
+							<span className='text-muted-foreground shrink-0 text-xs font-medium'>{entry.displayLabel}</span>
 							<span aria-hidden className='bg-border/70 h-3.5 w-px shrink-0' />
-							<span className='text-foreground min-w-0 truncate font-mono text-[11px] tabular-nums select-all'>
+							<span className='text-foreground min-w-0 truncate font-mono text-xs tabular-nums select-all'>
 								{entry.displayData || 'Empty'}
 							</span>
 							{entry.readOnlyReason ? (
@@ -352,7 +352,7 @@ export function RecordView({
 					showMediaVariantToggle={showMediaToggle}
 					onMediaVariantChange={setMediaVariant}
 				>
-					<div className='flex flex-col gap-3.5'>
+					<div className='flex flex-col gap-4'>
 						{visibleLayout.map((item) =>
 							item.kind === 'field' ? (
 								<RecordField
