@@ -471,6 +471,7 @@ export { HoldToDeleteButton, type HoldToDeleteButtonProps } from './components/h
 export { MfaCodeForm, type MfaCodeFormProps, type MfaCodeMode, type MfaDeliveryMethod } from './components/mfa-code-form';
 
 // Complex subsystems
+export * from './components/auth-security';
 export * from './components/stack';
 export * from './components/settings-cards';
 export * from './components/spatial-inputs';

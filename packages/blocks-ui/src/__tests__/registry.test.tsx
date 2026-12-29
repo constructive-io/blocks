@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { composeRegistry, DocumentRenderer, missingTypes } from 'blocks-renderer';
 import type { UIDocument, UINode } from 'blocks-schema';
 import { WIDGET_NODE_TYPES, walkNodes } from 'blocks-schema';
@@ -261,6 +261,92 @@ describe('defaultBlockRegistry', () => {
 				floor_plan: expect.objectContaining({ zoneId: 'kitchen' }),
 			}),
 		);
+	});
+
+	it('renders composable auth and security widgets and blocks through DocumentRenderer', async () => {
+		const onChange = vi.fn();
+		const onAction = vi.fn();
+		const authDoc = doc({
+			type: 'Page',
+			key: 'security-page',
+			props: { title: 'Security' },
+			children: [
+				{
+					type: 'Form',
+					key: 'security-form',
+					props: {},
+					children: [
+						field('AccessControlField', { name: 'access', label: 'Form access' }),
+						field('TurnstileField', { name: 'captcha', label: 'Human verification', siteKey: '0x4AAAAAA' }),
+						field('OtpInput', { name: 'otp', label: 'Email code', channel: 'email', destination: 'dan@constructive.io' }),
+						field('ApiKeyField', { name: 'apiKey', label: 'API key', scopes: ['read:records', 'write:records'] }),
+					],
+				},
+				{
+					type: 'MagicLinkCard',
+					key: 'magic',
+					props: { title: 'Magic link sign-in', defaultEmail: 'dan@constructive.io' },
+					actions: { send: { type: 'handler', handler: 'sendMagicLink' } },
+					children: [],
+				},
+				{
+					type: 'AuthGate',
+					key: 'gate',
+					props: { authenticated: false, loginPath: '/login', nextPath: '/forms/intake' },
+					children: [{ type: 'Markdown', key: 'secret', props: { content: 'Hidden content' }, children: [] }],
+				},
+				{
+					type: 'TotpSetupCard',
+					key: 'totp',
+					props: { issuer: 'Constructive', accountName: 'dan@constructive.io', secret: 'JBSWY3DPEHPK3PXP' },
+					children: [],
+				},
+			],
+		});
+
+		render(
+			<DocumentRenderer
+				document={authDoc}
+				registry={defaultBlockRegistry}
+				initialValues={{ apiKey: 'sk_live_1234567890abcdef9999' }}
+				onChange={onChange}
+				onAction={onAction}
+			/>,
+		);
+
+		// AuthGate hides children and links to /login?next=%2Fforms%2Fintake
+		expect(screen.queryByText('Hidden content')).toBeNull();
+		const loginLink = screen.getByRole('link', { name: /Open full sign-in page/i }) as HTMLAnchorElement;
+		expect(loginLink.getAttribute('href')).toBe('/login?next=%2Fforms%2Fintake');
+
+		// AccessControlField seeds its default into form state and updates when toggled
+		await waitFor(() => {
+			expect(onChange).toHaveBeenCalledWith(
+				expect.objectContaining({
+					access: expect.objectContaining({ audience: 'authenticated' }),
+				}),
+			);
+		});
+		fireEvent.click(screen.getByRole('radio', { name: /Anyone \(anonymous\)/i }));
+		expect(onChange).toHaveBeenCalledWith(
+			expect.objectContaining({
+				access: expect.objectContaining({ audience: 'anonymous' }),
+			}),
+		);
+
+		// ApiKeyField masks by default and reveals on toggle
+		const keyInput = screen.getByLabelText(/^API key$/i) as HTMLInputElement;
+		expect(keyInput.value).toContain('••••••••••••');
+		fireEvent.click(screen.getByRole('button', { name: /Reveal API key/i }));
+		expect(keyInput.value).toBe('sk_live_1234567890abcdef9999');
+
+		// MagicLinkCard forwards entered email in action params without faking sent state before host confirms
+		fireEvent.click(screen.getByRole('button', { name: /Send magic link/i }));
+		expect(onAction).toHaveBeenCalledWith(
+			{ type: 'handler', handler: 'sendMagicLink', params: { email: 'dan@constructive.io' } },
+			'send',
+		);
+		expect(screen.queryByText(/Check your inbox/i)).toBeNull();
 	});
 
 	it('registers a default renderer for every widget node type in blocks-schema', () => {
