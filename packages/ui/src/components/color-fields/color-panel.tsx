@@ -272,7 +272,13 @@ function readChannels(color: HsvaColor, format: ColorFormat, alpha: boolean): Ch
 		channels.push(
 			{ label: 'Hue', value: Math.round(h), max: 360, apply: (next) => ({ ...color, h: next }) },
 			{ label: 'Saturation', value: Math.round(s * 100), max: 100, apply: (next) => ({ ...hslToHsv(h, next / 100, l), a: color.a }) },
-			{ label: 'Lightness', value: Math.round(l * 100), max: 100, apply: (next) => ({ ...hslToHsv(h, s, next / 100), a: color.a }) },
+			{
+				label: 'Lightness',
+				value: Math.round(l * 100),
+				max: 100,
+				// Pure black and white carry no saturation, so stopping just short lets the color come back.
+				apply: (next) => ({ ...hslToHsv(h, s, clamp(next / 100, 0.0001, 0.9999)), a: color.a }),
+			},
 		);
 	}
 	if (alpha) {

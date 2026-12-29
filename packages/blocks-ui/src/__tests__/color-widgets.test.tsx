@@ -92,6 +92,14 @@ describe('ColorPicker', () => {
 		expect((screen.getByRole('textbox', { name: 'Hue' }) as HTMLInputElement).value).toBe('300');
 		fireEvent.change(screen.getByRole('textbox', { name: 'Hue' }), { target: { value: '120' } });
 		expect(last()).toBe('#00FF00');
+
+		const lightness = screen.getByRole('textbox', { name: 'Lightness' });
+		for (const [extreme, hexValue] of [['0', '#000000'], ['100', '#FFFFFF']] as const) {
+			fireEvent.change(lightness, { target: { value: extreme } });
+			expect(last()).toBe(hexValue);
+			fireEvent.change(lightness, { target: { value: '50' } });
+			expect(last()).toBe('#00FF00');
+		}
 	});
 
 	it('does not change a read-only color', () => {
