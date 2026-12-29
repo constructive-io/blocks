@@ -77,7 +77,7 @@ export function PasswordSettingsCard({ value, onChange, onSave, passwordConfigur
 			</SettingsField>
 			<SettingsError message={error} />
 			{saved && <p role="status" className="text-sm text-muted-foreground">Password settings saved.</p>}
-			<Button size="lg" type="submit" className="justify-self-start" disabled={pending || !onSave}>Save</Button>
+			<Button size="lg" type="submit" className="justify-self-start border-transparent bg-foreground text-background shadow-none hover:bg-foreground/90" disabled={pending || !onSave}>Save</Button>
 		</form>
 	);
 }

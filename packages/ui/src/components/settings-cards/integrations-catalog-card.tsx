@@ -1,7 +1,14 @@
 'use client';
 
 import { useEffect, useId, useState } from 'react';
-import { RiAddLine, RiArrowLeftLine, RiCheckLine, RiPlugLine, RiSearchLine } from '@remixicon/react';
+import {
+	RiAddLine,
+	RiArrowLeftLine,
+	RiArrowRightSLine,
+	RiCheckLine,
+	RiPlugLine,
+	RiSearchLine,
+} from '@remixicon/react';
 
 import { Button } from '../button';
 import { Input } from '../input';
@@ -21,14 +28,13 @@ export interface IntegrationsCatalogCardProps extends Pick<IntegrationConfigCard
 }
 
 function StackedIntegrationConfigCard({ card, ...props }: IntegrationConfigCardProps & CardInjectedProps) {
-	return <IntegrationConfigCard {...props} onComplete={card.close} />;
+	return <IntegrationConfigCard {...props} compactHeader onComplete={card.close} />;
 }
 
 const emptyConnectedIds: readonly string[] = [];
 
 type IntegrationListProps = IntegrationsCatalogCardProps & {
 	connectedOnly?: boolean;
-	onAddIntegration?: () => void;
 };
 
 function IntegrationList({
@@ -39,7 +45,6 @@ function IntegrationList({
 	onDisconnect,
 	onConfigure,
 	connectedOnly = false,
-	onAddIntegration,
 }: IntegrationListProps) {
 	const [search, setSearch] = useState('');
 	const headingId = useId();
@@ -68,6 +73,9 @@ function IntegrationList({
 			card.push({
 				id: `integration-${provider.id}`,
 				title: `${connected.has(provider.id) ? 'Manage' : 'Connect'} ${provider.name}`,
+				description: provider.category ?? (connected.has(provider.id) ? 'Connected service' : 'Connect integration'),
+				icon: <IntegrationIconBadge provider={provider} bare />,
+				headerSize: 'lg',
 				Component: StackedIntegrationConfigCard,
 				props: {
 					provider,
@@ -136,31 +144,26 @@ function IntegrationList({
 					))}
 				</div>
 			) : (
-				<div role="status" className="mt-3 grid justify-items-center gap-2.5 rounded-xl border border-dashed p-8 text-center">
+				<div role="status" className="mt-3 grid justify-items-center gap-2 rounded-xl border border-dashed p-8 text-center">
 					<RiPlugLine aria-hidden="true" className="size-6 text-muted-foreground" />
 					<p className="text-sm font-semibold">{query ? 'No matching integrations' : connectedOnly ? 'No connected integrations yet' : 'No integrations available'}</p>
 					<p className="max-w-[260px] text-sm text-muted-foreground">
 						{query
 							? 'Try a different search.'
 							: connectedOnly
-								? 'Connect a service to sync data and authentication with your workspace.'
+								? 'Connect a service from Integrations to manage it here.'
 								: 'Services will appear here when available.'}
 					</p>
-					{connectedOnly && !query && onAddIntegration && (
-						<Button size="sm" className="mt-1" onClick={onAddIntegration}>
-							<RiAddLine aria-hidden="true" /> Add integration
-						</Button>
-					)}
 				</div>
 			)}
 		</>
 	);
 }
 
-function AddIntegrationCatalogCard({ card, ...props }: IntegrationsCatalogCardProps & CardInjectedProps) {
+function MyIntegrationsCard({ card, ...props }: IntegrationsCatalogCardProps & CardInjectedProps) {
 	return (
 		<div className="px-4 py-5">
-			<IntegrationList {...props} card={card} />
+			<IntegrationList {...props} card={card} connectedOnly />
 		</div>
 	);
 }
@@ -173,14 +176,14 @@ export function IntegrationsCatalogCard({
 	onDisconnect,
 	onConfigure,
 }: IntegrationsCatalogCardProps) {
-	const [showingCatalog, setShowingCatalog] = useState(false);
+	const [showingMine, setShowingMine] = useState(false);
 	const stack = useOptionalCardStack();
-	const catalogCardId = card ? `${card.id}-catalog` : undefined;
+	const mineCardId = card ? `${card.id}-mine` : undefined;
 	const connectedCount = providers.filter((provider) => connectedIds.includes(provider.id)).length;
 
 	useEffect(() => {
-		if (catalogCardId && stack?.has(catalogCardId)) {
-			stack.updateProps<IntegrationsCatalogCardProps>(catalogCardId, {
+		if (mineCardId && stack?.has(mineCardId)) {
+			stack.updateProps<IntegrationsCatalogCardProps>(mineCardId, {
 				providers,
 				connectedIds,
 				onConnect,
@@ -188,47 +191,60 @@ export function IntegrationsCatalogCard({
 				onConfigure,
 			});
 		}
-	}, [catalogCardId, stack, providers, connectedIds, onConnect, onDisconnect, onConfigure]);
+	}, [mineCardId, stack, providers, connectedIds, onConnect, onDisconnect, onConfigure]);
 
-	function openCatalog() {
+	function openMyIntegrations() {
 		if (!card) {
-			setShowingCatalog(true);
+			setShowingMine(true);
 			return;
 		}
 		card.push({
-			id: catalogCardId,
-			title: 'Add integration',
-			description: 'Browse and connect available services',
+			id: mineCardId,
+			title: 'My integrations',
+			description: 'Connected services for this workspace',
+			icon: <RiPlugLine className="size-5" />,
 			headerSize: 'lg',
-			Component: AddIntegrationCatalogCard,
+			Component: MyIntegrationsCard,
 			props: { providers, connectedIds, onConnect, onDisconnect, onConfigure },
 		});
 	}
 
-	if (!card && showingCatalog) {
+	if (!card && showingMine) {
 		return (
 			<div className="space-y-4 px-4 py-5">
-				<Button variant="ghost" size="sm" className="-ms-2" onClick={() => setShowingCatalog(false)}>
-					<RiArrowLeftLine aria-hidden="true" /> Back to connected
+				<Button variant="ghost" size="sm" className="-ms-2" onClick={() => setShowingMine(false)}>
+					<RiArrowLeftLine aria-hidden="true" /> Back to all integrations
 				</Button>
 				<IntegrationList
 					{...{ providers, connectedIds, card, onConnect, onDisconnect, onConfigure }}
+					connectedOnly
 				/>
 			</div>
 		);
 	}
 
 	return (
-		<div className="space-y-5 px-4 py-5">
-			{connectedCount > 0 && (
-				<Button variant="outline" size="lg" className="w-full" onClick={openCatalog}>
-					<RiAddLine aria-hidden="true" /> Add integration
-				</Button>
-			)}
+		<div className="space-y-4 px-4 py-5">
+			<Button
+				variant="outline"
+				size="lg"
+				aria-label="My integrations"
+				className="h-11 w-full justify-between rounded-xl border-border/80 bg-card px-3.5 text-foreground shadow-2xs hover:bg-muted/60"
+				onClick={openMyIntegrations}
+			>
+				<span className="inline-flex items-center gap-2.5 text-sm font-medium">
+					<RiPlugLine aria-hidden="true" className="size-4 text-muted-foreground" />
+					My integrations
+				</span>
+				<span className="inline-flex items-center gap-1.5 text-xs text-muted-foreground">
+					<span className="inline-flex min-w-5 items-center justify-center rounded-full bg-muted px-1.5 py-0.5 text-[11px] font-medium tabular-nums text-foreground">
+						{connectedCount}
+					</span>
+					<RiArrowRightSLine aria-hidden="true" className="size-4" />
+				</span>
+			</Button>
 			<IntegrationList
 				{...{ providers, connectedIds, card, onConnect, onDisconnect, onConfigure }}
-				connectedOnly
-				onAddIntegration={openCatalog}
 			/>
 		</div>
 	);

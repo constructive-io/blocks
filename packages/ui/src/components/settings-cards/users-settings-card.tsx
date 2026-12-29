@@ -90,7 +90,7 @@ export function UsersSettingsCard({
 					{(id) => (
 						<div className="flex flex-wrap items-center gap-2">
 							<Input id={id} size="lg" type="email" required value={email} autoComplete="email" placeholder="name@example.com" disabled={pending || !onInvite} className="min-w-32 flex-1" onChange={(event) => setEmail(event.currentTarget.value)} />
-							<Button size="lg" type="submit" disabled={pending || !onInvite}>
+							<Button size="lg" type="submit" className="border-transparent bg-foreground text-background shadow-none hover:bg-foreground/90" disabled={pending || !onInvite}>
 								<RiUserAddLine aria-hidden="true" /> Invite
 							</Button>
 						</div>

@@ -125,7 +125,7 @@ type Story = StoryObj<typeof meta>;
 export const Integrations: Story = {
 	args: { initialSection: 'integrations' },
 	parameters: {
-		docs: { description: { story: 'Lists connected integrations with an Add integration action that pushes the searchable catalog card; selecting any service opens its Connect or Manage detail card.' } },
+		docs: { description: { story: 'Shows the searchable integration catalog with a top My integrations button that pushes a stacked card listing only connected services; selecting any service opens its Connect or Manage detail card.' } },
 	},
 };
 export const Publish: Story = { args: { initialSection: 'publish' } };

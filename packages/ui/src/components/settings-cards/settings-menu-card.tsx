@@ -1,13 +1,14 @@
 'use client';
 
 import {
+	type RemixiconComponentType,
 	RiArrowRightSLine, RiEqualizerLine, RiLock2Line, RiPlugLine, RiProfileLine, RiRocketLine,
 	RiSettings3Line, RiTeamLine,
 } from '@remixicon/react';
 
 import { Button } from '../button';
 
-import type { SettingsSectionItem } from './types';
+import type { SettingsSectionId, SettingsSectionItem } from './types';
 
 export const DEFAULT_SETTINGS_SECTIONS = [
 	{ id: 'publish', title: 'Publish', subtitle: 'Visibility, domains and DNS' },
@@ -18,7 +19,7 @@ export const DEFAULT_SETTINGS_SECTIONS = [
 	{ id: 'integrations', title: 'Integrations', subtitle: 'Connect tools and services' },
 ] as const satisfies readonly SettingsSectionItem[];
 
-const sectionIcons = new Map([
+const sectionIcons = new Map<string, RemixiconComponentType>([
 	['publish', RiRocketLine],
 	['site-profile', RiProfileLine],
 	['users', RiTeamLine],
@@ -26,6 +27,10 @@ const sectionIcons = new Map([
 	['site-defaults', RiEqualizerLine],
 	['integrations', RiPlugLine],
 ]);
+
+export function getSettingsSectionIcon(section: SettingsSectionId) {
+	return sectionIcons.get(section) ?? RiSettings3Line;
+}
 
 export interface SettingsMenuCardProps {
 	sections?: readonly SettingsSectionItem[];
@@ -53,7 +58,7 @@ export function SettingsMenuCard({
 						aria-current={active || undefined}
 						title={section.subtitle}
 						onClick={() => onSelectSection(section)}
-						className="h-auto min-h-15 w-full justify-start gap-3 rounded-lg px-3 py-2.5 text-start group-data-[is-peeking=true]/stack-card:px-0 aria-[current=true]:border-primary/20 aria-[current=true]:bg-primary/8"
+						className="h-auto min-h-15 w-full justify-start gap-3 rounded-lg px-3 py-2.5 text-start group-data-[is-peeking=true]/stack-card:px-0 aria-[current=true]:border-border aria-[current=true]:bg-muted/80"
 					>
 						<span className="flex size-9 shrink-0 items-center justify-center rounded-md bg-muted text-muted-foreground group-data-[is-peeking=true]/stack-card:hidden">
 							<Icon aria-hidden="true" />
@@ -62,7 +67,7 @@ export function SettingsMenuCard({
 							<span className="truncate font-semibold">{section.title}</span>
 							<span className="truncate text-xs font-normal text-muted-foreground">{section.subtitle}</span>
 						</span>
-						<RiArrowRightSLine aria-hidden="true" className={active ? 'text-primary' : 'text-muted-foreground'} />
+						<RiArrowRightSLine aria-hidden="true" className={active ? 'text-foreground' : 'text-muted-foreground'} />
 					</Button>
 				);
 			})}

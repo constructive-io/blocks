@@ -85,8 +85,6 @@ it('keeps section navigation available and applies catalog, membership, and publ
 	try {
 		await act(async () => root.render(<Host />));
 		expect(button('Integrations').getAttribute('aria-current')).toBe('true');
-		expect(document.body.textContent).toContain('No connected integrations yet');
-		await click(button('Add integration'));
 		expect(button('Add Vimeo')).toBeTruthy();
 		expect(document.body.textContent).toContain('Developer tools');
 		await fill('Search integrations', 'missing');
@@ -105,9 +103,12 @@ it('keeps section navigation available and applies catalog, membership, and publ
 		expect(githubConfig?.querySelector('[role="alert"]')?.textContent).toBe('Connection refused');
 		await click(button('Connect', githubConfig!));
 		expect(save).toHaveBeenLastCalledWith('github', {});
-		const integrationsCard = Array.from(document.querySelectorAll('h2'))
-			.find((heading) => heading.textContent === 'Integrations')?.closest('[data-slot="stack-card"]');
-		const manage = integrationsCard?.querySelector<HTMLButtonElement>('button[aria-label="Manage GitHub"]');
+		await click(button('My integrations'));
+		const mineCard = Array.from(document.querySelectorAll('h2'))
+			.find((heading) => heading.textContent === 'My integrations')?.closest('[data-slot="stack-card"]');
+		expect(mineCard).toBeTruthy();
+		expect(mineCard?.querySelector('button[aria-label="Add Vimeo"]')).toBeNull();
+		const manage = mineCard?.querySelector<HTMLButtonElement>('button[aria-label="Manage GitHub"]');
 		expect(manage).toBeTruthy();
 		await click(manage!);
 		expect(document.body.textContent).toContain('Save');

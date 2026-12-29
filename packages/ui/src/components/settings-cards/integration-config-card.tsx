@@ -30,6 +30,8 @@ export interface IntegrationConfigCardProps {
 	onDisconnect?: (providerId: string) => SettingsActionResult;
 	onCancel?: () => void;
 	onComplete?: () => void;
+	/** Omit the duplicate brand tile and service title when the enclosing StackHeader already displays them. */
+	compactHeader?: boolean;
 }
 
 function ConfigField({
@@ -101,6 +103,7 @@ export function IntegrationConfigCard({
 	onDisconnect,
 	onCancel,
 	onComplete,
+	compactHeader = false,
 }: IntegrationConfigCardProps) {
 	const formRef = useRef<HTMLFormElement>(null);
 	const { pending, error, saved, run } = useSettingsAction();
@@ -124,12 +127,10 @@ export function IntegrationConfigCard({
 				}
 			}}
 		>
-			<div className="border-b border-border bg-muted/40 px-6 py-5 dark:bg-muted/20">
-				<div className="flex items-start gap-4">
-					<IntegrationIconBadge provider={provider} size="lg" />
-					<div className="min-w-0 flex-1">
-						<div className="flex flex-wrap items-center gap-2">
-							<h3 className="text-base font-semibold tracking-tight text-foreground">{provider.name}</h3>
+			<div className="border-b border-border bg-muted/40 px-6 py-4 dark:bg-muted/20">
+				{compactHeader ? (
+					<div className="space-y-2.5">
+						<div className="flex flex-wrap items-center justify-between gap-2">
 							{connected ? (
 								<Badge variant="success" className="gap-1.5 rounded-full px-2 py-0.5 text-[11px]">
 									<span aria-hidden="true" className="size-1.5 rounded-full bg-emerald-500" />
@@ -141,29 +142,61 @@ export function IntegrationConfigCard({
 									Not connected
 								</Badge>
 							)}
+							{provider.docsUrl && (
+								<a
+									href={provider.docsUrl}
+									target="_blank"
+									rel="noopener noreferrer"
+									className="inline-flex items-center gap-1 text-xs font-medium text-foreground/80 transition-colors hover:text-foreground hover:underline"
+								>
+									Setup guide
+									<RiExternalLinkLine aria-hidden="true" className="size-3" />
+								</a>
+							)}
 						</div>
-						<p className="mt-1 text-[13px] leading-relaxed text-muted-foreground">{provider.description}</p>
-						{(provider.category || provider.docsUrl) && (
-							<div className="mt-3 flex flex-wrap items-center gap-2.5 text-xs text-muted-foreground">
-								{provider.category && <span>{provider.category}</span>}
-								{provider.category && provider.docsUrl && (
-									<span aria-hidden="true" className="text-muted-foreground/50">·</span>
-								)}
-								{provider.docsUrl && (
-									<a
-										href={provider.docsUrl}
-										target="_blank"
-										rel="noopener noreferrer"
-										className="inline-flex items-center gap-1 font-medium text-link hover:underline"
-									>
-										Setup guide
-										<RiExternalLinkLine aria-hidden="true" className="size-3" />
-									</a>
+						<p className="text-[13px] leading-relaxed text-muted-foreground">{provider.description}</p>
+					</div>
+				) : (
+					<div className="flex items-start gap-4 py-1">
+						<IntegrationIconBadge provider={provider} size="lg" />
+						<div className="min-w-0 flex-1">
+							<div className="flex flex-wrap items-center gap-2">
+								<h3 className="text-base font-semibold tracking-tight text-foreground">{provider.name}</h3>
+								{connected ? (
+									<Badge variant="success" className="gap-1.5 rounded-full px-2 py-0.5 text-[11px]">
+										<span aria-hidden="true" className="size-1.5 rounded-full bg-emerald-500" />
+										Connected
+									</Badge>
+								) : (
+									<Badge variant="outline" className="gap-1.5 rounded-full px-2 py-0.5 text-[11px] text-muted-foreground">
+										<span aria-hidden="true" className="size-1.5 rounded-full bg-muted-foreground/50" />
+										Not connected
+									</Badge>
 								)}
 							</div>
-						)}
+							<p className="mt-1 text-[13px] leading-relaxed text-muted-foreground">{provider.description}</p>
+							{(provider.category || provider.docsUrl) && (
+								<div className="mt-3 flex flex-wrap items-center gap-2.5 text-xs text-muted-foreground">
+									{provider.category && <span>{provider.category}</span>}
+									{provider.category && provider.docsUrl && (
+										<span aria-hidden="true" className="text-muted-foreground/50">·</span>
+									)}
+									{provider.docsUrl && (
+										<a
+											href={provider.docsUrl}
+											target="_blank"
+											rel="noopener noreferrer"
+											className="inline-flex items-center gap-1 font-medium text-foreground/80 transition-colors hover:text-foreground hover:underline"
+										>
+											Setup guide
+											<RiExternalLinkLine aria-hidden="true" className="size-3" />
+										</a>
+									)}
+								</div>
+							)}
+						</div>
 					</div>
-				</div>
+				)}
 			</div>
 
 			<div className="flex-1 space-y-5 px-6 py-6">
@@ -225,7 +258,12 @@ export function IntegrationConfigCard({
 							Cancel
 						</Button>
 					)}
-					<Button size="sm" type="submit" className="px-4" disabled={pending || !onConnect}>
+					<Button
+						size="sm"
+						type="submit"
+						className="border-transparent bg-foreground px-4 text-background shadow-none hover:bg-foreground/90"
+						disabled={pending || !onConnect}
+					>
 						{connected ? 'Save' : 'Connect'}
 					</Button>
 				</div>
