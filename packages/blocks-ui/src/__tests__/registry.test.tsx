@@ -653,4 +653,131 @@ describe('defaultBlockRegistry', () => {
 		fireEvent.click(screen.getByRole('option', { name: /Create "enterprise-sso"/ }));
 		expect(onChange).toHaveBeenLastCalledWith(expect.objectContaining({ tag_name: 'enterprise-sso' }));
 	});
+
+	it('renders all node-type-registry relationals with cycle prevention, junction metadata, spatial operators, and automatic cursor pagination', async () => {
+		const onChange = vi.fn();
+		const onFetchPage = vi.fn(({ after }: { after?: string | null }) =>
+			!after
+				? {
+						items: [{ value: 'org_1', label: 'Acme HQ', subtitle: 'San Francisco' }],
+						pageInfo: { hasNextPage: true, endCursor: 'cursor_p1', totalCount: 2 },
+					}
+				: {
+						items: [{ value: 'org_2', label: 'Beacon Labs', subtitle: 'New York' }],
+						pageInfo: { hasNextPage: false, endCursor: 'cursor_p2', totalCount: 2 },
+					},
+		);
+
+		render(
+			<DocumentRenderer
+				document={form(
+					field('RelationPicker', {
+						name: 'org_id',
+						label: 'Organization',
+						targetTable: 'organizations',
+						queryParams: { selectFields: ['id', 'name', 'city'], first: 1, subselectionCount: 3 },
+						onFetchPage,
+					}),
+					field('HasOnePicker', {
+						name: 'profile_id',
+						label: 'Billing profile',
+						targetTable: 'billing_profiles',
+						options: [{ value: 'bp_1', label: 'Enterprise USD', subtitle: 'Net 30' }],
+					}),
+					field('HasManyPicker', {
+						name: 'milestone_ids',
+						label: 'Milestones',
+						targetTable: 'milestones',
+						foreignKeyField: 'project_id',
+						options: [
+							{ value: 'ms_1', label: 'Alpha Cut', subtitle: 'Week 2' },
+							{ value: 'ms_2', label: 'GA Launch', subtitle: 'Week 6' },
+						],
+					}),
+					field('ManyToManyPicker', {
+						name: 'memberships',
+						label: 'Team memberships',
+						targetTable: 'teams',
+						junctionTable: 'user_teams',
+						junctionFields: [{ name: 'role', label: 'Role', type: 'select', options: ['member', 'admin'] }],
+						options: [{ value: 'tm_eng', label: 'Engineering', subtitle: 'Core' }],
+					}),
+					field('HierarchyPicker', {
+						name: 'parent_id',
+						label: 'Parent node',
+						targetTable: 'org_units',
+						currentRecordId: 'node_b',
+						options: [
+							{ value: 'node_a', label: 'Root', parentId: null },
+							{ value: 'node_b', label: 'Engineering', parentId: 'node_a' },
+							{ value: 'node_c', label: 'Platform', parentId: 'node_b' },
+						],
+					}),
+					field('SpatialRelationPicker', {
+						name: 'nearby_zone',
+						label: 'Spatial zone',
+						targetTable: 'service_zones',
+						defaultOperator: 'st_dwithin',
+						options: [{ value: 'zone_sf', label: 'SF Bay Area', subtitle: 'POLYGON' }],
+					}),
+				)}
+				registry={defaultBlockRegistry}
+				onChange={onChange}
+			/>,
+		);
+
+		// Automatic cursor pagination forwards selectFields, first, subselectionCount, and endCursor
+		fireEvent.click(screen.getByLabelText(/Organization/));
+		await waitFor(() => {
+			expect(onFetchPage).toHaveBeenCalledWith(
+				expect.objectContaining({
+					query: '',
+					first: 1,
+					after: null,
+					selectFields: ['id', 'name', 'city'],
+					subselectionCount: 3,
+				}),
+			);
+		});
+		const loadMoreBtn = await screen.findByRole('button', { name: /Load more/i });
+		fireEvent.click(loadMoreBtn);
+		await waitFor(() => {
+			expect(onFetchPage).toHaveBeenCalledWith(expect.objectContaining({ after: 'cursor_p1', first: 1 }));
+		});
+		fireEvent.click(await screen.findByRole('option', { name: /Beacon Labs/ }));
+		expect(onChange).toHaveBeenLastCalledWith(expect.objectContaining({ org_id: 'org_2' }));
+
+		// HasOnePicker (1:1)
+		fireEvent.click(screen.getByLabelText(/Billing profile/));
+		fireEvent.click(screen.getByRole('option', { name: /Enterprise USD/ }));
+		expect(onChange).toHaveBeenLastCalledWith(expect.objectContaining({ profile_id: 'bp_1' }));
+
+		// HasManyPicker (1:N)
+		fireEvent.click(screen.getByLabelText(/Milestones/));
+		fireEvent.click(screen.getByRole('option', { name: /Alpha Cut/ }));
+		expect(onChange).toHaveBeenLastCalledWith(expect.objectContaining({ milestone_ids: ['ms_1'] }));
+
+		// ManyToManyPicker (M:N with junction metadata)
+		fireEvent.click(screen.getByLabelText(/Team memberships/));
+		fireEvent.click(screen.getByRole('option', { name: /Engineering/ }));
+		expect(onChange).toHaveBeenLastCalledWith(
+			expect.objectContaining({ memberships: [{ id: 'tm_eng', meta: {} }] }),
+		);
+
+		// HierarchyPicker prevents selecting self (node_b) or descendant (node_c)
+		fireEvent.click(screen.getByLabelText(/Parent node/));
+		expect(screen.getByRole('option', { name: /Engineering/ }).getAttribute('aria-disabled')).toBe('true');
+		expect(screen.getByRole('option', { name: /Platform/ }).getAttribute('aria-disabled')).toBe('true');
+		fireEvent.click(screen.getByRole('option', { name: /Root/ }));
+		expect(onChange).toHaveBeenLastCalledWith(expect.objectContaining({ parent_id: 'node_a' }));
+
+		// SpatialRelationPicker selects target + operator + distance
+		fireEvent.click(screen.getByLabelText(/Spatial zone/));
+		fireEvent.click(screen.getByRole('option', { name: /SF Bay Area/ }));
+		expect(onChange).toHaveBeenLastCalledWith(
+			expect.objectContaining({
+				nearby_zone: expect.objectContaining({ targetId: 'zone_sf', operator: 'st_dwithin' }),
+			}),
+		);
+	});
 });

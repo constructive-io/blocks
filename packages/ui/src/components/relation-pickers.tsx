@@ -48,6 +48,46 @@ export interface PolymorphicRefValue {
 	id: string;
 }
 
+export interface RelationQueryParams {
+	/** Specific fields to request in the relation query (e.g. `['id', 'name', 'avatarUrl']`). */
+	selectFields?: readonly string[];
+	/** Maximum number of nodes to fetch per page (cursor pagination page size). */
+	first?: number;
+	/** Maximum number of nested/subselected child items to fetch or preview. */
+	subselectionCount?: number;
+	/** Sort order passed to the relation query. */
+	orderBy?: string | readonly string[];
+	/** Additional filter predicate merged into the relation query. */
+	filter?: Record<string, unknown>;
+}
+
+export interface PickerPageInfo {
+	hasNextPage: boolean;
+	endCursor?: string | null;
+	hasPreviousPage?: boolean;
+	startCursor?: string | null;
+	totalCount?: number;
+}
+
+export interface PickerPageResult {
+	items: readonly PickerOption[];
+	pageInfo?: PickerPageInfo;
+}
+
+export interface PickerFetchParams {
+	query: string;
+	first: number;
+	after?: string | null;
+	selectFields?: readonly string[];
+	subselectionCount?: number;
+	orderBy?: string | readonly string[];
+	filter?: Record<string, unknown>;
+}
+
+export type PickerFetchPageHandler = (
+	params: PickerFetchParams,
+) => Promise<PickerPageResult> | PickerPageResult;
+
 export interface PolymorphicTarget {
 	table: string;
 	label?: string;
@@ -58,7 +98,9 @@ export interface PolymorphicTarget {
 	subtitleField?: string;
 	avatarField?: string;
 	imageField?: string;
+	queryParams?: RelationQueryParams;
 	onSearch?: (query: string) => Promise<readonly PickerOption[]> | readonly PickerOption[];
+	onFetchPage?: PickerFetchPageHandler;
 }
 
 export type PickerSearchHandler = (query: string) => Promise<readonly PickerOption[]> | readonly PickerOption[];
@@ -105,7 +147,7 @@ export function normalizePickerRecords(
 	return result;
 }
 
-function mergePickerOptions(
+export function mergePickerOptions(
 	options: readonly PickerOption[] | undefined,
 	records: readonly Record<string, unknown>[] | undefined,
 	mapping: PickerFieldMapping,
@@ -135,14 +177,14 @@ function deriveInitials(label: string, explicit?: string): string {
 	return `${parts[0]!.charAt(0)}${parts[parts.length - 1]!.charAt(0)}`.toUpperCase();
 }
 
-function formatTableLabel(table: string, explicitLabel?: string): string {
+export function formatTableLabel(table: string, explicitLabel?: string): string {
 	if (explicitLabel && explicitLabel.trim()) return explicitLabel.trim();
 	return table
 		.replace(/[_-]+/g, ' ')
 		.replace(/\b\w/g, (char) => char.toUpperCase());
 }
 
-function pickerBoxClass({
+export function pickerBoxClass({
 	invalid,
 	readOnly,
 	disabled,
@@ -169,7 +211,7 @@ function pickerBoxClass({
 }
 
 /** Highlights matching substring in monochrome theme-aware style. */
-function HighlightedText({ text, query }: { text: string; query: string }) {
+export function HighlightedText({ text, query }: { text: string; query: string }) {
 	const needle = query.trim();
 	if (!needle) return <>{text}</>;
 	const lowerText = text.toLowerCase();
@@ -188,7 +230,7 @@ function HighlightedText({ text, query }: { text: string; query: string }) {
 	);
 }
 
-function localFilterOptions(options: readonly PickerOption[], query: string): PickerOption[] {
+export function localFilterOptions(options: readonly PickerOption[], query: string): PickerOption[] {
 	const needle = query.trim().toLowerCase();
 	if (!needle) return [...options];
 	return options.filter((option) => {
@@ -199,6 +241,194 @@ function localFilterOptions(options: readonly PickerOption[], query: string): Pi
 		if (option.table?.toLowerCase().includes(needle)) return true;
 		return false;
 	});
+}
+
+const DEFAULT_PAGE_SIZE = 20;
+
+export function useCursorPaginatedPicker({
+	open,
+	query,
+	staticOptions,
+	onSearch,
+	onFetchPage,
+	queryParams,
+	debounceMs = 150,
+}: {
+	open: boolean;
+	query: string;
+	staticOptions: readonly PickerOption[];
+	onSearch?: PickerSearchHandler;
+	onFetchPage?: PickerFetchPageHandler;
+	queryParams?: RelationQueryParams;
+	debounceMs?: number;
+}) {
+	const pageSize = queryParams?.first && queryParams.first > 0 ? queryParams.first : DEFAULT_PAGE_SIZE;
+	const paramsKey = React.useMemo(
+		() =>
+			JSON.stringify({
+				selectFields: queryParams?.selectFields,
+				first: pageSize,
+				subselectionCount: queryParams?.subselectionCount,
+				orderBy: queryParams?.orderBy,
+				filter: queryParams?.filter,
+			}),
+		[
+			queryParams?.selectFields,
+			pageSize,
+			queryParams?.subselectionCount,
+			queryParams?.orderBy,
+			queryParams?.filter,
+		],
+	);
+
+	const [remoteItems, setRemoteItems] = React.useState<PickerOption[] | null>(null);
+	const [pageInfo, setPageInfo] = React.useState<PickerPageInfo>({ hasNextPage: false, endCursor: null });
+	const [localLimit, setLocalLimit] = React.useState(pageSize);
+	const [loading, setLoading] = React.useState(false);
+	const [loadingMore, setLoadingMore] = React.useState(false);
+	const requestIdRef = React.useRef(0);
+
+	// Reset local page limit whenever query or page size changes.
+	React.useEffect(() => {
+		setLocalLimit(pageSize);
+	}, [query, pageSize, open]);
+
+	// Fetch first page (cursor = null) when open / query / queryParams change.
+	React.useEffect(() => {
+		if (!onFetchPage && !onSearch) {
+			setRemoteItems(null);
+			setPageInfo({ hasNextPage: false, endCursor: null });
+			setLoading(false);
+			return;
+		}
+		if (!open) return;
+
+		const currentId = ++requestIdRef.current;
+		let cancelled = false;
+		setLoading(true);
+		setLoadingMore(false);
+
+		const timer = setTimeout(() => {
+			if (onFetchPage) {
+				Promise.resolve(
+					onFetchPage({
+						query,
+						first: pageSize,
+						after: null,
+						selectFields: queryParams?.selectFields,
+						subselectionCount: queryParams?.subselectionCount,
+						orderBy: queryParams?.orderBy,
+						filter: queryParams?.filter,
+					}),
+				)
+					.then((res) => {
+						if (cancelled || currentId !== requestIdRef.current) return;
+						setRemoteItems([...res.items]);
+						setPageInfo(res.pageInfo ?? { hasNextPage: false, endCursor: null });
+						setLoading(false);
+					})
+					.catch(() => {
+						if (cancelled || currentId !== requestIdRef.current) return;
+						setRemoteItems([]);
+						setPageInfo({ hasNextPage: false, endCursor: null });
+						setLoading(false);
+					});
+			} else if (onSearch) {
+				Promise.resolve(onSearch(query))
+					.then((items) => {
+						if (cancelled || currentId !== requestIdRef.current) return;
+						setRemoteItems([...items]);
+						setPageInfo({ hasNextPage: false, endCursor: null, totalCount: items.length });
+						setLoading(false);
+					})
+					.catch(() => {
+						if (cancelled || currentId !== requestIdRef.current) return;
+						setRemoteItems([]);
+						setPageInfo({ hasNextPage: false, endCursor: null });
+						setLoading(false);
+					});
+			}
+		}, query.trim() ? debounceMs : 0);
+
+		return () => {
+			cancelled = true;
+			clearTimeout(timer);
+		};
+	}, [open, query, onFetchPage, onSearch, pageSize, paramsKey, debounceMs, queryParams]);
+
+	const filteredStatic = React.useMemo(
+		() => localFilterOptions(staticOptions, query),
+		[staticOptions, query],
+	);
+
+	const results = React.useMemo(() => {
+		if (onFetchPage || onSearch) {
+			return remoteItems ?? filteredStatic.slice(0, localLimit);
+		}
+		return filteredStatic.slice(0, localLimit);
+	}, [onFetchPage, onSearch, remoteItems, filteredStatic, localLimit]);
+
+	const hasNextPage = onFetchPage
+		? Boolean(pageInfo.hasNextPage)
+		: !onSearch && filteredStatic.length > localLimit;
+
+	const totalCount = onFetchPage
+		? pageInfo.totalCount
+		: onSearch
+			? remoteItems?.length
+			: filteredStatic.length;
+
+	const loadMore = React.useCallback(() => {
+		if (loading || loadingMore || !hasNextPage) return;
+		if (!onFetchPage) {
+			setLocalLimit((prev) => prev + pageSize);
+			return;
+		}
+		const currentId = requestIdRef.current;
+		setLoadingMore(true);
+		Promise.resolve(
+			onFetchPage({
+				query,
+				first: pageSize,
+				after: pageInfo.endCursor ?? null,
+				selectFields: queryParams?.selectFields,
+				subselectionCount: queryParams?.subselectionCount,
+				orderBy: queryParams?.orderBy,
+				filter: queryParams?.filter,
+			}),
+		)
+			.then((res) => {
+				if (currentId !== requestIdRef.current) return;
+				setRemoteItems((prev) => {
+					const base = prev ?? [];
+					const seen = new Set(base.map((item) => item.value));
+					const merged = [...base];
+					for (const item of res.items) {
+						if (!seen.has(item.value)) {
+							seen.add(item.value);
+							merged.push(item);
+						}
+					}
+					return merged;
+				});
+				setPageInfo(res.pageInfo ?? { hasNextPage: false, endCursor: null });
+				setLoadingMore(false);
+			})
+			.catch(() => {
+				if (currentId !== requestIdRef.current) return;
+				setLoadingMore(false);
+			});
+	}, [loading, loadingMore, hasNextPage, onFetchPage, query, pageSize, pageInfo.endCursor, queryParams]);
+
+	return {
+		results,
+		loading,
+		loadingMore,
+		hasNextPage,
+		endCursor: pageInfo.endCursor ?? null,
+		totalCount,
+		loadMore,
+	};
 }
 
 function usePickerSearch({
@@ -214,53 +444,17 @@ function usePickerSearch({
 	onSearch?: PickerSearchHandler;
 	debounceMs?: number;
 }) {
-	const [remoteOptions, setRemoteOptions] = React.useState<readonly PickerOption[] | null>(null);
-	const [loading, setLoading] = React.useState(false);
-	const requestIdRef = React.useRef(0);
-
-	React.useEffect(() => {
-		if (!onSearch) {
-			setRemoteOptions(null);
-			setLoading(false);
-			return;
-		}
-		if (!open) return;
-
-		const currentId = ++requestIdRef.current;
-		let cancelled = false;
-		setLoading(true);
-
-		const timer = setTimeout(() => {
-			Promise.resolve(onSearch(query))
-				.then((items) => {
-					if (cancelled || currentId !== requestIdRef.current) return;
-					setRemoteOptions(items);
-					setLoading(false);
-				})
-				.catch(() => {
-					if (cancelled || currentId !== requestIdRef.current) return;
-					setRemoteOptions([]);
-					setLoading(false);
-				});
-		}, query.trim() ? debounceMs : 0);
-
-		return () => {
-			cancelled = true;
-			clearTimeout(timer);
-		};
-	}, [open, query, onSearch, debounceMs]);
-
-	const results = React.useMemo(() => {
-		if (onSearch) {
-			return remoteOptions ? [...remoteOptions] : localFilterOptions(staticOptions, query);
-		}
-		return localFilterOptions(staticOptions, query);
-	}, [onSearch, remoteOptions, staticOptions, query]);
-
+	const { results, loading } = useCursorPaginatedPicker({
+		open,
+		query,
+		staticOptions,
+		onSearch,
+		debounceMs,
+	});
 	return { results, loading };
 }
 
-function PickerAvatar({
+export function PickerAvatar({
 	option,
 	size = 'sm',
 	className,
@@ -304,7 +498,7 @@ function PickerAvatar({
 	);
 }
 
-function PickerThumbnail({
+export function PickerThumbnail({
 	option,
 	size = 'sm',
 	className,
@@ -344,7 +538,7 @@ function PickerThumbnail({
 	);
 }
 
-function useListKeyboardNav({
+export function useListKeyboardNav({
 	open,
 	itemCount,
 	onSelectIndex,
@@ -409,7 +603,13 @@ export interface RelationPickerFieldProps extends PickerFieldMapping {
 	options?: readonly PickerOption[];
 	records?: readonly Record<string, unknown>[];
 	targetTable?: string;
+	/** Scope columns shared between source and target table (`RelationBelongsTo.scope_fields`). */
+	scopeFields?: readonly string[];
+	/** Query parameters (selectFields, first, subselectionCount, orderBy, filter) for automatic cursor pagination. */
+	queryParams?: RelationQueryParams;
 	onSearch?: PickerSearchHandler;
+	/** Cursor-paginated page fetcher; automatically manages `after` / `endCursor` and `hasNextPage`. */
+	onFetchPage?: PickerFetchPageHandler;
 	placeholder?: string;
 	searchPlaceholder?: string;
 	emptyMessage?: string;
@@ -433,12 +633,15 @@ export function RelationPickerField({
 	options,
 	records,
 	targetTable,
+	scopeFields,
+	queryParams,
 	valueField,
 	labelField,
 	subtitleField,
 	avatarField,
 	imageField,
 	onSearch,
+	onFetchPage,
 	placeholder,
 	searchPlaceholder,
 	emptyMessage = 'No matching records.',
@@ -468,11 +671,13 @@ export function RelationPickerField({
 		[options, records, mapping, targetTable],
 	);
 
-	const { results, loading } = usePickerSearch({
+	const { results, loading, loadingMore, hasNextPage, totalCount, loadMore } = useCursorPaginatedPicker({
 		open,
 		query,
 		staticOptions,
 		onSearch,
+		onFetchPage,
+		queryParams,
 	});
 
 	React.useEffect(() => {
@@ -725,6 +930,31 @@ export function RelationPickerField({
 							})
 						)}
 					</div>
+					{hasNextPage && (
+						<div className="border-t border-border/80 p-1">
+							<button
+								type="button"
+								disabled={loadingMore}
+								onClick={loadMore}
+								className="flex w-full items-center justify-center gap-1.5 rounded-md px-2 py-1.5 text-xs font-medium text-muted-foreground transition-colors hover:bg-accent hover:text-foreground disabled:opacity-50"
+							>
+								{loadingMore && <Loader2 aria-hidden="true" className="size-3 animate-spin" />}
+								<span>
+									{loadingMore
+										? 'Loading more…'
+										: totalCount != null
+											? `Load more (${results.length} of ${totalCount})`
+											: 'Load more'}
+								</span>
+							</button>
+						</div>
+					)}
+					{scopeFields && scopeFields.length > 0 && (
+						<div className="flex items-center justify-between gap-2 border-t border-border/60 bg-muted/30 px-2.5 py-1 text-[11px] text-muted-foreground">
+							<span className="truncate">Scoped by {scopeFields.join(', ')}</span>
+							{queryParams?.first ? <span className="shrink-0 font-mono">first: {queryParams.first}</span> : null}
+						</div>
+					)}
 					{showCreate && (
 						<div className="border-t border-border/80 p-1">
 							<button

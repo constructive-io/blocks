@@ -310,6 +310,16 @@
         "default": "./dist/components/form-wizard.cjs"
       }
     },
+    "./node-relation-pickers": {
+      "import": {
+        "types": "./dist/components/node-relation-pickers.d.ts",
+        "default": "./dist/components/node-relation-pickers.js"
+      },
+      "require": {
+        "types": "./dist/components/node-relation-pickers.d.cts",
+        "default": "./dist/components/node-relation-pickers.cjs"
+      }
+    },
     "./input-group": {
       "import": {
         "types": "./dist/components/input-group.d.ts",

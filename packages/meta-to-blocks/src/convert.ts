@@ -35,7 +35,11 @@ const FULL_WIDGETS = new Set<string>([
 	'CodeEditor',
 	'MarkdownEditor',
 	'JsonEditor',
+	'KeyValuePairs',
 	'FileUpload',
+	'ImageUpload',
+	'HasManyPicker',
+	'ManyToManyPicker',
 ]);
 
 /** Type-based default field width for snapping inside a `Row`. */
@@ -263,6 +267,24 @@ export function tableToDetailDocument(table: MetaTable, options: DetailOptions =
 	const children: UINode[] = [panel];
 
 	if (options.relations !== false) {
+		for (const relation of table.relations?.hasOne ?? []) {
+			const related = relation?.referencedBy?.name;
+			if (!related) continue;
+			children.push({
+				type: 'RelationList',
+				key: `${table.name}.${relation.fieldName ?? related}`,
+				props: {
+					label: titleize(relation.fieldName ?? related),
+					table: related,
+					relation: 'hasOne',
+					...(relation.keys?.length
+						? { foreignKey: relation.keys.map((key) => key?.name).filter(Boolean) }
+						: {}),
+				},
+				children: [],
+			});
+		}
+
 		const hasMany = table.relations?.hasMany ?? [];
 		for (const relation of hasMany) {
 			const related = relation?.referencedBy?.name;
@@ -293,6 +315,25 @@ export function tableToDetailDocument(table: MetaTable, options: DetailOptions =
 					table: related,
 					relation: 'manyToMany',
 					...(relation.junctionTable?.name ? { junctionTable: relation.junctionTable.name } : {}),
+				},
+				children: [],
+			});
+		}
+
+		for (const relation of table.relations?.spatial ?? []) {
+			const related = relation?.targetTable?.name;
+			if (!related) continue;
+			children.push({
+				type: 'RelationList',
+				key: `${table.name}.${relation.name ?? related}`,
+				props: {
+					label: titleize(relation.name ?? related),
+					table: related,
+					relation: 'spatial',
+					...(relation.operator ? { operator: relation.operator } : {}),
+					...(relation.sourceField ? { sourceGeometryField: relation.sourceField } : {}),
+					...(relation.targetField ? { targetGeometryField: relation.targetField } : {}),
+					...(relation.paramName ? { paramName: relation.paramName } : {}),
 				},
 				children: [],
 			});

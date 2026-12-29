@@ -23,6 +23,8 @@ import {
 	ROW_ALIGNS,
 	ROW_GAPS,
 	SECTION_SPACINGS,
+	UI_RELATION_TYPES,
+	UI_SPATIAL_OPERATORS,
 	UI_TONES,
 	WIZARD_PROGRESS_VARIANTS,
 	type UINode,
@@ -53,12 +55,33 @@ export const uiFieldOptionSchema = z.union([
 		imageUrl: z.string().optional(),
 		initials: z.string().optional(),
 		href: z.string().optional(),
+		parentId: z.string().nullable().optional(),
 		table: z.string().optional(),
 		disabled: z.boolean().optional(),
 	}),
 ]);
 
+export const uiRelationTypeSchema = z.enum(UI_RELATION_TYPES);
+export const uiSpatialOperatorSchema = z.enum(UI_SPATIAL_OPERATORS);
+
+export const uiRelationQueryParamsSchema = z.object({
+	selectFields: z.array(z.string()).optional(),
+	first: z.number().int().positive().optional(),
+	subselectionCount: z.number().int().positive().optional(),
+	orderBy: z.union([z.string(), z.array(z.string())]).optional(),
+	filter: z.record(z.string(), z.unknown()).optional(),
+});
+
+export const uiJunctionFieldSchema = z.object({
+	name: z.string(),
+	label: z.string().optional(),
+	type: z.enum(['text', 'number', 'select', 'boolean']).optional(),
+	options: z.array(z.string()).optional(),
+	placeholder: z.string().optional(),
+});
+
 export const uiRelationBindingSchema = z.object({
+	type: uiRelationTypeSchema.optional(),
 	table: z.string().optional(),
 	field: z.string().optional(),
 	valueField: z.string().optional(),
@@ -66,6 +89,15 @@ export const uiRelationBindingSchema = z.object({
 	subtitleField: z.string().optional(),
 	avatarField: z.string().optional(),
 	imageField: z.string().optional(),
+	junctionTable: z.string().optional(),
+	sourceField: z.string().optional(),
+	targetField: z.string().optional(),
+	parentField: z.string().optional(),
+	scopeFields: z.array(z.string()).optional(),
+	operator: uiSpatialOperatorSchema.optional(),
+	sourceGeometryField: z.string().optional(),
+	targetGeometryField: z.string().optional(),
+	queryParams: uiRelationQueryParamsSchema.optional(),
 });
 
 export const uiPolymorphicTargetSchema = z.object({
@@ -114,6 +146,17 @@ export const uiNodePropsSchema = nodePropsSchema.extend({
 	allowCreate: z.boolean().optional(),
 	createLabel: z.string().optional(),
 	relation: z.union([z.string(), uiRelationBindingSchema]).optional(),
+	queryParams: uiRelationQueryParamsSchema.optional(),
+	scopeFields: z.array(z.string()).optional(),
+	junctionTable: z.string().optional(),
+	junctionFields: z.array(uiJunctionFieldSchema).optional(),
+	foreignKeyField: z.string().optional(),
+	parentField: z.string().optional(),
+	currentRecordId: z.string().optional(),
+	sourceGeometryField: z.string().optional(),
+	targetGeometryField: z.string().optional(),
+	defaultOperator: uiSpatialOperatorSchema.optional(),
+	allowedOperators: z.array(uiSpatialOperatorSchema).optional(),
 	targetTable: z.string().optional(),
 	valueField: z.string().optional(),
 	labelField: z.string().optional(),

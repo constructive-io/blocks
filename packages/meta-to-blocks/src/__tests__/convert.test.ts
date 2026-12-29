@@ -61,11 +61,12 @@ describe('tableToFormDocument', () => {
 
 		expect(byName.get('title')?.type).toBe('Input');
 		expect(byName.get('body')?.type).toBe('Textarea');
-		expect(byName.get('status')?.type).toBe('RadioGroup');
+		expect(byName.get('status')?.type).toBe('SegmentedControl');
 		expect(byName.get('views')?.type).toBe('NumberInput');
 		expect(byName.get('is_featured')?.type).toBe('Switch');
 		expect(byName.get('published_at')?.type).toBe('DateTimePicker');
 		expect(byName.get('metadata')?.type).toBe('JsonEditor');
+		expect(byName.get('tags')?.type).toBe('TagInput');
 	});
 
 	it('requires NOT NULL columns without a default and marks nullable ones', () => {
@@ -88,15 +89,13 @@ describe('tableToFormDocument', () => {
 		expect(author?.props.label).toBe('Author');
 		expect(author?.props.targetTable).toBe('users');
 		expect(author?.props.valueField).toBe('id');
-		expect(author?.props.relation).toEqual({ table: 'users', field: 'id' });
+		expect(author?.props.relation).toEqual({ type: 'belongsTo', table: 'users', field: 'id' });
 	});
 
-	it('lowers array columns to repeatable sections', () => {
-		const tags = tableToNodes(posts).find((node) => node.key === 'tags');
+	it('lowers text[] array columns to TagInput', () => {
+		const tags = tableToNodes(posts).find((node) => node.props.name === 'tags');
 
-		expect(tags?.type).toBe('Section');
-		expect(tags?.props.repeatable).toBe(true);
-		expect(tags?.children[0].type).toBe('Textarea');
+		expect(tags?.type).toBe('TagInput');
 	});
 
 	it('shows the primary key disabled in update mode', () => {
@@ -145,7 +144,6 @@ describe('tableToFormDocument', () => {
 			'Row',
 			'Row',
 			'Row',
-			'Section',
 			'Row',
 		]);
 
@@ -265,7 +263,7 @@ describe('tableToSchema', () => {
 		expect(schema.properties?.shape).toMatchObject({ type: 'string', maxLength: 255 });
 	});
 
-	it('lowers image, upload, attachment, and _meta file columns to FileUpload controls', () => {
+	it('lowers image to ImageUpload and upload/attachment columns to FileUpload controls', () => {
 		const guestPhotos: MetaTable = {
 			name: 'guest_photos',
 			fields: [
@@ -305,7 +303,7 @@ describe('tableToSchema', () => {
 
 		const byName = new Map(tableToNodes(guestPhotos).map((node) => [node.props.name, node]));
 
-		expect(byName.get('photo')?.type).toBe('FileUpload');
+		expect(byName.get('photo')?.type).toBe('ImageUpload');
 		expect(byName.get('photo')?.props.accept).toBe('image/*');
 		expect(byName.get('photo')?.props.multiple).toBeUndefined();
 		expect(byName.get('photo')?.props.file).toEqual({
@@ -316,7 +314,7 @@ describe('tableToSchema', () => {
 			isPublic: true,
 		});
 
-		expect(byName.get('gallery')?.type).toBe('FileUpload');
+		expect(byName.get('gallery')?.type).toBe('ImageUpload');
 		expect(byName.get('gallery')?.props.accept).toBe('image/*');
 		expect(byName.get('gallery')?.props.multiple).toBe(true);
 
@@ -331,16 +329,113 @@ describe('tableToSchema', () => {
 		});
 
 		expect(byName.get('receipt')?.type).toBe('FileUpload');
-		expect(byName.get('meta_multi_photos')?.type).toBe('FileUpload');
+		expect(byName.get('meta_multi_photos')?.type).toBe('ImageUpload');
 		expect(byName.get('meta_multi_photos')?.props.multiple).toBe(true);
 	});
 
-	it('skips non-editable and internal Postgres columns by default with an opt-in override', () => {
+	it('respects FK cardinality for belongsTo, hasOne, and self-referencing hierarchy pickers', () => {
+		const orgUnits: MetaTable = {
+			name: 'org_units',
+			fields: [
+				{ name: 'id', type: { gqlType: 'UUID', pgType: 'uuid' }, isPrimaryKey: true },
+				{ name: 'name', type: { gqlType: 'String', pgType: 'text' }, isNotNull: true },
+				{ name: 'parent_id', type: { gqlType: 'UUID', pgType: 'uuid' }, isForeignKey: true },
+				{ name: 'billing_profile_id', type: { gqlType: 'UUID', pgType: 'uuid' }, isForeignKey: true, isUnique: true },
+				{ name: 'manager_id', type: { gqlType: 'UUID', pgType: 'uuid' }, isForeignKey: true },
+			],
+			constraints: {
+				foreignKey: [
+					{ fields: [{ name: 'parent_id' }], referencedTable: 'org_units', referencedFields: ['id'] },
+					{ fields: [{ name: 'billing_profile_id' }], referencedTable: 'billing_profiles', referencedFields: ['id'] },
+					{ fields: [{ name: 'manager_id' }], referencedTable: 'users', referencedFields: ['id'] },
+				],
+			},
+			relations: {
+				hasOne: [{ fieldName: 'settings', isUnique: true, referencedBy: { name: 'org_settings' }, keys: [{ name: 'org_unit_id' }] }],
+				spatial: [{ name: 'nearby_stores', operator: 'st_dwithin', sourceField: 'location', targetTable: { name: 'stores' }, targetField: 'geom', paramName: 'distance_m' }],
+			},
+		};
+
+		const byName = new Map(tableToNodes(orgUnits).map((n) => [n.props.name, n]));
+		expect(byName.get('parent_id')?.type).toBe('HierarchyPicker');
+		expect(byName.get('parent_id')?.props.relation).toEqual({
+			type: 'selfReference',
+			table: 'org_units',
+			field: 'id',
+			parentField: 'parent_id',
+		});
+		expect(byName.get('billing_profile_id')?.type).toBe('HasOnePicker');
+		expect(byName.get('billing_profile_id')?.props.relation).toEqual({
+			type: 'hasOne',
+			table: 'billing_profiles',
+			field: 'id',
+		});
+		expect(byName.get('manager_id')?.type).toBe('RelationPicker');
+		expect(byName.get('manager_id')?.props.relation).toEqual({
+			type: 'belongsTo',
+			table: 'users',
+			field: 'id',
+		});
+
+		const detail = tableToDetailDocument(orgUnits);
+		const relationNodes = detail.page.children.filter((c) => c.type === 'RelationList');
+		expect(relationNodes.map((n) => n.props.relation)).toEqual(['hasOne', 'spatial']);
+		expect(relationNodes[1].props).toMatchObject({
+			table: 'stores',
+			operator: 'st_dwithin',
+			sourceGeometryField: 'location',
+			targetGeometryField: 'geom',
+		});
+	});
+
+	it('infers semantic widgets for email, phone, url, domain, color, currency, short vs long text, jsonb kv, and status pills', () => {
+		const contacts: MetaTable = {
+			name: 'contacts',
+			fields: [
+				{ name: 'display_name', type: { gqlType: 'String', pgType: 'text' }, isNotNull: true },
+				{ name: 'bio', type: { gqlType: 'String', pgType: 'text' } },
+				{ name: 'contact_email', type: { gqlType: 'String', pgType: 'text' } },
+				{ name: 'mobile_phone', type: { gqlType: 'String', pgType: 'text' } },
+				{ name: 'company_domain', type: { gqlType: 'String', pgType: 'text' } },
+				{ name: 'brand_color', type: { gqlType: 'String', pgType: 'text' } },
+				{ name: 'annual_budget', type: { gqlType: 'Float', pgType: 'numeric' } },
+				{ name: 'attributes', type: { gqlType: 'JSON', pgType: 'jsonb' } },
+				{ name: 'raw_payload', type: { gqlType: 'JSON', pgType: 'jsonb' } },
+				{ name: 'status', type: { gqlType: 'String', pgType: 'text' }, enumValues: { values: ['active', 'paused', 'archived'] } },
+			],
+		};
+
+		const byName = new Map(tableToNodes(contacts).map((n) => [n.props.name, n]));
+		expect(byName.get('display_name')?.type).toBe('Input');
+		expect(byName.get('bio')?.type).toBe('Textarea');
+		expect(byName.get('contact_email')?.type).toBe('Input');
+		expect(byName.get('contact_email')?.props.inputType).toBe('email');
+		expect(byName.get('mobile_phone')?.type).toBe('PhoneInput');
+		expect(byName.get('company_domain')?.type).toBe('Input');
+		expect(byName.get('company_domain')?.props.inputType).toBe('url');
+		expect(byName.get('brand_color')?.type).toBe('ColorPicker');
+		expect(byName.get('annual_budget')?.type).toBe('CurrencyInput');
+		expect(byName.get('attributes')?.type).toBe('KeyValuePairs');
+		expect(byName.get('raw_payload')?.type).toBe('JsonEditor');
+		expect(byName.get('status')?.type).toBe('SegmentedControl');
+		expect(byName.get('status')?.props.options).toEqual([
+			{ value: 'active', label: 'Active', tone: 'success' },
+			{ value: 'paused', label: 'Paused', tone: 'warning' },
+			{ value: 'archived', label: 'Archived', tone: 'danger' },
+		]);
+	});
+
+	it('skips owner_id, entity_id, extraction, generated, and internal Postgres columns by default with opt-in override', () => {
 		const docs: MetaTable = {
 			name: 'documents',
 			fields: [
 				{ name: 'id', type: { gqlType: 'UUID', pgType: 'uuid' }, isPrimaryKey: true },
+				{ name: 'owner_id', type: { gqlType: 'UUID', pgType: 'uuid' } },
+				{ name: 'entity_id', type: { gqlType: 'UUID', pgType: 'uuid' } },
 				{ name: 'title', type: { gqlType: 'String', pgType: 'text' }, isNotNull: true },
+				{ name: 'extracted_text', type: { gqlType: 'String', pgType: 'text' } },
+				{ name: 'extracted_metadata', type: { gqlType: 'JSON', pgType: 'jsonb' } },
+				{ name: 'full_name', type: { gqlType: 'String', pgType: 'text' }, isGenerated: true },
 				{ name: 'embedding', type: { gqlType: 'Vector', pgType: 'vector(1536)', encoding: { kind: 'vector' } } },
 				{ name: 'embedding_half', type: { gqlType: 'Halfvec', pgType: 'halfvec(768)' } },
 				{ name: 'embedding_sparse', type: { gqlType: 'Sparsevec', pgType: 'sparsevec(2048)' } },
@@ -360,7 +455,13 @@ describe('tableToSchema', () => {
 		const defaultNames = collectFieldNames(tableToFormDocument(docs).page);
 		expect(defaultNames).toEqual(['title', 'parent_id']);
 
-		const optedInAll = collectFieldNames(tableToFormDocument(docs, { includeNonEditableFields: true }).page);
+		const optedInAll = collectFieldNames(
+			tableToFormDocument(docs, { includeSystemFields: true, includeNonEditableFields: true }).page,
+		);
+		expect(optedInAll).toContain('owner_id');
+		expect(optedInAll).toContain('entity_id');
+		expect(optedInAll).toContain('extracted_text');
+		expect(optedInAll).toContain('full_name');
 		expect(optedInAll).toContain('embedding');
 		expect(optedInAll).toContain('search_tsv');
 		expect(optedInAll).toContain('raw_bytes');

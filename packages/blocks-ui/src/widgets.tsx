@@ -598,10 +598,15 @@ export function TagInputBlock({ props }: BlockProps) {
 export {
 	AutocompleteBlock,
 	AvatarPickerBlock,
+	HasManyPickerBlock,
+	HasOnePickerBlock,
+	HierarchyPickerBlock,
+	ManyToManyPickerBlock,
 	MediaOptionPickerBlock,
 	PeoplePickerBlock,
 	PolymorphicRefBlock,
 	RelationPickerBlock,
+	SpatialRelationPickerBlock,
 } from './relation-widgets';
 
 export function AssigneePickerBlock({ props }: BlockProps) {
