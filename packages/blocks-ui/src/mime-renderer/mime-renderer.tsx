@@ -123,7 +123,7 @@ export function MimeRenderer({
 	const builtinText = [defaultMimeRendererRegistry.get('text')?.viewer, defaultMimeRendererRegistry.get('json')?.viewer]
 		.some((viewer) => viewer && viewer === Viewer);
 	const contentRequest = useMemo<ResourceRequest<string | ArrayBuffer> | undefined>(() => {
-		if (!file || !Viewer || content != null || slot === 'cell') return;
+		if (!file || content != null || slot === 'cell') return;
 		if (fetchContent) return () => fetchContent(file);
 		if (builtinText && resolvedFileUrl) {
 			return async (signal) => {
@@ -132,7 +132,7 @@ export function MimeRenderer({
 				return response.text();
 			};
 		}
-	}, [file, Viewer, content, slot, fetchContent, builtinText, resolvedFileUrl]);
+	}, [file, content, slot, fetchContent, builtinText, resolvedFileUrl]);
 	const contentResource = useResource(contentRequest);
 	const resolvedContent = content ?? contentResource?.value ?? content;
 	const inlineImageUrl = useInlineImageUrl(image && !resolvedFileUrl && !imageVariant ? resolvedContent : undefined, mimeType);

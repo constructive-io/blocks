@@ -93,6 +93,23 @@ describe('MIME renderer', () => {
 		expect(screen.queryByRole('textbox')).toBeNull();
 	});
 
+	it('fetches raw storage content without a matching viewer, but not in cells', async () => {
+		const file = { storageUri: 'storage://private/log', mimeType: 'application/x-dispatch', filename: 'log.dispatch', url: 'https://example.test/log' };
+		const fetchContent = vi.fn().mockResolvedValueOnce('Private dispatch').mockRejectedValueOnce(new Error('Unavailable'));
+		const view = render(<MimeRenderer file={file} fetchContent={fetchContent} slot="cell" />);
+		expect(screen.getByText('log.dispatch')).toBeDefined();
+		expect(fetchContent).not.toHaveBeenCalled();
+
+		view.rerender(<MimeRenderer file={file} fetchContent={fetchContent} slot="card" />);
+		expect(await screen.findByText('Private dispatch')).toBeDefined();
+		expect(fetchContent).toHaveBeenCalledWith(file);
+		expect(screen.getByRole('link', { name: 'Download' }).getAttribute('href')).toBe(file.url);
+
+		view.rerender(<MimeRenderer file={file} fetchContent={fetchContent} slot="full" />);
+		expect(await screen.findByRole('link', { name: 'Download' })).toBeDefined();
+		expect(screen.queryByText('Private dispatch')).toBeNull();
+	});
+
 	it('uses adaptive image variants and falls back gracefully on an image error', () => {
 		const file = {
 			filename: 'picture.png',
