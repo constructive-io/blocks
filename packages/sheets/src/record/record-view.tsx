@@ -58,12 +58,6 @@ function operationIssue(model: TableModel, operation: 'delete'): string | null {
 	return model.issues.find((issue) => issue.scope === 'operation' && issue.target === operation)?.message ?? null;
 }
 
-const MEDIA_VARIANTS: { value: RecordMediaVariant; label: string }[] = [
-	{ value: 'banner', label: 'Banner' },
-	{ value: 'square', label: 'Square' },
-	{ value: 'circle', label: 'Circle' },
-];
-
 export function RecordView({
 	entry,
 	registry,
@@ -80,14 +74,18 @@ export function RecordView({
 	showMediaVariantToggle: showMediaVariantToggleProp,
 }: RecordViewProps) {
 	const displayOptions = useRecordDisplayOptions();
-	const [localMediaVariant, setLocalMediaVariant] = useState<RecordMediaVariant>(
-		mediaVariantProp ?? displayOptions.mediaVariant ?? displayOptions.avatarVariant ?? 'square',
-	);
-	const controlledVariant = mediaVariantProp ?? displayOptions.mediaVariant ?? displayOptions.avatarVariant;
-	const activeMediaVariant = controlledVariant ?? localMediaVariant;
+	const initialVariant = mediaVariantProp ?? displayOptions.mediaVariant ?? displayOptions.avatarVariant ?? 'square';
+	const [localMediaVariant, setLocalMediaVariant] = useState<RecordMediaVariant>(initialVariant);
+	const [prevInitialVariant, setPrevInitialVariant] = useState<RecordMediaVariant>(initialVariant);
+	if (initialVariant !== prevInitialVariant) {
+		setPrevInitialVariant(initialVariant);
+		setLocalMediaVariant(initialVariant);
+	}
+	const isControlled = Boolean(displayOptions.onMediaVariantChange);
+	const activeMediaVariant = isControlled ? initialVariant : localMediaVariant;
 	const showMediaToggle = showMediaVariantToggleProp ?? displayOptions.showMediaVariantToggle ?? false;
 	const setMediaVariant = (next: RecordMediaVariant) => {
-		if (controlledVariant === undefined) setLocalMediaVariant(next);
+		if (!isControlled) setLocalMediaVariant(next);
 		displayOptions.onMediaVariantChange?.(next);
 	};
 	const data = useRecord(entry.tableName, entry.key);
@@ -198,26 +196,6 @@ export function RecordView({
 					<TitleTag className={surface === 'sheet' ? 'break-words' : 'text-foreground text-base font-medium break-words'}>{title}</TitleTag>
 				) : null}
 				<DescriptionTag className='sr-only'>The fields and linked records of this {entry.tableName} record.</DescriptionTag>
-				{showMediaToggle ? (
-					<div className='flex items-center justify-between gap-2 pt-0.5'>
-						<span className='text-muted-foreground text-xs'>Media layout</span>
-						<div role='group' aria-label='Media layout' className='border-border inline-flex items-center gap-0.5 rounded-md border p-0.5'>
-							{MEDIA_VARIANTS.map(({ value, label }) => (
-								<Button
-									key={value}
-									type='button'
-									size='xs'
-									variant={activeMediaVariant === value ? 'secondary' : 'ghost'}
-									aria-pressed={activeMediaVariant === value}
-									className='h-6 px-2 text-xs'
-									onClick={() => setMediaVariant(value)}
-								>
-									{label}
-								</Button>
-							))}
-						</div>
-					</div>
-				) : null}
 				{deleteReason ? <p className='text-muted-foreground text-xs'>{deleteReason}</p> : null}
 				{confirmDelete ? (
 					// Confirmed inline: a second modal on top of the side panel would take the grid's focus.
@@ -275,7 +253,11 @@ export function RecordView({
 			) : data.isMissing || !record || !model ? (
 				<p className='text-muted-foreground text-sm'>This record no longer exists. It may have been deleted.</p>
 			) : (
-				<RecordDisplayOptionsProvider mediaVariant={activeMediaVariant}>
+				<RecordDisplayOptionsProvider
+					mediaVariant={activeMediaVariant}
+					showMediaVariantToggle={showMediaToggle}
+					onMediaVariantChange={setMediaVariant}
+				>
 					<div className='flex flex-col gap-5'>
 						{layout.map((item) =>
 							item.kind === 'field' ? (
