@@ -20,9 +20,13 @@ import type { UIDocument } from './envelope';
 import {
 	FIELD_ORIENTATIONS,
 	FIELD_WIDTHS,
+	FORM_SIZES,
+	MATRIX_MODES,
+	MEDIA_ASPECT_RATIOS,
 	ROW_ALIGNS,
 	ROW_GAPS,
 	SECTION_SPACINGS,
+	TEXT_ALIGNS,
 	UI_RELATION_TYPES,
 	UI_SPATIAL_OPERATORS,
 	UI_TONES,
@@ -44,6 +48,10 @@ export const fieldWidthSchema = z.enum(FIELD_WIDTHS);
 export const fieldOrientationSchema = z.enum(FIELD_ORIENTATIONS);
 export const rowGapSchema = z.enum(ROW_GAPS);
 export const rowAlignSchema = z.enum(ROW_ALIGNS);
+export const textAlignSchema = z.enum(TEXT_ALIGNS);
+export const formSizeSchema = z.enum(FORM_SIZES);
+export const mediaAspectRatioSchema = z.enum(MEDIA_ASPECT_RATIOS);
+export const matrixModeSchema = z.enum(MATRIX_MODES);
 export const sectionSpacingSchema = z.enum(SECTION_SPACINGS);
 export const uiToneSchema = z.enum(UI_TONES);
 export const wizardProgressVariantSchema = z.enum(WIZARD_PROGRESS_VARIANTS);
@@ -250,7 +258,9 @@ export const uiNodePropsSchema = nodePropsSchema.extend({
 	variant: z.string().optional(),
 	width: fieldWidthSchema.optional(),
 	gap: rowGapSchema.optional(),
-	align: rowAlignSchema.optional(),
+	align: z.union([rowAlignSchema, textAlignSchema]).optional(),
+	size: formSizeSchema.optional(),
+	aspectRatio: mediaAspectRatioSchema.optional(),
 	spacing: sectionSpacingSchema.optional(),
 	tone: uiToneSchema.optional(),
 	progressVariant: wizardProgressVariantSchema.optional(),

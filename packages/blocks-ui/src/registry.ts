@@ -123,6 +123,20 @@ import {
 	TimeZoneOverlapBlock,
 	WeeklyScheduleBlock,
 } from './logic-widgets';
+import {
+	FormDividerBlock,
+	FormSpacerBlock,
+	FormTitleBlock,
+	StaticImageBlock,
+	StaticTextBlock,
+	StaticVideoBlock,
+} from './decorative-blocks';
+import {
+	AudioUploadFieldBlock,
+	DrawFieldBlock,
+	MatrixFieldBlock,
+	VideoUploadFieldBlock,
+} from './media-matrix-widgets';
 
 /** Every field widget in `WIDGET_NODE_TYPES`. */
 export const widgetRegistry: BlockRegistry = {
@@ -213,6 +227,10 @@ export const widgetRegistry: BlockRegistry = {
 	MultiSelect: MultiSelectBlock,
 	DeliveryMethod: DeliveryMethodBlock,
 	ConsentCheckbox: ConsentCheckboxBlock,
+	MatrixField: MatrixFieldBlock,
+	DrawField: DrawFieldBlock,
+	VideoUploadField: VideoUploadFieldBlock,
+	AudioUploadField: AudioUploadFieldBlock,
 };
 
 /** Every layout type in `CONTAINER_NODE_TYPES`. */
@@ -239,6 +257,12 @@ export const blockRegistry: BlockRegistry = {
 	AuthGate: AuthGateBlock,
 	SignInPrompt: SignInPromptBlock,
 	TotpSetupCard: TotpSetupCardBlock,
+	FormTitle: FormTitleBlock,
+	StaticText: StaticTextBlock,
+	StaticImage: StaticImageBlock,
+	StaticVideo: StaticVideoBlock,
+	FormDivider: FormDividerBlock,
+	FormSpacer: FormSpacerBlock,
 };
 
 /**

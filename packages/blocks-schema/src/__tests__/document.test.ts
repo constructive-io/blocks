@@ -649,6 +649,71 @@ describe('zod schemas', () => {
 			'terms',
 		]);
 	});
+
+	it('recognizes decorative form blocks as non-input blocks and Matrix/Draw/Video/Audio as widgets', () => {
+		const decorativeTypes = ['FormTitle', 'StaticText', 'StaticImage', 'StaticVideo', 'FormDivider', 'FormSpacer'];
+		for (const type of decorativeTypes) {
+			expect(isKnownNodeType(type)).toBe(true);
+			expect(isWidgetNodeType(type)).toBe(false);
+		}
+
+		const widgetTypes = ['MatrixField', 'DrawField', 'VideoUploadField', 'AudioUploadField'];
+		for (const type of widgetTypes) {
+			expect(isKnownNodeType(type)).toBe(true);
+			expect(isWidgetNodeType(type)).toBe(true);
+		}
+
+		const surveyDoc = createDocument(
+			node({
+				type: 'Form',
+				key: 'ergonomic-form',
+				children: [
+					node({
+						type: 'FormTitle',
+						key: 'heading',
+						props: { title: 'Ergonomic Check', subtitle: 'Workstation assessment', size: 'lg', align: 'left' },
+					}),
+					node({
+						type: 'StaticText',
+						key: 'notice',
+						props: { content: 'Answer every section accurately.', tone: 'info' },
+					}),
+					node({
+						type: 'StaticImage',
+						key: 'diagram',
+						props: { src: 'https://example.com/posture.png', alt: 'Posture guide', aspectRatio: '16:9', variant: 'framed' },
+					}),
+					node({
+						type: 'StaticVideo',
+						key: 'walkthrough',
+						props: { src: 'https://example.com/walkthrough.mp4', caption: 'Setup walkthrough', controls: true },
+					}),
+					node({ type: 'FormDivider', key: 'sep', props: { label: 'Assessment' } }),
+					node({ type: 'FormSpacer', key: 'sp', props: { size: 'md' } }),
+					node({
+						type: 'MatrixField',
+						key: 'ergonomics',
+						props: {
+							name: 'ergonomics',
+							label: 'Workstation comfort',
+							mode: 'single',
+							rows: [{ id: 'chair', label: 'Chair height' }],
+							columns: [{ id: 'yes', label: 'Yes' }, { id: 'no', label: 'No' }],
+						},
+					}),
+					node({ type: 'DrawField', key: 'sketch', props: { name: 'sketch', label: 'Desk layout' } }),
+					node({ type: 'VideoUploadField', key: 'clip', props: { name: 'clip', label: 'Walkaround clip' } }),
+					node({ type: 'AudioUploadField', key: 'voice', props: { name: 'voice', label: 'Voice note' } }),
+				],
+			}),
+			{ id: 'ergonomic-check' },
+		);
+
+		const parsed = parseDocument(surveyDoc);
+		expect(collectFieldNames(parsed.page)).toEqual(['ergonomics', 'sketch', 'clip', 'voice']);
+		expect(() => parseNode({ type: 'FormTitle', key: 'bad', props: { title: 'Hi', className: 'text-red-500' } })).toThrow();
+		expect(() => parseNode({ type: 'FormSpacer', key: 'bad-size', props: { size: 'xl' } })).toThrow();
+	});
 });
 
 describe('validateField', () => {

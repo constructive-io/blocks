@@ -6612,6 +6612,120 @@
           "type": "registry:component"
         }
       ]
+    },
+    {
+      "name": "decorative-blocks",
+      "type": "registry:ui",
+      "title": "Decorative Form Blocks",
+      "description": "Non-input form content and structure blocks: FormTitle, StaticText, StaticImage, StaticVideo, FormDivider, and FormSpacer.",
+      "categories": [
+        "form"
+      ],
+      "docs": "Import: `import { FormTitle, StaticText, StaticImage, StaticVideo, FormDivider, FormSpacer } from '@/components/ui/decorative-blocks'`",
+      "dependencies": [
+        "lucide-react"
+      ],
+      "registryDependencies": [
+        "cn"
+      ],
+      "files": [
+        {
+          "path": "registry/constructive/ui/decorative-blocks.tsx",
+          "type": "registry:ui"
+        }
+      ]
+    },
+    {
+      "name": "matrix-field",
+      "type": "registry:ui",
+      "title": "Matrix Field",
+      "description": "Responsive Likert and choice grid supporting single-choice radio and multi-choice checkbox modes per row.",
+      "categories": [
+        "form"
+      ],
+      "docs": "Import: `import { MatrixField } from '@/components/ui/matrix-field'`",
+      "dependencies": [
+        "lucide-react"
+      ],
+      "registryDependencies": [
+        "cn",
+        "use-controllable-state"
+      ],
+      "files": [
+        {
+          "path": "registry/constructive/ui/matrix-field.tsx",
+          "type": "registry:ui"
+        }
+      ]
+    },
+    {
+      "name": "draw-field",
+      "type": "registry:ui",
+      "title": "Draw Field",
+      "description": "Freehand SVG sketch and optional background image annotation canvas with pen, eraser, undo, clear, and semantic stroke colors.",
+      "categories": [
+        "form"
+      ],
+      "docs": "Import: `import { DrawField } from '@/components/ui/draw-field'`",
+      "dependencies": [
+        "lucide-react"
+      ],
+      "registryDependencies": [
+        "cn",
+        "use-controllable-state"
+      ],
+      "files": [
+        {
+          "path": "registry/constructive/ui/draw-field.tsx",
+          "type": "registry:ui"
+        }
+      ]
+    },
+    {
+      "name": "video-upload-field",
+      "type": "registry:ui",
+      "title": "Video Upload Field",
+      "description": "Drag-and-drop video upload with inline HTML5 preview player, file metadata, and Storage API upload hook.",
+      "categories": [
+        "form"
+      ],
+      "docs": "Import: `import { VideoUploadField } from '@/components/ui/video-upload-field'`",
+      "dependencies": [
+        "lucide-react"
+      ],
+      "registryDependencies": [
+        "cn",
+        "use-controllable-state"
+      ],
+      "files": [
+        {
+          "path": "registry/constructive/ui/video-upload-field.tsx",
+          "type": "registry:ui"
+        }
+      ]
+    },
+    {
+      "name": "audio-upload-field",
+      "type": "registry:ui",
+      "title": "Audio Upload Field",
+      "description": "Drag-and-drop audio upload with optional MediaRecorder microphone recording, inline playback, and Storage API upload hook.",
+      "categories": [
+        "form"
+      ],
+      "docs": "Import: `import { AudioUploadField } from '@/components/ui/audio-upload-field'`",
+      "dependencies": [
+        "lucide-react"
+      ],
+      "registryDependencies": [
+        "cn",
+        "use-controllable-state"
+      ],
+      "files": [
+        {
+          "path": "registry/constructive/ui/audio-upload-field.tsx",
+          "type": "registry:ui"
+        }
+      ]
     }
   ]
 }
