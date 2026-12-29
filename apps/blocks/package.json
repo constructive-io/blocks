@@ -36,6 +36,7 @@
     "@constructive-io/blocks-ui": "workspace:*",
     "@constructive-io/command-palette": "workspace:*",
     "@constructive-io/data": "workspace:*",
+    "@constructive-io/forms-3d": "workspace:*",
     "@constructive-io/forms-markdown": "workspace:*",
     "@constructive-io/forms-postgis": "workspace:*",
     "@constructive-io/graphql-types": "^3.4.3",
