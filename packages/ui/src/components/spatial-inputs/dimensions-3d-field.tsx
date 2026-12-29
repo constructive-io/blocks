@@ -113,6 +113,7 @@ function Dimensions3DField({
 		<div
 			id={id}
 			data-slot="dimensions-3d-field"
+			data-unset={controlledValue === null ? 'true' : undefined}
 			data-disabled={disabled ? '' : undefined}
 			aria-label={ariaLabel}
 			className={cn(
@@ -123,7 +124,13 @@ function Dimensions3DField({
 				className,
 			)}
 		>
-			{name ? <input type="hidden" name={name} value={JSON.stringify({ ...value, unit: activeUnit })} /> : null}
+			{name ? (
+				<input
+					type="hidden"
+					name={name}
+					value={controlledValue === null ? '' : JSON.stringify({ ...value, unit: activeUnit })}
+				/>
+			) : null}
 
 			{/* Proportional isometric box drawing */}
 			<svg viewBox="0 0 360 176" className="block h-auto w-full select-none" aria-hidden="true">

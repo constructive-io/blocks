@@ -112,6 +112,7 @@ function CameraAngleField({
 		<div
 			id={id}
 			data-slot="camera-angle-field"
+			data-unset={controlledValue === null ? 'true' : undefined}
 			data-disabled={disabled ? '' : undefined}
 			className={cn(
 				'relative w-full overflow-hidden rounded-lg border border-input bg-background p-2 transition-[border-color,box-shadow]',
@@ -121,7 +122,7 @@ function CameraAngleField({
 				className,
 			)}
 		>
-			{name ? <input type="hidden" name={name} value={JSON.stringify(value)} /> : null}
+			{name ? <input type="hidden" name={name} value={controlledValue === null ? '' : JSON.stringify(value)} /> : null}
 			<svg
 				ref={svgRef}
 				viewBox="0 0 360 208"

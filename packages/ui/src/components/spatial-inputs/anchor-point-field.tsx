@@ -61,10 +61,13 @@ function AnchorPointField({
 		defaultProp: defaultValue ?? DEFAULT_ANCHOR_POINT_VALUE,
 		onChange,
 	});
-	const value = rawValue ?? DEFAULT_ANCHOR_POINT_VALUE;
-	const activeIndex = Math.max(0, ANCHOR_POINTS.indexOf(value));
-	const activeRow = Math.floor(activeIndex / 3);
-	const activeCol = activeIndex % 3;
+	const isExplicitlyUnset = controlledValue === null;
+	const value: AnchorPointValue | null = isExplicitlyUnset
+		? null
+		: (rawValue ?? DEFAULT_ANCHOR_POINT_VALUE);
+	const activeIndex = value ? ANCHOR_POINTS.indexOf(value) : -1;
+	const activeRow = activeIndex >= 0 ? Math.floor(activeIndex / 3) : 0;
+	const activeCol = activeIndex >= 0 ? activeIndex % 3 : 0;
 
 	const nodeRefs = useRef<Partial<Record<AnchorPointValue, SVGGElement | null>>>({});
 
@@ -94,6 +97,7 @@ function AnchorPointField({
 		<div
 			id={id}
 			data-slot="anchor-point-field"
+			data-unset={isExplicitlyUnset ? 'true' : undefined}
 			data-disabled={disabled ? '' : undefined}
 			className={cn(
 				'relative flex w-full flex-col items-center gap-2 rounded-lg border border-input bg-background p-3 transition-[border-color,box-shadow]',
@@ -103,7 +107,7 @@ function AnchorPointField({
 				className,
 			)}
 		>
-			{name ? <input type="hidden" name={name} value={value} /> : null}
+			{name ? <input type="hidden" name={name} value={value ?? ''} /> : null}
 
 			<div
 				role="radiogroup"
@@ -122,28 +126,30 @@ function AnchorPointField({
 						strokeWidth="1.5"
 					/>
 
-					{/* Dashed alignment guide from active anchor */}
-					<line
-						x1={ax}
-						y1={ay + (activeRow === 2 ? -10 : 10)}
-						x2={ax}
-						y2={ay + (activeRow === 2 ? -34 : 34)}
-						strokeDasharray="4 4"
-						strokeWidth="1.4"
-						className="pointer-events-none stroke-primary/50"
-					/>
-
-					{/* Live preview badge square */}
-					<rect
-						data-slot="anchor-point-preview"
-						x={boxX}
-						y={boxY}
-						width="24"
-						height="24"
-						rx="3"
-						className="pointer-events-none fill-primary/20 stroke-primary"
-						strokeWidth="1.8"
-					/>
+					{/* Dashed alignment guide and live preview badge square when an anchor is selected */}
+					{value ? (
+						<>
+							<line
+								x1={ax}
+								y1={ay + (activeRow === 2 ? -10 : 10)}
+								x2={ax}
+								y2={ay + (activeRow === 2 ? -34 : 34)}
+								strokeDasharray="4 4"
+								strokeWidth="1.4"
+								className="pointer-events-none stroke-primary/50"
+							/>
+							<rect
+								data-slot="anchor-point-preview"
+								x={boxX}
+								y={boxY}
+								width="24"
+								height="24"
+								rx="3"
+								className="pointer-events-none fill-primary/20 stroke-primary"
+								strokeWidth="1.8"
+							/>
+						</>
+					) : null}
 
 					{/* 9 interactive anchor nodes */}
 					{ANCHOR_POINTS.map((point, index) => {
@@ -152,6 +158,7 @@ function AnchorPointField({
 						const cx = COL_X[col];
 						const cy = ROW_Y[row];
 						const isSelected = value === point;
+						const isTabStop = value ? isSelected : index === 0;
 
 						return (
 							<g
@@ -165,7 +172,7 @@ function AnchorPointField({
 								role="radio"
 								aria-checked={isSelected}
 								aria-label={ANCHOR_LABELS[point]}
-								tabIndex={disabled ? -1 : isSelected ? 0 : -1}
+								tabIndex={disabled ? -1 : isTabStop ? 0 : -1}
 								onClick={() => selectByGrid(row, col)}
 								onKeyDown={(event) => {
 									if (disabled) return;
@@ -220,7 +227,7 @@ function AnchorPointField({
 				data-slot="anchor-point-badge"
 				className="inline-flex items-center rounded-md border border-border bg-muted/50 px-2 py-0.5 text-xs font-medium text-muted-foreground"
 			>
-				{value}
+				{value ?? 'unset'}
 			</span>
 		</div>
 	);

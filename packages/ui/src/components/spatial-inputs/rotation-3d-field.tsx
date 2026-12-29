@@ -210,6 +210,7 @@ function Rotation3DField({
 		<div
 			id={id}
 			data-slot="rotation-3d-field"
+			data-unset={controlledValue === null ? 'true' : undefined}
 			data-disabled={disabled ? '' : undefined}
 			className={cn(
 				'flex w-full flex-wrap items-center justify-between gap-4 rounded-lg border border-input bg-background p-3 transition-[border-color,box-shadow]',
@@ -219,7 +220,7 @@ function Rotation3DField({
 				className,
 			)}
 		>
-			{name ? <input type="hidden" name={name} value={JSON.stringify(value)} /> : null}
+			{name ? <input type="hidden" name={name} value={controlledValue === null ? '' : JSON.stringify(value)} /> : null}
 
 			{/* Interactive 3D cube viewport */}
 			<svg

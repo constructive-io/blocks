@@ -123,7 +123,10 @@ function FloorPlanField({
 		defaultProp: defaultValue ?? DEFAULT_FLOOR_PLAN_VALUE,
 		onChange,
 	});
-	const value = rawValue ?? DEFAULT_FLOOR_PLAN_VALUE;
+	const isExplicitlyUnset = controlledValue === null;
+	const value: FloorPlanValue = isExplicitlyUnset
+		? { zoneId: null }
+		: (rawValue ?? DEFAULT_FLOOR_PLAN_VALUE);
 	const svgRef = useRef<SVGSVGElement | null>(null);
 
 	const isDefaultLayout = zones === DEFAULT_FLOOR_PLAN_ZONES;
@@ -184,6 +187,7 @@ function FloorPlanField({
 		<div
 			id={id}
 			data-slot="floor-plan-field"
+			data-unset={isExplicitlyUnset ? 'true' : undefined}
 			data-disabled={disabled ? '' : undefined}
 			className={cn(
 				'relative w-full overflow-hidden rounded-lg border border-input bg-background p-2 transition-[border-color,box-shadow]',
@@ -193,7 +197,7 @@ function FloorPlanField({
 				className,
 			)}
 		>
-			{name ? <input type="hidden" name={name} value={JSON.stringify(value)} /> : null}
+			{name ? <input type="hidden" name={name} value={isExplicitlyUnset ? '' : JSON.stringify(value)} /> : null}
 			<svg
 				ref={svgRef}
 				viewBox={viewBox}
