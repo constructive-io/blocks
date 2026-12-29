@@ -2363,6 +2363,32 @@
       ]
     },
     {
+      "name": "user-avatar",
+      "type": "registry:ui",
+      "title": "User Avatar",
+      "description": "Read-only circular user avatar and badge with initials fallback, display name, and optional subtitle.",
+      "categories": [
+        "data-display"
+      ],
+      "docs": "Import: `import { UserAvatar } from '@/components/ui/user-avatar'`",
+      "dependencies": [
+        "lucide-react"
+      ],
+      "registryDependencies": [
+        "@constructive/avatar",
+        "@constructive/cn",
+        "@constructive/initials",
+        "@constructive/constructive-theme"
+      ],
+      "files": [
+        {
+          "path": "registry/constructive/ui/user-avatar.tsx",
+          "type": "registry:ui",
+          "target": "@ui/user-avatar.tsx"
+        }
+      ]
+    },
+    {
       "name": "item",
       "type": "registry:ui",
       "title": "Item",
