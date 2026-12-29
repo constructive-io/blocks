@@ -27,7 +27,7 @@ import {
 	type LightDirectionValue,
 	type Rotation3DValue,
 	type RouteValue,
-} from '@constructive-io/ui';
+} from '@constructive-io/ui/spatial-inputs';
 import type { BlockProps } from 'blocks-renderer';
 
 import { FieldShell, useNodeField } from './field';
