@@ -31,6 +31,7 @@ import type { SheetsRowIdentifier } from '../row-identity';
 import { appendFileElements, storedFileElements } from '../uploads/storage-object';
 import { cn } from '../utils/cn';
 import { filePickerTransport, useOpenFilePickerCard } from './card-stack-file-picker-card';
+import { externalLinkElement } from '../uploads/external-link-value';
 import { useOpenGeometryMapCard } from './card-stack-map-card';
 import { RecordMediaField } from './record-media-field';
 
@@ -292,6 +293,14 @@ function RecordFilePickerButton({
 	latestField.current = field;
 	const { column, table, label, cell } = field;
 	const model = column.value.file;
+	const save = async (elements: unknown[]) => {
+		const { value, rowIdentifier, recordId, onSave, onInvalidate } = latestField.current;
+		const next = appendFileElements(column, value, elements);
+		if (rowIdentifier == null) return onSave(next, false);
+		await write({ table, column, rowId: recordId, rowKey: rowIdentifier, value: next });
+		onInvalidate();
+		return true;
+	};
 	return (
 		<Button
 			size='xs'
@@ -306,14 +315,9 @@ function RecordFilePickerButton({
 				accept: (model?.kind === 'image' || !model && cell.meta?.cellType === 'image') ? 'image/*' : undefined,
 				onCommit: async (objects) => {
 					if (!objects.length) return false;
-					const elements = await storedFileElements(column, objects, () => resolveUpload(table, column));
-					const { value, rowIdentifier, recordId, onSave, onInvalidate } = latestField.current;
-					const next = appendFileElements(column, value, elements);
-					if (rowIdentifier == null) return onSave(next, false);
-					await write({ table, column, rowId: recordId, rowKey: rowIdentifier, value: next });
-					onInvalidate();
-					return true;
+					return save(await storedFileElements(column, objects, () => resolveUpload(table, column)));
 				},
+				onCommitLink: (link) => save([externalLinkElement(column, link)]),
 			})}
 		>
 			Choose file

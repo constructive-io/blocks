@@ -111,6 +111,8 @@ function FilesGrid({ table, uploads, stackPicker }: FilesGridProps) {
 					{ ...image, id: '00000000-0000-4000-8000-0000000000f4', key: 'photos/spring-sky.png', filename: 'spring-sky.png', isPublic: true },
 					{ ...image, id: '00000000-0000-4000-8000-0000000000f5', key: 'photos/night-sky.jpg', filename: 'night-sky.jpg', mimeType: 'image/jpeg', size: '4096', isPublic: true },
 					{ ...image, id: '00000000-0000-4000-8000-0000000000f6', key: 'documents/field-notes.pdf', filename: 'field-notes.pdf', mimeType: 'application/pdf', size: '18431', isPublic: true },
+					{ ...image, id: '00000000-0000-4000-8000-0000000000f7', key: 'video/launch-teaser.mp4', filename: 'launch-teaser.mp4', mimeType: 'video/mp4', size: '8388608', isPublic: true },
+					{ ...image, id: '00000000-0000-4000-8000-0000000000f8', key: 'brand/logo.svg', filename: 'logo.svg', mimeType: 'image/svg+xml', size: '2048', isPublic: true },
 				);
 			}
 		}
@@ -157,7 +159,7 @@ function FilesGrid({ table, uploads, stackPicker }: FilesGridProps) {
 			</SheetsProvider>
 		</div>
 	);
-	return stackPicker ? <CardStackProvider>{grid}<CardStackViewport /></CardStackProvider> : grid;
+	return stackPicker ? <CardStackProvider layoutMode="side-by-side" defaultPeekOffset={48}>{grid}<CardStackViewport peekDepth={3} /></CardStackProvider> : grid;
 }
 
 const meta: Meta<typeof FilesGrid> = {

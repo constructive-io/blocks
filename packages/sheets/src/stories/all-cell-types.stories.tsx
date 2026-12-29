@@ -79,9 +79,9 @@ function TortureGrid({ table, server, prepare, stackedCards, map }: TortureGridP
 		</div>
 	);
 	return stackedCards ? (
-		<CardStackProvider>
+		<CardStackProvider layoutMode="side-by-side" defaultPeekOffset={48}>
 			{grid}
-			<CardStackViewport />
+			<CardStackViewport peekDepth={3} />
 		</CardStackProvider>
 	) : grid;
 }

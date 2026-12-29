@@ -147,3 +147,17 @@ export function keyFolder(key: string): string {
 	const slash = key.lastIndexOf('/');
 	return slash > 0 ? key.slice(0, slash + 1) : '';
 }
+
+/** The picker's type filters. */
+export type FileTypeFilter = 'image' | 'vector' | 'document' | 'video';
+
+const VECTOR_TYPES = new Set(['image/svg+xml', 'application/postscript', 'application/illustrator', 'application/eps', 'image/x-eps']);
+
+export function matchesTypeFilter(mimeType: string | null | undefined, filter: FileTypeFilter): boolean {
+	const vector = VECTOR_TYPES.has(mimeType?.toLowerCase() ?? '');
+	if (filter === 'vector') return vector;
+	if (vector) return false;
+	const category = fileCategory(mimeType);
+	if (filter === 'document') return category === 'document' || category === 'spreadsheet' || category === 'text';
+	return category === filter;
+}

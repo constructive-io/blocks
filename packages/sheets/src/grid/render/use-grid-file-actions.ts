@@ -7,6 +7,7 @@ import { useSheetsContext } from '../../context/sheets-context';
 import type { SheetsCellResolution } from '../../grid-dom/use-sheets-content';
 import { cellElementFor, rowKeyOfRow, useFileCellWriter, useResolveColumnUpload } from '../../hooks/use-sheets-upload';
 import { filePickerTransport, useOpenFilePickerCard } from '../../record/card-stack-file-picker-card';
+import { externalLinkElement } from '../../uploads/external-link-value';
 import { fileWriteMessage } from '../../uploads/file-cell-write';
 import { pendingWriteKey, setPendingFileWrite } from '../../uploads/pending-file-writes';
 import { appendFileElements, CONSTRUCTIVE_STORAGE_OBJECT_MIME, readStorageObject, storedFileElements } from '../../uploads/storage-object';
@@ -101,6 +102,7 @@ export function useGridFileActions(input: GridFileActionsInput) {
 			onCommit: (objects) => objects.length
 				? save(target, () => storedFileElements(column, objects, () => resolveUpload(table, column)))
 				: false,
+			onCommitLink: (link) => save(target, async () => [externalLinkElement(column, link)]),
 		});
 	}, [context, getTarget, openPicker, resolveUpload, save]);
 

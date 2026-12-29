@@ -220,6 +220,18 @@ export function useFileEditor(args: UseFileEditorArgs) {
 		setPhase((current) => (current.name === 'failed' ? { name: 'idle' } : current));
 	}, [column, discard, multiple, setEntries]);
 
+	const addElement = useCallback((element: unknown) => {
+		const stored = storedFilesOf(element)[0];
+		if (!stored) return;
+		const entry: FileEntry = { key: entryKey(), stored, file: null, previewUrl: null, status: 'stored', progress: null, error: null, element };
+		setEntries((current) => {
+			if (multiple) return [...current, entry];
+			current.forEach(discard);
+			return [entry];
+		});
+		setPhase((current) => (current.name === 'failed' ? { name: 'idle' } : current));
+	}, [discard, multiple, setEntries]);
+
 	const remove = useCallback((key: string) => {
 		setEntries((current) => {
 			const entry = current.find((candidate) => candidate.key === key);
@@ -356,6 +368,7 @@ export function useFileEditor(args: UseFileEditorArgs) {
 		needsRowCreation: !target && committed.current === null,
 		addFiles,
 		addStoredFiles,
+		addElement,
 		remove,
 		move,
 		save,

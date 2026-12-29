@@ -3,8 +3,8 @@
 import { useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { QueryClientContext, QueryClientProvider, type QueryClient } from '@tanstack/react-query';
 import type { ColumnModel, StorageTransport } from '@constructive-io/data';
-import { parseWidthToPixels, useOptionalCardStack, type CardStackApi } from '@constructive-io/ui/stack';
-import { StorageFilePicker, type StorageFilePickerProps, type StorageObject } from '@constructive-io/ui/storage';
+import { useOptionalCardStack, type CardStackApi } from '@constructive-io/ui/stack';
+import { StorageFilePicker, type ExternalLink, type StorageFilePickerProps, type StorageObject } from '@constructive-io/ui/storage';
 
 import { createPostGraphileAdapter } from '../adapter/postgraphile-adapter';
 import { SheetsContext, type SheetsContextValue } from '../context/sheets-context';
@@ -24,6 +24,8 @@ export interface SheetsFilePickerStackCardProps extends Pick<StorageFilePickerPr
 	queryClient?: QueryClient;
 	/** Return or resolve false to keep the card open with the current selection. */
 	onCommit: (objects: StorageObject[]) => boolean | Promise<boolean> | void;
+	/** Offers "Use external link". Same contract as `onCommit`. */
+	onCommitLink?: (link: ExternalLink) => boolean | Promise<boolean> | void;
 	onCancel: () => void;
 }
 
@@ -47,6 +49,7 @@ export function SheetsFilePickerStackCard({
 	queryClient,
 	readOnlyReason,
 	onCommit,
+	onCommitLink,
 	onCancel,
 	title = 'File Picker',
 	description = 'Select a file, or drag a file onto a sheet cell.',
@@ -78,15 +81,15 @@ export function SheetsFilePickerStackCard({
 		}
 	};
 
-	const commit = async (objects: StorageObject[]) => {
+	const commit = async (save: () => boolean | Promise<boolean> | void) => {
 		if (saving.current) return;
 		saving.current = true;
 		setSaveError(null);
 		try {
-			if (await onCommit(objects) !== false) return;
-			setSaveError('Could not save the selected files. Check the field requirements or try again.');
+			if (await save() !== false) return;
+			setSaveError('Could not save the selection. Check the field requirements or try again.');
 		} catch (error) {
-			setSaveError(error instanceof Error ? error.message : 'Could not save the selected files.');
+			setSaveError(error instanceof Error ? error.message : 'Could not save the selection.');
 		} finally {
 			saving.current = false;
 		}
@@ -107,8 +110,10 @@ export function SheetsFilePickerStackCard({
 								open
 								onOpenChange={() => {}}
 								keepSelectionOnConfirm
+								defaultView='grid'
 								onObjectDragStart={startDrag}
-								onSelect={(objects) => void commit(objects)}
+								onSelect={(objects) => void commit(() => onCommit(objects))}
+								onSelectLink={onCommitLink && ((link) => void commit(() => onCommitLink(link)))}
 								onCancel={onCancel}
 								className='p-3'
 							/>
@@ -127,28 +132,29 @@ export function SheetsFilePickerStackCard({
 }
 
 export interface OpenFilePickerCardOptions extends Omit<SheetsFilePickerStackCardProps, 'onCancel'> {
-	/** Preferred width in pixels. Defaults to 720, capped at the parent card width when known. */
+	/** Preferred width in pixels. Defaults to 920, room for the buckets, thumbnails and details side by side. */
 	width?: number;
 }
 
 let nextId = 0;
 
-export function openFilePickerCard(stack: CardStackApi, { width, onCommit, ...options }: OpenFilePickerCardOptions) {
+export function openFilePickerCard(stack: CardStackApi, { width, onCommit, onCommitLink, ...options }: OpenFilePickerCardOptions) {
 	const id = `sheets-file-picker:${++nextId}`;
-	const parentWidth = parseWidthToPixels(stack.top()?.width);
 	const close = () => stack.dismiss(id, { cascade: false });
+	const closing = <T,>(save: (value: T) => boolean | Promise<boolean> | void) => async (value: T) => {
+		const result = await save(value);
+		if (result !== false) close();
+		return result !== false;
+	};
 	return stack.push({
 		id,
 		title: options.title ?? 'File Picker',
-		width: width ?? Math.min(720, parentWidth ?? 720),
+		width: width ?? 920,
 		Component: SheetsFilePickerStackCard,
 		props: {
 			...options,
-			onCommit: async (objects: StorageObject[]) => {
-				const result = await onCommit(objects);
-				if (result !== false) close();
-				return result !== false;
-			},
+			onCommit: closing(onCommit),
+			onCommitLink: onCommitLink && closing(onCommitLink),
 			onCancel: close,
 		},
 	});

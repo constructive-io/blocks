@@ -22,7 +22,7 @@ interface ObjectTableProps {
 	onSortChange: (sort: ObjectSort) => void;
 	/** Row click (outside the checkbox/menu) opens the object. */
 	onOpenObject?: (object: StorageObject) => void;
-	onObjectDragStart?: (object: StorageObject, event: React.DragEvent<HTMLTableRowElement>) => void;
+	onObjectDragStart?: (object: StorageObject, event: React.DragEvent<HTMLElement>) => void;
 	/** Opens a folder row. Without it folder names are plain text. */
 	onOpenFolder?: (object: StorageObject) => void;
 	/** Show the selection checkboxes. Default: true. */

@@ -130,6 +130,23 @@ export function createSheetsStorageTransport({
 		return loadPlaneDetails(storage, adapter, catalog, plane);
 	};
 
+	// Lookups made in the same tick (a grid of thumbnails) share one request per 100 ids.
+	let pendingUrls: { ids: string[]; urls: Promise<Map<string, string>> } | null = null;
+	const batchedDownloadUrl = async (fileId: string): Promise<string | null> => {
+		if (!pendingUrls || pendingUrls.ids.length >= 100) {
+			const ids: string[] = [];
+			const urls = new Promise((resolve) => setTimeout(resolve, 0)).then(async () => {
+				if (pendingUrls?.ids === ids) pendingUrls = null;
+				const source = downloadUrlSourceOf(storage, await resolvePlaneDetails());
+				return source ? fetchDownloadUrls(source, ids) : new Map<string, string>();
+			});
+			pendingUrls = { ids, urls };
+		}
+		const batch = pendingUrls;
+		batch.ids.push(fileId);
+		return (await batch.urls).get(fileId) ?? null;
+	};
+
 	return {
 		endpoint: storage.endpoint,
 
@@ -278,6 +295,8 @@ export function createSheetsStorageTransport({
 
 		async getDownloadUrl(fileId: string, signal?: AbortSignal): Promise<string | null> {
 			if (signal?.aborted) throw abortError('Storage request was cancelled.');
+			// A cancellable lookup sends its own request.
+			if (!signal) return batchedDownloadUrl(fileId);
 			const details = await resolvePlaneDetails();
 			const source = downloadUrlSourceOf(storage, details);
 			if (!source) return null;

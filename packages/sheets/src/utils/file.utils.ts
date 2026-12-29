@@ -4,12 +4,14 @@
 //                   `mime`, `size`, `filename` (and `versions` for images).
 //                   The upload mutation returns exactly this projection. It
 //                   carries no URL: previews read the files row's `downloadUrl`.
+//   external link   an image / upload object of `url`, `provider` and `mime`.
 //   attachment      an http(s) URL string: the file's public download URL.
 //   lists           an array of the above (upload[]).
 //
 // Nothing here guesses other property names. A signed download URL never
 // enters a stored value: it expires, so it lives only in the preview cache.
 
+import { parseExternalLink } from '@constructive-io/ui/storage';
 import type { ColumnFileModel } from '@constructive-io/data';
 
 /** One file of a cell, normalized for display. */
@@ -38,10 +40,13 @@ function size(value: unknown): number | null {
 }
 
 function fromObject(value: Record<string, unknown>): StoredFile {
+	const id = text(value.id);
+	const key = text(value.key);
 	return {
-		id: text(value.id),
-		key: text(value.key),
-		url: null,
+		id,
+		key,
+		// A document with only a `url` is an external link; a stored file is read by its id.
+		url: id || key ? null : text(value.url),
 		filename: text(value.filename),
 		mime: text(value.mime),
 		size: size(value.size),
@@ -84,8 +89,15 @@ export function basename(url: string): string {
 	}
 }
 
+/** A video that lives at its own URL: Vimeo, YouTube, or a linked video file. */
+export function isVideoLink(file: StoredFile): boolean {
+	return !file.id && Boolean(file.url && file.mime?.startsWith('video/'));
+}
+
 /** The name to show for a file: its filename, else the URL's last segment, else its key. */
 export function fileLabel(file: StoredFile): string {
+	const link = !file.filename && file.url ? parseExternalLink(file.url) : null;
+	if (link?.videoId) return `${link.provider === 'vimeo' ? 'Vimeo' : 'YouTube'} ${link.videoId}`;
 	return file.filename ?? (file.url ? basename(file.url) : null) ?? (file.key ? basename(file.key) : null) ?? 'File';
 }
 

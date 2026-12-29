@@ -1033,6 +1033,11 @@
           "type": "registry:lib"
         },
         {
+          "path": "registry/constructive/blocks/sheets/grid/render/use-grid-file-actions.ts",
+          "target": "@ui/sheets/grid/render/use-grid-file-actions.ts",
+          "type": "registry:lib"
+        },
+        {
           "path": "registry/constructive/blocks/sheets/grid/render/use-grid-keyboard.ts",
           "target": "@ui/sheets/grid/render/use-grid-keyboard.ts",
           "type": "registry:lib"
@@ -1378,6 +1383,16 @@
           "type": "registry:lib"
         },
         {
+          "path": "registry/constructive/blocks/sheets/record/card-stack-file-picker-card.tsx",
+          "target": "@ui/sheets/record/card-stack-file-picker-card.tsx",
+          "type": "registry:component"
+        },
+        {
+          "path": "registry/constructive/blocks/sheets/record/card-stack-map-card.tsx",
+          "target": "@ui/sheets/record/card-stack-map-card.tsx",
+          "type": "registry:component"
+        },
+        {
           "path": "registry/constructive/blocks/sheets/record/card-stack-record-drawer.tsx",
           "target": "@ui/sheets/record/card-stack-record-drawer.tsx",
           "type": "registry:component"
@@ -1648,6 +1663,11 @@
           "type": "registry:lib"
         },
         {
+          "path": "registry/constructive/blocks/sheets/uploads/external-link-value.ts",
+          "target": "@ui/sheets/uploads/external-link-value.ts",
+          "type": "registry:lib"
+        },
+        {
           "path": "registry/constructive/blocks/sheets/uploads/file-cell-write.ts",
           "target": "@ui/sheets/uploads/file-cell-write.ts",
           "type": "registry:lib"
@@ -1675,6 +1695,11 @@
         {
           "path": "registry/constructive/blocks/sheets/uploads/storage-errors.ts",
           "target": "@ui/sheets/uploads/storage-errors.ts",
+          "type": "registry:lib"
+        },
+        {
+          "path": "registry/constructive/blocks/sheets/uploads/storage-object.ts",
+          "target": "@ui/sheets/uploads/storage-object.ts",
           "type": "registry:lib"
         },
         {
@@ -1710,6 +1735,11 @@
         {
           "path": "registry/constructive/blocks/sheets/utils/file.utils.ts",
           "target": "@ui/sheets/utils/file.utils.ts",
+          "type": "registry:lib"
+        },
+        {
+          "path": "registry/constructive/blocks/sheets/utils/geometry-format.ts",
+          "target": "@ui/sheets/utils/geometry-format.ts",
           "type": "registry:lib"
         },
         {

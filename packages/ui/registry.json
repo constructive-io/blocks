@@ -3720,6 +3720,7 @@
         "storage-empty-state",
         "cn",
         "button",
+        "badge",
         "dialog",
         "input",
         "workspace-kit"
@@ -3735,6 +3736,26 @@
         },
         {
           "path": "registry/constructive/blocks/storage/file-picker.tsx",
+          "type": "registry:component"
+        },
+        {
+          "path": "registry/constructive/blocks/storage/external-link.ts",
+          "type": "registry:lib"
+        },
+        {
+          "path": "registry/constructive/blocks/storage/external-link-form.tsx",
+          "type": "registry:component"
+        },
+        {
+          "path": "registry/constructive/blocks/storage/media-preview.tsx",
+          "type": "registry:component"
+        },
+        {
+          "path": "registry/constructive/blocks/storage/object-grid.tsx",
+          "type": "registry:component"
+        },
+        {
+          "path": "registry/constructive/blocks/storage/object-inspector.tsx",
           "type": "registry:component"
         }
       ]

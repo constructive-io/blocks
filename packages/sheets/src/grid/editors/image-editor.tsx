@@ -10,9 +10,9 @@
 // State and the save sequence live in `uploads/editor/use-file-editor.ts`.
 
 import React, { useCallback, useContext, useMemo, useRef, useState } from 'react';
-import { FolderOpenIcon, Loader2, LockIcon } from 'lucide-react';
+import { FolderOpenIcon, Link2Icon, Loader2, LockIcon } from 'lucide-react';
 import { Button } from '@constructive-io/ui/button';
-import { StorageFilePicker, type StorageObject } from '@constructive-io/ui/storage';
+import { ExternalLinkForm, StorageFilePicker, type ExternalLink, type StorageObject } from '@constructive-io/ui/storage';
 import { toast } from '@constructive-io/ui/toast';
 
 import type { ColumnModel, TableModel } from '@constructive-io/data';
@@ -31,6 +31,7 @@ import {
 } from '../../hooks/use-sheets-upload';
 import { sheetsRowKey, type SheetsRowIdentifier } from '../../row-identity';
 import { FileDropzone } from '../../uploads/editor/file-dropzone';
+import { externalLinkElement } from '../../uploads/external-link-value';
 import { FileEntryRow } from '../../uploads/editor/file-entry-row';
 import { ADD_CONTROL, CLOSE_CONTROL, useEditorFocus } from '../../uploads/editor/use-editor-focus';
 import { useFileEditor, type FileEditorPhase, type SaveTarget } from '../../uploads/editor/use-file-editor';
@@ -164,7 +165,8 @@ export const ImageEditor: React.FC<ImageEditorProps> = ({
 		onRowCreated: onDraftUploadComplete,
 		onSaved,
 	});
-	const { entries, phase, busy, dirty, addFiles, addStoredFiles } = editor;
+	const { entries, phase, busy, dirty, addFiles, addStoredFiles, addElement } = editor;
+	const [linking, setLinking] = useState(false);
 
 	const writeBlocked = writeReason != null;
 	const uploadBlocked = upload.status !== 'ready';
@@ -172,6 +174,19 @@ export const ImageEditor: React.FC<ImageEditorProps> = ({
 	const canAdd = !writeBlocked && !uploadBlocked && !busy;
 	const canBrowseStorage = !writeBlocked && !busy && Boolean(storageTransport) && kind !== 'attachment';
 	useEditorFocus(editorRef, canAdd || canBrowseStorage);
+
+	const addLink = (link: ExternalLink) => {
+		if (!column) return false;
+		try {
+			addElement(externalLinkElement(column, link));
+		} catch (error) {
+			toast.error({ message: error instanceof Error ? error.message : 'This link cannot be used.' });
+			return false;
+		}
+		setLinking(false);
+		return true;
+	};
+	const canLink = !writeBlocked && !busy && Boolean(column);
 
 	const handleSelectFromStorage = useCallback((objects: StorageObject[]) => {
 		if (!canBrowseStorage || objects.length === 0) return;
@@ -201,6 +216,10 @@ export const ImageEditor: React.FC<ImageEditorProps> = ({
 				addStoredFiles(objects.map(storageObjectProjection), true);
 				return (await editor.save()) === true;
 			},
+			onCommitLink: column ? async (link) => {
+				addElement(externalLinkElement(column, link));
+				return (await editor.save()) === true;
+			} : undefined,
 		});
 	};
 
@@ -369,6 +388,17 @@ export const ImageEditor: React.FC<ImageEditorProps> = ({
 							</Button>
 						) : null}
 
+						{canLink ? (
+							linking ? (
+								<ExternalLinkForm onSubmit={addLink} />
+							) : (
+								<Button type="button" variant="outline" size="sm" className="self-start gap-1.5" onClick={() => setLinking(true)}>
+									<Link2Icon className="size-3.5" aria-hidden="true" />
+									Use external link
+								</Button>
+							)
+						) : null}
+
 						{status ? (
 							<p
 								role={phase.name === 'failed' ? 'alert' : 'status'}
@@ -408,6 +438,8 @@ export const ImageEditor: React.FC<ImageEditorProps> = ({
 						multiple={multiple}
 						accept={kind === 'image' ? 'image/*' : undefined}
 						onSelect={handleSelectFromStorage}
+						onSelectLink={canLink ? addLink : undefined}
+						defaultView='grid'
 						onError={(error) => toast.error({ message: error.message })}
 					/>
 				) : null}
