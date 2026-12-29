@@ -51,11 +51,16 @@ export interface RecordLayoutOptions {
 	typeOverrides?: Readonly<Record<string, string>>;
 	/** Why files cannot be changed here (for example no storage endpoint), as in the grid; null when they can. */
 	mediaReason?: string | null;
+	/** Include non-human-editable / internal Postgres columns (`vector`, `tsvector`, `bytea`, etc.). Default `false`. */
+	includeNonEditableFields?: boolean;
 }
 
 /** The fields and relation sections of one record, each routed exactly like its grid cell. */
 export function recordLayout(model: TableModel, options: RecordLayoutOptions): RecordLayoutItem[] {
-	const spec = buildModelFormSpec(model, options.mode, { typeOverrides: options.typeOverrides });
+	const spec = buildModelFormSpec(model, options.mode, {
+		typeOverrides: options.typeOverrides,
+		includeNonEditableFields: options.includeNonEditableFields,
+	});
 	const fields = new Map(spec.fields.map((field) => [field.name, field] as const));
 	const relations = new Map(model.relations.map((relation) => [relation.fieldName, relation] as const));
 	const lockedFields = new Set(model.primaryKey);

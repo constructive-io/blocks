@@ -2,9 +2,11 @@
 
 import * as React from 'react';
 import {
+	AlertCircle,
 	Bold,
 	Calendar as CalendarIcon,
 	Check,
+	CheckCircle2,
 	ChevronDown,
 	ChevronLeft,
 	ChevronRight,
@@ -125,19 +127,24 @@ function deriveInitials(label: string, explicit?: string): string {
 
 function fieldBoxClass({
 	invalid,
+	valid,
 	readOnly,
 	disabled,
 	className,
 }: {
 	invalid?: boolean;
+	valid?: boolean;
 	readOnly?: boolean;
 	disabled?: boolean;
 	className?: string;
 }) {
 	return cn(
 		'relative inline-flex h-10 w-full min-w-0 items-center rounded-lg border border-input bg-background bg-clip-padding text-sm text-foreground shadow-2xs transition-[border-color,box-shadow] dark:bg-input/32 dark:bg-clip-border',
-		!disabled && !readOnly && !invalid && 'hover:border-foreground/25',
-		!disabled && !readOnly && 'focus-within:border-ring focus-within:ring-2 focus-within:ring-ring/25 focus-within:shadow-none',
+		!disabled && !readOnly && !invalid && !valid && 'hover:border-foreground/25',
+		!disabled && !readOnly && !invalid && !valid && 'focus-within:border-ring focus-within:ring-2 focus-within:ring-ring/25 focus-within:shadow-none',
+		valid &&
+			!invalid &&
+			'border-emerald-500/75 shadow-none focus-within:border-emerald-500 focus-within:ring-2 focus-within:ring-emerald-500/20 dark:border-emerald-400/70 dark:focus-within:ring-emerald-400/24',
 		invalid &&
 			'border-destructive/80 shadow-none focus-within:border-destructive focus-within:ring-2 focus-within:ring-destructive/20 dark:border-destructive/80 dark:focus-within:ring-destructive/24',
 		readOnly && !disabled && 'bg-muted/55 text-foreground/90 shadow-none dark:bg-muted/30',
@@ -198,12 +205,16 @@ export function StatusPill({ label, tone = 'neutral', showDot = false, onRemove,
 export interface TextFieldInputProps extends Omit<React.InputHTMLAttributes<HTMLInputElement>, 'size'> {
 	leadingIcon?: React.ReactNode;
 	invalid?: boolean;
+	valid?: boolean;
+	suffix?: string;
 }
 
 export function TextFieldInput({
 	type = 'text',
 	leadingIcon,
 	invalid,
+	valid,
+	suffix,
 	disabled,
 	readOnly,
 	className,
@@ -215,17 +226,19 @@ export function TextFieldInput({
 
 	const autoIcon = React.useMemo(() => {
 		if (leadingIcon !== undefined) return leadingIcon;
-		if (readOnly) return <Lock className="size-4" />;
+		if (readOnly && !suffix) return <Lock className="size-4" />;
 		if (type === 'email') return <Mail className="size-4" />;
 		if (type === 'url') return <Link2 className="size-4" />;
 		if (type === 'search') return <Search className="size-4" />;
 		return null;
-	}, [leadingIcon, readOnly, type]);
+	}, [leadingIcon, readOnly, suffix, type]);
+
+	const hasTrailing = isPassword || Boolean(suffix) || Boolean(invalid) || Boolean(valid);
 
 	return (
 		<div
 			data-slot="text-field-input"
-			className={fieldBoxClass({ invalid, readOnly, disabled, className })}
+			className={fieldBoxClass({ invalid, valid, readOnly, disabled, className })}
 		>
 			{autoIcon && (
 				<span
@@ -243,12 +256,30 @@ export function TextFieldInput({
 				className={cn(
 					'h-full w-full min-w-0 flex-1 rounded-[inherit] bg-transparent text-sm outline-none placeholder:text-subtle-foreground disabled:cursor-not-allowed',
 					autoIcon ? 'ps-2' : 'ps-3',
-					isPassword ? 'pe-2' : 'pe-3',
+					hasTrailing ? 'pe-2' : 'pe-3',
 					type === 'search' &&
 						'[&::-webkit-search-cancel-button]:appearance-none [&::-webkit-search-decoration]:appearance-none',
 				)}
 				{...props}
 			/>
+			{suffix && (
+				<span className="me-1.5 inline-flex h-7 shrink-0 items-center rounded-md bg-muted px-2 text-xs font-medium text-muted-foreground">
+					{suffix}
+				</span>
+			)}
+			{!isPassword && !suffix && invalid && (
+				<span aria-hidden="true" className="pointer-events-none me-2.5 flex shrink-0 items-center text-destructive">
+					<AlertCircle className="size-4" />
+				</span>
+			)}
+			{!isPassword && !suffix && !invalid && valid && (
+				<span
+					aria-hidden="true"
+					className="pointer-events-none me-2.5 flex shrink-0 items-center text-emerald-600 dark:text-emerald-400"
+				>
+					<CheckCircle2 className="size-4" />
+				</span>
+			)}
 			{isPassword && (
 				<button
 					type="button"

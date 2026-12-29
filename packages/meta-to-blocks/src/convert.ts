@@ -125,7 +125,11 @@ function primaryKeyFields(table: MetaTable): string[] {
  * generated list with forty columns is unusable.
  */
 function listColumns(table: MetaTable, options: ListOptions): MetaField[] {
-	const fields = selectFields(table, { ...options, includeSystemFields: options.includeSystemFields ?? true });
+	const fields = selectFields(table, {
+		...options,
+		includeSystemFields: options.includeSystemFields ?? true,
+		includeNonEditableFields: options.includeNonEditableFields ?? true,
+	});
 
 	if (options.columns?.length) {
 		const wanted = new Map(fields.map((field) => [field.name, field]));
@@ -240,7 +244,11 @@ export function tableToListDocument(table: MetaTable, options: ListOptions = {})
 
 /** Detail screen: `Page > DetailPanel` plus a `RelationList` per child relation. */
 export function tableToDetailDocument(table: MetaTable, options: DetailOptions = {}): UIDocument {
-	const fields = selectFields(table, { ...options, includeSystemFields: options.includeSystemFields ?? true });
+	const fields = selectFields(table, {
+		...options,
+		includeSystemFields: options.includeSystemFields ?? true,
+		includeNonEditableFields: options.includeNonEditableFields ?? true,
+	});
 	const panel: UINode = {
 		type: 'DetailPanel',
 		key: `${table.name}.detail`,

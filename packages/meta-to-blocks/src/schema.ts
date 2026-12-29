@@ -15,6 +15,41 @@ import type { FieldOverride, MetaField, MetaOptions, MetaTable, MetaType } from 
 /** Columns the database maintains; a create form should not ask for them. */
 const AUDIT_COLUMNS = new Set(['created_at', 'createdAt', 'updated_at', 'updatedAt', 'deleted_at', 'deletedAt']);
 
+/** Non-human-editable / internal Postgres types skipped from generated forms by default. */
+export const NON_EDITABLE_PG_TYPES: ReadonlySet<string> = new Set([
+	'vector',
+	'halfvec',
+	'sparsevec',
+	'tsvector',
+	'tsquery',
+	'bytea',
+	'pg_lsn',
+	'oid',
+	'xid',
+	'xid8',
+	'cid',
+	'tid',
+]);
+
+const NON_EDITABLE_ENCODINGS: ReadonlySet<string> = new Set(['vector', 'bytea', 'tsvector', 'tsquery']);
+const NON_EDITABLE_GQL_TYPES: ReadonlySet<string> = new Set([
+	'vector',
+	'halfvec',
+	'sparsevec',
+	'tsvector',
+	'tsquery',
+	'bytea',
+	'base64encodedbinary',
+	'pglsn',
+	'pg_lsn',
+	'oid',
+	'xid',
+	'xid8',
+	'cid',
+	'tid',
+]);
+const PG_REG_TYPE_RE = /^reg[a-z]+$/;
+
 /** GraphQL scalars that map straight onto a JSON Schema type. */
 const scalarTypes: Record<string, JSONSchema> = {
 	Boolean: { type: 'boolean' },
@@ -151,17 +186,23 @@ function foreignKeyAnnotation(table: MetaTable, field: MetaField): Record<string
 	for (const constraint of candidates) {
 		if (!constraint) continue;
 		const names = (constraint.fields ?? []).map((entry) => entry?.name);
-		if (!names.includes(field.name)) continue;
+		const fieldIndex = names.indexOf(field.name);
+		if (fieldIndex === -1) continue;
 
 		const referencedTable = constraint.referencedTable ?? constraint.refTable?.name ?? undefined;
+		const refAtIndex =
+			constraint.referencedFields?.[fieldIndex] ?? constraint.refFields?.[fieldIndex]?.name;
 		const referencedField =
+			(typeof refAtIndex === 'string' ? refAtIndex : undefined) ??
 			constraint.referencedFields?.find((name): name is string => typeof name === 'string') ??
 			constraint.refFields?.find((entry) => entry?.name)?.name ??
 			undefined;
 
 		return {
-			widget: 'Select',
+			widget: 'RelationPicker',
 			props: {
+				...(referencedTable ? { targetTable: referencedTable } : {}),
+				...(referencedField ? { valueField: referencedField } : {}),
 				relation: {
 					table: referencedTable,
 					...(referencedField ? { field: referencedField } : {}),
@@ -170,7 +211,7 @@ function foreignKeyAnnotation(table: MetaTable, field: MetaField): Record<string
 		};
 	}
 
-	return { widget: 'Select' };
+	return { widget: 'RelationPicker' };
 }
 
 /** A column the database fills in, so a create form should not ask for it. */
@@ -180,14 +221,36 @@ export function isSystemField(field: MetaField): boolean {
 	return false;
 }
 
+/**
+ * True for non-human-editable / internal Postgres columns (`vector`, `halfvec`,
+ * `sparsevec`, `tsvector`, `tsquery`, `bytea`, `pg_lsn`, `oid`, `xid`, `cid`,
+ * `reg*`) that should be skipped from generated forms by default.
+ */
+export function isNonEditableField(field: MetaField): boolean {
+	if (field.file || fileKindOf(field)) return false;
+
+	const encoding = field.type?.encoding?.kind?.toLowerCase();
+	if (encoding && NON_EDITABLE_ENCODINGS.has(encoding)) return true;
+
+	const pg = baseType(field.type?.pgType)?.toLowerCase();
+	if (pg && (NON_EDITABLE_PG_TYPES.has(pg) || PG_REG_TYPE_RE.test(pg))) return true;
+
+	const gql = unwrap(field.type?.gqlType)?.toLowerCase();
+	if (gql && (NON_EDITABLE_GQL_TYPES.has(gql) || PG_REG_TYPE_RE.test(gql))) return true;
+
+	return false;
+}
+
 export function selectFields(table: MetaTable, options: MetaOptions = {}): MetaField[] {
 	const omitted = new Set(options.omitFields ?? []);
 	const overrides = options.fields ?? {};
 	const fields = (table.fields ?? []).filter((field): field is MetaField => Boolean(field?.name));
 
 	const kept = fields.filter((field) => {
-		if (omitted.has(field.name) || overrides[field.name]?.omit) return false;
+		const override = overrides[field.name];
+		if (omitted.has(field.name) || override?.omit === true) return false;
 		if (!options.includeSystemFields && isSystemField(field)) return false;
+		if (!options.includeNonEditableFields && override?.omit !== false && isNonEditableField(field)) return false;
 		return true;
 	});
 
