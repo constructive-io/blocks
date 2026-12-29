@@ -296,8 +296,8 @@ export type StackDevice = 'phone' | 'tablet' | 'desktop';
 const TABLET_MAX_WIDTH = 1366;
 /** Below this width every viewport lays out as a tablet, whatever the pointer */
 const TABLET_BREAKPOINT = 1024;
-/** A touch viewport shorter than this is a phone in landscape */
-const PHONE_LANDSCAPE_MAX_HEIGHT = 500;
+/** A touch viewport whose shorter side is below this is a phone; an iPad mini is 744 */
+const PHONE_MAX_SHORT_SIDE = 600;
 /** A card this many times wider than the default is a wide card (Files, File Picker) */
 const WIDE_CARD_RATIO = 1.5;
 
@@ -312,8 +312,12 @@ export function getStackDevice({
 	coarsePointer: boolean;
 	breakpoint: number;
 }): StackDevice {
-	if (width < breakpoint || (coarsePointer && height < PHONE_LANDSCAPE_MAX_HEIGHT)) return 'phone';
-	if (width < Math.max(breakpoint, TABLET_BREAKPOINT) || (coarsePointer && width <= TABLET_MAX_WIDTH)) return 'tablet';
+	if (coarsePointer) {
+		if (Math.min(width, height) < PHONE_MAX_SHORT_SIDE) return 'phone';
+		if (width <= TABLET_MAX_WIDTH) return 'tablet';
+	}
+	if (width < breakpoint) return 'phone';
+	if (width < Math.max(breakpoint, TABLET_BREAKPOINT)) return 'tablet';
 	return 'desktop';
 }
 
