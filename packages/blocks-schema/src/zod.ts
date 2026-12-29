@@ -32,7 +32,7 @@ import {
 	TEXT_ALIGNS,
 	UI_RELATION_TYPES,
 	UI_SPATIAL_OPERATORS,
-	TERMS_STORAGES,
+	FIELD_STORAGES,
 	UI_TONES,
 	WIZARD_PROGRESS_VARIANTS,
 	type UINode,
@@ -59,7 +59,7 @@ export const mediaAspectRatioSchema = z.enum(MEDIA_ASPECT_RATIOS);
 export const matrixModeSchema = z.enum(MATRIX_MODES);
 export const sectionSpacingSchema = z.enum(SECTION_SPACINGS);
 export const dividerSpacingSchema = z.enum(DIVIDER_SPACINGS);
-export const termsStorageSchema = z.enum(TERMS_STORAGES);
+export const fieldStorageSchema = z.enum(FIELD_STORAGES);
 export const uiToneSchema = z.enum(UI_TONES);
 export const avatarUploadSizeSchema = z.enum(AVATAR_UPLOAD_SIZES);
 export const wizardProgressVariantSchema = z.enum(WIZARD_PROGRESS_VARIANTS);
@@ -299,7 +299,7 @@ export const uiNodePropsSchema = nodePropsSchema.extend({
 	defaultOpen: z.boolean().optional(),
 	minItems: z.number().int().min(0).optional(),
 	maxItems: z.number().int().min(1).optional(),
-	storage: termsStorageSchema.optional(),
+	storage: fieldStorageSchema.optional(),
 	allowStepJump: z.boolean().optional(),
 	submitLabel: z.string().optional(),
 	continueLabel: z.string().optional(),

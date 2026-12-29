@@ -243,9 +243,12 @@ export type DividerVariant = (typeof DIVIDER_VARIANTS)[number];
 export const DIVIDER_SPACINGS = ['sm', 'md', 'lg'] as const;
 export type DividerSpacing = (typeof DIVIDER_SPACINGS)[number];
 
-/** How a `TermsOfServiceField` bound to one column stores acceptance. */
-export const TERMS_STORAGES = ['timestamp', 'object'] as const;
-export type TermsStorage = (typeof TERMS_STORAGES)[number];
+/**
+ * What a field keeps in its column: `TermsOfServiceField` takes `timestamp` or
+ * `object`, `TranslationsField` takes `inline` or `table`.
+ */
+export const FIELD_STORAGES = ['timestamp', 'object', 'inline', 'table'] as const;
+export type FieldStorage = (typeof FIELD_STORAGES)[number];
 
 /** The 8 named semantic tones used across forms and option badges. */
 export const UI_TONES = ['neutral', 'primary', 'info', 'success', 'warning', 'danger', 'violet', 'amber'] as const;
@@ -449,7 +452,7 @@ export interface UINodePropsBase {
 	defaultOpen?: boolean;
 	minItems?: number;
 	maxItems?: number;
-	storage?: TermsStorage;
+	storage?: FieldStorage;
 	allowStepJump?: boolean;
 	submitLabel?: string;
 	continueLabel?: string;
