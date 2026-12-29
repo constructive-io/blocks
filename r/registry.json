@@ -7899,6 +7899,11 @@
           "type": "registry:component"
         },
         {
+          "path": "registry/constructive/blocks/sheets/record/status-pill.tsx",
+          "target": "@ui/sheets/record/status-pill.tsx",
+          "type": "registry:component"
+        },
+        {
           "path": "registry/constructive/blocks/sheets/record/use-grid-record-panel.ts",
           "target": "@ui/sheets/record/use-grid-record-panel.ts",
           "type": "registry:lib"
