@@ -103,3 +103,28 @@ export function formatColor(color: HsvaColor, format: ColorFormat): string {
 	const [h, s, l] = hsvToHsl(color);
 	return `hsl(${tenths(h) % 360} ${tenths(s * 100)}% ${tenths(l * 100)}%${alpha})`;
 }
+
+/** Red, green, and blue are 0-255; alpha is 0-1. */
+export interface RgbChannels {
+	r: number;
+	g: number;
+	b: number;
+	a: number;
+}
+
+/** Splits any readable color into channels; `null` when it is not one. */
+export function toRgbChannels(color: string): RgbChannels | null {
+	const parsed = parseHsva(color);
+	if (!parsed) return null;
+	const [r, g, b] = hsvToRgb(parsed);
+	return { r, g, b, a: Math.round(parsed.a * 1000) / 1000 };
+}
+
+/** Joins channels into hex. A color needs all three of red, green, and blue; alpha defaults to 1. */
+export function fromRgbChannels({ r, g, b, a }: { [channel in keyof RgbChannels]?: unknown }): string {
+	const channels = [r, g, b].map((channel) => (channel === null || channel === undefined || channel === '' ? Number.NaN : Number(channel)));
+	if (!channels.every(Number.isFinite)) return '';
+	const [red, green, blue] = channels.map((channel) => clamp(channel, 0, 255)) as [number, number, number];
+	const alpha = a === null || a === undefined || a === '' ? 1 : Number(a);
+	return toHex({ ...rgbToHsv(red, green, blue), a: Number.isFinite(alpha) ? clamp(alpha) : 1 });
+}

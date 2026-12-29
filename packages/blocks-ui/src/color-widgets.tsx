@@ -4,11 +4,13 @@ import {
 	COLOR_FORMATS,
 	ColorPickerField,
 	ColorTokenField,
+	fromRgbChannels,
 	isColorTone,
+	toRgbChannels,
 	type ColorFormat,
 } from '@constructive-io/ui/color-fields';
 import type { BlockProps } from 'blocks-renderer';
-import type { UINodeProps } from 'blocks-schema';
+import { getFieldBindings, type UINodeProps } from 'blocks-schema';
 
 import { FieldShell, textValue, useNodeField } from './field';
 
@@ -18,13 +20,15 @@ function readOneOf<T extends string>(value: unknown, allowed: readonly T[]): T |
 
 function useColorFieldProps(props: UINodeProps) {
 	const field = useNodeField(props);
+	// Bound to `r`, `g`, `b` (and `a`) columns, the color is stored as numbers instead of hex.
+	const channels = getFieldBindings(props) !== undefined;
 	return {
 		field,
 		shared: {
 			id: field.id,
 			name: field.name,
-			value: textValue(field.value),
-			onChange: (next: string) => field.setValue(next || null),
+			value: channels ? fromRgbChannels(field.value ?? {}) : textValue(field.value),
+			onChange: (next: string) => field.setValue(channels ? toRgbChannels(next) : next || null),
 			alpha: Boolean(props.alpha),
 			clearable: props.clearable !== false,
 			disabled: field.disabled,

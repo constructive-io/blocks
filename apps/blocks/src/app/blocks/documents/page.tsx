@@ -175,6 +175,21 @@ export default function DocumentsPage() {
       </DocSection>
 
       <DocSection
+        description="One component bound to several columns, Terms of Service acceptance, nested and repeating groups, dividers, and a theme picker."
+        id="composite-fields"
+        title="Composite fields and groups"
+      >
+        <ApplicationBlockShowcasePreview
+          block={{
+            title: 'Composite fields and groups',
+            previewHeight: 1400,
+            previewDescription: '',
+          }}
+          previewPath={withBase('/blocks/documents/composite-fields/')}
+        />
+      </DocSection>
+
+      <DocSection
         description="Four packages, each replaceable: the document format, a JSON Schema converter, the renderer, and the default widget registry."
         id="installation"
         title="Installation"

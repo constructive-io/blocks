@@ -2,16 +2,18 @@
 
 import { pageContext, type PageContextScopeInfo } from '@constructive-io/data/page-context';
 import {
-	applyReactiveRules,
+	applyReactiveChanges,
 	buildSubmissionValues,
+	checkFields,
 	collectConditionDependencies,
 	collectDefaultValues,
 	computeInitialValues,
+	getFieldKeys,
 	isEmptyValue,
 	isWidgetNodeType,
 	resolveNodeRuleProps,
 	validateDocumentValues,
-	walkNodes,
+	walkFormNodes,
 	type CrossFieldValidationRule,
 	type UIAction,
 	type UIDocument,
@@ -24,7 +26,7 @@ import { readPath, resolveNodeProps, type BindingScope } from './bindings';
 import { RendererProvider, useRenderer } from './context';
 import { resolveBlock } from './registry';
 import { UnknownBlock } from './unknown-block';
-import type { BlockRegistry, RenderMode, RendererContextValue } from './types';
+import type { BlockRegistry, RenderMode, RendererContextValue, ValuesPatch } from './types';
 
 function identifier(value: unknown) {
 	if (typeof value === 'string') return value.trim() ? value : undefined;
@@ -117,8 +119,9 @@ export interface DocumentRendererProps {
 
 function collectValidationDependents(root: UINode): Map<string, Set<string>> {
 	const dependents = new Map<string, Set<string>>();
-	for (const node of walkNodes(root)) {
-		const name = typeof node.props.name === 'string' ? node.props.name : undefined;
+	for (const node of walkFormNodes(root)) {
+		// A bound field reports its rule errors on its first key.
+		const name = getFieldKeys(node.props)[0];
 		if (!name) continue;
 		const rules: CrossFieldValidationRule[] = [
 			...(Array.isArray(node.props.validateWhen) ? (node.props.validateWhen as CrossFieldValidationRule[]) : []),
@@ -140,6 +143,11 @@ function collectValidationDependents(root: UINode): Map<string, Set<string>> {
 		}
 	}
 	return dependents;
+}
+
+/** `undefined`, `null`, and `''` are all an empty field. */
+function sameValue(left: unknown, right: unknown): boolean {
+	return Object.is(left ?? '', right ?? '');
 }
 
 export function DocumentRenderer({
@@ -199,12 +207,11 @@ export function DocumentRenderer({
 		});
 	}, []);
 
-	const setValue = useCallback(
-		(name: string, value: unknown) => {
+	const applyValues = useCallback(
+		(patch: ValuesPatch) => {
 			const prev = valuesRef.current;
-			const next = applyReactiveRules(document.page, prev, name, value, {
-				fallbackScope: externalScope,
-			});
+			const changes = typeof patch === 'function' ? patch(prev) : patch;
+			const next = applyReactiveChanges(document.page, prev, changes, { fallbackScope: externalScope });
 			for (const key of Object.keys(prev)) {
 				if (!(key in next) || next[key] === undefined) {
 					clearedFieldsRef.current.add(key);
@@ -219,38 +226,34 @@ export function DocumentRenderer({
 			setValues(next);
 			onChange?.(next);
 
-			const allFailures = validateDocumentValues(document.page, next, externalScope);
-			const crossDeps = validationDependents.get(name);
+			const changedKeys = Object.keys(changes);
+			const before = new Map(
+				checkFields(document.page, prev, externalScope).map(({ key, value }) => [key, value]),
+			);
+			const checks = checkFields(document.page, next, externalScope).filter(({ error }) => error);
 
 			setErrors((previous) => {
 				const updated: Record<string, string> = {};
-				// Re-check any field that previously had an error (clears errors when fixed or hidden).
-				for (const fieldName of Object.keys(previous)) {
-					if (allFailures[fieldName]) {
-						updated[fieldName] = allFailures[fieldName];
-					}
-				}
-				// Always reflect the changed field's current validation status.
-				if (allFailures[name]) {
-					updated[name] = allFailures[name];
-				} else {
-					delete updated[name];
-				}
-				// Re-check cross-field dependents that already carry a value.
-				if (crossDeps) {
-					for (const depName of crossDeps) {
-						if (!isEmptyValue(next[depName]) && allFailures[depName]) {
-							updated[depName] = allFailures[depName];
-						} else if (!allFailures[depName]) {
-							delete updated[depName];
-						}
-					}
+				for (const { key, value, error } of checks) {
+					if (!error || key in updated) continue;
+					// Filling in one bound column, or adding an item, says nothing about the keys beside it.
+					const edited =
+						changedKeys.length === 1 && key === changedKeys[0]
+							? true
+							: changedKeys.some((changed) => key === changed || key.startsWith(`${changed}.`)) &&
+								!sameValue(before.get(key), value);
+					// A dependent field is re-checked once it carries a value.
+					const dependent =
+						!isEmptyValue(next[key]) && changedKeys.some((changed) => validationDependents.get(changed)?.has(key));
+					if (key in previous || edited || dependent) updated[key] = error;
 				}
 				return updated;
 			});
 		},
 		[document.page, externalScope, onChange, validationDependents],
 	);
+
+	const setValue = useCallback((name: string, value: unknown) => applyValues({ [name]: value }), [applyValues]);
 
 	const handleAction = useCallback(
 		(action: UIAction, event: string) => {
@@ -284,11 +287,12 @@ export function DocumentRenderer({
 			values,
 			errors,
 			setValue,
+			setValues: applyValues,
 			setError,
 			scope: { ...externalScope, values, ...values },
 			onAction: handleAction,
 		}),
-		[document, registry, mode, values, errors, setValue, setError, externalScope, handleAction],
+		[document, registry, mode, values, errors, setValue, applyValues, setError, externalScope, handleAction],
 	);
 
 	const pageScope = {

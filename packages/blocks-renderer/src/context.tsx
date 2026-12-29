@@ -1,5 +1,6 @@
 'use client';
 
+import { getFieldKeys, readFieldValue, writeFieldValue, type FieldBindings } from 'blocks-schema';
 import { createContext, useContext } from 'react';
 import type { ReactNode } from 'react';
 
@@ -20,19 +21,28 @@ export function useRenderer(): RendererContextValue {
 }
 
 /**
- * Resolved props plus the value/error wiring for a field node. Widget
- * implementations use this instead of reaching into the document themselves.
+ * The value/error wiring for a field node. Widget implementations use this
+ * instead of reaching into the document themselves. With `fieldBindings` the
+ * value is an object assembled from several form keys, and is split back over
+ * them on change.
  */
-export function useBlockField(name: string | undefined) {
-	const { values, errors, setValue, setError, mode } = useRenderer();
-	if (!name) {
-		return { value: undefined, error: undefined, setValue: () => {}, setError: () => {}, mode };
-	}
+export function useBlockField(name: string | undefined, fieldBindings?: FieldBindings) {
+	const { values, errors, setValue, setValues, setError, mode } = useRenderer();
+	const binding = { name, fieldBindings };
+	const keys = getFieldKeys(binding);
+	const errorKey = keys.find((key) => errors[key]);
+
 	return {
-		value: values[name],
-		error: errors[name],
-		setValue: (value: unknown) => setValue(name, value),
-		setError: (error: string | null) => setError(name, error),
+		value: readFieldValue(binding, values),
+		error: errorKey === undefined ? undefined : errors[errorKey],
+		setValue: (value: unknown) => {
+			if (fieldBindings) setValues(writeFieldValue(binding, value));
+			// Blocks that wrap one field, such as TranslationsField, override setValue.
+			else if (name) setValue(name, value);
+		},
+		setError: (error: string | null) => {
+			keys.forEach((key, index) => setError(key, index === 0 ? error : null));
+		},
 		mode,
 	};
 }

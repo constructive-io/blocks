@@ -30,6 +30,7 @@ function context(): RendererContextValue {
 		values: {},
 		errors: {},
 		setValue: () => {},
+		setValues: () => {},
 		setError: () => {},
 		scope: { row: { title: 'Bound Title' } },
 	};

@@ -166,3 +166,6 @@ export {
 	type UserFieldMapping,
 	type UserPickerProps,
 } from './user-directory';
+export { DividerBlock, FieldGroupBlock, RepeaterGroupBlock } from './group-widgets';
+export { TermsOfServiceFieldBlock } from './terms-widgets';
+export { ColorThemePickerFieldBlock } from './theme-widgets';

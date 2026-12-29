@@ -2951,6 +2951,103 @@
       ]
     },
     {
+      "name": "color-theme-picker",
+      "type": "registry:ui",
+      "title": "Color Theme Picker",
+      "description": "Theme preset cards with a live preview of surface, border, primary, accent, and radius, plus overrides for each, producing named theme tokens.",
+      "categories": [
+        "form"
+      ],
+      "docs": "Import: `import { ColorThemePickerField } from '@/components/ui/color-theme-picker'`",
+      "dependencies": [
+        "lucide-react"
+      ],
+      "registryDependencies": [
+        "cn",
+        "color-fields",
+        "form-fields",
+        "use-controllable-state"
+      ],
+      "files": [
+        {
+          "path": "registry/constructive/ui/color-theme-picker/form-theme.ts",
+          "type": "registry:ui"
+        },
+        {
+          "path": "registry/constructive/ui/color-theme-picker/color-theme-picker-field.tsx",
+          "type": "registry:ui"
+        },
+        {
+          "path": "registry/constructive/ui/color-theme-picker/index.ts",
+          "type": "registry:ui"
+        }
+      ]
+    },
+    {
+      "name": "form-groups",
+      "type": "registry:ui",
+      "title": "Form Groups",
+      "description": "Nested, collapsible field groups, a repeater with add, remove, and reorder, and a labelled divider.",
+      "categories": [
+        "form"
+      ],
+      "docs": "Import: `import { FormFieldGroup, FormRepeater, Divider } from '@/components/ui/form-groups'`",
+      "dependencies": [
+        "lucide-react"
+      ],
+      "registryDependencies": [
+        "button",
+        "cn",
+        "collapsible",
+        "use-controllable-state"
+      ],
+      "files": [
+        {
+          "path": "registry/constructive/ui/form-groups/divider.tsx",
+          "type": "registry:ui"
+        },
+        {
+          "path": "registry/constructive/ui/form-groups/group-icons.tsx",
+          "type": "registry:ui"
+        },
+        {
+          "path": "registry/constructive/ui/form-groups/form-field-group.tsx",
+          "type": "registry:ui"
+        },
+        {
+          "path": "registry/constructive/ui/form-groups/form-repeater.tsx",
+          "type": "registry:ui"
+        },
+        {
+          "path": "registry/constructive/ui/form-groups/index.ts",
+          "type": "registry:ui"
+        }
+      ]
+    },
+    {
+      "name": "terms-of-service-field",
+      "type": "registry:ui",
+      "title": "Terms of Service Field",
+      "description": "Scrollable terms with an acceptance checkbox that records when, and which version, was accepted.",
+      "categories": [
+        "form"
+      ],
+      "docs": "Import: `import { TermsOfServiceField } from '@/components/ui/terms-of-service-field'`",
+      "dependencies": [],
+      "registryDependencies": [
+        "button",
+        "checkbox",
+        "cn",
+        "use-controllable-state"
+      ],
+      "files": [
+        {
+          "path": "registry/constructive/ui/terms-of-service-field.tsx",
+          "type": "registry:ui"
+        }
+      ]
+    },
+    {
       "name": "node-relation-pickers",
       "type": "registry:ui",
       "title": "Node Type Relation Pickers",
