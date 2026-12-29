@@ -77,7 +77,7 @@ function controlBoxClass({
 		invalid &&
 			'border-destructive/80 shadow-none focus-within:border-destructive focus-within:ring-2 focus-within:ring-destructive/20 dark:border-destructive/80 dark:focus-within:ring-destructive/24',
 		readOnly && !disabled && 'bg-muted/55 text-foreground/90 shadow-none dark:bg-muted/30',
-		disabled && 'cursor-not-allowed bg-muted/45 text-muted-foreground opacity-64 shadow-none dark:bg-muted/25',
+		disabled && 'cursor-not-allowed bg-muted/65 text-muted-foreground opacity-70 shadow-none dark:bg-muted/40',
 		className,
 	);
 }
@@ -280,9 +280,16 @@ export function PhoneNumberField({
 					<CountryFlagBadge
 						code={selectedCountry.code}
 						name={selectedCountry.name}
+						disabled={disabled}
 						renderFlag={renderFlag}
 					/>
-					<span dir="ltr" className="text-sm tabular-nums text-foreground [unicode-bidi:isolate]">
+					<span
+						dir="ltr"
+						className={cn(
+							'text-sm tabular-nums [unicode-bidi:isolate]',
+							disabled ? 'text-muted-foreground' : 'text-foreground',
+						)}
+					>
 						{current.dialCode}
 					</span>
 					<ChevronDown aria-hidden="true" className="size-3.5 shrink-0 text-muted-foreground" />
@@ -351,6 +358,7 @@ export function PhoneNumberField({
 			<div
 				data-slot="phone-number-field"
 				data-variant="split"
+				data-disabled={disabled ? '' : undefined}
 				className={cn('flex items-center gap-2', className)}
 			>
 				{pickerPopover(
@@ -358,7 +366,7 @@ export function PhoneNumberField({
 						invalid,
 						readOnly,
 						disabled,
-						className: 'w-auto shrink-0 cursor-pointer gap-2 px-3 outline-none',
+						className: cn('w-auto shrink-0 gap-2 px-3 outline-none', !disabled && !readOnly && 'cursor-pointer'),
 					}),
 				)}
 				<div className={controlBoxClass({ invalid, readOnly, disabled, className: 'flex-1' })}>
@@ -397,6 +405,7 @@ export function PhoneNumberField({
 		<div
 			data-slot="phone-number-field"
 			data-variant="default"
+			data-disabled={disabled ? '' : undefined}
 			className={controlBoxClass({ invalid, readOnly, disabled, className })}
 		>
 			{pickerPopover(

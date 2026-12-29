@@ -66,6 +66,13 @@ describe('CountryFlag', () => {
 		act(() => root.unmount());
 	});
 
+	it('applies grayscale disabled styling when disabled', () => {
+		const html = markup(<CountryFlag number="+447400123456" disabled />);
+		const flag = html.querySelector('[data-slot="phone-flag"]');
+		expect(flag?.getAttribute('data-disabled')).toBe('');
+		expect(flag?.className).toContain('grayscale');
+		expect(flag?.className).toContain('opacity-50');
+	});
 });
 
 describe('PhoneInput', () => {
@@ -73,6 +80,16 @@ describe('PhoneInput', () => {
 		const html = markup(<PhoneInput aria-label="Phone" value="+12025550143" onChange={() => {}} defaultCountry="US" />);
 		expect(html.querySelector<HTMLInputElement>('input[aria-label="Phone"]')?.value).toBe('(202) 555-0143');
 		expect(html.querySelector('[aria-label="Country: United States"]')).not.toBeNull();
+	});
+
+	it('applies grayscale disabled styling to its flag when disabled', () => {
+		const html = markup(
+			<PhoneInput aria-label="Phone" value="+12025550143" onChange={() => {}} defaultCountry="US" disabled />,
+		);
+		const flag = html.querySelector('[data-slot="phone-flag"]');
+		expect(flag?.getAttribute('data-disabled')).toBe('');
+		expect(flag?.className).toContain('grayscale');
+		expect(flag?.className).toContain('opacity-50');
 	});
 
 	it('renders the server fallback country when none is given', () => {

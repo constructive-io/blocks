@@ -14,6 +14,7 @@ export interface LocaleSwitcherProps extends Omit<React.HTMLAttributes<HTMLDivEl
 	allowAdd?: boolean;
 	/** Languages offered by "+ Add language". */
 	availableLocales?: readonly LocaleInput[];
+	disabled?: boolean;
 }
 
 /** Form-level language bar: switches every `TranslationsField` in the surrounding `FormLocaleProvider`. */
@@ -22,6 +23,7 @@ export function LocaleSwitcher({
 	label = 'Form language',
 	allowAdd = true,
 	availableLocales,
+	disabled = false,
 	className,
 	...props
 }: LocaleSwitcherProps) {
@@ -35,16 +37,18 @@ export function LocaleSwitcher({
 		value: form.locale,
 		onValueChange: form.setLocale,
 		getProgress: form.progress,
+		disabled,
 	};
 
 	return (
 		<div
 			data-slot="locale-switcher"
+			data-disabled={disabled ? '' : undefined}
 			className={cn('flex w-full flex-wrap items-center gap-x-3 gap-y-2', className)}
 			{...props}
 		>
 			{variant === 'dropdown' ? <LocaleDropdown {...shared} /> : <LocaleTabs {...shared} appearance={variant} size="md" showCounts />}
-			{allowAdd && (
+			{allowAdd && !disabled && (
 				<AddLocaleButton
 					size="md"
 					existing={form.locales}

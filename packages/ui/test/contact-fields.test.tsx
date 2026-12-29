@@ -5,6 +5,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import {
 	AddressField,
+	CountryFlagBadge,
 	CountryPickerField,
 	FlagRendererProvider,
 	FullNameField,
@@ -19,7 +20,10 @@ import {
 	type SplitDateValue,
 	type VatIdValue,
 } from '../src/components/contact-fields';
+import { FormLocaleProvider } from '../src/components/form-locale';
 import { RelationFieldInput, TextFieldInput } from '../src/components/form-fields';
+import { LocaleSwitcher } from '../src/components/locale-switcher';
+import { TranslationsField } from '../src/components/translations-field';
 
 (globalThis as unknown as { IS_REACT_ACT_ENVIRONMENT: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -306,5 +310,33 @@ describe('contact-fields', () => {
 			txOption.click();
 		});
 		expect(onChange).toHaveBeenLastCalledWith('TX');
+	});
+
+	it('renders grayscale disabled flags across CountryFlagBadge, contact fields, TranslationsField, and LocaleSwitcher', async () => {
+		const el = await mount(
+			<div className="space-y-4">
+				<CountryFlagBadge code="US" name="United States" disabled />
+				<CountryPickerField value="GB" disabled />
+				<PhoneNumberField value={{ countryCode: 'JP', dialCode: '+81', number: '90-1234-5678', e164: '+819012345678' }} disabled />
+				<AddressField value={{ line1: '100 Main St', city: 'Austin', state: 'TX', postalCode: '78701', country: 'US' }} disabled />
+				<VatIdField value={{ countryCode: 'DE', number: '123456789', full: 'DE123456789' }} disabled />
+				<FormLocaleProvider locales={['en', 'es', 'fr']}>
+					<LocaleSwitcher variant="tabs" disabled />
+					<LocaleSwitcher variant="pills" disabled />
+					<LocaleSwitcher variant="dropdown" disabled />
+					<TranslationsField label="Title" value={{ en: 'Hello', es: 'Hola' }} disabled>
+						<input />
+					</TranslationsField>
+				</FormLocaleProvider>
+			</div>,
+		);
+
+		const flags = Array.from(el.querySelectorAll('[data-slot="country-flag-badge"]'));
+		expect(flags.length).toBeGreaterThanOrEqual(14);
+		for (const flag of flags) {
+			expect(flag.getAttribute('data-disabled')).toBe('');
+			expect(flag.className).toContain('grayscale');
+			expect(flag.className).toContain('opacity-50');
+		}
 	});
 });

@@ -58,7 +58,7 @@ function controlBoxClass({
 		invalid &&
 			'border-destructive/80 shadow-none focus-within:border-destructive focus-within:ring-2 focus-within:ring-destructive/20 dark:border-destructive/80 dark:focus-within:ring-destructive/24',
 		readOnly && !disabled && 'bg-muted/55 text-foreground/90 shadow-none dark:bg-muted/30',
-		disabled && 'cursor-not-allowed bg-muted/45 text-muted-foreground opacity-64 shadow-none dark:bg-muted/25',
+		disabled && 'cursor-not-allowed bg-muted/65 text-muted-foreground opacity-70 shadow-none dark:bg-muted/40',
 		className,
 	);
 }
@@ -141,6 +141,7 @@ export function CountryPickerField({
 		<div
 			data-slot="country-picker-field"
 			data-variant={variant}
+			data-disabled={disabled ? '' : undefined}
 			className={controlBoxClass({
 				invalid,
 				readOnly,
@@ -157,11 +158,11 @@ export function CountryPickerField({
 						disabled={disabled}
 						aria-invalid={invalid || undefined}
 						aria-expanded={isOpen}
-						className="flex h-full min-w-0 flex-1 items-center gap-2 text-start outline-none"
+						className="flex h-full min-w-0 flex-1 items-center gap-2 text-start outline-none disabled:cursor-not-allowed"
 					>
 						{selected ? (
 							<>
-								<CountryFlagBadge code={selected.code} name={selected.name} renderFlag={renderFlag} />
+								<CountryFlagBadge code={selected.code} name={selected.name} disabled={disabled} renderFlag={renderFlag} />
 								<span className="truncate">
 									{variant === 'code-only' ? selected.code : selected.name}
 								</span>
