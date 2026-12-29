@@ -22,6 +22,7 @@ const handler = (name: string): UIAction => ({ type: 'handler', handler: name })
 interface DemoState {
 	authenticated: boolean;
 	steppedUp: boolean;
+	captcha: 'idle' | 'pending' | 'verified';
 }
 
 interface ShowcaseCardSpec {
@@ -129,7 +130,7 @@ const SHOWCASE_CARDS: ShowcaseCardSpec[] = [
 	},
 	{
 		title: 'Bot challenge',
-		build: () =>
+		build: ({ captcha }) =>
 			createDocument(
 				node({
 					type: 'Form',
@@ -138,7 +139,7 @@ const SHOWCASE_CARDS: ShowcaseCardSpec[] = [
 						node({
 							type: 'BotChallenge',
 							key: 'captcha',
-							props: { name: 'captcha_token', label: 'Verification', provider: 'turnstile' },
+							props: { name: 'captcha_token', label: 'Verification', provider: 'turnstile', status: captcha },
 							actions: { verify: handler('runCaptcha') },
 						}),
 					],
@@ -161,7 +162,7 @@ function describeGate(gate: ReturnType<typeof collectVerificationGates>[number])
 }
 
 export function AuthVerificationShowcase() {
-	const [state, setState] = useState<DemoState>({ authenticated: false, steppedUp: false });
+	const [state, setState] = useState<DemoState>({ authenticated: false, steppedUp: false, captcha: 'idle' });
 	const [lastAction, setLastAction] = useState<string | null>(null);
 	const cards = useMemo(
 		() => SHOWCASE_CARDS.map((card) => ({ title: card.title, document: card.build(state) })),
@@ -173,6 +174,11 @@ export function AuthVerificationShowcase() {
 		// The demo host trusts every proof. A real host sets these from its server gates.
 		if (trigger === 'signIn' || trigger === 'passkey' || trigger === 'phoneVerify') {
 			setState((current) => ({ ...current, authenticated: true }));
+		}
+		if (action.handler === 'runCaptcha') {
+			// The node reports the outcome through `status`; a real host sets it once the provider answers.
+			setState((current) => ({ ...current, captcha: 'pending' }));
+			window.setTimeout(() => setState((current) => ({ ...current, captcha: 'verified' })), 600);
 		}
 		if (action.handler === 'verifyStepUp') {
 			setState((current) => ({ ...current, steppedUp: true }));
