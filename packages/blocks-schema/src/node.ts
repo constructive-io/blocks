@@ -103,6 +103,13 @@ export const WIDGET_NODE_TYPES = [
 	'AddressField',
 	'SplitDateField',
 	'VatIdField',
+	'MaskedInput',
+	'CreditCardInput',
+	'PasswordStrengthInput',
+	'NumberRangeInput',
+	'MultiSelect',
+	'DeliveryMethod',
+	'ConsentCheckbox',
 ] as const;
 
 /** Layout node types that own children. */
@@ -186,7 +193,12 @@ export interface UIFieldOption {
 	value: string | number | boolean;
 	label?: string;
 	subtitle?: string;
+	description?: string;
 	badge?: string;
+	group?: string;
+	carrier?: string;
+	eta?: string;
+	price?: string;
 	tone?: UITone;
 	icon?: string;
 	avatarUrl?: string;
@@ -264,6 +276,7 @@ export interface UINodePropsBase {
 	imageField?: string;
 	targets?: unknown[];
 	orientation?: FieldOrientation;
+	variant?: string;
 	width?: FieldWidth;
 	gap?: RowGap;
 	align?: RowAlign;
