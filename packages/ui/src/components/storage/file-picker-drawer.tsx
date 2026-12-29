@@ -519,7 +519,7 @@ export function FilePickerDrawer({
 			['Type', shortMimeLabel(inspected.mimeType)],
 			['Size', inspected.sizeLabel ?? humanizeBytes(inspected.size)],
 			['Dimensions', dimensionsById[inspected.id] ?? null],
-			['Modified', formatDateTime(inspected.createdAt)],
+			['Modified', formatDateTime(inspected.updatedAt ?? inspected.createdAt)],
 		].filter((fact): fact is [string, string] => Boolean(fact[1]));
 	}, [dimensionsById, inspected]);
 
@@ -956,7 +956,7 @@ export function FilePickerDrawer({
 											className="hidden py-2.5 pr-3 text-xs text-muted-foreground tabular-nums @min-[44rem]/drawer:table-cell"
 											suppressHydrationWarning
 										>
-											{formatDateTime(obj.createdAt) ?? '—'}
+											{formatDateTime(obj.updatedAt ?? obj.createdAt) ?? '—'}
 										</td>
 										<td
 											className="py-2.5 pr-4 text-right"
