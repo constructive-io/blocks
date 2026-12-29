@@ -317,9 +317,38 @@ function readValueByPath(record: Record<string, unknown>, key?: string): unknown
 
 function readStringProp(record: Record<string, unknown>, key?: string): string | undefined {
 	const value = readValueByPath(record, key);
-	if (value === undefined || value === null) return undefined;
+	if (value === undefined || value === null || typeof value === 'object') return undefined;
 	const text = String(value).trim();
 	return text.length > 0 ? text : undefined;
+}
+
+function readAvatarProp(record: Record<string, unknown>, key?: string): string | undefined {
+	const value = readValueByPath(record, key);
+	if (value === undefined || value === null) return undefined;
+	if (typeof value === 'string') {
+		const text = value.trim();
+		return text.length > 0 ? text : undefined;
+	}
+	if (typeof value === 'object' && !Array.isArray(value)) {
+		const obj = value as Record<string, unknown>;
+		for (const candidate of ['url', 'signedUrl', 'downloadUrl', 'href', 'src']) {
+			const nested = obj[candidate];
+			if (typeof nested === 'string' && nested.trim().length > 0) {
+				return nested.trim();
+			}
+		}
+	}
+	return undefined;
+}
+
+function readFirstAvatar(sources: readonly Record<string, unknown>[], keys: readonly string[]): string | undefined {
+	for (const source of sources) {
+		for (const key of keys) {
+			const value = readAvatarProp(source, key);
+			if (value) return value;
+		}
+	}
+	return undefined;
 }
 
 function nestedProfileSources(record: Record<string, unknown>): Record<string, unknown>[] {
@@ -397,8 +426,8 @@ export function normalizeUserDirectoryItem(
 		: readFirstString([record, ...sources.slice(0, -1)], ['email', 'workEmail', 'handle', 'username']);
 
 	const rawAvatar = mapping.avatarField
-		? readStringProp(record, mapping.avatarField) ?? readFirstString(sources, [mapping.avatarField])
-		: readFirstString(sources, ['avatarUrl', 'avatar_url', 'avatar', 'profilePicture', 'photo']);
+		? readAvatarProp(record, mapping.avatarField) ?? readFirstAvatar(sources, [mapping.avatarField])
+		: readFirstAvatar(sources, ['avatarUrl', 'avatar_url', 'avatar', 'profilePicture', 'photo']);
 
 	const avatarUrl = rawAvatar
 		? resolveAvatarUrl
