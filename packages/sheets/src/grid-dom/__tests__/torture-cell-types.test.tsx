@@ -158,7 +158,7 @@ describe('Sheets over the torture schema: cell types', () => {
 			const rows = structuredClone(backend.rows.ScalarKind);
 			await mount('ScalarKind', backend);
 
-			const exact = new Set(['text', 'citext', 'varchar', 'bpchar', 'int2', 'int4', 'int8', 'numeric', 'float4', 'float8', 'money', 'uuid', 'date', 'inet', 'cidr', 'macaddr', 'bit', 'varbit', 'ltree']);
+			const exact = new Set(['text', 'citext', 'varchar', 'bpchar', 'int2', 'int4', 'int8', 'numeric', 'float4', 'float8', 'money', 'date', 'inet', 'cidr', 'macaddr', 'bit', 'varbit', 'ltree']);
 			// Times and dates with times read by the display rule; the exact stored text starts the title.
 			const forPeople = new Set(['time', 'timetz', 'timestamp', 'timestamptz']);
 			let checked = 0;
@@ -174,6 +174,13 @@ describe('Sheets over the torture schema: cell types', () => {
 					}
 					if (exact.has(field.type.pgType)) {
 						expect(text, `${field.name} row ${rowIndex}`).toBe(String(stored));
+						checked += 1;
+					}
+					if (field.type.pgType === 'uuid') {
+						const full = String(stored);
+						const view = cell(rowIndex, field.name).querySelector('[data-slot="text-cell"]');
+						expect(text, `${field.name} row ${rowIndex}`).toBe(`${full.slice(0, 8)}…${full.slice(-4)}`);
+						expect(view?.getAttribute('title')?.split('\n')[0], `${field.name} row ${rowIndex}`).toBe(full);
 						checked += 1;
 					}
 					if (forPeople.has(field.type.pgType)) {

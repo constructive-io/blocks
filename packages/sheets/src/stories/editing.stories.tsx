@@ -230,7 +230,7 @@ export const EditTypedCells: Story = {
 		});
 
 		await step('Primary key: read-only with its reason', async () => {
-			const cell = cellOf(await canvas.findByText('00000000-0000-4000-8000-000000000001'));
+			const cell = cellOf(await canvas.findByText('00000000…0001'));
 			expect(cell.getAttribute('title')).toBe(KEY_REASON);
 			await userEvent.dblClick(cell);
 			expect(document.querySelector('[data-slot="inline-cell-editor"]')).toBeNull();

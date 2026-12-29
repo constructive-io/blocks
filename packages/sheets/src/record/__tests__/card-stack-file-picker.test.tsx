@@ -167,7 +167,7 @@ async function mountGrid({ failFirstFileWrite = false } = {}) {
 		return container.querySelector<HTMLElement>(`#sheets-cell-${rowIndex}-${index}`);
 	}
 	const row = backends.data.rows.DomainKind![0]!;
-	await waitFor(() => cell('id')?.textContent?.trim() === row.id);
+	await waitFor(() => cell('id')?.querySelector('[data-slot="text-cell"]')?.getAttribute('title')?.startsWith(String(row.id)));
 	return { backends, bucket, cell, handle, object, row };
 }
 

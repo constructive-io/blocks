@@ -546,4 +546,22 @@ describe('record panel', () => {
 		await waitUntil(() => !panel(), 'the panel to close');
 		await waitUntil(() => document.activeElement?.getAttribute('role') === 'grid', 'focus back on the grid');
 	});
+
+	it('renders UUID id fields with compact middle-ellipsis while keeping full title and full-UUID copy', async () => {
+		const fullId = '00000000-0000-4000-8000-0000000000d1';
+		const writeText = vi.fn().mockResolvedValue(undefined);
+		Object.defineProperty(navigator, 'clipboard', { value: { writeText }, configurable: true });
+
+		const backend = createTortureBackend({ server: 'v2' });
+		await mount('DomainKind', backend, { recordId: fullId });
+		await waitUntil(() => title() === 'Someone@Example.com', 'the record');
+
+		const idField = field('id');
+		const valueEl = idField.querySelector('p[title]');
+		expect(valueEl?.textContent).toBe('00000000…00d1');
+		expect(valueEl?.getAttribute('title')).toBe(fullId);
+
+		await fire(buttonIn(idField, 'Copy Id'), 'click');
+		expect(writeText).toHaveBeenCalledWith(fullId);
+	});
 });
