@@ -10,7 +10,6 @@
 
 import { createError, type TableModel } from '@constructive-io/data';
 
-import { createPostGraphileAdapter } from '../adapter/postgraphile-adapter';
 import type { SheetsBackendAdapter } from '../adapter/sheets-adapter';
 import type { SheetsStorageTransport } from '../context/sheets-context';
 import type { FileProjection, UploadProgressEvent } from '../context/sheets-upload-presigned';
@@ -37,8 +36,8 @@ export interface UploadToFilesTableOptions {
 	/** Cancels the request and the PUT. The promise then rejects with an `AbortError`. */
 	signal?: AbortSignal;
 	onProgress?: (progress: UploadProgressEvent) => void;
-	/** Reads `_meta`, table models and bucket rows. Default: the built-in adapter. */
-	adapter?: Pick<SheetsBackendAdapter, 'fetchMeta' | 'fetchTableModel' | 'listRows'>;
+	/** Reads storage metadata, table models and bucket rows. */
+	adapter: Pick<SheetsBackendAdapter, 'fetchMeta' | 'fetchTableModel' | 'listRows'>;
 }
 
 export interface UploadedFile {
@@ -49,8 +48,6 @@ export interface UploadedFile {
 	/** True when the service already held these bytes; no PUT was sent and `file` is the existing file. */
 	deduplicated: boolean;
 }
-
-const defaultAdapter = createPostGraphileAdapter();
 
 function matchesPlane(plane: StoragePlane, filesTable: UploadToFilesTableOptions['filesTable']): boolean {
 	if (typeof filesTable === 'string') return plane.filesTableKey === filesTable || plane.filesType === filesTable;
@@ -68,8 +65,8 @@ function tableLabel(filesTable: UploadToFilesTableOptions['filesTable']): string
  * refuse the file, or when the request or the PUT fails.
  */
 export async function uploadToFilesTable(options: UploadToFilesTableOptions): Promise<UploadedFile> {
-	const { storage, filesTable, file, signal, onProgress } = options;
-	const adapter = options.adapter ?? defaultAdapter;
+	const { adapter, storage, filesTable, file, signal, onProgress } = options;
+	if (!adapter) throw new Error('uploadToFilesTable requires an explicit adapter.');
 	const catalog = await loadStorageCatalog(storage, adapter);
 	if (catalog.source !== 'meta') {
 		throw createError.badRequest('This storage service does not say which mutation uploads its files, so the file cannot be uploaded.');

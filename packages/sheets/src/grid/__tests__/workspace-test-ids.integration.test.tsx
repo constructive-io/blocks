@@ -6,6 +6,7 @@ import { expect, it } from 'vitest';
 
 import { SheetsTablePicker } from '../sheets.table-picker';
 import { SheetsWorkspace } from '../sheets.workspace';
+import { createPostGraphileAdapter } from '../../adapter/postgraphile-adapter';
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -14,6 +15,7 @@ it('keeps default test IDs and lets hosts distinguish repeated workspaces and pi
 	const root = createRoot(container);
 	const pickerProps = { tables: [], selected: '', onSelect: () => {} };
 	const workspaceProps = {
+		adapter: createPostGraphileAdapter(),
 		endpoint: 'https://example.com/graphql',
 		databaseId: 'test',
 		getToken: () => null,

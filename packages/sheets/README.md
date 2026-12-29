@@ -109,7 +109,7 @@ See [Embedding](./docs/EMBEDDING.md) for the full setup.
 'use client';
 
 import { useMemo } from 'react';
-import { Sheets, SheetsProvider, type SheetsConfig } from '@constructive-io/sheets'; // registry: '@/components/ui/sheets'
+import { createPostGraphileAdapter, Sheets, SheetsProvider, type SheetsConfig } from '@constructive-io/sheets/containers'; // registry: '@/components/ui/sheets'
 
 export function TasksGrid({ endpoint, getToken, userId }: {
   endpoint: string;
@@ -117,6 +117,7 @@ export function TasksGrid({ endpoint, getToken, userId }: {
   userId: string;
 }) {
   const config = useMemo<SheetsConfig>(() => ({
+    adapter: createPostGraphileAdapter(),
     endpoint,
     auth: { mode: 'embedded', getToken, getIdentityKey: () => userId },
     onAuthError: () => {
@@ -137,7 +138,7 @@ export function TasksGrid({ endpoint, getToken, userId }: {
 `tableName` is the table's GraphQL type name in `_meta` (or its `TableModel.key`,
 `schema.Name`, when two schemas share the name). `Sheets` fills its parent, so give
 the parent a bounded height. For a built-in sign-in, use `auth: { mode: 'standalone' }`
-with `authEndpoint` and wrap the grid in `SheetsAuthGate` from
+with a host-provided `authClient` and wrap the grid in `SheetsAuthGate` from
 `@constructive-io/sheets/auth`.
 
 ## Configuration
@@ -148,7 +149,7 @@ with `authEndpoint` and wrap the grid in `SheetsAuthGate` from
 |---|---|---|
 | `endpoint` | yes | The data GraphQL endpoint |
 | `auth` | yes | `{ mode: 'embedded', getToken, getIdentityKey? }` or `{ mode: 'standalone' }` |
-| `authEndpoint` | standalone | The auth GraphQL endpoint |
+| `authClient` | standalone auth | Host implementation of sign-in, registration and password reset |
 | `databaseId` | | The tenant database; part of every cache key |
 | `displayFields` | | Label fields per table (`{ Task: ['title'] }`), for record titles and relation chips |
 | `fieldTypeOverrides` | | Force a cell type: `{ 'Task.notes': 'textarea' }` |
@@ -160,7 +161,7 @@ with `authEndpoint` and wrap the grid in `SheetsAuthGate` from
 | `executeUpload` | | A host uploader; takes precedence over storage |
 | `transport` | | `{ fetch?, put? }`: the host sends the GraphQL and the upload bytes itself ([details](./docs/HOST_INTEGRATION.md#host-transport)) |
 | `execute` | | A custom GraphQL executor |
-| `adapter` | | A custom `SheetsBackendAdapter` |
+| `adapter` | yes | A host `SheetsBackendAdapter`; call `createPostGraphileAdapter()` for PostGraphile and `_meta` |
 | `queryClient` | | Reuse your TanStack Query client |
 | `plugins` | | Provider-wide cell types |
 | `onAuthError` | | Called on HTTP 401 or the code `UNAUTHENTICATED` or `BAD_TOKEN_DEFINITION`, before the error is thrown |

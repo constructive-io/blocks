@@ -2,7 +2,7 @@
 //
 // Sheets talks to its backend through ONE injectable seam: a SheetsBackendAdapter
 // owns schema metadata, per-table models, row reads, and CRUD mutations. The
-// default implementation (createPostGraphileAdapter) builds every document from
+// PostGraphile implementation (createPostGraphileAdapter) builds every document from
 // the table model in @constructive-io/data; a host targeting a different backend
 // implements this interface and passes it as `SheetsConfig.adapter`.
 import type {
@@ -97,7 +97,7 @@ export interface AdapterBulkUpsertResult {
 }
 
 export interface SheetsBackendAdapter {
-	/** Read the schema metadata. The default adapter checks and runs the July 2026 `_meta` contract. */
+	/** Read the schema metadata. The PostGraphile adapter checks and runs the July 2026 `_meta` contract. */
 	fetchMeta(execute: SheetsExecuteFn): Promise<MetaQuery>;
 
 	/**

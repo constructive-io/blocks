@@ -36,6 +36,7 @@ import { SheetsProvider } from '../../context/sheets-provider';
 import { createMockExecute, type MockTable } from '../../testing/mock-sheets-provider';
 import { useSheetsInfiniteTable } from '../use-sheets-infinite-table';
 import { useSheetsTable } from '../use-sheets-table';
+import { createPostGraphileAdapter } from '../../adapter/postgraphile-adapter';
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -128,6 +129,7 @@ describe('inline edit refetch — infinite mode (perf lock)', () => {
 				<SheetsProvider
 					config={{
 						endpoint: 'mock://sheets',
+						adapter: createPostGraphileAdapter(),
 						auth: { mode: 'embedded', getToken: () => 'test' },
 						execute: countingExecute,
 						executeUpload: mock.executeUpload,

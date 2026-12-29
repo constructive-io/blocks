@@ -19,6 +19,7 @@ import type { SheetsConfig } from '../context/sheets-context';
 import { SheetsProvider } from '../context/sheets-provider';
 import { Sheets } from '../grid/sheets';
 import { renderCardStackRecordDrawer } from '../record/card-stack-record-drawer';
+import { createPostGraphileAdapter } from '../adapter/postgraphile-adapter';
 
 const renderStackedRecord = renderCardStackRecordDrawer();
 
@@ -54,6 +55,7 @@ function TortureGrid({ table, server, prepare, stackedCards, map }: TortureGridP
 		prepare?.(backend);
 		return {
 			endpoint: 'mock://torture',
+			adapter: createPostGraphileAdapter(),
 			auth: { mode: 'embedded', getToken: () => 'story' },
 			execute: backend.execute,
 			map,

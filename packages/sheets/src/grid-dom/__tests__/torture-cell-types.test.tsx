@@ -17,6 +17,7 @@ import { SheetsProvider } from '../../context/sheets-provider';
 import { Sheets } from '../../grid/sheets';
 import type { RecordedMutation } from '../../testing/model-backend';
 import { createTortureBackend, tortureMeta, type TortureBackend, type TortureServer } from '../../adapter/__tests__/torture-backend';
+import { createPostGraphileAdapter } from '../../adapter/postgraphile-adapter';
 
 const toast = vi.hoisted(() => ({ error: vi.fn(), success: vi.fn(), info: vi.fn(), warning: vi.fn() }));
 vi.mock('@constructive-io/ui/toast', () => ({ toast }));
@@ -100,6 +101,7 @@ describe('Sheets over the torture schema: cell types', () => {
 	async function mount(table: string, backend: TortureBackend) {
 		const config: SheetsConfig = {
 			endpoint: 'https://data.local/graphql',
+			adapter: createPostGraphileAdapter(),
 			auth: { mode: 'embedded', getToken: () => null, getIdentityKey: () => 'user-1' },
 			execute: backend.execute,
 			queryClient,

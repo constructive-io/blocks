@@ -36,6 +36,7 @@ import { SheetsContext, type SheetsContextValue } from '../../context/sheets-con
 import type { CellType } from '../../cell-types/types';
 import type { SheetsCellResolution } from '../use-sheets-content';
 import type { SheetsRow } from '../../grid/row-model';
+import { createPostGraphileAdapter } from '../../adapter/postgraphile-adapter';
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -76,7 +77,7 @@ function coerceCellBoolean(value: unknown): boolean {
 }
 
 const STUB_CONTEXT = {
-	config: { endpoint: '', auth: { mode: 'standalone' }, onError: noop },
+	config: { endpoint: '', adapter: createPostGraphileAdapter(), auth: { mode: 'standalone' }, onError: noop },
 	execute: (async () => ({})) as never,
 	executeUpload: (async () => ({})) as never,
 	scopeKey: { databaseId: null, endpoint: '', identityKey: null },

@@ -15,7 +15,7 @@ installation in [Embedding](./EMBEDDING.md), editors in
 | Layer | What it is | Modules |
 |---|---|---|
 | Table model | One normalized model per table from `_meta` and targeted introspection: keys, column kinds, options, write rules, relations, filter operators, order-by values, label fields, storage role. Everything below reads it; nothing guesses a GraphQL name. | `@constructive-io/data` `table-model/`, `hooks/use-table-model.ts` |
-| Data layer | `SheetsBackendAdapter` (default: PostGraphile, every document built from the model), the table hooks, infinite and paginated loading | `adapter/`, `hooks/` |
+| Data layer | Host-bound `SheetsBackendAdapter` (the PostGraphile adapter builds each document from the model), the table hooks, infinite and paginated loading | `adapter/`, `hooks/` |
 | Cell model | `cellTypeForColumn(column)` picks a cell type; factories build a `SheetsCell` (render payload) | `cell-types/`, `cell-model/` |
 | Values | One parser and formatter per column for editors, paste, fill, clear, undo and drafts | `cell-types/column-value.ts` |
 | Render host | Resolves each cell and renders its view or a consumer override | `grid-dom/sheets-cell-host.tsx`, `grid-dom/use-sheets-content.ts` |
@@ -703,7 +703,8 @@ apostrophe becomes part of the value.
 - **Cells and commands**: `CellProps`, `EditorProps`, `SheetsCell`, `CellSlots`,
   `defineCellType`, `createCellTypeRegistry`, `GridCommand`, `GridCommandContext`,
   `Interceptor`, `DispatchEvent`, `CommandResult`, `Binding`, `Trigger`, `kbd`.
-- **Subpaths**: `/advanced` (editor registry, overlay presets, focus trap, cell
+- **Subpaths**: `/presentational` (prop-driven UI), `/containers` (data-bound UI and
+  host binding harnesses), `/advanced` (editor registry, overlay presets, focus trap, cell
   factory), `/auth` (standalone sign-in), `/testing` (`createModelBackend`,
   `MockSheetsProvider`, `createMockExecute`, `buildMetaSchemaSdl`), `/styles.css`.
 

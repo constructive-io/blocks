@@ -13,6 +13,7 @@ import type { SheetsConfig } from '../../context/sheets-context';
 import { SheetsProvider } from '../../context/sheets-provider';
 import { Sheets } from '../sheets';
 import { createTortureBackend, type TortureBackend } from '../../adapter/__tests__/torture-backend';
+import { createPostGraphileAdapter } from '../../adapter/postgraphile-adapter';
 
 const toast = vi.hoisted(() => ({ error: vi.fn(), success: vi.fn(), info: vi.fn(), warning: vi.fn() }));
 vi.mock('@constructive-io/ui/toast', () => ({ toast }));
@@ -66,6 +67,7 @@ describe('a new row says what it needs', () => {
 	async function mount(table: string, backend: TortureBackend) {
 		const config: SheetsConfig = {
 			endpoint: 'https://data.local/graphql',
+			adapter: createPostGraphileAdapter(),
 			auth: { mode: 'embedded', getToken: () => null, getIdentityKey: () => 'user-1' },
 			execute: backend.execute,
 			queryClient,

@@ -33,6 +33,7 @@ import { Sheets } from '../../grid/sheets';
 import type { SheetsColumnLayout } from '../../grid/view-state/view-state.types';
 import type { SheetsUploadConfig } from '../upload-config';
 import { createUploadBackends, tortureMetaOf, type UploadBackends, type UploadBackendsOptions } from './upload-backends';
+import { createPostGraphileAdapter } from '../../adapter/postgraphile-adapter';
 
 const toast = vi.hoisted(() => ({ error: vi.fn(), success: vi.fn(), info: vi.fn(), warning: vi.fn() }));
 /** `SheetsConfig.onError` of the host. */
@@ -134,6 +135,7 @@ describe('Sheets file columns over the torture schema', () => {
 		vi.stubGlobal('XMLHttpRequest', (backends as UploadBackends & { FakeXhr: unknown }).FakeXhr);
 		const config: SheetsConfig = {
 			endpoint: 'https://data.test/graphql',
+			adapter: createPostGraphileAdapter(),
 			auth: { mode: 'embedded', getToken: () => null, getIdentityKey: () => 'user-1' },
 			execute: backends.data.execute,
 			storage: withStorage ? { endpoint: 'https://storage.test/graphql', execute: backends.storage.execute } : undefined,
@@ -642,7 +644,7 @@ describe('Sheets file columns over the torture schema', () => {
 			return new Promise<Response>((_resolve, reject) => init.signal?.addEventListener('abort', () => reject(init.signal!.reason), { once: true }));
 		};
 		const lookupExecute = createSheetsExecute(
-			{ endpoint: 'https://storage.test/graphql', auth: { mode: 'embedded', getToken: () => null }, transport: { fetch: hangingFetch } },
+			{ endpoint: 'https://storage.test/graphql', adapter: createPostGraphileAdapter(), auth: { mode: 'embedded', getToken: () => null }, transport: { fetch: hangingFetch } },
 			() => null,
 		);
 		await mount({}, { columns: { DomainKind: { attachmentLink: { bucketKey: 'docs' } } } }, 'DomainKind', (backends) => {

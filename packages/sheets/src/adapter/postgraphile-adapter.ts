@@ -70,7 +70,7 @@ function resolverFor(meta: MetaQuery): TableModelResolver {
 
 
 /**
- * Create the default PostGraphile-backed adapter. The metadata preflight makes
+ * Create the PostGraphile-backed adapter. The metadata preflight makes
  * an outdated endpoint distinguishable from an ordinary transport failure and
  * tells which optional `_meta` fields the server has. Table models resolve
  * lazily, one table at a time, from targeted introspection.

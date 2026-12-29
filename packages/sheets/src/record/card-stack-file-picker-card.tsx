@@ -18,15 +18,12 @@ import {
 	type StorageObject,
 } from '@constructive-io/ui/storage';
 
-import { createPostGraphileAdapter } from '../adapter/postgraphile-adapter';
 import { SheetsContext, type SheetsContextValue } from '../context/sheets-context';
 import { SheetsReadOnlyProvider, useSheetsReadOnlyReason } from '../context/sheets-read-only';
 import { CONSTRUCTIVE_STORAGE_OBJECT_MIME } from '../uploads/storage-object';
 import { createSheetsStorageTransport } from '../uploads/storage-transport';
 
 export { CONSTRUCTIVE_STORAGE_OBJECT_MIME } from '../uploads/storage-object';
-
-const defaultSheetsAdapter = createPostGraphileAdapter();
 
 function toDrawerView(variant?: FilePickerGridVariant): FilePickerDrawerView {
 	if (variant === 'captioned') return 'captioned';
@@ -59,10 +56,10 @@ export function filePickerTransport(
 	context: SheetsContextValue | null | undefined,
 	file?: ColumnModel['value']['file'],
 ): StorageTransport | undefined {
-	if (!context?.storage) return undefined;
+	if (!context?.storage || !context.config.adapter) return undefined;
 	return createSheetsStorageTransport({
 		storage: context.storage,
-		adapter: context.config.adapter ?? defaultSheetsAdapter,
+		adapter: context.config.adapter,
 		databaseId: context.config.databaseId,
 		filesType: file?.filesType ?? undefined,
 		defaultBucketKey: file?.bucketKey ?? undefined,

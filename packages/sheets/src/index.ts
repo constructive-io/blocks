@@ -4,6 +4,7 @@
 
 // -- Provider + Context -------------------------------------------------------
 export { SheetsProvider } from './context/sheets-provider';
+export * from './containers/binding-harness';
 export { useSheetsContext, SheetsContext } from './context/sheets-context';
 export type {
 	SheetsConfig,

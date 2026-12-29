@@ -24,6 +24,7 @@ import {
 	RELAY_ONLY_SDL,
 	ROOT_UPLOAD_SDL,
 } from '../testing/graphql-schema-mock';
+import { createPostGraphileAdapter } from '../adapter/postgraphile-adapter';
 
 /** ROOT_UPLOAD_SDL plus the file table's update and delete mutations (both take `id`). */
 const UPLOAD_WITH_WRITES_SDL = ROOT_UPLOAD_SDL.replace(
@@ -43,6 +44,7 @@ const UPLOAD_WITH_WRITES_SDL = ROOT_UPLOAD_SDL.replace(
 function createEmbeddedConfig(onAuthError?: () => void): SheetsConfig {
 	return {
 		endpoint: 'https://example.com/graphql',
+		adapter: createPostGraphileAdapter(),
 		auth: { mode: 'embedded', getToken: () => 'token-123' },
 		onAuthError,
 	};
@@ -262,7 +264,7 @@ describe('createSheetsUpload — presigned seam', () => {
 			},
 		);
 
-		const config: SheetsConfig = { endpoint: 'https://example.com/graphql', auth: { mode: 'standalone' }, execute };
+		const config: SheetsConfig = { endpoint: 'https://example.com/graphql', adapter: createPostGraphileAdapter(), auth: { mode: 'standalone' }, execute };
 		const upload = createSheetsUpload(config, () => 'token-123');
 		const file = new File(['hello'], 'hello.txt', { type: 'image/png' });
 		const result = await upload(file);
@@ -328,7 +330,7 @@ describe('createSheetsUpload — presigned seam', () => {
 			},
 		);
 
-		const config: SheetsConfig = { endpoint: 'https://node.example.com/graphql', auth: { mode: 'standalone' }, execute };
+		const config: SheetsConfig = { endpoint: 'https://node.example.com/graphql', adapter: createPostGraphileAdapter(), auth: { mode: 'standalone' }, execute };
 		const upload = createSheetsUpload(config, () => 'token-123');
 		const result = await upload(new File(['hello'], 'hello.txt', { type: 'image/png' }));
 
@@ -350,7 +352,7 @@ describe('createSheetsUpload — presigned seam', () => {
 			appFile: (args: { id: string }) => ({ id: args.id, downloadUrl: 'https://cdn.local/public/abc' }),
 		});
 
-		const config: SheetsConfig = { endpoint: 'https://dedup.example.com/graphql', auth: { mode: 'standalone' }, execute };
+		const config: SheetsConfig = { endpoint: 'https://dedup.example.com/graphql', adapter: createPostGraphileAdapter(), auth: { mode: 'standalone' }, execute };
 		const upload = createSheetsUpload(config, () => 'token-123');
 		const result = await upload(new File(['hello'], 'hello.txt', { type: 'image/png' }));
 
@@ -376,7 +378,7 @@ describe('createSheetsUpload — presigned seam', () => {
 			appFile: (args: { id: string }) => ({ id: args.id, downloadUrl: 'https://cdn.local/public/k' }),
 		});
 
-		const config: SheetsConfig = { endpoint: 'https://fidelity.example.com/graphql', auth: { mode: 'standalone' }, execute };
+		const config: SheetsConfig = { endpoint: 'https://fidelity.example.com/graphql', adapter: createPostGraphileAdapter(), auth: { mode: 'standalone' }, execute };
 		const upload = createSheetsUpload(config, () => null);
 		await upload(new File(['x'], 'a.webp', { type: 'image/webp' }));
 
@@ -400,6 +402,7 @@ describe('createSheetsUpload — presigned seam', () => {
 
 		const config: SheetsConfig = {
 			endpoint,
+			adapter: createPostGraphileAdapter(),
 			auth: { mode: 'embedded', getToken: () => 'token-123' },
 			onAuthError,
 		};
@@ -421,7 +424,7 @@ describe('createSheetsUpload — presigned seam', () => {
 			appFile: (args: { id: string }) => ({ id: args.id, downloadUrl: 'https://cdn.local/public/k' }),
 		});
 
-		const config: SheetsConfig = { endpoint: 'https://put-fail.example.com/graphql', auth: { mode: 'standalone' }, execute };
+		const config: SheetsConfig = { endpoint: 'https://put-fail.example.com/graphql', adapter: createPostGraphileAdapter(), auth: { mode: 'standalone' }, execute };
 		const upload = createSheetsUpload(config, () => null);
 
 		const error = await upload(createTestFile()).catch((e) => e);
@@ -443,7 +446,7 @@ describe('createSheetsUpload — presigned seam', () => {
 			appFile: (args: { id: string }) => ({ id: args.id, downloadUrl: 'https://cdn.local/public/k' }),
 		});
 
-		const config: SheetsConfig = { endpoint: 'https://body.example.com/graphql', auth: { mode: 'standalone' }, execute };
+		const config: SheetsConfig = { endpoint: 'https://body.example.com/graphql', adapter: createPostGraphileAdapter(), auth: { mode: 'standalone' }, execute };
 		const upload = createSheetsUpload(config, () => null);
 		const file = new File(['hello world'], 'h.bin', { type: 'application/octet-stream' });
 		await upload(file);
@@ -470,7 +473,7 @@ describe('createSheetsUpload — presigned seam', () => {
 			appFile: (args: { id: string }) => ({ id: args.id, downloadUrl: 'https://cdn.local/public/k' }),
 		});
 
-		const config: SheetsConfig = { endpoint: 'https://realhash.example.com/graphql', auth: { mode: 'standalone' }, execute };
+		const config: SheetsConfig = { endpoint: 'https://realhash.example.com/graphql', adapter: createPostGraphileAdapter(), auth: { mode: 'standalone' }, execute };
 		const upload = createSheetsUpload(config, () => null);
 		await upload(new File(['hello'], 'hello.txt', { type: 'text/plain' }));
 
@@ -487,7 +490,7 @@ describe('createSheetsUpload — presigned seam', () => {
 			appFile: (args: { id: string }) => ({ id: args.id, downloadUrl: 'https://cdn.local/public/k' }),
 		});
 
-		const config: SheetsConfig = { endpoint: 'https://neterr.example.com/graphql', auth: { mode: 'standalone' }, execute };
+		const config: SheetsConfig = { endpoint: 'https://neterr.example.com/graphql', adapter: createPostGraphileAdapter(), auth: { mode: 'standalone' }, execute };
 		const upload = createSheetsUpload(config, () => null);
 
 		await expect(upload(createTestFile())).rejects.toMatchObject({
@@ -507,6 +510,7 @@ describe('createSheetsUpload — presigned seam', () => {
 		const answers = [async () => ({ status: 200, body: '' }), async (): Promise<never> => { throw new DOMException('stopped', 'AbortError'); }];
 		const config: SheetsConfig = {
 			endpoint: 'https://transport.example.com/graphql',
+			adapter: createPostGraphileAdapter(),
 			auth: { mode: 'standalone' },
 			execute,
 			transport: {
@@ -542,7 +546,7 @@ describe('createSheetsUpload — presigned seam', () => {
 			appFile: (args: { id: string }) => ({ id: args.id, downloadUrl: 'https://cdn.local/public/k' }),
 		});
 
-		const config: SheetsConfig = { endpoint: 'https://cleanup.example.com/graphql', auth: { mode: 'standalone' }, execute };
+		const config: SheetsConfig = { endpoint: 'https://cleanup.example.com/graphql', adapter: createPostGraphileAdapter(), auth: { mode: 'standalone' }, execute };
 		const upload = createSheetsUpload(config, () => null);
 
 		const error = await upload(createTestFile()).catch((reason: unknown) => reason);
@@ -561,7 +565,7 @@ describe('createSheetsUpload — presigned seam', () => {
 			appFile: (args: { id: string }) => ({ id: args.id, downloadUrl: 'https://cdn.local/public/k' }),
 		});
 
-		const config: SheetsConfig = { endpoint: 'https://badpayload.example.com/graphql', auth: { mode: 'standalone' }, execute };
+		const config: SheetsConfig = { endpoint: 'https://badpayload.example.com/graphql', adapter: createPostGraphileAdapter(), auth: { mode: 'standalone' }, execute };
 		const upload = createSheetsUpload(config, () => null);
 
 		const error = await upload(createTestFile()).catch((reason: unknown) => reason);
@@ -695,7 +699,7 @@ describe('createSheetsUpload — presigned seam', () => {
 			appFile: (args: { id: string }) => ({ id: args.id, downloadUrl: 'https://cdn.local/public/k' }),
 		});
 
-		const config: SheetsConfig = { endpoint: 'https://cache.example.com/graphql', auth: { mode: 'standalone' }, execute };
+		const config: SheetsConfig = { endpoint: 'https://cache.example.com/graphql', adapter: createPostGraphileAdapter(), auth: { mode: 'standalone' }, execute };
 		const upload = createSheetsUpload(config, () => null);
 		await upload(createTestFile());
 		await upload(createTestFile());
@@ -734,7 +738,7 @@ describe('createSheetsUpload — presigned seam', () => {
 			},
 		);
 
-		const config: SheetsConfig = { endpoint: 'https://conn.example.com/graphql', auth: { mode: 'standalone' }, execute };
+		const config: SheetsConfig = { endpoint: 'https://conn.example.com/graphql', adapter: createPostGraphileAdapter(), auth: { mode: 'standalone' }, execute };
 		const upload = createSheetsUpload(config, () => 'token-123');
 		const file = new File(['hello'], 'hello.txt', { type: 'image/png' });
 		const result = await upload(file);
@@ -793,7 +797,7 @@ describe('createSheetsUpload — presigned seam', () => {
 			},
 		);
 
-		const config: SheetsConfig = { endpoint: 'https://cond.example.com/graphql', auth: { mode: 'standalone' }, execute };
+		const config: SheetsConfig = { endpoint: 'https://cond.example.com/graphql', adapter: createPostGraphileAdapter(), auth: { mode: 'standalone' }, execute };
 		const upload = createSheetsUpload(config, () => 'token-123');
 		const result = await upload(new File(['hello'], 'hello.txt', { type: 'image/png' }));
 
@@ -837,7 +841,7 @@ describe('createSheetsUpload — presigned seam', () => {
 			},
 		);
 
-		const config: SheetsConfig = { endpoint: 'https://multi.example.com/graphql', auth: { mode: 'standalone' }, execute };
+		const config: SheetsConfig = { endpoint: 'https://multi.example.com/graphql', adapter: createPostGraphileAdapter(), auth: { mode: 'standalone' }, execute };
 		const upload = createSheetsUpload(config, () => 'token-123');
 		const result = await upload(new File(['hello'], 'hello.txt', { type: 'image/png' }));
 
@@ -859,7 +863,7 @@ describe('createSheetsUpload — presigned seam', () => {
 			appFile: (args: { id: string }) => ({ id: args.id, downloadUrl: 'https://cdn.local/public/k' }),
 		});
 
-		const config: SheetsConfig = { endpoint: 'https://no-uploads.example.com/graphql', auth: { mode: 'standalone' }, execute };
+		const config: SheetsConfig = { endpoint: 'https://no-uploads.example.com/graphql', adapter: createPostGraphileAdapter(), auth: { mode: 'standalone' }, execute };
 		const upload = createSheetsUpload(config, () => null);
 
 		await expect(upload(createTestFile())).rejects.toMatchObject({ code: 'BAD_USER_INPUT' });

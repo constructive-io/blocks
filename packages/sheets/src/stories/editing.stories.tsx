@@ -24,6 +24,7 @@ import type { SheetsConfig } from '../context/sheets-context';
 import { SheetsProvider } from '../context/sheets-provider';
 import { Sheets } from '../grid/sheets';
 import { createMockExecute, type MockTable } from '../testing/mock-sheets-provider';
+import { createPostGraphileAdapter } from '../adapter/postgraphile-adapter';
 
 const TABLE_NAME = 'Record';
 const KEY_REASON = 'This field identifies the record, so it cannot be changed here.';
@@ -81,6 +82,7 @@ function buildTable(): MockTable {
 function EditingGrid() {
 	const config = useMemo<SheetsConfig>(() => ({
 		endpoint: 'mock://editing',
+		adapter: createPostGraphileAdapter(),
 		auth: { mode: 'embedded', getToken: () => 'story' },
 		execute: createMockExecute({ tables: [buildTable()] }).execute,
 		queryClient: new QueryClient({

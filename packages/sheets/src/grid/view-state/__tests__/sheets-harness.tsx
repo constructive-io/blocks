@@ -13,6 +13,7 @@ import { SheetsProvider } from '../../../context/sheets-provider';
 import type { SheetsExecuteFn } from '../../../context/sheets-execute';
 import { fieldLabel } from '../../../cell-types/field-label';
 import { Sheets, type SheetsProps } from '../../sheets';
+import { createPostGraphileAdapter } from '../../../adapter/postgraphile-adapter';
 
 export type { TortureBackend };
 
@@ -97,6 +98,7 @@ export function createHarness(): Harness {
 				<SheetsProvider
 					config={{
 						endpoint: 'mock://sheets',
+						adapter: createPostGraphileAdapter(),
 						auth: { mode: 'embedded', getToken: () => 'test', getIdentityKey: () => 'user-1' },
 						execute,
 						queryClient,

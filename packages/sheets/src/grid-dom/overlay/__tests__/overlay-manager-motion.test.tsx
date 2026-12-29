@@ -9,12 +9,13 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { OverlayManager } from '../overlay-manager';
 import { OverlayPending } from '../overlay-pending';
 import { SheetsContext, type SheetsContextValue } from '../../../context/sheets-context';
+import { createPostGraphileAdapter } from '../../../adapter/postgraphile-adapter';
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
 const noop = () => {};
 const STUB_CONTEXT = {
-	config: { endpoint: '', auth: { mode: 'standalone' }, onError: noop },
+	config: { endpoint: '', adapter: createPostGraphileAdapter(), auth: { mode: 'standalone' }, onError: noop },
 	execute: (async () => ({})) as never,
 	executeUpload: (async () => ({})) as never,
 	scopeKey: { databaseId: null, endpoint: '', identityKey: null },

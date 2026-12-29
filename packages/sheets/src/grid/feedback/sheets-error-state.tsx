@@ -31,7 +31,7 @@ function SheetsStateShell({ className, children }: SheetsStateShellProps) {
 	);
 }
 
-interface SheetsErrorStateProps {
+export interface SheetsErrorStateProps {
 	error: unknown;
 	onRetry?: () => void;
 	/** The table that failed. Only this table's grid shows the error; other tables keep working. */
@@ -57,7 +57,7 @@ export function SheetsErrorState({ error, onRetry, tableName }: SheetsErrorState
 	);
 }
 
-interface SheetsEmptyStateProps {
+export interface SheetsEmptyStateProps {
 	tableName?: string;
 	onAddRow?: () => void;
 	readOnlyReason?: string | null;

@@ -35,6 +35,26 @@
         "default": "./dist/advanced.cjs"
       }
     },
+    "./presentational": {
+      "import": {
+        "types": "./dist/presentational.d.ts",
+        "default": "./dist/presentational.js"
+      },
+      "require": {
+        "types": "./dist/presentational.d.cts",
+        "default": "./dist/presentational.cjs"
+      }
+    },
+    "./containers": {
+      "import": {
+        "types": "./dist/containers.d.ts",
+        "default": "./dist/containers.js"
+      },
+      "require": {
+        "types": "./dist/containers.d.cts",
+        "default": "./dist/containers.cjs"
+      }
+    },
     "./auth": {
       "import": {
         "types": "./dist/auth.d.ts",
@@ -107,7 +127,6 @@
     }
   },
   "dependencies": {
-    "@constructive-io/sdk": "1.28.1",
     "@constructive-io/tabular-import": "^0.4.0",
     "@remixicon/react": "^4.9.0",
     "@tanstack/react-table": "9.0.0-beta.58",

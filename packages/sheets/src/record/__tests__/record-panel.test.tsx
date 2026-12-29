@@ -20,6 +20,7 @@ import type { SheetsRowIdentifier } from '../../row-identity';
 import type { RecordedMutation } from '../../testing/model-backend';
 import { createTortureBackend } from '../../adapter/__tests__/torture-backend';
 import { createUploadBackends, type UploadBackends } from '../../uploads/__tests__/upload-backends';
+import { createPostGraphileAdapter } from '../../adapter/postgraphile-adapter';
 
 const toast = vi.hoisted(() => ({ error: vi.fn(), success: vi.fn(), info: vi.fn(), warning: vi.fn() }));
 vi.mock('@constructive-io/ui/toast', () => ({ toast }));
@@ -136,6 +137,7 @@ describe('record panel', () => {
 	async function mount(table: string, backend: Pick<ReturnType<typeof createTortureBackend>, 'execute'>, options: MountOptions = {}) {
 		const config: SheetsConfig = {
 			endpoint: 'https://data.local/graphql',
+			adapter: createPostGraphileAdapter(),
 			auth: { mode: 'embedded', getToken: () => null, getIdentityKey: () => 'user-1' },
 			execute: options.execute ?? backend.execute,
 			storage: options.storage,

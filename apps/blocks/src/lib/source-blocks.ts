@@ -52,6 +52,7 @@ export const SOURCE_BLOCKS: readonly SourceBlockDoc[] = [
       example: `'use client';
 
 import {
+  createPostGraphileAdapter,
   Sheets,
   SheetsProvider,
   type SheetsConfig
@@ -72,6 +73,7 @@ export function ProjectsGrid({
   session
 }: ProjectsGridProps) {
   const config: SheetsConfig = {
+    adapter: createPostGraphileAdapter(),
     endpoint,
     databaseId,
     auth: {
@@ -137,7 +139,7 @@ export default function RootLayout({
         name: 'SheetsProvider.config',
         type: 'SheetsConfig',
         behavior:
-          'Binds the installed grid to one endpoint, database, authentication mode, optional QueryClient, and optional transport overrides.',
+          'Binds the installed grid to an explicit backend adapter, endpoint, database, authentication mode, optional QueryClient, and optional transport overrides.',
       },
       {
         name: 'tableName',

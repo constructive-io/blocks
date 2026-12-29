@@ -12,6 +12,7 @@ import { makeSchemaExecute } from '../../testing/graphql-schema-mock';
 import type { CellColumnDescriptor } from '../cell-props';
 import { imageSheetsCellFactory } from '../factories/image';
 import { ImageCellView } from './image-view';
+import { createPostGraphileAdapter } from '../../adapter/postgraphile-adapter';
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -87,6 +88,7 @@ describe('Sheets media previews', () => {
 				<SheetsProvider config={{
 					endpoint: 'https://data.local/graphql',
 					databaseId: 'tenant-1',
+					adapter: createPostGraphileAdapter(),
 					auth: { mode: 'embedded', getToken: () => null, getIdentityKey: () => identityKey },
 					queryClient,
 					storage,

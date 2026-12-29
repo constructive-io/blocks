@@ -11,6 +11,7 @@ import type { SheetsRowIdentifier } from '../row-identity';
 import { buildMetaSchemaSdl } from '../testing/meta-schema';
 import { createModelBackend } from '../testing/model-backend';
 import { createUploadBackends } from '../uploads/__tests__/upload-backends';
+import { createPostGraphileAdapter } from '../adapter/postgraphile-adapter';
 
 const recordId = '00000000-0000-4000-8000-0000000000d1';
 
@@ -88,6 +89,7 @@ function CatalogGrid() {
 		const uploads = createUploadBackends();
 		const config: SheetsConfig = {
 			endpoint: 'mock://catalog',
+			adapter: createPostGraphileAdapter(),
 			auth: { mode: 'embedded', getToken: () => 'story', getIdentityKey: () => 'story-user' },
 			execute: createCatalog(uploads.storage.rows.AppFile).execute,
 			storage: { endpoint: 'mock://catalog-storage', execute: uploads.storage.execute },

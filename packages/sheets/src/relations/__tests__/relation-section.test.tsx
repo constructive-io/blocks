@@ -16,6 +16,7 @@ import { SheetsProvider } from '../../context/sheets-provider';
 import { useTableModel } from '../../hooks/use-table-model';
 import { SheetsOpenRecordContext, type SheetsOpenRecordRequest } from '../relation-navigation';
 import { RelationSection, type RelationSectionProps } from '../relation-section';
+import { createPostGraphileAdapter } from '../../adapter/postgraphile-adapter';
 
 vi.mock('@constructive-io/ui/toast', () => ({ toast: { error: vi.fn(), success: vi.fn(), info: vi.fn() } }));
 
@@ -71,7 +72,7 @@ async function render(
 	await act(async () =>
 		root.render(
 			<SheetsProvider
-				config={{ endpoint: 'mock://sheets', auth: { mode: 'embedded', getToken: () => 'test' }, execute: backend.execute, queryClient }}
+				config={{ endpoint: 'mock://sheets', adapter: createPostGraphileAdapter(), auth: { mode: 'embedded', getToken: () => 'test' }, execute: backend.execute, queryClient }}
 			>
 				<SheetsOpenRecordContext.Provider value={onOpenRecord ?? null}>
 					<Section {...props} />

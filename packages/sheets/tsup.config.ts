@@ -17,16 +17,15 @@ const external = [
 
 const banner = { js: '"use client";' };
 
-// Splitting requires the ESM format (esbuild is ESM-only for code-splitting),
-// so each format gets its own config. tsup runs array configs CONCURRENTLY, so
-// neither config may `clean` (a per-config wipe races the other's writes and can
-// intermittently delete an entrypoint); the `build` script does `rm -rf dist`
-// once before tsup instead.
+// Split both formats so contexts are shared across entry points. tsup runs the
+// array configs concurrently, so the build script cleans dist once before tsup.
 export default defineConfig([
 	{
 		entry: {
 			index: 'src/index.ts',
 			advanced: 'src/advanced.ts',
+			presentational: 'src/presentational/index.ts',
+			containers: 'src/containers/index.ts',
 			auth: 'src/auth/index.ts',
 			testing: 'src/testing/index.ts',
 		},
@@ -44,6 +43,8 @@ export default defineConfig([
 		entry: {
 			index: 'src/index.ts',
 			advanced: 'src/advanced.ts',
+			presentational: 'src/presentational/index.ts',
+			containers: 'src/containers/index.ts',
 			auth: 'src/auth/index.ts',
 			testing: 'src/testing/index.ts',
 		},
@@ -53,7 +54,7 @@ export default defineConfig([
 		target: 'es2022',
 		sourcemap: true,
 		clean: false,
-		splitting: false,
+		splitting: true,
 		external,
 		banner,
 	},
