@@ -89,7 +89,7 @@ function ElevationProfileField({
 	value: controlledValue,
 	defaultValue = DEFAULT_ELEVATION_PROFILE_VALUE,
 	onChange,
-	samples = DEFAULT_ELEVATION_SAMPLES,
+	samples: samplesProp,
 	distanceUnit = 'km',
 	elevationUnit = 'm',
 	disabled = false,
@@ -107,6 +107,13 @@ function ElevationProfileField({
 	const uid = useId().replace(/:/g, '');
 	const svgRef = useRef<SVGSVGElement | null>(null);
 	const [dragging, setDragging] = useState(false);
+
+	const samples: ElevationSample[] =
+		samplesProp && samplesProp.length >= 2
+			? samplesProp
+			: value.profile?.coordinates && value.profile.coordinates.length >= 2
+				? value.profile.coordinates.map(([distance, , elevation]) => ({ distance, elevation }))
+				: DEFAULT_ELEVATION_SAMPLES;
 
 	const minDist = samples[0]?.distance ?? 0;
 	const maxDist = samples[samples.length - 1]?.distance ?? 10;
