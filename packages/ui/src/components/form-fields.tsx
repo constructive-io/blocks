@@ -2061,8 +2061,13 @@ export function AttachmentDropzone({
 
 	const handleFiles = (fileList: FileList | null) => {
 		const picked = Array.from(fileList ?? []);
+		if (picked.length === 0) return;
 		if (multiple) {
-			onChange?.(picked.length > 0 ? picked.map((f) => f.name) : null);
+			const merged = [...files];
+			for (const file of picked) {
+				if (!merged.includes(file.name)) merged.push(file.name);
+			}
+			onChange?.(merged);
 		} else {
 			onChange?.(picked[0]?.name ?? null);
 		}
