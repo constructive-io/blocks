@@ -29,6 +29,9 @@ import {
 	isWidgetNode,
 	resolveNodeRuleProps,
 	readFieldValue,
+	readRepeaterRows,
+	repeaterItemRoot,
+	repeaterItemScope,
 	validateField,
 	validateNodeRules,
 	WIZARD_PROGRESS_VARIANTS,
@@ -103,6 +106,33 @@ function collectVisibleWidgets(
 	for (const child of node.children ?? []) {
 		collectVisibleWidgets(child, values, scope, out);
 	}
+}
+
+/** Every form key under `root` with its error, including the fields of repeater items. */
+function checkWizardFields(
+	root: UINode,
+	values: Record<string, unknown>,
+	scope: BindingScope,
+): Array<{ key: string; error: string | null }> {
+	const widgets: Array<{ node: UINode; props: UINodeProps }> = [];
+	collectVisibleWidgets(root, values, scope, widgets);
+
+	return widgets.flatMap(({ node, props }) => {
+		const name = text(props, 'name');
+		if (node.type === 'RepeaterGroup' && name) {
+			const itemErrors = new Map<string, string | null>(
+				readRepeaterRows(values[name]).flatMap((row, index) =>
+					checkWizardFields(repeaterItemRoot(node), row, repeaterItemScope(node, values, row, index, scope)).map(
+						({ key, error }) => [`${name}.${index}.${key}`, error] as const,
+					),
+				),
+			);
+			return checkField(node, values, scope).map(({ key, error }) => ({ key, error: error ?? itemErrors.get(key) ?? null }));
+		}
+		if (getFieldBindings(props) || node.type === 'TermsOfServiceField') return checkField(node, values, scope);
+		if (!name) return [];
+		return [{ key: name, error: validateWizardField(node, props, values[name]) ?? validateNodeRules(node, values, scope) }];
+	});
 }
 
 function resolveOptionLabel(value: unknown, options: UINodeProps['options']): string | undefined {
@@ -198,26 +228,9 @@ export function FormWizardBlock({ node, props }: BlockProps) {
 			const stepNode = visibleStepNodes[stepIndex];
 			if (!stepNode) return true;
 
-			const widgets: Array<{ node: UINode; props: UINodeProps }> = [];
-			collectVisibleWidgets(stepNode, values, scope, widgets);
-
 			let valid = true;
-			for (const { node: widgetNode, props: fieldProps } of widgets) {
-				const checksOwnKeys =
-					getFieldBindings(fieldProps) || widgetNode.type === 'RepeaterGroup' || widgetNode.type === 'TermsOfServiceField';
-				if (checksOwnKeys) {
-					for (const { key, error } of checkField(widgetNode, values, scope)) {
-						setError(key, error);
-						if (error) valid = false;
-					}
-					continue;
-				}
-				const name = text(fieldProps, 'name');
-				if (!name) continue;
-				const error =
-					validateWizardField(widgetNode, fieldProps, values[name]) ??
-					validateNodeRules(widgetNode, values, scope);
-				setError(name, error);
+			for (const { key, error } of checkWizardFields(stepNode, values, scope)) {
+				setError(key, error);
 				if (error) valid = false;
 			}
 			return valid;
