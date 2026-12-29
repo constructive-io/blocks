@@ -785,7 +785,9 @@ function effectiveBaseProps(
 ): UINodeProps {
 	if (baseProps) return baseProps;
 	if (node.bindings) {
-		const scope = fallbackScope ? { ...fallbackScope, ...values } : values;
+		const scope = fallbackScope
+			? { ...fallbackScope, ...values, values }
+			: { ...values, values };
 		return resolveNodeProps<UINodeProps>(node, scope);
 	}
 	return node.props ?? {};
