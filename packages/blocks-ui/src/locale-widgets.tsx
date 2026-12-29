@@ -131,7 +131,7 @@ export function TranslationsFieldBlock({ node, props }: BlockProps) {
 		: readTranslations(field.value);
 	const handleChange = (next: TranslationsValue) => {
 		if (!usesRows) {
-			field.setValue(Object.values(next).some((text) => text.trim() !== '') ? next : null);
+			field.setValue(Object.keys(next).length > 0 ? next : null);
 			return;
 		}
 		const written = translationsToRows(next, rows as TranslationRow[], binding);

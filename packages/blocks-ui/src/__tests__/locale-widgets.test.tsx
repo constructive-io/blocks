@@ -107,12 +107,17 @@ it('leaves the base column alone when another language is edited, even if a defa
 	});
 });
 
-it('stores nothing when a locale map holds only spaces', () => {
-	const onChange = renderFields({ title: { en: 'Hello' } }, translated('title', 'Title', 'Input', { required: true }));
+it('keeps leading spaces while typing, and still rejects a required field holding only spaces', () => {
+	const onChange = renderFields({ title: {} }, translated('title', 'Title', 'Textarea', { required: true }));
+	const control = screen.getByLabelText(/^Title/, { selector: 'textarea' });
 
-	fireEvent.change(screen.getByLabelText(/^Title/, { selector: 'input' }), { target: { value: '   ' } });
+	fireEvent.change(control, { target: { value: '  ' } });
+	expect(control).toHaveProperty('value', '  ');
+	expect(screen.getByRole('alert').textContent).toBe('This field is required');
 
-	expect(onChange).toHaveBeenLastCalledWith({ title: null });
+	fireEvent.change(control, { target: { value: '  Hello' } });
+	expect(onChange).toHaveBeenLastCalledWith({ title: { en: '  Hello' } });
+	expect(screen.queryByRole('alert')).toBeNull();
 });
 
 it('offers a base language outside the common list by its code', () => {
