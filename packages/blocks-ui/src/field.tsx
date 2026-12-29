@@ -62,14 +62,8 @@ export interface FieldShellProps {
  * Label, description, and error chrome around a control. `hidden` fields stay
  * in the document (they still carry a value) but render nothing.
  */
-<<<<<<< HEAD
-export function FieldShell({ props, id, error, children }: FieldShellProps) {
-	const wrapped = useContext(WrappedFieldContext) !== null;
-||||||| parent of 2c646400 (feat(ui,blocks): add TokenAmount, SwapPair, InlineSubmit, SliderInput fields and input appearance variants)
-export function FieldShell({ props, id, error, children }: FieldShellProps) {
-=======
 export function FieldShell({ props, id, error, counter, children }: FieldShellProps) {
->>>>>>> 2c646400 (feat(ui,blocks): add TokenAmount, SwapPair, InlineSubmit, SliderInput fields and input appearance variants)
+	const wrapped = useContext(WrappedFieldContext) !== null;
 	if (props.hidden) return null;
 	if (wrapped) return <>{children}</>;
 
