@@ -26,6 +26,14 @@ import {
 	UI_TONES,
 	type UINode,
 } from './node';
+import {
+	RULE_OPERATORS,
+	type ComputedExpression,
+	type CrossFieldValidationRule,
+	type DynamicOptionsRule,
+	type ResetRule,
+	type RuleCondition,
+} from './rules';
 
 export const uiNodeConstraintsSchema = nodeConstraintsSchema;
 
@@ -77,6 +85,75 @@ export const uiPolymorphicTargetSchema = z.object({
 	options: z.array(uiFieldOptionSchema).optional(),
 });
 
+export const ruleOperatorSchema = z.enum(RULE_OPERATORS);
+
+export const fieldRefSchema = z.object({
+	fieldRef: z.string(),
+});
+
+export const ruleConditionSchema: z.ZodType<RuleCondition> = z.lazy(() =>
+	z.union([
+		z.object({
+			id: z.string().optional(),
+			field: z.string(),
+			operator: ruleOperatorSchema,
+			value: z.unknown().optional(),
+			flags: z.string().optional(),
+		}),
+		z.object({
+			all: z.array(ruleConditionSchema),
+		}),
+		z.object({
+			any: z.array(ruleConditionSchema),
+		}),
+		z.object({
+			not: ruleConditionSchema,
+		}),
+		z.object({
+			combinator: z.enum(['AND', 'OR']),
+			rules: z.array(ruleConditionSchema),
+		}),
+	]),
+);
+
+export const computedExpressionSchema: z.ZodType<ComputedExpression> = z.lazy(() =>
+	z.union([
+		z.string(),
+		z.number(),
+		z.boolean(),
+		z.null(),
+		fieldRefSchema,
+		z.object({ op: z.enum(['add', 'sub', 'mul', 'div', 'coalesce']), args: z.array(computedExpressionSchema) }),
+		z.object({ op: z.literal('concat'), args: z.array(computedExpressionSchema), separator: z.string().optional() }),
+		z.object({ op: z.literal('round'), value: computedExpressionSchema, decimals: z.number().int().min(0).max(10).optional() }),
+		z.object({ op: z.enum(['slugify', 'lower', 'upper']), value: computedExpressionSchema }),
+		z.object({
+			op: z.literal('if'),
+			when: ruleConditionSchema,
+			then: computedExpressionSchema,
+			else: computedExpressionSchema,
+		}),
+	]),
+);
+
+export const resetRuleSchema: z.ZodType<ResetRule> = z.object({
+	when: ruleConditionSchema.optional(),
+	value: z.unknown().optional(),
+});
+
+export const dynamicOptionsRuleSchema: z.ZodType<DynamicOptionsRule> = z.object({
+	when: ruleConditionSchema,
+	options: z.array(uiFieldOptionSchema).optional(),
+	allowValues: z.array(primitiveOptionSchema).optional(),
+	excludeValues: z.array(primitiveOptionSchema).optional(),
+});
+
+export const crossFieldValidationRuleSchema: z.ZodType<CrossFieldValidationRule> = z.object({
+	when: ruleConditionSchema.optional(),
+	invalidWhen: ruleConditionSchema.optional(),
+	message: z.string(),
+});
+
 export const uiNodePropsSchema = nodePropsSchema.extend({
 	fieldId: z.string().optional(),
 	name: z.string().optional(),
@@ -121,6 +198,17 @@ export const uiNodePropsSchema = nodePropsSchema.extend({
 	align: rowAlignSchema.optional(),
 	spacing: sectionSpacingSchema.optional(),
 	tone: uiToneSchema.optional(),
+	visibleWhen: ruleConditionSchema.optional(),
+	disabledWhen: ruleConditionSchema.optional(),
+	readOnlyWhen: ruleConditionSchema.optional(),
+	requiredWhen: ruleConditionSchema.optional(),
+	computed: computedExpressionSchema.optional(),
+	dependsOn: z.array(z.string()).optional(),
+	resetWhen: z.union([ruleConditionSchema, resetRuleSchema]).optional(),
+	optionsWhen: z.array(dynamicOptionsRuleSchema).optional(),
+	validateWhen: z.array(crossFieldValidationRuleSchema).optional(),
+	rules: z.array(crossFieldValidationRuleSchema).optional(),
+	omitWhenHidden: z.boolean().optional(),
 	style: z.never({ error: 'Raw style objects are not allowed in UI documents; use named layout and tone props.' }).optional(),
 	className: z.never({ error: 'Raw className strings are not allowed in UI documents; use named layout and tone props.' }).optional(),
 });

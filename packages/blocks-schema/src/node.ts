@@ -24,6 +24,14 @@ import type {
 	NodeProps,
 } from 'json-renderer';
 
+import type {
+	ComputedExpression,
+	CrossFieldValidationRule,
+	DynamicOptionsRule,
+	ResetRule,
+	RuleCondition,
+} from './rules';
+
 export type { FieldConstraintEntry } from 'json-renderer';
 
 /** Field widget node types (a form's leaves). */
@@ -258,6 +266,28 @@ export interface UINodePropsBase {
 	align?: RowAlign;
 	spacing?: SectionSpacing;
 	tone?: UITone;
+	/** Show this node only when the condition evaluates to true. */
+	visibleWhen?: RuleCondition;
+	/** Disable this node when the condition evaluates to true. */
+	disabledWhen?: RuleCondition;
+	/** Make this field read-only when the condition evaluates to true. */
+	readOnlyWhen?: RuleCondition;
+	/** Require this field when the condition evaluates to true. */
+	requiredWhen?: RuleCondition;
+	/** Declarative expression that derives this field's value reactively. */
+	computed?: ComputedExpression;
+	/** Upstream field names whose changes reset this field. */
+	dependsOn?: string[];
+	/** Condition (or reset descriptor) that clears/resets this field. */
+	resetWhen?: RuleCondition | ResetRule;
+	/** Dynamic option replacement or filtering rules for choice fields. */
+	optionsWhen?: DynamicOptionsRule[];
+	/** Cross-field validation rules with custom error messages. */
+	validateWhen?: CrossFieldValidationRule[];
+	/** Alias for `validateWhen` cross-field validation rules. */
+	rules?: CrossFieldValidationRule[];
+	/** When true, exclude this field from submitted form payloads while hidden. */
+	omitWhenHidden?: boolean;
 }
 
 export type UINodeProps = UINodePropsBase & Record<string, unknown>;
