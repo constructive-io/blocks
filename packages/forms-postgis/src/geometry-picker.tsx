@@ -65,7 +65,7 @@ export function GeometryPickerBlock({ props }: BlockProps) {
 
 	function setPoint(lng: number | null, lat: number | null, extra = coordinates.slice(2)) {
 		if (bindings) setValue({ ...parts, lng, lat });
-		else setValue(lng === null && lat === null && extra.every((part) => part == null) ? null : withSpatialMetadata(
+		else setValue(lng === null && lat === null && extra.slice(0, additionalAxes.length).every((part) => part == null) ? null : withSpatialMetadata(
 			{ type: 'Point', coordinates: [lng, lat, ...extra] }, { crs, srid, wrapped: !!wrapper },
 		));
 	}

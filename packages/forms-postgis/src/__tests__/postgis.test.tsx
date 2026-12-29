@@ -163,6 +163,28 @@ describe('PostGIS form pack', () => {
 		});
 	});
 
+	it('clears an optional Point after both visible coordinates are cleared, even with an existing elevation', () => {
+		const onSubmit = vi.fn();
+		const document = createDocument({
+			type: 'Page', key: 'page', props: {}, children: [{
+				type: 'Form', key: 'form', props: {}, children: [
+					picker('place', { name: 'place', label: 'Place', geometryType: 'Point', defaultValue: { type: 'Point', coordinates: [-122, 37, 10] } }),
+				],
+			}],
+		}, { id: 'postgis-clear-test' });
+		render(<DocumentRenderer
+			document={document}
+			fieldRegistry={postgisFormFieldRegistry}
+			onSubmit={onSubmit}
+			registry={composeRegistry(defaultBlockRegistry, postgisFormFieldRegistry.toBlockRegistry())}
+		/>);
+		for (const axis of ['latitude', 'longitude']) {
+			fireEvent.change(screen.getByRole('spinbutton', { name: `Place ${axis}` }), { target: { value: '' } });
+		}
+		fireEvent.click(screen.getByRole('button', { name: 'Submit' }));
+		expect(onSubmit).toHaveBeenCalledWith({ place: null });
+	});
+
 	it('preserves explicit SRIDs when editing point coordinates and GeoJSON source', () => {
 		const onSubmit = vi.fn();
 		const crs = { type: 'name', properties: { name: 'EPSG:3857' } };
