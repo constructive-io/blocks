@@ -24,6 +24,13 @@ import type { StackGestureBind } from './use-stack-gestures';
 const DEFAULT_HOVER_EXPANSION = 48;
 const reducedMotionTransition = { duration: 0 } as const;
 
+/** Veil strength by number of cards in front; deeper cards recede further. */
+function getPeekVeilOpacity(cardsAbove: number) {
+	if (cardsAbove <= 1) return 'opacity-40 dark:opacity-35';
+	if (cardsAbove === 2) return 'opacity-50 dark:opacity-45';
+	return 'opacity-60 dark:opacity-55';
+}
+
 export type StackCardProps = {
 	/** The card specification */
 	card: CardSpec;
@@ -138,7 +145,6 @@ function StackCardInner({
 		return { offset, peekWidth: Math.max(32, offset) };
 	}, [index, totalCards, state.cards, isSideBySide, config.layoutMode, topCardWidth, effectivePeekOffset, compressionRatio, config.defaultWidth]);
 	const hasPeekZone = !isTopCard && !isMobile && !(isSideBySide && isSecondCard) && peekWidth > 0;
-	const isBackSliver = isSideBySide && totalCards - index >= 4;
 
 	// Card width
 	const cardWidth = isMobile ? '100%' : normalizeWidth(card.width, config.defaultWidth);
@@ -286,6 +292,21 @@ function StackCardInner({
 			// Gesture binding for swipe-to-dismiss (from @use-gesture/react)
 			{...(isTopCard && isMobile && gestureBind ? gestureBind() : {})}
 		>
+			{/* Softens receded cards into the surface: white in light mode, black in dark mode */}
+			<div
+				aria-hidden="true"
+				data-slot="peek-veil"
+				className={cn(
+					'pointer-events-none absolute inset-0 bg-white transition-opacity duration-200 motion-reduce:transition-none dark:bg-black',
+					!hasPeekZone
+						? 'opacity-0'
+						: isPeekHovered || peekGestures.isDragging
+							? 'opacity-15'
+							: getPeekVeilOpacity(totalCards - index - 1),
+				)}
+				style={{ zIndex }}
+			/>
+
 			{/* Peek Zone - invisible overlay for gesture handling */}
 			{hasPeekZone && (
 				<button
@@ -294,11 +315,8 @@ function StackCardInner({
 					data-slot="peek-zone"
 					className={cn(
 						'absolute inset-y-0',
-						'cursor-pointer transition-[background-color,filter] focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring',
-						isBackSliver
-							? isPeekHovered ? 'bg-muted-foreground brightness-110' : 'bg-muted-foreground'
-							: isPeekHovered && 'bg-primary/5',
-						peekGestures.isDragging && !isBackSliver && 'bg-primary/10',
+						'cursor-pointer transition-colors focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring',
+						peekGestures.isDragging && 'bg-primary/10',
 					)}
 					style={{
 						left: 0,
