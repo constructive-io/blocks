@@ -173,7 +173,26 @@ export function RelationEditorBody({ editor, layout = 'overlay', picker }: Relat
 											</Button>
 										</PopoverTrigger>
 										<PopoverContent align='end' side='bottom' sideOffset={4} className='w-44 p-1'>
-											<div role='menu' className='flex flex-col gap-0.5'>
+											<div
+												role='menu'
+												className='flex flex-col gap-0.5'
+												onKeyDown={(event) => {
+													if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp' && event.key !== 'Home' && event.key !== 'End') return;
+													const items = Array.from(event.currentTarget.querySelectorAll<HTMLButtonElement>('[role="menuitem"]:not([disabled])'));
+													if (items.length === 0) return;
+													event.preventDefault();
+													const index = items.indexOf(document.activeElement as HTMLButtonElement);
+													const next =
+														event.key === 'Home'
+															? 0
+															: event.key === 'End'
+																? items.length - 1
+																: event.key === 'ArrowDown'
+																	? index < 0 ? 0 : (index + 1) % items.length
+																	: index <= 0 ? items.length - 1 : index - 1;
+													items[next]?.focus();
+												}}
+											>
 												<button
 													type='button'
 													role='menuitem'
