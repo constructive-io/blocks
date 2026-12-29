@@ -67,3 +67,13 @@ export {
 	Rotation3DFieldBlock,
 	RouteFieldBlock,
 } from './spatial-widgets';
+export {
+	BranchPickerFieldBlock,
+	CronScheduleFieldBlock,
+	EnvVarsFieldBlock,
+	JsonSchemaFieldBlock,
+	ReleaseRolloutFieldBlock,
+	RetryPolicyFieldBlock,
+	SecretRefFieldBlock,
+	WebhookFieldBlock,
+} from './developer-fields';

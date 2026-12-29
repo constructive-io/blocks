@@ -5225,6 +5225,67 @@
       ]
     },
     {
+      "name": "developer-fields",
+      "type": "registry:block",
+      "title": "Developer Infrastructure Fields",
+      "description": "Zero-dependency developer infrastructure form fields: cron schedule, environment variables, JSON Schema builder, webhook, branch picker, secret reference, retry policy, and release rollout.",
+      "categories": [
+        "form",
+        "block"
+      ],
+      "docs": "Import: `import { CronScheduleField, EnvVarsField, JsonSchemaField, WebhookField, BranchPickerField, SecretRefField, RetryPolicyField, ReleaseRolloutField } from '@/components/ui/developer-fields'`",
+      "dependencies": [
+        "lucide-react"
+      ],
+      "registryDependencies": [
+        "checkbox",
+        "input",
+        "popover",
+        "radio-group",
+        "select",
+        "slider",
+        "use-controllable-state"
+      ],
+      "files": [
+        {
+          "path": "registry/constructive/blocks/developer-fields/index.ts",
+          "type": "registry:component"
+        },
+        {
+          "path": "registry/constructive/blocks/developer-fields/cron-schedule-field.tsx",
+          "type": "registry:component"
+        },
+        {
+          "path": "registry/constructive/blocks/developer-fields/env-vars-field.tsx",
+          "type": "registry:component"
+        },
+        {
+          "path": "registry/constructive/blocks/developer-fields/json-schema-field.tsx",
+          "type": "registry:component"
+        },
+        {
+          "path": "registry/constructive/blocks/developer-fields/webhook-field.tsx",
+          "type": "registry:component"
+        },
+        {
+          "path": "registry/constructive/blocks/developer-fields/branch-picker-field.tsx",
+          "type": "registry:component"
+        },
+        {
+          "path": "registry/constructive/blocks/developer-fields/secret-ref-field.tsx",
+          "type": "registry:component"
+        },
+        {
+          "path": "registry/constructive/blocks/developer-fields/retry-policy-field.tsx",
+          "type": "registry:component"
+        },
+        {
+          "path": "registry/constructive/blocks/developer-fields/release-rollout-field.tsx",
+          "type": "registry:component"
+        }
+      ]
+    },
+    {
       "name": "toast",
       "type": "registry:block",
       "title": "Toast Notifications",

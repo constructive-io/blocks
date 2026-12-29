@@ -730,6 +730,16 @@
         "default": "./dist/components/spatial-inputs/index.cjs"
       }
     },
+    "./developer-fields": {
+      "import": {
+        "types": "./dist/components/developer-fields/index.d.ts",
+        "default": "./dist/components/developer-fields/index.js"
+      },
+      "require": {
+        "types": "./dist/components/developer-fields/index.d.cts",
+        "default": "./dist/components/developer-fields/index.cjs"
+      }
+    },
     "./storage": {
       "import": {
         "types": "./dist/components/storage/index.d.ts",

@@ -70,6 +70,14 @@ export const WIDGET_NODE_TYPES = [
 	'Dimensions3DField',
 	'CameraAngleField',
 	'ElevationProfileField',
+	'CronScheduleField',
+	'EnvVarsField',
+	'JsonSchemaField',
+	'WebhookField',
+	'BranchPickerField',
+	'SecretRefField',
+	'RetryPolicyField',
+	'ReleaseRolloutField',
 ] as const;
 
 /** Layout node types that own children. */

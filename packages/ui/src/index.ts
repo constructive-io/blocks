@@ -475,6 +475,7 @@ export * from './components/auth-security';
 export * from './components/stack';
 export * from './components/settings-cards';
 export * from './components/spatial-inputs';
+export * from './components/developer-fields';
 export * from './components/toast';
 
 // AI / agentic surfaces
