@@ -7,6 +7,16 @@
 
 import type { BlockRegistry } from 'blocks-renderer';
 
+import {
+	AccessControlFieldBlock,
+	ApiKeyFieldBlock,
+	AuthGateBlock,
+	MagicLinkCardBlock,
+	OtpInputBlock,
+	SignInPromptBlock,
+	TotpSetupCardBlock,
+	TurnstileFieldBlock,
+} from './auth-security';
 import { ActionBarBlock, ButtonBlock, MarkdownBlock, StatCardBlock } from './blocks';
 import {
 	FormBlock,
@@ -51,6 +61,10 @@ export const widgetRegistry: BlockRegistry = {
 	MarkdownEditor: CodeBlock,
 	JsonEditor: CodeBlock,
 	FileUpload: FileUploadBlock,
+	TurnstileField: TurnstileFieldBlock,
+	OtpInput: OtpInputBlock,
+	AccessControlField: AccessControlFieldBlock,
+	ApiKeyField: ApiKeyFieldBlock,
 };
 
 /** Every layout type in `CONTAINER_NODE_TYPES`. */
@@ -71,6 +85,10 @@ export const blockRegistry: BlockRegistry = {
 	ActionBar: ActionBarBlock,
 	Markdown: MarkdownBlock,
 	StatCard: StatCardBlock,
+	MagicLinkCard: MagicLinkCardBlock,
+	AuthGate: AuthGateBlock,
+	SignInPrompt: SignInPromptBlock,
+	TotpSetupCard: TotpSetupCardBlock,
 };
 
 /**

@@ -43,6 +43,10 @@ export const WIDGET_NODE_TYPES = [
 	'MarkdownEditor',
 	'JsonEditor',
 	'FileUpload',
+	'TurnstileField',
+	'OtpInput',
+	'AccessControlField',
+	'ApiKeyField',
 ] as const;
 
 /** Layout node types that own children. */
@@ -59,6 +63,10 @@ export const BLOCK_NODE_TYPES = [
 	'Markdown',
 	'AgentChat',
 	'Button',
+	'MagicLinkCard',
+	'AuthGate',
+	'SignInPrompt',
+	'TotpSetupCard',
 	'Slot',
 	'Fragment',
 	'Custom',

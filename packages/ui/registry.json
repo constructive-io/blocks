@@ -5036,6 +5036,67 @@
       ]
     },
     {
+      "name": "auth-security",
+      "type": "registry:block",
+      "title": "Auth & Security Components",
+      "description": "Composable authentication and security UI components: TurnstileField, OtpInput, MagicLinkCard, AuthGate, AccessControlField, TotpSetupCard, and ApiKeyField.",
+      "categories": [
+        "block",
+        "auth"
+      ],
+      "docs": "Import: `import { TurnstileField, OtpInput, MagicLinkCard, AuthGate, AccessControlField, TotpSetupCard, ApiKeyField } from '@/components/ui/auth-security'`",
+      "dependencies": [
+        "lucide-react"
+      ],
+      "registryDependencies": [
+        "alert",
+        "badge",
+        "button",
+        "card",
+        "input",
+        "input-otp",
+        "label",
+        "separator",
+        "spinner",
+        "switch",
+        "use-controllable-state"
+      ],
+      "files": [
+        {
+          "path": "registry/constructive/blocks/auth-security/index.ts",
+          "type": "registry:component"
+        },
+        {
+          "path": "registry/constructive/blocks/auth-security/turnstile-field.tsx",
+          "type": "registry:component"
+        },
+        {
+          "path": "registry/constructive/blocks/auth-security/otp-input.tsx",
+          "type": "registry:component"
+        },
+        {
+          "path": "registry/constructive/blocks/auth-security/magic-link-card.tsx",
+          "type": "registry:component"
+        },
+        {
+          "path": "registry/constructive/blocks/auth-security/auth-gate.tsx",
+          "type": "registry:component"
+        },
+        {
+          "path": "registry/constructive/blocks/auth-security/access-control-field.tsx",
+          "type": "registry:component"
+        },
+        {
+          "path": "registry/constructive/blocks/auth-security/totp-setup-card.tsx",
+          "type": "registry:component"
+        },
+        {
+          "path": "registry/constructive/blocks/auth-security/api-key-field.tsx",
+          "type": "registry:component"
+        }
+      ]
+    },
+    {
       "name": "settings-cards",
       "type": "registry:block",
       "title": "Settings Cards",
