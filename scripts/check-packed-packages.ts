@@ -509,6 +509,7 @@ async function checkPackedDocumentPackages(): Promise<void> {
   // blocks-ui is a React package built with tsup, so it keeps an exports map
   // and is excluded from the publish-from-dist assertions below.
   const blocksUiManifest = await packageManifest('packages/blocks-ui/package.json');
+  const latexManifest = await packageManifest('packages/latex/package.json');
   for (const manifest of [
     coreManifest,
     schemaManifest,
@@ -537,8 +538,10 @@ async function checkPackedDocumentPackages(): Promise<void> {
     artifacts,
     `constructive-io-blocks-ui-${blocksUiManifest.version}.tgz`
   );
+  const latexTarball = path.join(artifacts, `constructive-io-latex-${latexManifest.version}.tgz`);
   await Promise.all([
     access(blocksUiTarball),
+    access(latexTarball),
     access(coreTarball),
     access(schemaTarball),
     access(rendererTarball),
@@ -568,6 +571,7 @@ async function checkPackedDocumentPackages(): Promise<void> {
           'meta-to-blocks': `file:${metaTarball}`,
           'flow-to-blocks': `file:${flowTarball}`,
           '@constructive-io/blocks-ui': `file:${blocksUiTarball}`,
+          '@constructive-io/latex': `file:${latexTarball}`,
           // Optional peer of the subpath-only @constructive-io/blocks-ui/connected.
           '@constructive-io/data': `file:${dataTarball}`,
           '@constructive-io/ui': `file:${uiTarball}`,
@@ -644,9 +648,16 @@ assert.ok(require('meta-to-blocks').tableToFormDocument);
 assert.ok(require('meta-to-blocks/schema').tableToSchema);
 assert.ok(require('flow-to-blocks').flowToDocument);
 assert.ok(require('flow-to-blocks/definitions').uiNodeDefinitions);
+assert.equal(require('@constructive-io/latex').latexFormulaField.type, 'latex:FormulaField');
+assert.equal(require('@constructive-io/latex/mime').latexMimeRenderer.id, 'latex');
 
 const { DOCUMENT_FORMAT_VERSION, createEnvelope } = await import('json-renderer');
 const { composeEnvelope } = await import('json-renderer/compose');
+const { latexFormulaField } = await import('@constructive-io/latex');
+const { createLatexMimeRegistry } = await import('@constructive-io/latex/mime');
+const latexNode = { type: 'latex:FormulaField', key: 'formula', props: {}, children: [] };
+assert.equal(latexFormulaField.validate('$x^2$', {}, { node: latexNode, values: {}, required: false }), null);
+assert.equal(createLatexMimeRegistry().resolve({ filename: 'formula.tex' })?.id, 'latex');
 assert.equal(DOCUMENT_FORMAT_VERSION, '1.0');
 
 // The generic core is usable on its own, with a vocabulary of its own naming.
@@ -780,7 +791,8 @@ console.log('Packed document packages resolved from root entry points and deep i
     access(path.join(documentConsumer, 'node_modules', 'json-schema-to-blocks', 'LICENSE')),
     access(path.join(documentConsumer, 'node_modules', 'meta-to-blocks', 'LICENSE')),
     access(path.join(documentConsumer, 'node_modules', 'flow-to-blocks', 'LICENSE')),
-    access(path.join(documentConsumer, 'node_modules', '@constructive-io', 'blocks-ui', 'LICENSE'))
+    access(path.join(documentConsumer, 'node_modules', '@constructive-io', 'blocks-ui', 'LICENSE')),
+    access(path.join(documentConsumer, 'node_modules', '@constructive-io', 'latex', 'LICENSE'))
   ]);
   await run('pnpm', ['exec', 'tsx', 'check-documents.ts'], documentConsumer);
 

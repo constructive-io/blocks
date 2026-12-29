@@ -235,6 +235,21 @@ export default function DocumentsPage() {
       </DocSection>
 
       <DocSection
+        description="Edit and validate interactive LaTeX in a form, then preview a .tex file in cell, card, and full slots."
+        id="latex"
+        title="LaTeX pack"
+      >
+        <ApplicationBlockShowcasePreview
+          block={{
+            title: 'LaTeX pack',
+            previewHeight: 1050,
+            previewDescription: '',
+          }}
+          previewPath={withBase('/blocks/documents/latex/')}
+        />
+      </DocSection>
+
+      <DocSection
         description="Four packages, each replaceable: the document format, a JSON Schema converter, the renderer, and the default widget registry."
         id="installation"
         title="Installation"

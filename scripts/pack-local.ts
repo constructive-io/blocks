@@ -20,7 +20,8 @@ const packages = [
   'meta-to-blocks',
   'flow-to-blocks',
   '@constructive-io/blocks-ui',
-  '@constructive-io/forms-markdown'
+  '@constructive-io/forms-markdown',
+  '@constructive-io/latex'
 ];
 
 function run(command: string, args: string[], options?: { ignoreLifecycleScripts?: boolean }): Promise<void> {
