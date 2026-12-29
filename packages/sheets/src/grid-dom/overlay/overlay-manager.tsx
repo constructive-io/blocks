@@ -68,7 +68,7 @@ export function OverlayManager({ anchorRect, open, presetClass, onCancel, dismis
 	// that read OverlayMeasureContext (relation/image/geometry) see the default maxHeight:0,
 	// skip their scroll-budget effect, and render UNBOUNDED lists — so a relation editor's
 	// infinite "related records" sentinel stays permanently in view and pages continuously.
-	const overlayMeasure = useMemo(() => ({ maxHeight, shouldFlip }), [maxHeight, shouldFlip]);
+	const overlayMeasure = useMemo(() => ({ maxHeight, shouldFlip, dismissesOnOutsidePress: true }), [maxHeight, shouldFlip]);
 
 	// Measure the rendered overlay, then position it: vertically below the anchor (or
 	// flipped above when there's no room), horizontally left-aligned to the anchor (or

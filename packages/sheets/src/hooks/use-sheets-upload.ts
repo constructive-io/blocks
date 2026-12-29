@@ -11,7 +11,7 @@ import type { ColumnModel, TableModel } from '@constructive-io/data';
 
 import type { SheetsBackendAdapter } from '../adapter/sheets-adapter';
 import { useSheetsAdapter } from '../adapter/use-sheets-adapter';
-import { useSheetsContext, type SheetsStorageTransport } from '../context/sheets-context';
+import { useSheetsContext, type SheetsContextValue, type SheetsStorageTransport } from '../context/sheets-context';
 import type { SheetsExecuteFn } from '../context/sheets-execute';
 import { isAbortError, type FileProjection, type UploadProgressEvent } from '../context/sheets-upload-presigned';
 import { sheetsIdentifierToRowKey, type SheetsRowIdentifier } from '../row-identity';
@@ -86,13 +86,14 @@ export interface UseColumnStorageResult {
 	error: Error | null;
 }
 
-/** Where a file column uploads to and how its previews are signed. Resolved once per column. */
-export function useColumnStorage(table: TableModel | null | undefined, column: ColumnModel | null | undefined): UseColumnStorageResult {
-	const { storage, scopeKey, config, executeUpload } = useSheetsContext();
-	const adapter = useSheetsAdapter();
+function columnStorageQuery(
+	{ storage, scopeKey, config, executeUpload }: SheetsContextValue,
+	adapter: SheetsBackendAdapter,
+	table: TableModel | null | undefined,
+	column: ColumnModel | null | undefined,
+) {
 	const injected = config.executeUpload ? executeUpload : undefined;
-	const enabled = Boolean(table && column?.value.file);
-	const query = useQuery<ColumnStorage, Error>({
+	return {
 		queryKey: [
 			...sheetsQueryKeys.scope(scopeKey),
 			'column-storage',
@@ -112,14 +113,32 @@ export function useColumnStorage(table: TableModel | null | undefined, column: C
 			databaseId: config.databaseId ?? null,
 			executeUpload: injected,
 		}),
-		enabled,
 		staleTime: Number.POSITIVE_INFINITY,
 		gcTime: 30 * 60 * 1000,
 		retry: 1,
-		structuralSharing: false,
-	});
+		structuralSharing: false as const,
+	};
+}
+
+export function useResolveColumnUpload() {
+	const context = useSheetsContext();
+	const adapter = useSheetsAdapter();
+	const queryClient = useQueryClient();
+	return useCallback(async (table: TableModel, column: ColumnModel) => {
+		const { upload } = await queryClient.fetchQuery(columnStorageQuery(context, adapter, table, column));
+		if (upload.status === 'unavailable') throw new Error(upload.reason);
+		return upload;
+	}, [context, adapter, queryClient]);
+}
+
+/** Where a file column uploads to and how its previews are signed. Resolved once per column. */
+export function useColumnStorage(table: TableModel | null | undefined, column: ColumnModel | null | undefined): UseColumnStorageResult {
+	const context = useSheetsContext();
+	const adapter = useSheetsAdapter();
+	const enabled = Boolean(table && column?.value.file);
+	const query = useQuery<ColumnStorage, Error>({ ...columnStorageQuery(context, adapter, table, column), enabled });
 	const loaded = query.data;
-	const onError = config.onError;
+	const onError = context.config.onError;
 	const tableName = table?.name;
 	// Every failed upload (not a cancel) reaches the host's `onError` with source 'upload'.
 	// The error names a file row the upload left, if any (`unfinishedUploadOf`).
@@ -226,7 +245,7 @@ export function useFileCellWriter(): (job: FileCellWriteJob) => Promise<unknown>
 	const { execute, scopeKey, config } = useSheetsContext();
 	const adapter = useSheetsAdapter();
 	const queryClient = useQueryClient();
-	const policy = processingPolicyOf(config.upload);
+	const policy = useMemo(() => processingPolicyOf(config.upload), [config.upload]);
 
 	return useCallback((job: FileCellWriteJob) => {
 		const key = pendingWriteKey(job.table.key, job.rowId, job.column.name);
@@ -248,8 +267,12 @@ export function useFileCellWriter(): (job: FileCellWriteJob) => Promise<unknown>
 					},
 				});
 				setPendingFileWrite(scopeKey, key, null);
-				void queryClient.invalidateQueries({ queryKey: sheetsQueryKeys.table(scopeKey, job.table.name) });
-				void queryClient.invalidateQueries({ queryKey: sheetsQueryKeys.infiniteTable(scopeKey, job.table.name) });
+				await Promise.all(
+					Array.from(new Set([job.table.key, job.table.name])).flatMap((tableRef) => [
+						queryClient.invalidateQueries({ queryKey: sheetsQueryKeys.table(scopeKey, tableRef) }),
+						queryClient.invalidateQueries({ queryKey: sheetsQueryKeys.infiniteTable(scopeKey, tableRef) }),
+					]),
+				);
 				return saved;
 			} catch (error) {
 				if (job.signal?.aborted) {

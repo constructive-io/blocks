@@ -20,6 +20,7 @@ type Props = {
 export const OverlayMeasureContext = React.createContext<{
 	maxHeight: number;
 	shouldFlip: boolean;
+	dismissesOnOutsidePress?: boolean;
 }>({ maxHeight: 0, shouldFlip: false });
 
 export function computeOverlayGeometry(

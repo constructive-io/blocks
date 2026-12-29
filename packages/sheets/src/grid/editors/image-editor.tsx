@@ -17,12 +17,10 @@ import { toast } from '@constructive-io/ui/toast';
 
 import type { ColumnModel, TableModel } from '@constructive-io/data';
 
-import { createPostGraphileAdapter } from '../../adapter/postgraphile-adapter';
 import { fieldLabel } from '../../cell-types/field-label';
 import { SheetsContext } from '../../context/sheets-context';
-import type { FileProjection } from '../../context/sheets-upload-presigned';
+import { filePickerTransport, useOpenFilePickerCard } from '../../record/card-stack-file-picker-card';
 import { useTableModel } from '../../hooks/use-table-model';
-import { createSheetsStorageTransport } from '../../uploads/storage-transport';
 import {
 	fileWriteReason,
 	rowKeyOfRow,
@@ -36,6 +34,7 @@ import { FileDropzone } from '../../uploads/editor/file-dropzone';
 import { FileEntryRow } from '../../uploads/editor/file-entry-row';
 import { ADD_CONTROL, CLOSE_CONTROL, useEditorFocus } from '../../uploads/editor/use-editor-focus';
 import { useFileEditor, type FileEditorPhase, type SaveTarget } from '../../uploads/editor/use-file-editor';
+import { storageObjectProjection } from '../../uploads/storage-object';
 import { useOptionalFeedback } from '../feedback/feedback-context';
 import { EditorHeader, modifierKeyLabel } from './editor-frame';
 import { EditorFocusTrap } from './editor-focus-trap';
@@ -72,8 +71,6 @@ interface ImageEditorProps {
 	readOnlyReason?: string | null;
 }
 
-const defaultSheetsAdapter = createPostGraphileAdapter();
-
 function phaseText(phase: FileEditorPhase, noun: string): string | null {
 	switch (phase.name) {
 		case 'creating-row': return 'Creating row…';
@@ -102,11 +99,9 @@ export const ImageEditor: React.FC<ImageEditorProps> = ({
 	table: tableProp,
 	readOnlyReason,
 }) => {
-	const { maxHeight: overlayMaxHeight } = useContext(OverlayMeasureContext);
+	const { maxHeight: overlayMaxHeight, dismissesOnOutsidePress } = useContext(OverlayMeasureContext);
 	const sheetsContext = useContext(SheetsContext);
-	const storage = sheetsContext?.storage;
-	const adapter = sheetsContext?.config.adapter ?? defaultSheetsAdapter;
-	const databaseId = sheetsContext?.config.databaseId;
+	const openFilePickerCard = useOpenFilePickerCard();
 	const inputRef = useRef<HTMLInputElement>(null);
 	const editorRef = useRef<HTMLDivElement>(null);
 	const [storagePickerOpen, setStoragePickerOpen] = useState(false);
@@ -117,17 +112,8 @@ export const ImageEditor: React.FC<ImageEditorProps> = ({
 	const fileModel = column?.value.file ?? null;
 
 	const storageTransport = useMemo(
-		() =>
-			storage
-				? createSheetsStorageTransport({
-						storage,
-						adapter,
-						databaseId,
-						filesType: fileModel?.filesType ?? undefined,
-						defaultBucketKey: fileModel?.bucketKey ?? undefined,
-					})
-				: null,
-		[storage, adapter, databaseId, fileModel?.filesType, fileModel?.bucketKey],
+		() => filePickerTransport(sheetsContext, fileModel),
+		[sheetsContext, fileModel],
 	);
 	const kind = fileModel?.kind ?? (acceptAnyFile ? 'upload' : 'image');
 	const multiple = Boolean(fileModel?.multiple);
@@ -184,7 +170,7 @@ export const ImageEditor: React.FC<ImageEditorProps> = ({
 	const uploadBlocked = upload.status !== 'ready';
 	const uploadReason = upload.status === 'unavailable' ? upload.reason : null;
 	const canAdd = !writeBlocked && !uploadBlocked && !busy;
-	const canBrowseStorage = !writeBlocked && !busy && storageTransport !== null && kind !== 'attachment';
+	const canBrowseStorage = !writeBlocked && !busy && Boolean(storageTransport) && kind !== 'attachment';
 	useEditorFocus(editorRef, canAdd || canBrowseStorage);
 
 	const handleSelectFromStorage = useCallback((objects: StorageObject[]) => {
@@ -196,16 +182,27 @@ export const ImageEditor: React.FC<ImageEditorProps> = ({
 			toast.error({ message: 'Please select an image file' });
 		}
 		if (filtered.length === 0) return;
-		const projections: FileProjection[] = filtered.map((obj) => ({
-			id: obj.id,
-			key: obj.key,
-			bucket_id: obj.bucketId,
-			mime: obj.mimeType,
-			size: obj.size,
-			...(obj.filename ? { filename: obj.filename } : {}),
-		}));
-		addStoredFiles(projections);
+		addStoredFiles(filtered.map(storageObjectProjection));
 	}, [addStoredFiles, canBrowseStorage, kind]);
+
+	const browseStorage = () => {
+		if (!openFilePickerCard || dismissesOnOutsidePress) return setStoragePickerOpen(true);
+		openFilePickerCard({
+			transport: storageTransport,
+			initialBucketKey: fileModel?.bucketKey,
+			lockedBucketKey: fileModel?.bucketKey,
+			multiple,
+			accept: kind === 'image' ? 'image/*' : undefined,
+			onCommit: async (objects) => {
+				if (kind === 'image' && objects.some((object) => !object.mimeType.startsWith('image/'))) {
+					throw new Error('Please select an image file.');
+				}
+				if (!objects.length) return false;
+				addStoredFiles(objects.map(storageObjectProjection), true);
+				return (await editor.save()) === true;
+			},
+		});
+	};
 
 	const takeFiles = useCallback((files: readonly File[]) => {
 		if (!canAdd || files.length === 0) return;
@@ -332,7 +329,7 @@ export const ImageEditor: React.FC<ImageEditorProps> = ({
 										variant="outline"
 										size="sm"
 										className="self-start gap-1.5"
-										onClick={() => setStoragePickerOpen(true)}
+										onClick={browseStorage}
 									>
 										<FolderOpenIcon className="size-3.5" aria-hidden="true" />
 										Choose from storage
@@ -365,7 +362,7 @@ export const ImageEditor: React.FC<ImageEditorProps> = ({
 								variant="outline"
 								size="sm"
 								className="self-start gap-1.5"
-								onClick={() => setStoragePickerOpen(true)}
+								onClick={browseStorage}
 							>
 								<FolderOpenIcon className="size-3.5" aria-hidden="true" />
 								Choose from storage
