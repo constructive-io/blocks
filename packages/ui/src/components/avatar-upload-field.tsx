@@ -70,6 +70,45 @@ function computeInitials(explicit?: string, fallbackName?: string): string | nul
 	return null;
 }
 
+const IMAGE_EXTENSIONS_BY_MIME: Record<string, readonly string[]> = {
+	'image/png': ['.png'],
+	'image/jpeg': ['.jpg', '.jpeg'],
+	'image/webp': ['.webp'],
+	'image/gif': ['.gif'],
+	'image/avif': ['.avif'],
+	'image/svg+xml': ['.svg'],
+};
+
+const ALL_COMMON_IMAGE_EXTENSIONS = Object.values(IMAGE_EXTENSIONS_BY_MIME).flat();
+
+function matchesAccept(file: File, accept: string): boolean {
+	const tokens = accept
+		.split(',')
+		.map((token) => token.trim().toLowerCase())
+		.filter(Boolean);
+	if (tokens.length === 0 || tokens.includes('*/*')) return true;
+
+	const mime = file.type.trim().toLowerCase();
+	const name = file.name.trim().toLowerCase();
+
+	return tokens.some((token) => {
+		if (token.startsWith('.')) {
+			return name.endsWith(token);
+		}
+		if (token.endsWith('/*')) {
+			const prefix = token.slice(0, -1);
+			if (mime) return mime.startsWith(prefix);
+			if (prefix === 'image/') {
+				return ALL_COMMON_IMAGE_EXTENSIONS.some((ext) => name.endsWith(ext));
+			}
+			return false;
+		}
+		if (mime) return mime === token;
+		const mappedExts = IMAGE_EXTENSIONS_BY_MIME[token];
+		return mappedExts ? mappedExts.some((ext) => name.endsWith(ext)) : false;
+	});
+}
+
 function isValidExternalImageUrl(raw: string): boolean {
 	const trimmed = raw.trim();
 	if (!trimmed) return false;
@@ -157,8 +196,8 @@ export function AvatarUploadField({
 			if (!interactive) return;
 			setLocalError(null);
 
-			if (accept.includes('image/') && file.type && !file.type.startsWith('image/')) {
-				setLocalError('Please choose an image file.');
+			if (!matchesAccept(file, accept)) {
+				setLocalError('Unsupported file type. Please choose an accepted image file.');
 				return;
 			}
 			if (maxSizeBytes && file.size > maxSizeBytes) {
