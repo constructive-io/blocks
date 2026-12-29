@@ -1,7 +1,7 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 import { DocumentRenderer, missingTypes } from 'blocks-renderer';
 import type { UIDocument, UINode } from 'blocks-schema';
-import { walkNodes } from 'blocks-schema';
+import { parseDocument, walkNodes } from 'blocks-schema';
 import { beforeAll, describe, expect, it, vi } from 'vitest';
 
 import { defaultBlockRegistry } from '../registry';
@@ -48,7 +48,7 @@ function infraDocument(): UIDocument {
 						field('SecretRefField', {
 							name: 'secret',
 							label: 'Secret reference',
-							options: [
+							secrets: [
 								{ path: ['Vault', 'Stripe', 'API key'], versions: ['Latest', 'v2', 'v1'] },
 								{ path: ['Vault', 'GitHub', 'Deploy token'], versions: ['Latest', 'v1'] },
 							],
@@ -64,7 +64,7 @@ function infraDocument(): UIDocument {
 
 describe('developer infrastructure fields in defaultBlockRegistry', () => {
 	it('resolves all 8 field node types and propagates user interactions to renderer form state', () => {
-		const document = infraDocument();
+		const document = parseDocument(infraDocument());
 		const usedTypes = [...walkNodes(document.page)].map((node) => node.type);
 		expect(missingTypes(defaultBlockRegistry, usedTypes)).toEqual([]);
 

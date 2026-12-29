@@ -175,7 +175,7 @@ function readSecretOptions(value: unknown): SecretVaultOption[] | undefined {
 
 export function SecretRefFieldBlock({ props }: BlockProps) {
 	const field = useNodeField(props);
-	const options = readSecretOptions(props.options);
+	const options = readSecretOptions(props.secrets ?? props.options);
 	const versions = readStringArray(props.versions);
 
 	return (
