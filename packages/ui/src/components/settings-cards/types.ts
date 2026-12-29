@@ -20,6 +20,7 @@ export interface IntegrationProvider {
 	description: string;
 	category?: string;
 	icon?: string;
+	docsUrl?: string;
 	fields?: readonly IntegrationConfigField[];
 }
 

@@ -10,8 +10,8 @@ const bucketFields = [
 ] as const satisfies readonly IntegrationConfigField[];
 
 export const DEFAULT_INTEGRATIONS = [
-	{ id: 'google', name: 'Google', description: 'Sign in with Google and connect Google services.', category: 'Auth & OAuth', fields: [apiKey] },
-	{ id: 'github', name: 'GitHub', description: 'Sign in with GitHub and connect repositories to your workflow.', category: 'Auth & OAuth', fields: [accessToken] },
+	{ id: 'google', name: 'Google', description: 'Sign in with Google and connect Google services.', category: 'Auth & OAuth', docsUrl: 'https://console.cloud.google.com/apis/credentials', fields: [apiKey] },
+	{ id: 'github', name: 'GitHub', description: 'Sign in with GitHub and connect repositories to your workflow.', category: 'Auth & OAuth', docsUrl: 'https://docs.github.com/en/apps/oauth-apps', fields: [accessToken] },
 	{ id: 'microsoft-entra', name: 'Microsoft Entra', description: 'Enable single sign-on with Microsoft Entra ID.', category: 'Auth & OAuth' },
 	{ id: 'gitlab', name: 'GitLab', description: 'Sign in with GitLab.', category: 'Auth & OAuth' },
 	{ id: 'apple', name: 'Apple', description: 'Let users sign in with Apple.', category: 'Auth & OAuth' },

@@ -85,16 +85,16 @@ it('keeps section navigation available and applies catalog, membership, and publ
 	try {
 		await act(async () => root.render(<Host />));
 		expect(button('Integrations').getAttribute('aria-current')).toBe('true');
+		expect(document.body.textContent).toContain('No connected integrations yet');
+		await click(button('Add integration'));
 		expect(button('Add Vimeo')).toBeTruthy();
 		expect(document.body.textContent).toContain('Developer tools');
-		await click(button('My Integrations (0)'));
-		expect(document.body.textContent).toContain('No connected integrations yet');
-		await click(button('Add Integrations'));
 		await fill('Search integrations', 'missing');
 		expect(document.body.textContent).toContain('No matching integrations');
 		await fill('Search integrations', 'films');
 		await click(button('Add Vimeo'));
 		expect(document.body.textContent).toContain('Connect Vimeo');
+		await click(button('Cancel'));
 		await fill('Search integrations', 'developer');
 		expect(document.querySelector('button[aria-label="Add Vimeo"]')).toBeNull();
 		await click(button('Add GitHub'));
@@ -105,16 +105,12 @@ it('keeps section navigation available and applies catalog, membership, and publ
 		expect(githubConfig?.querySelector('[role="alert"]')?.textContent).toBe('Connection refused');
 		await click(button('Connect', githubConfig!));
 		expect(save).toHaveBeenLastCalledWith('github', {});
-		await click(button('My Integrations (1)'));
-		const myIntegrations = Array.from(document.querySelectorAll('h2')).find((heading) => heading.textContent === 'My Integrations');
-		expect(myIntegrations).toBeTruthy();
-		const connectedCard = myIntegrations?.closest('[data-slot="stack-card"]');
-		const manage = connectedCard?.querySelector<HTMLButtonElement>('button[aria-label="Manage GitHub"]');
+		const integrationsCard = Array.from(document.querySelectorAll('h2'))
+			.find((heading) => heading.textContent === 'Integrations')?.closest('[data-slot="stack-card"]');
+		const manage = integrationsCard?.querySelector<HTMLButtonElement>('button[aria-label="Manage GitHub"]');
 		expect(manage).toBeTruthy();
 		await click(manage!);
 		expect(document.body.textContent).toContain('Save');
-		await click(button('Back to Add Integrations'));
-		await click(button('My Integrations (1)'));
 		await click(button('Back to Options'));
 
 		await click(button('Users'));

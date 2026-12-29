@@ -5048,7 +5048,6 @@
         "input",
         "label",
         "select",
-        "separator",
         "stack",
         "switch",
         "textarea"
