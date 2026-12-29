@@ -142,6 +142,12 @@ export interface MetaOptions {
 	 * (the database fills them), on for list and detail screens.
 	 */
 	includeSystemFields?: boolean;
+	/**
+	 * Emit non-human-editable / internal Postgres columns (`vector`, `halfvec`,
+	 * `sparsevec`, `tsvector`, `tsquery`, `bytea`, `pg_lsn`, `oid`, `xid`, `cid`,
+	 * `reg*`). Off by default so they never clutter generated forms or payloads.
+	 */
+	includeNonEditableFields?: boolean;
 	/** Explicit column order; unlisted columns keep their `_meta` order after these. */
 	fieldOrder?: readonly string[];
 }

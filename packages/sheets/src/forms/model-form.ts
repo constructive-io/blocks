@@ -60,6 +60,43 @@ export interface ModelFormSpec {
 export interface BuildModelFormSpecOptions {
 	/** Host cell-type overrides keyed by `tableName.fieldName` (`SheetsConfig.fieldTypeOverrides`). */
 	typeOverrides?: Readonly<Record<string, string>>;
+	/**
+	 * Include non-human-editable / internal Postgres columns (`vector`, `halfvec`,
+	 * `sparsevec`, `tsvector`, `tsquery`, `bytea`, `pg_lsn`, `oid`, `xid`, `cid`,
+	 * `reg*`). Off by default so create/edit forms stay clean.
+	 */
+	includeNonEditableFields?: boolean;
+}
+
+const NON_EDITABLE_VALUE_KINDS = new Set(['vector', 'fulltext', 'binary']);
+const NON_EDITABLE_TYPE_NAMES = new Set([
+	'vector',
+	'halfvec',
+	'sparsevec',
+	'tsvector',
+	'tsquery',
+	'bytea',
+	'base64encodedbinary',
+	'pglsn',
+	'pg_lsn',
+	'oid',
+	'xid',
+	'xid8',
+	'cid',
+	'tid',
+]);
+const PG_REG_TYPE_RE = /^reg[a-z]+$/;
+
+/**
+ * True for non-human-editable / internal Postgres columns (`vector`, `halfvec`,
+ * `sparsevec`, `tsvector`, `tsquery`, `bytea`, `pg_lsn`, `oid`, `xid`, `cid`,
+ * `reg*`) skipped from record forms by default.
+ */
+export function isNonEditableColumn(column: ColumnModel): boolean {
+	if (column.value.kind === 'file' || column.value.file !== null) return false;
+	if (NON_EDITABLE_VALUE_KINDS.has(column.value.kind)) return true;
+	const normalized = column.value.typeName.toLowerCase();
+	return NON_EDITABLE_TYPE_NAMES.has(normalized) || PG_REG_TYPE_RE.test(normalized);
 }
 
 /**
@@ -71,7 +108,7 @@ export interface BuildModelFormSpecOptions {
 export function buildModelFormSpec(model: TableModel, mode: ModelFormMode, options: BuildModelFormSpecOptions = {}): ModelFormSpec {
 	const lockedFields = new Set(model.primaryKey);
 	const fields: ModelFormField[] = model.columns
-		.filter((column) => column.readable)
+		.filter((column) => column.readable && (options.includeNonEditableFields || !isNonEditableColumn(column)))
 		.map((column) => {
 			const { cellType, readOnlyReason } = resolveModelCellRoute({
 				column,

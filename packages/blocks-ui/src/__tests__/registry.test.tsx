@@ -500,4 +500,107 @@ describe('defaultBlockRegistry', () => {
 			}),
 		);
 	});
+
+	it('supports searching, selecting, and creating across relational, polymorphic, avatar, media-option, and autocomplete pickers', () => {
+		const onChange = vi.fn();
+		const onAction = vi.fn();
+		render(
+			<DocumentRenderer
+				document={form(
+					{
+						type: 'RelationPicker',
+						key: 'project_id',
+						props: {
+							name: 'project_id',
+							label: 'Project',
+							targetTable: 'projects',
+							allowCreate: true,
+							options: [
+								{ value: 'prj_1', label: 'Apollo Launch', subtitle: 'Q2 release' },
+								{ value: 'prj_2', label: 'Mercury API', subtitle: 'Core platform' },
+							],
+						},
+						actions: {
+							create: { type: 'handler', handler: 'createProject' },
+						},
+						children: [],
+					},
+					field('PolymorphicRef', {
+						name: 'target_ref',
+						label: 'Linked object',
+						targets: [
+							{
+								table: 'orders',
+								label: 'Orders',
+								options: [{ value: 'ord_101', label: 'Order #101', subtitle: 'Acme Corp' }],
+							},
+							{
+								table: 'tickets',
+								label: 'Tickets',
+								options: [{ value: 'tkt_42', label: 'Login timeout', subtitle: 'High priority' }],
+							},
+						],
+					}),
+					field('AvatarPicker', {
+						name: 'members',
+						label: 'Members',
+						multiple: true,
+						options: [
+							{ value: 'ada', label: 'Ada Lovelace', subtitle: 'ada@analytical.io' },
+							{ value: 'grace', label: 'Grace Hopper', subtitle: 'grace@navy.mil' },
+						],
+					}),
+					field('MediaOptionPicker', {
+						name: 'template',
+						label: 'Template',
+						options: [
+							{ value: 'tpl_crm', label: 'CRM Workspace', subtitle: 'Contacts & deals', badge: 'Starter' },
+							{ value: 'tpl_inv', label: 'Inventory Hub', subtitle: 'Warehouses & SKUs' },
+						],
+					}),
+					field('Autocomplete', {
+						name: 'tag_name',
+						label: 'Tag',
+						creatable: true,
+						options: [{ value: 'billing', label: 'Billing' }],
+					}),
+				)}
+				registry={defaultBlockRegistry}
+				onChange={onChange}
+				onAction={onAction}
+			/>,
+		);
+
+		// RelationPicker: open, search, and select
+		fireEvent.click(screen.getByLabelText(/Project/));
+		fireEvent.change(screen.getByPlaceholderText('Search projects…'), { target: { value: 'Mercury' } });
+		fireEvent.click(screen.getByRole('option', { name: /Mercury API/ }));
+		expect(onChange).toHaveBeenLastCalledWith(expect.objectContaining({ project_id: 'prj_2' }));
+
+		// PolymorphicRef: open, filter table, select { table, id }
+		fireEvent.click(screen.getByLabelText(/Linked object/));
+		fireEvent.click(screen.getByRole('button', { name: 'Tickets' }));
+		fireEvent.click(screen.getByRole('option', { name: /Login timeout/ }));
+		expect(onChange).toHaveBeenLastCalledWith(
+			expect.objectContaining({ target_ref: { table: 'tickets', id: 'tkt_42' } }),
+		);
+
+		// AvatarPicker (multi): open, search by email, toggle member
+		fireEvent.click(screen.getByLabelText(/Members/));
+		fireEvent.change(screen.getByPlaceholderText('Search people…'), { target: { value: 'grace@navy' } });
+		fireEvent.click(screen.getByRole('option', { name: /Grace Hopper/ }));
+		expect(onChange).toHaveBeenLastCalledWith(expect.objectContaining({ members: ['grace'] }));
+
+		// MediaOptionPicker: open and select
+		fireEvent.click(screen.getByLabelText(/Template/));
+		fireEvent.click(screen.getByRole('option', { name: /CRM Workspace/ }));
+		expect(onChange).toHaveBeenLastCalledWith(expect.objectContaining({ template: 'tpl_crm' }));
+
+		// Autocomplete: type a new value and create it
+		const autoInput = screen.getByLabelText(/Tag/) as HTMLInputElement;
+		fireEvent.focus(autoInput);
+		fireEvent.change(autoInput, { target: { value: 'enterprise-sso' } });
+		fireEvent.click(screen.getByRole('option', { name: /Create "enterprise-sso"/ }));
+		expect(onChange).toHaveBeenLastCalledWith(expect.objectContaining({ tag_name: 'enterprise-sso' }));
+	});
 });

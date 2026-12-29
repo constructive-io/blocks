@@ -43,14 +43,39 @@ export const uiFieldOptionSchema = z.union([
 	z.object({
 		value: primitiveOptionSchema,
 		label: z.string().optional(),
+		subtitle: z.string().optional(),
+		badge: z.string().optional(),
 		tone: uiToneSchema.optional(),
 		icon: z.string().optional(),
 		avatarUrl: z.string().optional(),
+		imageUrl: z.string().optional(),
 		initials: z.string().optional(),
 		href: z.string().optional(),
+		table: z.string().optional(),
 		disabled: z.boolean().optional(),
 	}),
 ]);
+
+export const uiRelationBindingSchema = z.object({
+	table: z.string().optional(),
+	field: z.string().optional(),
+	valueField: z.string().optional(),
+	labelField: z.string().optional(),
+	subtitleField: z.string().optional(),
+	avatarField: z.string().optional(),
+	imageField: z.string().optional(),
+});
+
+export const uiPolymorphicTargetSchema = z.object({
+	table: z.string(),
+	label: z.string().optional(),
+	valueField: z.string().optional(),
+	labelField: z.string().optional(),
+	subtitleField: z.string().optional(),
+	avatarField: z.string().optional(),
+	imageField: z.string().optional(),
+	options: z.array(uiFieldOptionSchema).optional(),
+});
 
 export const uiNodePropsSchema = nodePropsSchema.extend({
 	fieldId: z.string().optional(),
@@ -63,6 +88,8 @@ export const uiNodePropsSchema = nodePropsSchema.extend({
 	disabled: z.boolean().optional(),
 	readOnly: z.boolean().optional(),
 	error: z.string().optional(),
+	valid: z.boolean().optional(),
+	suffix: z.string().optional(),
 	defaultValue: z
 		.union([
 			z.string(),
@@ -75,6 +102,19 @@ export const uiNodePropsSchema = nodePropsSchema.extend({
 		.optional(),
 	constraints: uiNodeConstraintsSchema.optional(),
 	options: z.array(uiFieldOptionSchema).optional(),
+	multiple: z.boolean().optional(),
+	searchable: z.boolean().optional(),
+	creatable: z.boolean().optional(),
+	allowCreate: z.boolean().optional(),
+	createLabel: z.string().optional(),
+	relation: z.union([z.string(), uiRelationBindingSchema]).optional(),
+	targetTable: z.string().optional(),
+	valueField: z.string().optional(),
+	labelField: z.string().optional(),
+	subtitleField: z.string().optional(),
+	avatarField: z.string().optional(),
+	imageField: z.string().optional(),
+	targets: z.array(uiPolymorphicTargetSchema).optional(),
 	orientation: fieldOrientationSchema.optional(),
 	width: fieldWidthSchema.optional(),
 	gap: rowGapSchema.optional(),
