@@ -50,7 +50,13 @@ function matchesAccept(file: File, accept: string | undefined): boolean {
 		if (token.startsWith('.')) return name.endsWith(token);
 		if (token.endsWith('/*')) {
 			const prefix = token.slice(0, -1);
-			if (mime) return mime.startsWith(prefix);
+			if (mime) {
+				if (mime.startsWith(prefix)) return true;
+				if (prefix === 'audio/' && (mime === 'video/webm' || mime === 'application/ogg')) {
+					return true;
+				}
+				return false;
+			}
 			if (prefix === 'audio/') return /\.(mp3|wav|m4a|ogg|oga|webm|flac|aac)$/.test(name);
 			return false;
 		}
