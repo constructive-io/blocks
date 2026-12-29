@@ -134,7 +134,6 @@ export {
 	AssigneeFieldInput,
 	TeamFieldInput,
 	RatingInput,
-	ColorFieldInput,
 	SegmentedControl,
 	RichTextFieldInput,
 	AttachmentDropzone,
@@ -161,7 +160,6 @@ export {
 	type AssigneeFieldInputProps,
 	type TeamFieldInputProps,
 	type RatingInputProps,
-	type ColorFieldInputProps,
 	type SegmentedControlProps,
 	type RichTextFieldInputProps,
 	type AttachmentDropzoneProps,
@@ -250,6 +248,7 @@ export {
 	type LegacyFieldProps,
 	type StructuralFieldProps,
 } from './components/field';
+export * from './components/color-fields';
 export { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from './components/empty';
 
 // Overlay components

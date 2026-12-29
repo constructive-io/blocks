@@ -145,6 +145,21 @@ export default function DocumentsPage() {
       </DocSection>
 
       <DocSection
+        description="An interactive picker, a compact swatch input, a swatch row, and a palette token select that stays readable in light and dark themes."
+        id="color-fields"
+        title="Color fields"
+      >
+        <ApplicationBlockShowcasePreview
+          block={{
+            title: 'Color fields',
+            previewHeight: 1180,
+            previewDescription: '',
+          }}
+          previewPath={withBase('/blocks/documents/color-fields/')}
+        />
+      </DocSection>
+
+      <DocSection
         description="Four packages, each replaceable: the document format, a JSON Schema converter, the renderer, and the default widget registry."
         id="installation"
         title="Installation"

@@ -38,6 +38,7 @@ import {
 	TabsBlock,
 } from './containers';
 import { FormStepBlock, FormWizardBlock } from './form-wizard';
+import { ColorPickerBlock, ColorTokenFieldBlock } from './color-widgets';
 import {
 	AnchorPointFieldBlock,
 	CameraAngleFieldBlock,
@@ -65,7 +66,6 @@ import {
 	CheckboxBlock,
 	CheckboxGroupBlock,
 	CodeBlock,
-	ColorPickerBlock,
 	CurrencyInputBlock,
 	DatePickerBlock,
 	DateRangePickerBlock,
@@ -139,6 +139,7 @@ export const widgetRegistry: BlockRegistry = {
 	TeamPicker: TeamPickerBlock,
 	RatingInput: RatingInputBlock,
 	ColorPicker: ColorPickerBlock,
+	ColorTokenField: ColorTokenFieldBlock,
 	SegmentedControl: SegmentedControlBlock,
 	RichTextEditor: RichTextEditorBlock,
 	CodeEditor: CodeBlock,

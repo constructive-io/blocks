@@ -62,7 +62,7 @@ control), and named layout/tone tokens (`width`, `gap`, `align`, `spacing`,
 |---|---|
 | Text & contact | `Input` (`text`, `email`, `password`, `url`, `tel`, `search`), `PhoneInput`, `Textarea` |
 | Numbers & dates | `NumberInput`, `QuantityInput`, `CurrencyInput`, `SliderInput`, `DatePicker`, `TimePicker`, `DateTimePicker`, `DateRangePicker` |
-| Choices & relationships | `Select` (supports per-option `tone` status-dot pills), `TagInput`, `RelationPicker`, `AssigneePicker`, `TeamPicker`, `Switch`, `RadioGroup`, `Checkbox`, `CheckboxGroup`, `RatingInput`, `ColorPicker`, `SegmentedControl` |
+| Choices & relationships | `Select` (supports per-option `tone` status-dot pills), `TagInput`, `RelationPicker`, `AssigneePicker`, `TeamPicker`, `Switch`, `RadioGroup`, `Checkbox`, `CheckboxGroup`, `RatingInput`, `ColorPicker` (`variant`: `popover`, `inline`; `alpha`), `ColorTokenField` (`variant`: `tokens`, `input`, `swatches`), `SegmentedControl` |
 | Content & files | `RichTextEditor`, `FileUpload`, `ImageUpload`, `JsonEditor`, `CodeEditor`, `MarkdownEditor`, `LocationInput` |
 | Translations | `TranslationsField` (wraps one field node), with the form-level `FormLocaleProvider` container and `LocaleSwitcher` bar |
 | Shared field states | `required`, `error`, `readOnly` (lock icon + muted surface), `disabled`, `hidden` |

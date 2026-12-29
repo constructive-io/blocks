@@ -2880,6 +2880,55 @@
       ]
     },
     {
+      "name": "color-fields",
+      "type": "registry:ui",
+      "title": "Color Fields",
+      "description": "Color picker with a draggable saturation and brightness area, hue and opacity sliders, HEX, RGB, and HSL editing, plus a swatch input, swatch row, and theme-safe palette token select.",
+      "categories": [
+        "form"
+      ],
+      "docs": "Import: `import { ColorPickerField, ColorTokenField, ColorSwatchInput } from '@/components/ui/color-fields'`",
+      "dependencies": [
+        "lucide-react"
+      ],
+      "registryDependencies": [
+        "cn",
+        "form-fields",
+        "popover",
+        "use-controllable-state"
+      ],
+      "files": [
+        {
+          "path": "registry/constructive/ui/color-fields/color-utils.ts",
+          "type": "registry:ui"
+        },
+        {
+          "path": "registry/constructive/ui/color-fields/color-tones.ts",
+          "type": "registry:ui"
+        },
+        {
+          "path": "registry/constructive/ui/color-fields/color-parts.tsx",
+          "type": "registry:ui"
+        },
+        {
+          "path": "registry/constructive/ui/color-fields/color-panel.tsx",
+          "type": "registry:ui"
+        },
+        {
+          "path": "registry/constructive/ui/color-fields/color-picker-field.tsx",
+          "type": "registry:ui"
+        },
+        {
+          "path": "registry/constructive/ui/color-fields/color-token-field.tsx",
+          "type": "registry:ui"
+        },
+        {
+          "path": "registry/constructive/ui/color-fields/index.ts",
+          "type": "registry:ui"
+        }
+      ]
+    },
+    {
       "name": "input-group",
       "type": "registry:ui",
       "title": "Input Group",

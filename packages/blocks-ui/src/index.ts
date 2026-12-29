@@ -43,7 +43,6 @@ export {
 	CheckboxBlock,
 	CheckboxGroupBlock,
 	CodeBlock,
-	ColorPickerBlock,
 	CurrencyInputBlock,
 	DatePickerBlock,
 	DateRangePickerBlock,
@@ -109,3 +108,4 @@ export {
 	WeeklyScheduleBlock,
 } from './logic-widgets';
 export { FormLocaleProviderBlock, LocaleSwitcherBlock, TranslationsFieldBlock } from './locale-widgets';
+export { ColorPickerBlock, ColorTokenFieldBlock } from './color-widgets';
