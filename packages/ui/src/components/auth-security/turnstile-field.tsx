@@ -9,8 +9,17 @@ import { Button } from '../button';
 import { Spinner } from '../spinner';
 
 export type TurnstileStatus = 'idle' | 'pending' | 'verified' | 'error' | 'expired';
+export type CaptchaProvider = 'turnstile' | 'hcaptcha' | 'recaptcha';
+
+const PROVIDER_NAMES: Record<CaptchaProvider, string> = {
+	turnstile: 'Turnstile',
+	hcaptcha: 'hCaptcha',
+	recaptcha: 'reCAPTCHA',
+};
 
 export interface TurnstileFieldProps {
+	/** Challenge provider shown in the widget. Defaults to `turnstile`. */
+	provider?: CaptchaProvider;
 	/** Cloudflare Turnstile site key (passed to a host adapter or displayed in diagnostics). */
 	siteKey?: string;
 	/** Optional Turnstile action identifier (e.g. "submit-form", "login"). */
@@ -67,6 +76,7 @@ export function TurnstileField({
 	id,
 	name,
 	className,
+	provider = 'turnstile',
 }: TurnstileFieldProps) {
 	const [token, setToken] = useControllableState<string | null>({
 		prop: value,
@@ -128,6 +138,7 @@ export function TurnstileField({
 		<div
 			data-slot="turnstile-field"
 			data-status={status}
+			data-provider={provider}
 			data-site-key={siteKey}
 			className={cn(
 				'flex w-full items-center justify-between gap-3 rounded-lg border bg-background px-3.5 shadow-2xs transition-colors dark:bg-input/32',
@@ -242,9 +253,9 @@ export function TurnstileField({
 
 				<div className="flex flex-col items-end text-right leading-none">
 					<div className="flex items-center gap-1">
-						<CloudflareMark className="h-3.5 w-5" />
+						{provider === 'turnstile' ? <CloudflareMark className="h-3.5 w-5" /> : null}
 						<span className="text-[11px] font-semibold tracking-tight text-foreground">
-							Turnstile
+							{PROVIDER_NAMES[provider]}
 						</span>
 					</div>
 					{!compact ? (
@@ -258,3 +269,7 @@ export function TurnstileField({
 		</div>
 	);
 }
+
+/** Provider-neutral name for the bot challenge widget. */
+export const BotChallengeField = TurnstileField;
+export type BotChallengeFieldProps = TurnstileFieldProps;

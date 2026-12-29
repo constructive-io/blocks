@@ -145,6 +145,21 @@ export default function DocumentsPage() {
       </DocSection>
 
       <DocSection
+        description="ContactVerification (phone or email plus a code), AuthGate (password, passkey, or phone sign-up), StepUpGate (authenticator, text, or recovery code), and BotChallenge. Each node only collects a proof: validateVerificationGates from blocks-schema rejects a document whose challenge has no matching gate on the server."
+        id="auth-verification"
+        title="Auth & verification"
+      >
+        <ApplicationBlockShowcasePreview
+          block={{
+            title: 'Auth & verification',
+            previewHeight: 980,
+            previewDescription: '',
+          }}
+          previewPath={withBase('/blocks/documents/auth-verification/')}
+        />
+      </DocSection>
+
+      <DocSection
         description="An interactive picker, a compact swatch input, a swatch row, and a palette token select that stays readable in light and dark themes."
         id="color-fields"
         title="Color fields"

@@ -1,7 +1,7 @@
 'use client';
 
 import * as React from 'react';
-import { ArrowRightIcon, EyeIcon, EyeOffIcon, LockIcon } from 'lucide-react';
+import { ArrowRightIcon, EyeIcon, EyeOffIcon, KeyRoundIcon, LockIcon } from 'lucide-react';
 
 import { cn } from '../../lib/utils';
 import { Alert, AlertDescription } from '../alert';
@@ -11,6 +11,7 @@ import { Input } from '../input';
 import { Label } from '../label';
 import { Separator } from '../separator';
 import { Spinner } from '../spinner';
+import { ContactVerification } from './contact-verification';
 
 export type AuthProviderId = 'google' | 'github' | 'apple' | (string & {});
 
@@ -22,6 +23,12 @@ export interface AuthProviderOption {
 export interface AuthGateCredentials {
 	email: string;
 	password: string;
+}
+
+export interface AuthGatePhoneCredentials {
+	/** E.164 phone number. */
+	phone: string;
+	code: string;
 }
 
 export interface AuthGateProps {
@@ -43,6 +50,17 @@ export interface AuthGateProps {
 	submitLabel?: string;
 	onProviderClick?: (providerId: AuthProviderId) => void | Promise<void>;
 	onSignIn?: (credentials: AuthGateCredentials) => void | Promise<void>;
+	/** Show a passkey button. Defaults to `false`. */
+	showPasskey?: boolean;
+	passkeyLabel?: string;
+	/** Starts the host's WebAuthn ceremony. */
+	onPasskey?: () => void | Promise<void>;
+	/** Show phone sign-up or sign-in with a texted code. Defaults to `false`. */
+	showPhone?: boolean;
+	/** Asks the host to text a code to the phone number. */
+	onPhoneSendCode?: (phone: string) => void | Promise<void>;
+	/** Signs the visitor up or in once the texted code is entered. */
+	onPhoneVerify?: (credentials: AuthGatePhoneCredentials) => void | Promise<void>;
 	pending?: boolean;
 	error?: string | null;
 	disabled?: boolean;
@@ -114,6 +132,12 @@ export function AuthGate({
 	submitLabel = 'Sign in',
 	onProviderClick,
 	onSignIn,
+	showPasskey = false,
+	passkeyLabel = 'Continue with a passkey',
+	onPasskey,
+	showPhone = false,
+	onPhoneSendCode,
+	onPhoneVerify,
 	pending: controlledPending = false,
 	error: controlledError,
 	disabled = false,
@@ -135,6 +159,19 @@ export function AuthGate({
 	const isBusy = disabled || controlledPending || submitting;
 	const errorMessage = controlledError ?? internalError;
 	const loginHref = buildLoginHref(loginPath, nextPath);
+
+	const runPasskey = async () => {
+		if (isBusy) return;
+		setInternalError(null);
+		setSubmitting(true);
+		try {
+			await onPasskey?.();
+		} catch (err) {
+			setInternalError(err instanceof Error ? err.message : 'Passkey sign-in failed.');
+		} finally {
+			setSubmitting(false);
+		}
+	};
 
 	const handleSubmit = async () => {
 		if (isBusy) return;
@@ -173,8 +210,20 @@ export function AuthGate({
 			</CardHeader>
 
 			<CardContent className="grid gap-4">
-				{providers.length > 0 ? (
+				{providers.length > 0 || showPasskey ? (
 					<div className="grid gap-2">
+						{showPasskey ? (
+							<Button
+								type="button"
+								variant="outline"
+								disabled={isBusy}
+								onClick={() => void runPasskey()}
+								className="h-10 w-full justify-center gap-2.5 rounded-lg border-input bg-background text-foreground shadow-2xs hover:bg-muted/50 dark:bg-input/32 dark:hover:bg-input/56"
+							>
+								<KeyRoundIcon className="size-4 shrink-0" aria-hidden="true" />
+								<span>{passkeyLabel}</span>
+							</Button>
+						) : null}
 						{providers.map((provider) => (
 							<Button
 								key={provider.id}
@@ -191,7 +240,7 @@ export function AuthGate({
 					</div>
 				) : null}
 
-				{providers.length > 0 && showEmailPassword ? (
+				{(providers.length > 0 || showPasskey) && showEmailPassword ? (
 					<div className="relative flex items-center">
 						<Separator className="flex-1" />
 						<span className="px-2.5 text-[11px] font-medium uppercase tracking-wider text-muted-foreground">
@@ -283,6 +332,35 @@ export function AuthGate({
 							)}
 						</Button>
 					</div>
+				) : null}
+				{showPhone ? (
+					<>
+						{providers.length > 0 || showPasskey || showEmailPassword ? (
+							<div className="relative flex items-center">
+								<Separator className="flex-1" />
+								<span className="px-2.5 text-[11px] font-medium uppercase tracking-wider text-muted-foreground">
+									or phone
+								</span>
+								<Separator className="flex-1" />
+							</div>
+						) : null}
+						<ContactVerification
+							channel="sms"
+							disabled={isBusy}
+							onSendCode={onPhoneSendCode ? (phone) => onPhoneSendCode(phone) : undefined}
+							onVerify={
+								onPhoneVerify
+									? ({ destination, code }) => onPhoneVerify({ phone: destination, code })
+									: undefined
+							}
+						/>
+					</>
+				) : null}
+
+				{!showEmailPassword && errorMessage ? (
+					<Alert variant="destructive">
+						<AlertDescription>{errorMessage}</AlertDescription>
+					</Alert>
 				) : null}
 			</CardContent>
 

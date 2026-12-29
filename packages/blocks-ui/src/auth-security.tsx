@@ -11,6 +11,8 @@ import {
 	AccessControlField,
 	ApiKeyField,
 	AuthGate,
+	ContactVerification,
+	StepUpGate,
 	DEFAULT_ACCESS_CONTROL_VALUE,
 	MagicLinkCard,
 	OtpInput,
@@ -19,6 +21,10 @@ import {
 	type AccessControlValue,
 	type ApiKeyScopeOption,
 	type AuthProviderOption,
+	type CaptchaProvider,
+	type ContactVerificationStatus,
+	type ContactVerificationValue,
+	type StepUpMethod,
 	type OtpChannel,
 	type TurnstileStatus,
 	type VerificationGateKey,
@@ -91,6 +97,9 @@ function readScopes(props: UINodeProps): Array<string | ApiKeyScopeOption> | und
 
 const VALID_CHANNELS = new Set<OtpChannel>(['email', 'sms', 'totp']);
 const VALID_TURNSTILE_STATUSES = new Set<TurnstileStatus>(['idle', 'pending', 'verified', 'error', 'expired']);
+const VALID_CAPTCHA_PROVIDERS = new Set<CaptchaProvider>(['turnstile', 'hcaptcha', 'recaptcha']);
+const VALID_CONTACT_STATUSES = new Set<ContactVerificationStatus>(['idle', 'sending', 'sent', 'verifying', 'verified']);
+const VALID_STEP_UP_METHODS = new Set<StepUpMethod>(['totp', 'sms', 'email', 'backup']);
 const VALID_GATES = new Set<VerificationGateKey>(['turnstile', 'emailOtp', 'smsOtp', 'magicLink', 'totp']);
 
 function isAccessControlValue(value: unknown): value is AccessControlValue {
@@ -109,6 +118,11 @@ export function TurnstileFieldBlock({ node, props }: BlockProps) {
 	const verifyAction = node.actions?.verify;
 	const siteKey = str(props, 'siteKey');
 	const turnstileAction = str(props, 'action');
+	const rawProvider = str(props, 'provider');
+	const provider =
+		rawProvider && VALID_CAPTCHA_PROVIDERS.has(rawProvider as CaptchaProvider)
+			? (rawProvider as CaptchaProvider)
+			: 'turnstile';
 	const rawStatus = str(props, 'status');
 	const status = rawStatus && VALID_TURNSTILE_STATUSES.has(rawStatus as TurnstileStatus)
 		? (rawStatus as TurnstileStatus)
@@ -120,6 +134,7 @@ export function TurnstileFieldBlock({ node, props }: BlockProps) {
 				id={field.id}
 				name={field.name}
 				siteKey={siteKey}
+				provider={provider}
 				action={turnstileAction}
 				label={str(props, 'challengeLabel') ?? 'Verify you are human'}
 				compact={Boolean(props.compact)}
@@ -135,6 +150,7 @@ export function TurnstileFieldBlock({ node, props }: BlockProps) {
 										params: {
 											...verifyAction.params,
 											siteKey,
+											provider,
 											action: turnstileAction,
 											field: field.name,
 										},
@@ -296,6 +312,9 @@ export function AuthGateBlock({ node, props, children }: BlockProps) {
 	const { onAction, mode } = useRenderer();
 	const signInAction = node.actions?.signIn;
 	const providerAction = node.actions?.provider;
+	const passkeyAction = node.actions?.passkey;
+	const phoneSendAction = node.actions?.phoneSendCode;
+	const phoneVerifyAction = node.actions?.phoneVerify;
 
 	return (
 		<AuthGate
@@ -307,6 +326,25 @@ export function AuthGateBlock({ node, props, children }: BlockProps) {
 			providers={readProviders(props)}
 			showEmailPassword={props.showEmailPassword !== false}
 			showLoginLink={props.showLoginLink !== false}
+			showPasskey={props.showPasskey === true}
+			passkeyLabel={str(props, 'passkeyLabel')}
+			onPasskey={passkeyAction ? () => onAction?.(passkeyAction, 'passkey') : undefined}
+			showPhone={props.showPhone === true}
+			onPhoneSendCode={
+				phoneSendAction
+					? (phone) =>
+							onAction?.({ ...phoneSendAction, params: { ...phoneSendAction.params, phone } }, 'phoneSendCode')
+					: undefined
+			}
+			onPhoneVerify={
+				phoneVerifyAction
+					? (credentials) =>
+							onAction?.(
+								{ ...phoneVerifyAction, params: { ...phoneVerifyAction.params, ...credentials } },
+								'phoneVerify',
+							)
+					: undefined
+			}
 			loginLinkLabel={str(props, 'loginLinkLabel')}
 			submitLabel={str(props, 'submitLabel')}
 			error={str(props, 'error')}
@@ -338,6 +376,114 @@ export function AuthGateBlock({ node, props, children }: BlockProps) {
 }
 
 export const SignInPromptBlock = AuthGateBlock;
+
+/** Provider-neutral captcha node; `TurnstileField` stays as the Cloudflare-named alias. */
+export const BotChallengeBlock = TurnstileFieldBlock;
+
+function readContactValue(value: unknown): ContactVerificationValue | null {
+	if (!value || typeof value !== 'object') return null;
+	const record = value as Record<string, unknown>;
+	if (record.channel !== 'sms' && record.channel !== 'email') return null;
+	return {
+		channel: record.channel,
+		destination: typeof record.destination === 'string' ? record.destination : '',
+		code: typeof record.code === 'string' ? record.code : '',
+	};
+}
+
+/**
+ * Collects a phone number or email address and the code sent to it. The field
+ * value is the proof `{ channel, destination, code }` that the server's
+ * `VerifyOtp` gate checks on submit.
+ */
+export function ContactVerificationBlock({ node, props }: BlockProps) {
+	const field = useNodeField(props);
+	const { onAction } = useRenderer();
+	const channel = str(props, 'channel') === 'email' ? 'email' : 'sms';
+	const rawStatus = str(props, 'status');
+	const status =
+		rawStatus && VALID_CONTACT_STATUSES.has(rawStatus as ContactVerificationStatus)
+			? (rawStatus as ContactVerificationStatus)
+			: undefined;
+	const sendAction = node.actions?.sendCode;
+	const verifyAction = node.actions?.verify;
+
+	return (
+		<FieldShell props={props} id={field.id} error={field.error}>
+			<ContactVerification
+				id={field.id}
+				channel={channel}
+				value={readContactValue(field.value)}
+				onChange={(next) => field.setValue(next)}
+				status={status}
+				codeLength={num(props, 'length') ?? 6}
+				resendCooldownSeconds={num(props, 'resendCooldownSeconds') ?? 30}
+				placeholder={field.placeholder}
+				sendLabel={str(props, 'sendLabel')}
+				onSendCode={
+					sendAction
+						? (destination) =>
+								onAction?.(
+									{ ...sendAction, params: { ...sendAction.params, channel, destination, field: field.name } },
+									'sendCode',
+								)
+						: undefined
+				}
+				onVerify={
+					verifyAction
+						? (proof) =>
+								onAction?.(
+									{ ...verifyAction, params: { ...verifyAction.params, ...proof, field: field.name } },
+									'verify',
+								)
+						: undefined
+				}
+				error={field.error}
+				disabled={field.disabled}
+			/>
+		</FieldShell>
+	);
+}
+
+/**
+ * Hides its children until the host reports a fresh second-factor check. The
+ * host sets `verified` from the server's `VerifyStepUp` gate; the node only
+ * collects the code.
+ */
+export function StepUpGateBlock({ node, props, children }: BlockProps) {
+	const { onAction, mode } = useRenderer();
+	const methods = stringList(props, 'methods')?.filter((method): method is StepUpMethod =>
+		VALID_STEP_UP_METHODS.has(method as StepUpMethod),
+	);
+	const sendAction = node.actions?.sendCode;
+	const verifyAction = node.actions?.verify;
+
+	return (
+		<StepUpGate
+			verified={props.verified === true}
+			title={str(props, 'title')}
+			description={str(props, 'description')}
+			methods={methods && methods.length > 0 ? methods : undefined}
+			destination={str(props, 'destination')}
+			codeLength={num(props, 'length') ?? 6}
+			submitLabel={str(props, 'submitLabel')}
+			error={str(props, 'error')}
+			disabled={Boolean(props.disabled) || mode === 'edit'}
+			onSendCode={
+				sendAction
+					? (method) => onAction?.({ ...sendAction, params: { ...sendAction.params, method } }, 'sendCode')
+					: undefined
+			}
+			onVerify={
+				verifyAction
+					? (proof) => onAction?.({ ...verifyAction, params: { ...verifyAction.params, ...proof } }, 'verify')
+					: undefined
+			}
+		>
+			{children}
+		</StepUpGate>
+	);
+}
 
 export function TotpSetupCardBlock({ node, props }: BlockProps) {
 	const { onAction, mode } = useRenderer();

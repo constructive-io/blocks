@@ -996,4 +996,108 @@ describe('defaultBlockRegistry', () => {
 		fireEvent.change(slider, { target: { value: '500' } });
 		expect(onChange).toHaveBeenLastCalledWith(expect.objectContaining({ budget: 500 }));
 	});
+
+	it('collects contact, sign-in and step-up proofs and hands each to the host', async () => {
+		const onAction = vi.fn();
+		const onChange = vi.fn();
+		const build = (state: { authenticated: boolean; verified: boolean }) =>
+			doc({
+				type: 'AuthGate',
+				key: 'gate',
+				props: { authenticated: state.authenticated, showEmailPassword: false, showPasskey: true, showLoginLink: false },
+				actions: { passkey: { type: 'handler', handler: 'passkeySignIn' } },
+				children: [
+					{
+						type: 'Form',
+						key: 'form',
+						props: {},
+						children: [
+							{
+								type: 'ContactVerification',
+								key: 'email',
+								props: { name: 'email', label: 'Work email', channel: 'email' },
+								actions: { sendCode: { type: 'handler', handler: 'sendEmailCode' } },
+								children: [],
+							},
+							{
+								type: 'BotChallenge',
+								key: 'captcha',
+								props: { name: 'captcha_token', label: 'Verification', provider: 'hcaptcha' },
+								children: [],
+							},
+							{
+								type: 'StepUpGate',
+								key: 'step-up',
+								props: { verified: state.verified, methods: ['backup'] },
+								actions: { verify: { type: 'handler', handler: 'verifyStepUp' } },
+								children: [{ type: 'Markdown', key: 'secret', props: { content: 'Payout details' }, children: [] }],
+							},
+						],
+					},
+				],
+			});
+		const view = (state: { authenticated: boolean; verified: boolean }) => (
+			<DocumentRenderer
+				document={build(state)}
+				registry={defaultBlockRegistry}
+				onAction={onAction}
+				onChange={onChange}
+			/>
+		);
+
+		const { rerender } = render(view({ authenticated: false, verified: false }));
+
+		// Nothing behind the auth gate renders until the host says the visitor is signed in.
+		expect(screen.queryByLabelText('Work email')).toBeNull();
+		fireEvent.click(screen.getByRole('button', { name: /Continue with a passkey/i }));
+		await waitFor(() =>
+			expect(onAction).toHaveBeenCalledWith(expect.objectContaining({ handler: 'passkeySignIn' }), 'passkey'),
+		);
+
+		rerender(view({ authenticated: true, verified: false }));
+		expect(screen.getByText('hCaptcha')).toBeDefined();
+		expect(screen.queryByText('Payout details')).toBeNull();
+
+		// A malformed address never reaches the host.
+		const email = screen.getByLabelText('Work email');
+		fireEvent.change(email, { target: { value: 'not-an-email' } });
+		fireEvent.click(screen.getByRole('button', { name: /Email me a code/i }));
+		expect(await screen.findByText('Enter a valid email address.')).toBeDefined();
+		expect(onAction).not.toHaveBeenCalledWith(expect.objectContaining({ handler: 'sendEmailCode' }), 'sendCode');
+
+		fireEvent.change(email, { target: { value: 'dan@constructive.io' } });
+		fireEvent.click(screen.getByRole('button', { name: /Email me a code/i }));
+		await waitFor(() =>
+			expect(onAction).toHaveBeenCalledWith(
+				expect.objectContaining({
+					handler: 'sendEmailCode',
+					params: { channel: 'email', destination: 'dan@constructive.io', field: 'email' },
+				}),
+				'sendCode',
+			),
+		);
+
+		// The entered code joins the destination in the field value the server gate reads.
+		const code = await screen.findByLabelText(/Email verification code/i);
+		fireEvent.change(code, { target: { value: '424242' } });
+		await waitFor(() =>
+			expect(onChange).toHaveBeenCalledWith(
+				expect.objectContaining({ email: { channel: 'email', destination: 'dan@constructive.io', code: '424242' } }),
+			),
+		);
+
+		// Step-up content stays hidden until the host confirms the proof.
+		fireEvent.change(screen.getByLabelText('Recovery code'), { target: { value: 'abcd-1234' } });
+		fireEvent.click(screen.getByRole('button', { name: 'Verify' }));
+		await waitFor(() =>
+			expect(onAction).toHaveBeenCalledWith(
+				expect.objectContaining({ handler: 'verifyStepUp', params: { method: 'backup', code: 'abcd-1234' } }),
+				'verify',
+			),
+		);
+		expect(screen.queryByText('Payout details')).toBeNull();
+
+		rerender(view({ authenticated: true, verified: true }));
+		expect(screen.getByText('Payout details')).toBeDefined();
+	});
 });

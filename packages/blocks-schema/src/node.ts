@@ -79,6 +79,8 @@ export const WIDGET_NODE_TYPES = [
 	'LocationInput',
 	'TurnstileField',
 	'OtpInput',
+	'ContactVerification',
+	'BotChallenge',
 	'AccessControlField',
 	'ApiKeyField',
 	'FloorPlanField',
@@ -156,6 +158,7 @@ export const CONTAINER_NODE_TYPES = [
 	'Tab',
 	'AuthGate',
 	'SignInPrompt',
+	'StepUpGate',
 	'FormLocaleProvider',
 ] as const;
 
