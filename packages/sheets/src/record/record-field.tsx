@@ -336,9 +336,9 @@ function BooleanValue({ name, column, value, describedBy, onSave }: {
 					<label
 						key={choice.label}
 						className={cn(
-							'flex h-7.5 cursor-pointer items-center justify-center rounded-md px-3 text-xs font-medium transition-colors select-none focus-within:ring-2 focus-within:ring-ring/40',
+							'flex h-7.5 cursor-pointer items-center justify-center rounded-md px-3 text-xs font-medium transition-colors select-none focus-within:ring-2 focus-within:ring-ring/40 has-[:focus-visible]:forced-colors:outline-2 has-[:focus-visible]:forced-colors:outline-offset-1 has-[:focus-visible]:forced-colors:outline-[Highlight]',
 							selected
-								? 'bg-background text-foreground ring-border/60 shadow-xs ring-1'
+								? 'bg-background text-foreground ring-border/60 shadow-xs ring-1 forced-colors:border forced-colors:border-[Highlight] forced-colors:bg-[Highlight] forced-colors:text-[HighlightText]'
 								: 'text-muted-foreground hover:text-foreground',
 						)}
 					>
