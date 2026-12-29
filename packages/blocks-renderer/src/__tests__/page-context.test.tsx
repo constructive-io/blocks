@@ -22,7 +22,7 @@ function Block({ children }: BlockProps) {
 }
 
 const registry: BlockRegistry = {
-	Page: Block, DataTable: Block, DetailPanel: Block, RelationList: Block, Form: Block, Input: Block,
+	Page: Block, DataTable: Block, DetailPanel: Block, RelationList: Block, Form: Block, Row: Block, Input: Block,
 };
 
 function snapshot(props: Omit<Parameters<typeof DocumentRenderer>[0], 'registry'>) {

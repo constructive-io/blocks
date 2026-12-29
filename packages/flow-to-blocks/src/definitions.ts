@@ -17,7 +17,6 @@ import { FLOW_CATEGORY, FLOW_CONTEXT } from './types';
 /** Props every element node carries: its identity in the document, plus presentation. */
 const envelopeProps: PropDef[] = [
 	{ name: 'key', type: 'string', required: true, description: 'Node key — unique within the document' },
-	{ name: 'className', type: 'string' },
 	{ name: 'props', type: 'json', description: 'Extra props merged onto the node' },
 	{ name: 'bindings', type: 'json', description: 'Prop name → template expression, resolved at render' },
 	{ name: 'actions', type: 'json', description: 'Event name → action' },

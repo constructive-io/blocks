@@ -13,6 +13,7 @@ import {
 	GridBlock,
 	GridColumnBlock,
 	PageBlock,
+	RowBlock,
 	SectionBlock,
 	TabBlock,
 	TabsBlock,
@@ -56,6 +57,7 @@ export const widgetRegistry: BlockRegistry = {
 export const containerRegistry: BlockRegistry = {
 	Page: PageBlock,
 	Form: FormBlock,
+	Row: RowBlock,
 	Section: SectionBlock,
 	Grid: GridBlock,
 	GridColumn: GridColumnBlock,

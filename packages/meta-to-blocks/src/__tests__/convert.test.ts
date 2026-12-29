@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { collectFieldNames, findNodeByKey, parseDocument } from 'blocks-schema';
+import { collectFieldNames, findNodeByKey, isWidgetNode, parseDocument, walkNodes } from 'blocks-schema';
 import {
 	tableToDetailDocument,
 	tableToFormDocument,
@@ -39,7 +39,9 @@ const posts: MetaTable = {
 };
 
 function fieldsOf(document: ReturnType<typeof tableToFormDocument>) {
-	return findNodeByKey(document.page, 'form')?.children ?? [];
+	const form = findNodeByKey(document.page, 'form');
+	if (!form) return [];
+	return [...walkNodes(form)].filter((node) => isWidgetNode(node));
 }
 
 describe('tableToFormDocument', () => {
@@ -128,7 +130,66 @@ describe('tableToFormDocument', () => {
 		const document = tableToFormDocument(posts, { form: false, rootKey: 'root' });
 
 		expect(document.page.key).toBe('root');
-		expect(document.page.children[0].props.name).toBe('title');
+		expect(document.page.children[0].type).toBe('Row');
+		expect(document.page.children[0].children[0].props.name).toBe('title');
+	});
+
+	it('emits Row nodes with type-based default widths and honours width overrides', () => {
+		const document = tableToFormDocument(posts);
+		const form = findNodeByKey(document.page, 'form')!;
+
+		expect(form.children.map((child) => child.type)).toEqual([
+			'Row',
+			'Row',
+			'Row',
+			'Row',
+			'Section',
+			'Row',
+		]);
+
+		const byName = new Map(fieldsOf(document).map((node) => [node.props.name, node]));
+		expect(byName.get('title')?.props.width).toBe('medium');
+		expect(byName.get('body')?.props.width).toBe('full');
+		expect(byName.get('status')?.props.width).toBe('medium');
+		expect(byName.get('views')?.props.width).toBe('small');
+		expect(byName.get('is_featured')?.props.width).toBe('small');
+		expect(byName.get('published_at')?.props.width).toBe('medium');
+		expect(byName.get('metadata')?.props.width).toBe('full');
+		expect(byName.get('author_id')?.props.width).toBe('medium');
+
+		// Consecutive non-full fields share one Row.
+		expect(form.children[2].children.map((node) => node.props.name)).toEqual([
+			'status',
+			'views',
+			'is_featured',
+			'published_at',
+		]);
+
+		// Override width via MetaField.width or FieldOverride.width.
+		const tasks: MetaTable = {
+			name: 'tasks',
+			fields: [
+				{ name: 'status', type: { gqlType: 'String', pgType: 'text' }, enumValues: { values: ['todo', 'in_progress', 'review', 'done'] } },
+				{ name: 'review_status', type: { gqlType: 'String', pgType: 'text' }, enumValues: { values: ['pending', 'approved', 'changes', 'blocked'] } },
+				{ name: 'priority', type: { gqlType: 'String', pgType: 'text' }, enumValues: { values: ['low', 'medium', 'high', 'urgent'] }, width: 'small' },
+				{ name: 'due_on', type: { gqlType: 'Date', pgType: 'date' } },
+			],
+		};
+
+		const taskDoc = tableToFormDocument(tasks);
+		expect(() => parseDocument(taskDoc)).not.toThrow();
+		const taskForm = findNodeByKey(taskDoc.page, 'form')!;
+		expect(taskForm.children).toHaveLength(1);
+		expect(taskForm.children[0].type).toBe('Row');
+		expect(taskForm.children[0].children.map((n) => [n.props.name, n.props.width])).toEqual([
+			['status', 'medium'],
+			['review_status', 'medium'],
+			['priority', 'small'],
+			['due_on', 'small'],
+		]);
+
+		const overridden = tableToNodes(tasks, { fields: { status: { width: 'full' } } });
+		expect(overridden[0].props.width).toBe('full');
 	});
 });
 

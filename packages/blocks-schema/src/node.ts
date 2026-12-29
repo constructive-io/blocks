@@ -46,7 +46,7 @@ export const WIDGET_NODE_TYPES = [
 ] as const;
 
 /** Layout node types that own children. */
-export const CONTAINER_NODE_TYPES = ['Page', 'Form', 'Grid', 'GridColumn', 'Section', 'Tabs', 'Tab'] as const;
+export const CONTAINER_NODE_TYPES = ['Page', 'Form', 'Row', 'Grid', 'GridColumn', 'Section', 'Tabs', 'Tab'] as const;
 
 /** Document-level blocks (screens, not fields). */
 export const BLOCK_NODE_TYPES = [
@@ -78,6 +78,26 @@ export type UINodeType = KnownNodeType | (string & {});
 
 export type InputType = 'text' | 'email' | 'url' | 'password' | 'tel' | 'search';
 
+/** Named minimum widths for fields inside a `Row`; pixel/rem tokens belong to the renderer. */
+export const FIELD_WIDTHS = ['small', 'medium', 'full'] as const;
+export type FieldWidth = (typeof FIELD_WIDTHS)[number];
+
+/** Named gap tokens between items in a `Row`. */
+export const ROW_GAPS = ['none', 'tight', 'normal', 'loose'] as const;
+export type RowGap = (typeof ROW_GAPS)[number];
+
+/** Named cross-axis alignment for items in a `Row`. */
+export const ROW_ALIGNS = ['start', 'center', 'end', 'stretch', 'baseline'] as const;
+export type RowAlign = (typeof ROW_ALIGNS)[number];
+
+/** Named vertical spacing tokens inside a `Section`. */
+export const SECTION_SPACINGS = ['tight', 'normal', 'loose'] as const;
+export type SectionSpacing = (typeof SECTION_SPACINGS)[number];
+
+/** The 8 named semantic tones used across forms and option badges. */
+export const UI_TONES = ['neutral', 'primary', 'info', 'success', 'warning', 'danger', 'violet', 'amber'] as const;
+export type UITone = (typeof UI_TONES)[number];
+
 export interface UINodeConstraints extends NodeConstraints {
 	minLength?: number;
 	maxLength?: number;
@@ -99,7 +119,11 @@ export interface UINodePropsBase {
 	disabled?: boolean;
 	defaultValue?: string | number | boolean | null;
 	constraints?: UINodeConstraints;
-	className?: string;
+	width?: FieldWidth;
+	gap?: RowGap;
+	align?: RowAlign;
+	spacing?: SectionSpacing;
+	tone?: UITone;
 }
 
 export type UINodeProps = UINodePropsBase & Record<string, unknown>;

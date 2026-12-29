@@ -23,7 +23,6 @@ export interface FieldHints<TType extends string = string> {
 	placeholder?: string;
 	hidden?: boolean;
 	disabled?: boolean;
-	className?: string;
 	/** Sort weight within its group; lower comes first, unset keeps source order. */
 	order?: number;
 	/** Extra props merged onto the produced node. */
@@ -124,7 +123,6 @@ export function fieldNodeProps(descriptor: FieldDescriptor): NodeProps {
 		...(descriptor.required ? { required: true } : {}),
 		...(hints.hidden ? { hidden: true } : {}),
 		...(hints.disabled || descriptor.readOnly ? { disabled: true } : {}),
-		...(hints.className ? { className: hints.className } : {}),
 		...(descriptor.nullable ? { nullable: true } : {}),
 		...(descriptor.defaultValue !== undefined ? { defaultValue: descriptor.defaultValue } : {}),
 	};

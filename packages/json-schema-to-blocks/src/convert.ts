@@ -140,7 +140,6 @@ function containerProps(ctx: FieldContext): UINode['props'] {
 		...(ctx.path ? { name: ctx.path } : {}),
 		...(ui.label ?? ctx.label ? { label: ui.label ?? ctx.label } : {}),
 		...(ui.description ?? schema.description ? { description: ui.description ?? schema.description } : {}),
-		...(ui.className ? { className: ui.className } : {}),
 		...ui.props,
 	};
 }

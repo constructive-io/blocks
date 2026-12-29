@@ -38,7 +38,7 @@ dashboard form builder stores; `UIDocument` is the name used in code.
 | Package | Role |
 |---|---|
 | [`json-renderer`](../packages/json-renderer) | Framework-agnostic core: envelope, node tree, validation, composition, binding resolution, and the adapter contract. No node vocabulary of its own. |
-| [`blocks-schema`](../packages/blocks-schema) | The Constructive document format: node types (`Page`, `Form`, `Grid`, `GridColumn`, `Section`, `Tabs`, and the field inputs), Zod parsers, JSON Schema export, compose and override helpers. No React. |
+| [`blocks-schema`](../packages/blocks-schema) | The Constructive document format: node types (`Page`, `Form`, `Row`, `Grid`, `GridColumn`, `Section`, `Tabs`, and the field inputs), Zod parsers, JSON Schema export, compose and override helpers. No React. |
 | [`blocks-renderer`](../packages/blocks-renderer) | React adapter: walks a document, resolves each node type in a registry, handles bindings and form state, and shows a visible fallback for unknown types. |
 | [`blocks-ui`](../packages/blocks-ui) | The default registry: every document node type mapped to an `@constructive-io/ui` component. |
 | [`meta-to-blocks`](../packages/meta-to-blocks) | Generates form, list, and detail documents from a `_meta` table. |
