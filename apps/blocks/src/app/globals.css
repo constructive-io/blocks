@@ -23,6 +23,7 @@
 @source '../../../../packages/forms-markdown/src';
 @source '../../../../packages/forms-postgis/src';
 @source '../../../../packages/latex/src';
+@source '../../../../packages/forms-3d/src';
 
 html {
   scroll-padding-top: 4.5rem;

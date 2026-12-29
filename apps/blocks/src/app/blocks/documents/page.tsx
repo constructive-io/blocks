@@ -265,6 +265,21 @@ export default function DocumentsPage() {
       </DocSection>
 
       <DocSection
+        description="An opt-in form field for Storage scene assets and a lightweight-to-interactive 3D preview for GLB, glTF, OBJ, and STL files."
+        id="3d-pack"
+        title="Constructive 3D pack"
+      >
+        <ApplicationBlockShowcasePreview
+          block={{
+            title: 'Constructive 3D pack',
+            previewHeight: 900,
+            previewDescription: '',
+          }}
+          previewPath={withBase('/blocks/documents/3d-pack/')}
+        />
+      </DocSection>
+
+      <DocSection
         description="Four packages, each replaceable: the document format, a JSON Schema converter, the renderer, and the default widget registry."
         id="installation"
         title="Installation"

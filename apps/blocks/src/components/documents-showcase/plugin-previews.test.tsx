@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 
 import { FormFieldPluginsShowcase } from './form-field-plugins-showcase';
 import { MimeRendererShowcase } from './mime-renderer-showcase';
+import { ThreeDPackShowcase } from './three-d-pack-showcase';
 
 describe('JSON documents plugin previews', () => {
   it('shows validation, both binding shapes, a compatible variant, and blocked submission without the plugin', async () => {
@@ -48,5 +49,24 @@ describe('JSON documents plugin previews', () => {
     fireEvent.click(screen.getByRole('button', { name: 'report.dispatch' }));
     expect(screen.getByRole('link', { name: 'Download' }).getAttribute('download')).toBe('report.dispatch');
     expect(screen.getByText(/"verified": true/)).toBeDefined();
+  });
+
+  it('switches a sample scene between lightweight and detailed previews and saves a Storage asset', async () => {
+    const { container } = render(<ThreeDPackShowcase />);
+    expect(screen.getByText('pyramid.obj')).toBeDefined();
+    expect(container.querySelector('canvas')).toBeNull();
+    fireEvent.click(screen.getByRole('radio', { name: 'Full' }));
+    expect(await screen.findByText('5 vertices · 6 triangles')).toBeDefined();
+
+    const submit = () => fireEvent.click(screen.getByRole('button', { name: 'Save scene' }));
+    submit();
+    expect(await screen.findByText('This field is required')).toBeDefined();
+    fireEvent.click(screen.getByRole('button', { name: 'Use sample Storage file' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Preview asset' }));
+    await waitFor(() => expect(screen.getAllByText('5 vertices · 6 triangles')).toHaveLength(2));
+    submit();
+    await waitFor(() => expect(JSON.parse(screen.getByRole('status', { name: 'Scene payload' }).textContent ?? '')).toEqual({
+      scene: { storageUri: 'storage://demo/pyramid.obj', filename: 'pyramid.obj', mimeType: 'model/obj' },
+    }));
   });
 });
