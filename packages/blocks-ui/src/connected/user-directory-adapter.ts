@@ -153,6 +153,13 @@ function sortSpecs(
 	});
 }
 
+/** Picker values are strings; `Int` and `Float` filters only take numbers. Null when the value cannot be one. */
+function idForFilter(id: string, typeName: string | undefined): string | number | null {
+	if (typeName !== 'Int' && typeName !== 'Float') return id;
+	const number = id.trim() ? Number(id) : NaN;
+	return (typeName === 'Int' ? Number.isInteger(number) : Number.isFinite(number)) ? number : null;
+}
+
 function unavailableFilter(model: TableModel, message: string): TableModelError {
 	return new TableModelError('FILTER_UNAVAILABLE', message, { tableKey: model.key });
 }
@@ -303,13 +310,15 @@ export function createConstructiveUserDirectoryAdapter({
 				const model = await resolveModel(context.table);
 				const mapping = resolveMapping(model, context.fieldMapping);
 				const filter = requireColumn(model, mapping.idField).filter;
-				const operators = new Set(filter?.operators.map(({ name }) => name));
-				const batched = operators.has('in');
-				if (!filter || (!batched && !operators.has('equalTo'))) {
+				const operator = ['in', 'equalTo'].flatMap((name) => filter?.operators.find((entry) => entry.name === name) ?? [])[0];
+				if (!filter || !operator) {
 					throw unavailableFilter(model, 'Users cannot be looked up by id on this table.');
 				}
+				const batched = operator.name === 'in';
+				const keys = ids.flatMap((id) => idForFilter(id, operator.input.typeName) ?? []);
+				if (keys.length === 0) return [];
 				const pages = await Promise.all(
-					(batched ? [[...ids]] : ids.map((id) => [id])).map((batch) =>
+					(batched ? [keys] : keys.map((key) => [key])).map((batch) =>
 						list(model, {
 							first: batch.length,
 							columns: listColumns(mapping, model, context.queryParams?.selectFields),
