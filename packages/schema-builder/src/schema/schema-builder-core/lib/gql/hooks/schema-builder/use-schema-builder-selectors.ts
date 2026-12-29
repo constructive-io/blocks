@@ -103,7 +103,7 @@ export function SchemaBuilderDataProvider({ children, value }: SchemaBuilderData
 }
 
 function SchemaBuilderQueryDataProvider({ children }: { children: ReactNode }) {
-	const { databaseId, orgId } = useSchemaBuilderConfig();
+	const { databaseId, orgId, preferredSchemaNames } = useSchemaBuilderConfig();
 	const shouldLoadFullSchemaData = Boolean(databaseId);
 
 	const {
@@ -133,6 +133,7 @@ function SchemaBuilderQueryDataProvider({ children }: { children: ReactNode }) {
 			uniqueConstraints,
 			foreignKeyConstraints,
 			indexes,
+			preferredSchemaNames,
 		);
 
 		return transformed.map((entry) => ({
@@ -152,6 +153,7 @@ function SchemaBuilderQueryDataProvider({ children }: { children: ReactNode }) {
 		databases,
 		foreignKeyConstraints,
 		indexes,
+		preferredSchemaNames,
 		primaryKeyConstraints,
 		shouldLoadFullSchemaData,
 		uniqueConstraints,

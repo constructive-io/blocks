@@ -1,6 +1,7 @@
 'use client';
 
 export {
+	CONSTRUCTIVE_PGPM_DOMAINS,
 	ConstructiveSchemaBuilder,
 	type ConstructiveSchemaBuilderProps,
 } from './constructive-schema-builder';

@@ -356,17 +356,16 @@ function createChecksum(dbSchema: DbLightSchema): string {
 	});
 }
 
-function resolveSchemaId(database: UserDatabase): string | undefined {
+function resolveSchemaId(database: UserDatabase, preferredSchemaNames: readonly string[] = ['public']): string | undefined {
 	const schemaNodes: SchemaNode[] = (database.schemas?.nodes ?? []).filter((schema): schema is SchemaNode =>
 		Boolean(schema && schema.id),
 	);
 
-	// Try 'app_public' first (provisioned databases), then 'public' (default)
-	const appPublicSchema = schemaNodes.find((schema) => schema.name === 'app_public');
-	if (appPublicSchema) return appPublicSchema.id;
-
-	const publicSchema = schemaNodes.find((schema) => schema.name === 'public');
-	return publicSchema?.id;
+	for (const name of preferredSchemaNames) {
+		const schema = schemaNodes.find((node) => node.name === name);
+		if (schema) return schema.id;
+	}
+	return schemaNodes[0]?.id;
 }
 
 function buildRelationships(
@@ -423,6 +422,7 @@ export function transformUserDatabase(
 	uniqueConstraintsMap: Map<string, UniqueConstraint[]>,
 	foreignKeyConstraintsMap: Map<string, ForeignKeyConstraint[]>,
 	indicesMap: Map<string, DatabaseIndex[]>,
+	preferredSchemaNames?: readonly string[],
 ): RemoteSchemaInput {
 	const dbSchema = buildDbLightSchema(
 		database,
@@ -432,7 +432,7 @@ export function transformUserDatabase(
 		indicesMap,
 	);
 	const fieldCount = dbSchema.tables.reduce((sum, table) => sum + table.fields.length, 0);
-	const resolvedSchemaId = resolveSchemaId(database);
+	const resolvedSchemaId = resolveSchemaId(database, preferredSchemaNames);
 
 	if (resolvedSchemaId) {
 		const metadata = dbSchema.metadata ?? {
@@ -475,6 +475,7 @@ export function transformUserDatabases(
 	uniqueConstraints: UniqueConstraint[],
 	foreignKeyConstraints: ForeignKeyConstraint[],
 	indices: DatabaseIndex[],
+	preferredSchemaNames?: readonly string[],
 ): RemoteSchemaInput[] {
 	// Build map of tableId -> primaryKeyConstraint
 	const primaryKeyConstraintsMap = new Map<string, PrimaryKeyConstraint>();
@@ -513,6 +514,7 @@ export function transformUserDatabases(
 			uniqueConstraintsMap,
 			foreignKeyConstraintsMap,
 			indicesMap,
+			preferredSchemaNames,
 		),
 	);
 }
