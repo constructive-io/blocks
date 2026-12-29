@@ -1,5 +1,6 @@
 'use client';
 
+import * as React from 'react';
 import {
 	AddressField,
 	CountryPickerField,
@@ -86,7 +87,9 @@ export function PhoneNumberFieldBlock({ props }: BlockProps) {
 	const variant = props.variant === 'split' ? ('split' as PhoneNumberVariant) : 'default';
 	const defaultCountry = typeof props.defaultCountry === 'string' ? props.defaultCountry : 'US';
 	const outputFormat = props.outputFormat === 'e164' ? 'e164' : 'object';
-	const normalized = normalizePhoneNumberValue(readStringOrObject<PhoneNumberValue>(field.value), defaultCountry);
+	const [selectedCountry, setSelectedCountry] = React.useState(defaultCountry);
+	const preferredCountry = outputFormat === 'e164' ? selectedCountry : defaultCountry;
+	const normalized = normalizePhoneNumberValue(readStringOrObject<PhoneNumberValue>(field.value), preferredCountry);
 
 	return (
 		<FieldShell props={props} id={field.id} error={field.error}>
@@ -94,8 +97,9 @@ export function PhoneNumberFieldBlock({ props }: BlockProps) {
 				id={field.id}
 				name={field.name}
 				value={normalized}
-				defaultCountry={defaultCountry}
+				defaultCountry={preferredCountry}
 				onChange={(next) => {
+					if (next.countryCode) setSelectedCountry(next.countryCode);
 					field.setValue(outputFormat === 'e164' ? next.e164 : next);
 				}}
 				variant={variant}
