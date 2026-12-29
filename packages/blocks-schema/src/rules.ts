@@ -1060,8 +1060,15 @@ export function applyReactiveRules(
 			for (const field of resetChanged) changedSet.add(field);
 		}
 
-		// 2. Recompute derived fields to convergence; only propagate fields whose final value differs from previousValues.
+		// 2. Recompute derived fields to convergence; propagate any computed field that moved to a new value differing from previousValues.
 		if (computedNodes.length === 0) break;
+
+		const beforeWave = new Map<string, unknown>(
+			computedNodes.map((node) => {
+				const name = node.props.name as string;
+				return [name, next[name]];
+			}),
+		);
 
 		let computedMoved = false;
 		for (let compPass = 0; compPass < maxIterations; compPass++) {
@@ -1074,7 +1081,7 @@ export function applyReactiveRules(
 		let addedComputedChange = false;
 		for (const node of computedNodes) {
 			const name = node.props.name as string;
-			if (!changedSet.has(name) && !valuesEqual(previousValues[name], next[name])) {
+			if (!valuesEqual(beforeWave.get(name), next[name]) && !valuesEqual(previousValues[name], next[name])) {
 				changedSet.add(name);
 				addedComputedChange = true;
 			}
