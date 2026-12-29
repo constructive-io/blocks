@@ -116,12 +116,12 @@ export function OtpInput({
 	};
 
 	return (
-		<div data-slot="otp-input" data-channel={channel} id={id} className={cn('grid gap-2.5', className)}>
+		<div data-slot="otp-input" data-channel={channel} id={id} className={cn('grid grid-cols-1 gap-2.5', className)}>
 			{name ? <input type="hidden" name={name} value={code} /> : null}
 
 			<div className="flex items-center gap-1.5 text-xs text-muted-foreground">
 				<ChannelIcon className="size-3.5 shrink-0" aria-hidden="true" />
-				<span className="truncate">
+				<span className="min-w-0 truncate">
 					{destination ? `Sent to ${destination}` : meta.hint}
 				</span>
 			</div>
