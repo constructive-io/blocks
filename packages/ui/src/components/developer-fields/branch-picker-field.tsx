@@ -24,11 +24,7 @@ export interface BranchPickerFieldProps {
 	className?: string;
 }
 
-const DEFAULT_BRANCHES: BranchOption[] = [
-	{ name: 'main', sha: 'a1b2c3', tone: 'info' },
-	{ name: 'staging', sha: 'd4e5f6', tone: 'violet' },
-	{ name: 'feature/ui', sha: 'f7g8h9', tone: 'warning' },
-];
+const DEFAULT_BRANCHES: BranchOption[] = [];
 
 const TONE_BADGE: Record<BranchTone, string> = {
 	info: 'bg-info/14 text-info-foreground dark:bg-info/20',
@@ -48,7 +44,7 @@ const DEFAULT_TONES: BranchTone[] = ['info', 'violet', 'warning', 'success'];
 
 export function BranchPickerField({
 	value,
-	defaultValue = 'staging',
+	defaultValue = '',
 	onChange,
 	branches = DEFAULT_BRANCHES,
 	disabled = false,
@@ -61,12 +57,26 @@ export function BranchPickerField({
 		onChange,
 	});
 
+	if (branches.length === 0) {
+		return (
+			<div
+				id={id}
+				data-slot="branch-picker-field"
+				className={cn(
+					'flex h-10 items-center rounded-lg border border-dashed border-border px-3 text-xs text-muted-foreground',
+					className,
+				)}
+			>
+				No branches available
+			</div>
+		);
+	}
+
 	const rowHeight = 40;
 	const svgHeight = Math.max(branches.length * rowHeight, rowHeight);
 
 	return (
 		<div
-			id={id}
 			data-slot="branch-picker-field"
 			className={cn('grid grid-cols-[minmax(0,1fr)_auto_minmax(7.5rem,auto)] items-stretch gap-3', className)}
 		>
@@ -158,6 +168,7 @@ export function BranchPickerField({
 			<div aria-hidden="true" className="my-1 w-px bg-border" />
 
 			<RadioGroup
+				id={id}
 				value={selected}
 				onValueChange={(nextValue) => setSelected(String(nextValue))}
 				disabled={disabled}

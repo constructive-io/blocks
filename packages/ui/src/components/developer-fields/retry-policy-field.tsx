@@ -77,7 +77,6 @@ export function RetryPolicyField({
 
 	return (
 		<div
-			id={id}
 			data-slot="retry-policy-field"
 			className={cn('grid gap-4', className)}
 		>
@@ -127,7 +126,7 @@ export function RetryPolicyField({
 					}
 					disabled={disabled}
 				>
-					<SelectTrigger aria-label="Retry backoff strategy" className="h-10 w-full rounded-lg">
+					<SelectTrigger id={id} aria-label="Retry backoff strategy" className="h-10 w-full rounded-lg">
 						<SelectValue />
 					</SelectTrigger>
 					<SelectContent>

@@ -27,7 +27,7 @@ export interface ReleaseRolloutFieldProps {
 }
 
 const DEFAULT_ROLLOUT: ReleaseRolloutValue = {
-	percentage: 25,
+	percentage: 0,
 	strategy: 'canary',
 };
 
@@ -60,7 +60,9 @@ export function ReleaseRolloutField({
 
 	const setPercentage = (nextPct: number) => {
 		const clamped = Math.max(0, Math.min(100, Math.round(nextPct)));
-		setCurrent({ ...current, percentage: clamped });
+		const strategy =
+			clamped < 100 && current.strategy === 'all-at-once' ? 'canary' : current.strategy;
+		setCurrent({ strategy, percentage: clamped });
 	};
 
 	const cycleStrategy = () => {
@@ -72,7 +74,6 @@ export function ReleaseRolloutField({
 
 	return (
 		<div
-			id={id}
 			data-slot="release-rollout-field"
 			className={cn('grid gap-4', className)}
 		>
@@ -107,6 +108,7 @@ export function ReleaseRolloutField({
 
 			<div className="flex items-center gap-3">
 				<button
+					id={id}
 					type="button"
 					disabled={disabled}
 					onClick={cycleStrategy}

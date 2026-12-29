@@ -30,17 +30,12 @@ export interface SecretRefFieldProps {
 	className?: string;
 }
 
-const DEFAULT_OPTIONS: SecretVaultOption[] = [
-	{ path: ['Vault', 'Stripe', 'API key'], versions: ['Latest', 'v4', 'v3', 'v2', 'v1'] },
-	{ path: ['Vault', 'Stripe', 'Webhook secret'], versions: ['Latest', 'v2', 'v1'] },
-	{ path: ['Vault', 'GitHub', 'Deploy token'], versions: ['Latest', 'v3', 'v2', 'v1'] },
-	{ path: ['Vault', 'Database', 'Primary URL'], versions: ['Latest', 'v2', 'v1'] },
-];
+const DEFAULT_OPTIONS: SecretVaultOption[] = [];
 
-const DEFAULT_VERSIONS = ['Latest', 'v4', 'v3', 'v2', 'v1'] as const;
+const DEFAULT_VERSIONS = ['Latest'] as const;
 
 const DEFAULT_VALUE: SecretRefValue = {
-	path: ['Vault', 'Stripe', 'API key'],
+	path: [],
 	version: 'Latest',
 };
 
@@ -77,27 +72,31 @@ export function SecretRefField({
 		return list;
 	}, [matchedOption, versions, current.version]);
 
-	const handleCopyOrLink = () => {
+	const handleCopyOrLink = async () => {
 		if (onLinkClick) {
 			onLinkClick(current);
 			return;
 		}
+		if (current.path.length === 0) return;
+		if (typeof navigator === 'undefined' || !navigator.clipboard?.writeText) return;
 		const refUri = `secret://${current.path.map((p) => p.toLowerCase().replace(/\s+/g, '-')).join('/')}@${current.version}`;
-		if (typeof navigator !== 'undefined' && navigator.clipboard?.writeText) {
-			void navigator.clipboard.writeText(refUri).catch(() => {});
+		try {
+			await navigator.clipboard.writeText(refUri);
+			setCopied(true);
+			setTimeout(() => setCopied(false), 1500);
+		} catch {
+			// Clipboard write rejected or unavailable; leave copied false.
 		}
-		setCopied(true);
-		setTimeout(() => setCopied(false), 1500);
 	};
 
 	return (
 		<div
-			id={id}
 			data-slot="secret-ref-field"
 			className={cn('grid gap-3', className)}
 		>
 			<Popover open={open} onOpenChange={setOpen}>
 				<PopoverTrigger
+					id={id}
 					disabled={disabled}
 					aria-label="Select secret reference"
 					className={cn(
@@ -116,14 +115,18 @@ export function SecretRefField({
 					</span>
 
 					<span className="flex min-w-0 flex-1 items-center gap-1 overflow-hidden px-3">
-						{current.path.map((segment, index) => (
-							<React.Fragment key={`${segment}-${index}`}>
-								{index > 0 && (
-									<ChevronRight className="size-3.5 shrink-0 text-muted-foreground" aria-hidden="true" />
-								)}
-								<span className="truncate font-medium text-foreground">{segment}</span>
-							</React.Fragment>
-						))}
+						{current.path.length === 0 ? (
+							<span className="truncate text-muted-foreground">Select secret…</span>
+						) : (
+							current.path.map((segment, index) => (
+								<React.Fragment key={`${segment}-${index}`}>
+									{index > 0 && (
+										<ChevronRight className="size-3.5 shrink-0 text-muted-foreground" aria-hidden="true" />
+									)}
+									<span className="truncate font-medium text-foreground">{segment}</span>
+								</React.Fragment>
+							))
+						)}
 					</span>
 
 					<span className="flex shrink-0 items-center pr-2.5 text-muted-foreground">
@@ -133,7 +136,9 @@ export function SecretRefField({
 
 				<PopoverContent align="start" className="w-[var(--anchor-width,18rem)] p-1.5">
 					<div className="grid gap-0.5" role="listbox" aria-label="Vault secrets">
-						{options.map((option) => {
+						{options.length === 0 ? (
+							<div className="px-2.5 py-2 text-xs text-muted-foreground">No secrets available</div>
+						) : options.map((option) => {
 							const key = pathKey(option.path);
 							const isSelected = key === activeKey;
 							return (

@@ -32,25 +32,25 @@ const DEFAULT_TIMEZONES = [
 ] as const;
 
 const SEGMENT_META = [
-	{ key: 'minute', label: 'Minute', placeholder: '0' },
-	{ key: 'hour', label: 'Hour', placeholder: '9' },
+	{ key: 'minute', label: 'Minute', placeholder: '*' },
+	{ key: 'hour', label: 'Hour', placeholder: '*' },
 	{ key: 'dayOfMonth', label: 'Day of month', placeholder: '*' },
 	{ key: 'month', label: 'Month', placeholder: '*' },
-	{ key: 'dayOfWeek', label: 'Day of week', placeholder: '1-5' },
+	{ key: 'dayOfWeek', label: 'Day of week', placeholder: '*' },
 ] as const;
 
 const DAY_NAMES = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'] as const;
 
 const DEFAULT_VALUE: CronScheduleValue = {
-	expression: '0 9 * * 1-5',
+	expression: '* * * * *',
 	timezone: 'UTC',
 };
 
 function parseSegments(expression: string): [string, string, string, string, string] {
 	const parts = expression.trim().split(/\s+/).filter(Boolean);
 	return [
-		parts[0] ?? '0',
-		parts[1] ?? '9',
+		parts[0] ?? '*',
+		parts[1] ?? '*',
 		parts[2] ?? '*',
 		parts[3] ?? '*',
 		parts[4] ?? '*',
@@ -133,13 +133,47 @@ export function CronScheduleField({
 		onChange,
 	});
 
-	const segments = React.useMemo(() => parseSegments(current.expression), [current.expression]);
+	const parsedSegments = React.useMemo(() => parseSegments(current.expression), [current.expression]);
+	const [draftSegments, setDraftSegments] = React.useState<Record<number, string>>({});
+	const segments = React.useMemo(
+		() =>
+			parsedSegments.map((seg, idx) => (idx in draftSegments ? draftSegments[idx]! : seg)) as [
+				string,
+				string,
+				string,
+				string,
+				string,
+			],
+		[parsedSegments, draftSegments],
+	);
 	const summary = React.useMemo(() => describeCronExpression(current.expression), [current.expression]);
 
 	const handleSegmentChange = (index: number, nextPart: string) => {
 		const sanitized = nextPart.replace(/\s+/g, '');
-		const next = [...segments] as [string, string, string, string, string];
-		next[index] = sanitized || '*';
+		if (sanitized === '') {
+			setDraftSegments((prev) => ({ ...prev, [index]: '' }));
+			return;
+		}
+		setDraftSegments((prev) => {
+			if (!(index in prev)) return prev;
+			const copy = { ...prev };
+			delete copy[index];
+			return copy;
+		});
+		const next = [...parsedSegments] as [string, string, string, string, string];
+		next[index] = sanitized;
+		setCurrent({ ...current, expression: next.join(' ') });
+	};
+
+	const handleSegmentBlur = (index: number) => {
+		if (!(index in draftSegments)) return;
+		setDraftSegments((prev) => {
+			const copy = { ...prev };
+			delete copy[index];
+			return copy;
+		});
+		const next = [...parsedSegments] as [string, string, string, string, string];
+		next[index] = '*';
 		setCurrent({ ...current, expression: next.join(' ') });
 	};
 
@@ -157,7 +191,6 @@ export function CronScheduleField({
 
 	return (
 		<div
-			id={id}
 			data-slot="cron-schedule-field"
 			className={cn('grid gap-3', className)}
 		>
@@ -165,6 +198,7 @@ export function CronScheduleField({
 				{SEGMENT_META.map((meta, index) => (
 					<input
 						key={meta.key}
+						id={index === 0 ? id : undefined}
 						type="text"
 						inputMode="text"
 						spellCheck={false}
@@ -174,6 +208,7 @@ export function CronScheduleField({
 						placeholder={meta.placeholder}
 						disabled={disabled}
 						onChange={(event) => handleSegmentChange(index, event.target.value)}
+						onBlur={() => handleSegmentBlur(index)}
 						className={cn(
 							'h-10 w-full min-w-0 rounded-lg border border-input bg-background px-2 text-center font-mono text-sm text-foreground shadow-2xs outline-none transition-[border-color,box-shadow]',
 							'hover:not-disabled:not-focus-visible:border-foreground/25',

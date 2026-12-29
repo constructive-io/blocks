@@ -11,14 +11,29 @@ import {
 	RetryPolicyField,
 	SecretRefField,
 	WebhookField,
+	type BranchOption,
 	type CronScheduleValue,
 	type EnvVarEntry,
 	type JsonSchemaProperty,
 	type ReleaseRolloutValue,
 	type RetryPolicyValue,
 	type SecretRefValue,
+	type SecretVaultOption,
 	type WebhookValue,
 } from '../components/developer-fields';
+
+const SHOWCASE_BRANCHES: BranchOption[] = [
+	{ name: 'main', sha: 'a1b2c3', tone: 'info' },
+	{ name: 'staging', sha: 'd4e5f6', tone: 'violet' },
+	{ name: 'feature/ui', sha: 'f7g8h9', tone: 'warning' },
+];
+
+const SHOWCASE_SECRET_OPTIONS: SecretVaultOption[] = [
+	{ path: ['Vault', 'Stripe', 'API key'], versions: ['Latest', 'v4', 'v3', 'v2', 'v1'] },
+	{ path: ['Vault', 'Stripe', 'Webhook secret'], versions: ['Latest', 'v2', 'v1'] },
+	{ path: ['Vault', 'GitHub', 'Deploy token'], versions: ['Latest', 'v3', 'v2', 'v1'] },
+	{ path: ['Vault', 'Database', 'Primary URL'], versions: ['Latest', 'v2', 'v1'] },
+];
 
 function ShowcaseCard({ title, children }: { title: string; children: React.ReactNode }) {
 	return (
@@ -95,11 +110,11 @@ function DeveloperFieldsShowcase() {
 				</ShowcaseCard>
 
 				<ShowcaseCard title="Branch picker">
-					<BranchPickerField value={branch} onChange={setBranch} />
+					<BranchPickerField value={branch} onChange={setBranch} branches={SHOWCASE_BRANCHES} />
 				</ShowcaseCard>
 
 				<ShowcaseCard title="Secret reference">
-					<SecretRefField value={secretRef} onChange={setSecretRef} />
+					<SecretRefField value={secretRef} onChange={setSecretRef} options={SHOWCASE_SECRET_OPTIONS} />
 				</ShowcaseCard>
 
 				<ShowcaseCard title="Retry policy">

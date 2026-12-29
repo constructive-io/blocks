@@ -36,8 +36,23 @@ function infraDocument(): UIDocument {
 						field('EnvVarsField', { name: 'envVars', label: 'Environment variables' }),
 						field('JsonSchemaField', { name: 'schema', label: 'JSON Schema' }),
 						field('WebhookField', { name: 'webhook', label: 'Webhook' }),
-						field('BranchPickerField', { name: 'branch', label: 'Branch picker' }),
-						field('SecretRefField', { name: 'secret', label: 'Secret reference' }),
+						field('BranchPickerField', {
+							name: 'branch',
+							label: 'Branch picker',
+							branches: [
+								{ name: 'main', sha: 'a1b2c3', tone: 'info' },
+								{ name: 'staging', sha: 'd4e5f6', tone: 'violet' },
+								{ name: 'feature/ui', sha: 'f7g8h9', tone: 'warning' },
+							],
+						}),
+						field('SecretRefField', {
+							name: 'secret',
+							label: 'Secret reference',
+							options: [
+								{ path: ['Vault', 'Stripe', 'API key'], versions: ['Latest', 'v2', 'v1'] },
+								{ path: ['Vault', 'GitHub', 'Deploy token'], versions: ['Latest', 'v1'] },
+							],
+						}),
 						field('RetryPolicyField', { name: 'retry', label: 'Retry policy' }),
 						field('ReleaseRolloutField', { name: 'rollout', label: 'Release rollout' }),
 					],

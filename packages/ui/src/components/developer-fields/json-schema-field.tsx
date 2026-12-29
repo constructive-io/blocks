@@ -37,10 +37,7 @@ export interface JsonSchemaFieldProps {
 	className?: string;
 }
 
-const DEFAULT_PROPERTIES: JsonSchemaProperty[] = [
-	{ id: 'prop-1', name: 'title', type: 'string', required: true },
-	{ id: 'prop-2', name: 'count', type: 'integer', required: false },
-];
+const DEFAULT_PROPERTIES: JsonSchemaProperty[] = [];
 
 function nextPropId(): string {
 	return `prop-${Math.random().toString(36).slice(2, 9)}`;
@@ -74,9 +71,14 @@ function JsonSchemaPropertyList({ properties, onChange, disabled, depth }: TreeB
 	};
 
 	const addProp = () => {
+		const usedNames = new Set(properties.map((item) => item.name));
+		let nextIndex = properties.length + 1;
+		while (usedNames.has(`field_${nextIndex}`)) {
+			nextIndex += 1;
+		}
 		onChange([
 			...properties,
-			{ id: nextPropId(), name: `field_${properties.length + 1}`, type: 'string', required: false },
+			{ id: nextPropId(), name: `field_${nextIndex}`, type: 'string', required: false },
 		]);
 	};
 
@@ -224,11 +226,11 @@ export function JsonSchemaField({
 
 	return (
 		<div
-			id={id}
 			data-slot="json-schema-field"
 			className={cn('grid gap-1 text-sm', className)}
 		>
 			<button
+				id={id}
 				type="button"
 				aria-expanded={expanded}
 				onClick={() => setExpanded((prev) => !prev)}

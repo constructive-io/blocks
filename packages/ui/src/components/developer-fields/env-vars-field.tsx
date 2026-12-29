@@ -23,10 +23,7 @@ export interface EnvVarsFieldProps {
 	className?: string;
 }
 
-const DEFAULT_ENTRIES: EnvVarEntry[] = [
-	{ id: 'env-1', key: 'NODE_ENV', value: 'production', secret: false },
-	{ id: 'env-2', key: 'API_KEY', value: 'sk_live_98f2a1c4d7e0', secret: true },
-];
+const DEFAULT_ENTRIES: EnvVarEntry[] = [];
 
 const SECRET_KEY_PATTERN = /(?:KEY|SECRET|TOKEN|PASSWORD|PASS|PRIVATE|CREDENTIAL)/i;
 
@@ -82,7 +79,6 @@ export function EnvVarsField({
 
 	return (
 		<div
-			id={id}
 			data-slot="env-vars-field"
 			className={cn('grid gap-2.5', className)}
 		>
@@ -170,7 +166,9 @@ export function EnvVarsField({
 			})}
 
 			<button
+				id={id}
 				type="button"
+				aria-label={addLabel}
 				disabled={disabled}
 				onClick={addEntry}
 				className={cn(

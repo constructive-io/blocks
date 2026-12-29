@@ -30,8 +30,8 @@ export interface WebhookFieldProps {
 
 const DEFAULT_WEBHOOK: WebhookValue = {
 	method: 'POST',
-	url: 'https://example.org/hook',
-	events: ['order.created', 'order.paid'],
+	url: '',
+	events: [],
 };
 
 const METHOD_STYLES: Record<WebhookHttpMethod, string> = {
@@ -75,7 +75,6 @@ export function WebhookField({
 
 	return (
 		<div
-			id={id}
 			data-slot="webhook-field"
 			className={cn('grid gap-3', className)}
 		>
@@ -106,6 +105,7 @@ export function WebhookField({
 				</Select>
 
 				<Input
+					id={id}
 					type="url"
 					aria-label="Webhook endpoint URL"
 					placeholder={urlPlaceholder}
