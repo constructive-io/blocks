@@ -143,7 +143,10 @@ function SwatchRowField({
 			)}
 		>
 			<SwatchRadios id={id} label="Color" size="md" value={value} swatches={swatches} disabled={inert} onSelect={setValue} />
-			{clearable && value && !inert && <ClearButton onClick={() => setValue('')} />}
+			{clearable && !inert && (
+				// Keeps its space while hidden so clearing does not re-wrap the swatches.
+				<ClearButton onClick={() => setValue('')} className={value ? undefined : 'invisible'} />
+			)}
 			{name && <input type="hidden" name={name} value={value} disabled={disabled} />}
 		</div>
 	);
