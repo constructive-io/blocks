@@ -255,7 +255,12 @@ describe('FormWizardBlock', () => {
 								key: 'step-confirm',
 								props: { id: 'confirm', title: 'Confirm' },
 								children: [
-									{ type: 'Checkbox', key: 'terms', props: { name: 'terms', label: 'I confirm', required: true } },
+									{
+										type: 'Checkbox',
+										key: 'terms',
+										props: { name: 'terms', label: 'I confirm', required: true },
+										children: [],
+									},
 								],
 							},
 						],
