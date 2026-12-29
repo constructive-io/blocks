@@ -124,6 +124,11 @@ function RecordIdInfoPopover({
 							<span className='text-foreground min-w-0 truncate font-mono text-[11px] tabular-nums select-all'>
 								{entry.displayData || 'Empty'}
 							</span>
+							{entry.readOnlyReason ? (
+								<span data-slot='record-field-reason' className='sr-only'>
+									{entry.readOnlyReason}
+								</span>
+							) : null}
 							{entry.displayData ? (
 								<CopyValueButton text={entry.displayData} label={entry.label} className='size-6 shrink-0' />
 							) : null}
