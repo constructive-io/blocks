@@ -1,6 +1,12 @@
 export { blockRegistry, containerRegistry, defaultBlockRegistry, widgetRegistry } from './registry';
-export { FieldShell, readOptions, textValue, useNodeField } from './field';
+export { FieldShell, readAppearance, readOptions, textValue, useNodeField } from './field';
 export type { FieldShellProps, WidgetOption } from './field';
+export {
+	InlineSubmitFieldBlock,
+	SliderInputFieldBlock,
+	SwapPairFieldBlock,
+	TokenAmountFieldBlock,
+} from './input-widgets';
 export {
 	AccessControlFieldBlock,
 	ApiKeyFieldBlock,

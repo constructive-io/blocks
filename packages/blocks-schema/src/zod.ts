@@ -23,6 +23,7 @@ import {
 	FORM_SIZES,
 	MATRIX_MODES,
 	MEDIA_ASPECT_RATIOS,
+	INPUT_APPEARANCES,
 	ROW_ALIGNS,
 	ROW_GAPS,
 	SECTION_SPACINGS,
@@ -46,6 +47,7 @@ export const uiNodeConstraintsSchema = nodeConstraintsSchema;
 
 export const fieldWidthSchema = z.enum(FIELD_WIDTHS);
 export const fieldOrientationSchema = z.enum(FIELD_ORIENTATIONS);
+export const inputAppearanceSchema = z.enum(INPUT_APPEARANCES);
 export const rowGapSchema = z.enum(ROW_GAPS);
 export const rowAlignSchema = z.enum(ROW_ALIGNS);
 export const textAlignSchema = z.enum(TEXT_ALIGNS);
@@ -282,6 +284,7 @@ export const uiNodePropsSchema = nodePropsSchema.extend({
 	validateWhen: z.array(crossFieldValidationRuleSchema).optional(),
 	rules: z.array(crossFieldValidationRuleSchema).optional(),
 	omitWhenHidden: z.boolean().optional(),
+	appearance: inputAppearanceSchema.optional(),
 	style: z.never({ error: 'Raw style objects are not allowed in UI documents; use named layout and tone props.' }).optional(),
 	className: z.never({ error: 'Raw className strings are not allowed in UI documents; use named layout and tone props.' }).optional(),
 });

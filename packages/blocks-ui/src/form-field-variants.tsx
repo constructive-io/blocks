@@ -455,13 +455,18 @@ export function EnhancedInputVariantBlock({ props }: BlockProps) {
 	}
 
 	const inputType = typeof props.inputType === 'string' ? props.inputType : 'text';
+	const strValue = textValue(field.value);
+	const counter =
+		Boolean(props.showCount) && maxLength != null
+			? `${strValue.length} / ${maxLength}`
+			: undefined;
 	return (
-		<FieldShell props={props} id={field.id} error={field.error}>
+		<FieldShell props={props} id={field.id} error={field.error} counter={counter}>
 			<EnhancedTextField
 				id={field.id}
 				name={field.name}
 				type={inputType}
-				value={textValue(field.value)}
+				value={strValue}
 				onChange={(next) => field.setValue(next)}
 				prefix={typeof props.prefix === 'string' ? props.prefix : undefined}
 				suffix={typeof props.suffix === 'string' ? props.suffix : undefined}

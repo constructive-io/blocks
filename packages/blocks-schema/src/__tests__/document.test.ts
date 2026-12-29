@@ -714,6 +714,55 @@ describe('zod schemas', () => {
 		expect(() => parseNode({ type: 'FormTitle', key: 'bad', props: { title: 'Hi', className: 'text-red-500' } })).toThrow();
 		expect(() => parseNode({ type: 'FormSpacer', key: 'bad-size', props: { size: 'xl' } })).toThrow();
 	});
+
+	it('recognizes token, swap, inline submit, slider input widgets and validates appearance prop', () => {
+		for (const type of ['TokenAmountField', 'SwapPairField', 'InlineSubmitField', 'SliderInputField']) {
+			expect(isWidgetNodeType(type)).toBe(true);
+			expect(isKnownNodeType(type)).toBe(true);
+		}
+
+		const doc = createDocument(
+			node({
+				type: 'Form',
+				key: 'input-variants-form',
+				children: [
+					node({ type: 'Input', key: 'filled', props: { name: 'filled', appearance: 'filled' } }),
+					node({ type: 'Input', key: 'underline', props: { name: 'underline', appearance: 'underline' } }),
+					node({ type: 'Input', key: 'floating', props: { name: 'floating', appearance: 'floating-label' } }),
+					node({ type: 'Input', key: 'inline', props: { name: 'inline', appearance: 'inline-label' } }),
+					node({ type: 'TokenAmountField', key: 'deposit', props: { name: 'deposit' } }),
+					node({ type: 'SwapPairField', key: 'swap', props: { name: 'swap' } }),
+					node({ type: 'InlineSubmitField', key: 'comment', props: { name: 'comment' } }),
+					node({ type: 'SliderInputField', key: 'limit', props: { name: 'limit' } }),
+				],
+			}),
+			{ id: 'input-variants-doc' },
+		);
+
+		const parsed = parseDocument(doc);
+		expect(collectFieldNames(parsed.page)).toEqual([
+			'filled',
+			'underline',
+			'floating',
+			'inline',
+			'deposit',
+			'swap',
+			'comment',
+			'limit',
+		]);
+
+		const badAppearance = safeParseDocument(
+			createDocument(
+				node({
+					type: 'Input',
+					key: 'bad',
+					props: { name: 'bad', appearance: 'glassmorphic' as never },
+				}),
+				{ id: 'bad-appearance' },
+			),
+		);
+		expect(badAppearance.success).toBe(false);
+	});
 });
 
 describe('validateField', () => {

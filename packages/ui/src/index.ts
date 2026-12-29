@@ -77,7 +77,7 @@ export { Separator, type SeparatorProps } from './components/separator';
 export { Alert, AlertTitle, AlertDescription, AlertAction, alertVariants } from './components/alert';
 
 // Form primitives
-export { Input, type InputProps } from './components/input';
+export { Input, INPUT_APPEARANCES, type InputAppearance, type InputProps } from './components/input';
 export { Textarea, type TextareaProps } from './components/textarea';
 export { Checkbox, type CheckboxProps } from './components/checkbox';
 export { CheckboxGroup, type CheckboxGroupProps } from './components/checkbox-group';
@@ -723,3 +723,22 @@ export {
 	type AudioUploadValue,
 	type AudioUploadFieldProps,
 } from './components/audio-upload-field';
+export {
+	TokenAmountField,
+	SwapPairField,
+	DEFAULT_TOKENS,
+	DEFAULT_SLIPPAGE_PRESETS,
+	type TokenOption,
+	type TokenAmountValue,
+	type TokenAmountFieldProps,
+	type SwapPairValue,
+	type SwapPairFieldProps,
+} from './components/token-amount-field';
+export {
+	InlineSubmitField,
+	type InlineSubmitFieldProps,
+} from './components/inline-submit-field';
+export {
+	SliderInputField,
+	type SliderInputFieldProps,
+} from './components/slider-input-field';
