@@ -10,7 +10,15 @@
 import { Button, Card, CardContent, CardHeader, CardTitle, Tabs, TabsContent, TabsList, TabsTrigger } from '@constructive-io/ui';
 import { BlockRenderer, resolveNodeProps, useRenderer } from 'blocks-renderer';
 import type { BlockProps } from 'blocks-renderer';
-import type { FieldWidth, RowAlign, RowGap, SectionSpacing, UINodeProps } from 'blocks-schema';
+import {
+	isNodeVisible,
+	resolveNodeRuleProps,
+	type FieldWidth,
+	type RowAlign,
+	type RowGap,
+	type SectionSpacing,
+	type UINodeProps,
+} from 'blocks-schema';
 import { Children, type CSSProperties } from 'react';
 
 /** Renderer-owned minimum widths for fields snapped inside a `Row`. */
@@ -94,9 +102,10 @@ export function PageBlock({ props, children }: BlockProps) {
  * never inspects values itself.
  */
 export function FormBlock({ node, props, children }: BlockProps) {
-	const { onAction } = useRenderer();
+	const { onAction, errors } = useRenderer();
 	const submitLabel = text(props, 'submitLabel') ?? (props.mode === 'update' ? 'Save' : 'Submit');
 	const hideSubmit = props.hideSubmit === true;
+	const formError = errors._form;
 
 	return (
 		<form
@@ -104,14 +113,21 @@ export function FormBlock({ node, props, children }: BlockProps) {
 			noValidate
 			onSubmit={(event) => {
 				event.preventDefault();
+				if (props.disabled) return;
 				onAction?.(node.actions?.submit ?? { type: 'handler', handler: 'submit' }, 'submit');
 			}}
 		>
 			{children}
+			{formError && (
+				<p role="alert" className="text-xs font-medium text-destructive">
+					{formError}
+				</p>
+			)}
 			{!hideSubmit && (
 				<div className="flex gap-2">
 					<Button
 						type="submit"
+						disabled={Boolean(props.disabled)}
 						className="border-transparent bg-foreground text-background shadow-xs hover:bg-foreground/90"
 					>
 						{submitLabel}
@@ -165,12 +181,12 @@ export function SectionBlock({ props, children }: BlockProps) {
  * any container width.
  */
 export function RowBlock({ node, props, children }: BlockProps) {
-	const { scope } = useRenderer();
+	const { scope, values } = useRenderer();
 	const renderedChildren = Children.toArray(children);
 	const items = (node.children ?? [])
 		.map((child, index) => ({
 			child,
-			childProps: resolveNodeProps(child, scope),
+			childProps: resolveNodeRuleProps(child, values, resolveNodeProps(child, scope), scope),
 			rendered: renderedChildren[index] ?? <BlockRenderer node={child} />,
 		}))
 		.filter(({ childProps }) => !childProps.hidden);
@@ -231,7 +247,10 @@ export function GridColumnBlock({ props, children }: BlockProps) {
 }
 
 export function TabsBlock({ node }: BlockProps) {
-	const tabs = node.children ?? [];
+	const { scope, values } = useRenderer();
+	const tabs = (node.children ?? []).filter((tab) =>
+		isNodeVisible(tab, values, resolveNodeProps(tab, scope), scope),
+	);
 	if (tabs.length === 0) return null;
 
 	const first = tabs[0]!.key;

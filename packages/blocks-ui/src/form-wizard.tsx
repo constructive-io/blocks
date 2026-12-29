@@ -20,13 +20,16 @@ import {
 import { BlockRenderer, resolveNodeProps, useRenderer } from 'blocks-renderer';
 import type { BlockProps, RendererContextValue } from 'blocks-renderer';
 import {
+	isNodeVisible,
 	isWidgetNode,
+	resolveNodeRuleProps,
 	validateField,
+	validateNodeRules,
 	WIZARD_PROGRESS_VARIANTS,
 	type UINode,
 	type UINodeProps,
 } from 'blocks-schema';
-import { useCallback, useMemo } from 'react';
+import { useCallback, useMemo, useRef, useState } from 'react';
 
 type BindingScope = RendererContextValue['scope'];
 
@@ -78,15 +81,21 @@ function validateWizardField(node: UINode, fieldProps: UINodeProps, value: unkno
 	return null;
 }
 
-function collectVisibleWidgets(node: UINode, scope: BindingScope, out: Array<{ node: UINode; props: UINodeProps }>) {
-	const resolved = resolveNodeProps(node, scope);
+function collectVisibleWidgets(
+	node: UINode,
+	values: Record<string, unknown>,
+	scope: BindingScope,
+	out: Array<{ node: UINode; props: UINodeProps }>,
+) {
+	const boundProps = resolveNodeProps(node, scope);
+	const resolved = resolveNodeRuleProps(node, values, boundProps, scope);
 	if (resolved.hidden) return;
 	if (isWidgetNode(node)) {
 		out.push({ node, props: resolved });
 		return;
 	}
 	for (const child of node.children ?? []) {
-		collectVisibleWidgets(child, scope, out);
+		collectVisibleWidgets(child, values, scope, out);
 	}
 }
 
@@ -133,9 +142,9 @@ export function FormWizardBlock({ node, props }: BlockProps) {
 		const children = node.children ?? [];
 		return children.filter((child) => {
 			const childProps = resolveNodeProps(child, scope);
-			return !childProps.hidden;
+			return isNodeVisible(child, values, childProps, scope);
 		});
-	}, [node.children, scope]);
+	}, [node.children, scope, values]);
 
 	const steps = useMemo<FormWizardStepItem[]>(() => {
 		return visibleStepNodes.map((stepNode) => {
@@ -157,13 +166,15 @@ export function FormWizardBlock({ node, props }: BlockProps) {
 			if (!stepNode) return true;
 
 			const widgets: Array<{ node: UINode; props: UINodeProps }> = [];
-			collectVisibleWidgets(stepNode, scope, widgets);
+			collectVisibleWidgets(stepNode, values, scope, widgets);
 
 			let valid = true;
 			for (const { node: widgetNode, props: fieldProps } of widgets) {
 				const name = text(fieldProps, 'name');
 				if (!name) continue;
-				const error = validateWizardField(widgetNode, fieldProps, values[name]);
+				const error =
+					validateWizardField(widgetNode, fieldProps, values[name]) ??
+					validateNodeRules(widgetNode, values, scope);
 				setError(name, error);
 				if (error) valid = false;
 			}
@@ -178,7 +189,7 @@ export function FormWizardBlock({ node, props }: BlockProps) {
 		const groups: FormWizardSummaryGroup[] = visibleStepNodes.map((stepNode, stepIndex) => {
 			const stepProps = resolveNodeProps(stepNode, scope);
 			const widgets: Array<{ node: UINode; props: UINodeProps }> = [];
-			collectVisibleWidgets(stepNode, scope, widgets);
+			collectVisibleWidgets(stepNode, values, scope, widgets);
 
 			const fields: FormWizardSummaryField[] = [];
 			for (const { props: fieldProps } of widgets) {
@@ -205,9 +216,43 @@ export function FormWizardBlock({ node, props }: BlockProps) {
 		};
 	}, [props, visibleStepNodes, scope, values]);
 
+	const [activeStepId, setActiveStepId] = useState<string | null>(null);
+	const lastIndexRef = useRef(0);
+
+	const totalStepSlots = steps.length + (reviewStep ? 1 : 0);
+	const activeStepIndex = useMemo(() => {
+		if (totalStepSlots === 0) return 0;
+		if (activeStepId === '__review__' && reviewStep) {
+			return steps.length;
+		}
+		if (activeStepId !== null) {
+			const idx = steps.findIndex((s) => s.id === activeStepId);
+			if (idx !== -1) return idx;
+		}
+		return Math.min(Math.max(0, lastIndexRef.current), totalStepSlots - 1);
+	}, [activeStepId, reviewStep, steps, totalStepSlots]);
+	lastIndexRef.current = activeStepIndex;
+
+	const handleStepChange = useCallback(
+		(nextIndex: number) => {
+			if (reviewStep && nextIndex >= steps.length) {
+				setActiveStepId('__review__');
+			} else {
+				setActiveStepId(steps[nextIndex]?.id ?? null);
+			}
+		},
+		[reviewStep, steps],
+	);
+
 	const handleSubmit = useCallback(() => {
+		for (let i = 0; i < steps.length; i++) {
+			if (!validateStep(i)) {
+				setActiveStepId(steps[i]?.id ?? null);
+				return;
+			}
+		}
 		onAction?.(node.actions?.submit ?? { type: 'handler', handler: 'submit' }, 'submit');
-	}, [node.actions?.submit, onAction]);
+	}, [node.actions?.submit, onAction, steps, validateStep]);
 
 	if (steps.length === 0) return null;
 
@@ -216,6 +261,8 @@ export function FormWizardBlock({ node, props }: BlockProps) {
 			title={text(props, 'title')}
 			subtitle={text(props, 'subtitle')}
 			steps={steps}
+			step={activeStepIndex}
+			onStepChange={handleStepChange}
 			progressVariant={progressVariant(props.progressVariant)}
 			allowStepJump={props.allowStepJump === true}
 			submitLabel={text(props, 'submitLabel') ?? (props.mode === 'update' ? 'Save' : 'Submit')}

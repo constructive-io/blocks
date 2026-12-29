@@ -160,6 +160,21 @@ export default function DocumentsPage() {
       </DocSection>
 
       <DocSection
+        description="Declarative JSON AST rules for visibleWhen, disabledWhen, readOnlyWhen, requiredWhen, dependsOn resets, dynamic option filtering, live computed totals, and cross-field validation."
+        id="rules-dynamics"
+        title="Cross-field rules & dynamics"
+      >
+        <ApplicationBlockShowcasePreview
+          block={{
+            title: 'Cross-field rules & dynamics',
+            previewHeight: 980,
+            previewDescription: '',
+          }}
+          previewPath={withBase('/blocks/documents/rules-dynamics/')}
+        />
+      </DocSection>
+
+      <DocSection
         description="Four packages, each replaceable: the document format, a JSON Schema converter, the renderer, and the default widget registry."
         id="installation"
         title="Installation"

@@ -2,17 +2,23 @@
 
 import { pageContext, type PageContextScopeInfo } from '@constructive-io/data/page-context';
 import {
+	applyReactiveRules,
+	buildSubmissionValues,
+	collectConditionDependencies,
 	collectDefaultValues,
-	collectFieldConstraints,
-	collectFieldNames,
+	computeInitialValues,
+	isEmptyValue,
 	isWidgetNodeType,
-	validateField,
+	resolveNodeRuleProps,
+	validateDocumentValues,
+	walkNodes,
+	type CrossFieldValidationRule,
 	type UIAction,
 	type UIDocument,
 	type UINode,
 	type UINodeProps,
 } from 'blocks-schema';
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
 import { readPath, resolveNodeProps, type BindingScope } from './bindings';
 import { RendererProvider, useRenderer } from './context';
@@ -69,18 +75,24 @@ export function BlockRenderer({ node }: { node: UINode }) {
 }
 
 function RenderNode({ node, inDetail }: { node: UINode; inDetail: boolean }) {
-	const { registry, scope } = useRenderer();
+	const { registry, scope, values } = useRenderer();
 	const Component = resolveBlock(registry, node.type);
 
 	if (!Component) {
 		return <UnknownBlock node={node} />;
 	}
 
+	const boundProps = resolveNodeProps(node, scope);
+	const props = resolveNodeRuleProps(node, values, boundProps, scope);
+
+	if (props.hidden && (boundProps.visibleWhen !== undefined || !isWidgetNodeType(node.type))) {
+		return null;
+	}
+
 	const children = node.children?.length
 		? node.children.map((child) => <RenderNode key={child.key} node={child} inDetail={inDetail || node.type === 'DetailPanel'} />)
 		: undefined;
 
-	const props = resolveNodeProps(node, scope);
 	const attributes = props.hidden ? undefined : blockPageContext(node, props, scope, inDetail);
 	const rendered = <Component node={node} props={props}>{children}</Component>;
 	return attributes ? <div style={{ display: 'contents' }} {...attributes}>{rendered}</div> : rendered;
@@ -94,11 +106,40 @@ export interface DocumentRendererProps {
 	scope?: Record<string, unknown>;
 	/** Scope pointers for the visible document, overriding matching binding-scope values. */
 	pageContext?: PageContextScopeInfo;
+	/** Exclude hidden fields from submitted payloads unless a field overrides `omitWhenHidden: false`. */
+	omitWhenHidden?: boolean;
 	onSubmit?: (values: Record<string, unknown>) => void;
 	onChange?: (values: Record<string, unknown>) => void;
 	onAction?: (action: UIAction, event: string) => void;
 	mode?: RenderMode;
 	className?: string;
+}
+
+function collectValidationDependents(root: UINode): Map<string, Set<string>> {
+	const dependents = new Map<string, Set<string>>();
+	for (const node of walkNodes(root)) {
+		const name = typeof node.props.name === 'string' ? node.props.name : undefined;
+		if (!name) continue;
+		const rules: CrossFieldValidationRule[] = [
+			...(Array.isArray(node.props.validateWhen) ? (node.props.validateWhen as CrossFieldValidationRule[]) : []),
+			...(Array.isArray(node.props.rules) ? (node.props.rules as CrossFieldValidationRule[]) : []),
+		];
+		for (const rule of rules) {
+			for (const dep of [
+				...collectConditionDependencies(rule.when),
+				...collectConditionDependencies(rule.invalidWhen),
+			]) {
+				if (dep === name) continue;
+				let set = dependents.get(dep);
+				if (!set) {
+					set = new Set<string>();
+					dependents.set(dep, set);
+				}
+				set.add(name);
+			}
+		}
+	}
+	return dependents;
 }
 
 export function DocumentRenderer({
@@ -107,6 +148,7 @@ export function DocumentRenderer({
 	initialValues,
 	scope: externalScope,
 	pageContext: explicitScope,
+	omitWhenHidden,
 	onSubmit,
 	onChange,
 	onAction,
@@ -114,14 +156,38 @@ export function DocumentRenderer({
 	className,
 }: DocumentRendererProps) {
 	const defaults = useMemo(() => collectDefaultValues(document.page), [document]);
-	const constraints = useMemo(() => collectFieldConstraints(document.page), [document]);
+	const validationDependents = useMemo(() => collectValidationDependents(document.page), [document]);
 
-	const [values, setValues] = useState<Record<string, unknown>>(() => ({ ...defaults, ...initialValues }));
+	const [values, setValues] = useState<Record<string, unknown>>(() =>
+		computeInitialValues(document.page, { ...defaults, ...initialValues }, externalScope),
+	);
 	const [errors, setErrors] = useState<Record<string, string>>({});
+	const valuesRef = useRef(values);
+	valuesRef.current = values;
+	const clearedFieldsRef = useRef<Set<string>>(new Set());
+	const prevSeedRef = useRef({ document, initialValues });
 
 	useEffect(() => {
-		setValues((previous) => ({ ...defaults, ...initialValues, ...previous }));
-	}, [defaults, initialValues]);
+		if (prevSeedRef.current.document !== document || prevSeedRef.current.initialValues !== initialValues) {
+			prevSeedRef.current = { document, initialValues };
+			clearedFieldsRef.current.clear();
+		}
+		setValues((previous) => {
+			const seeded: Record<string, unknown> = {};
+			for (const [key, val] of Object.entries({ ...defaults, ...initialValues })) {
+				if (!clearedFieldsRef.current.has(key)) {
+					seeded[key] = val;
+				}
+			}
+			const merged = computeInitialValues(
+				document.page,
+				{ ...seeded, ...previous },
+				externalScope,
+			);
+			valuesRef.current = merged;
+			return merged;
+		});
+	}, [document, defaults, initialValues, externalScope]);
 
 	const setError = useCallback((name: string, error: string | null) => {
 		setErrors((previous) => {
@@ -135,42 +201,79 @@ export function DocumentRenderer({
 
 	const setValue = useCallback(
 		(name: string, value: unknown) => {
-			setValues((previous) => {
-				const next = { ...previous, [name]: value };
-				onChange?.(next);
-				return next;
+			const prev = valuesRef.current;
+			const next = applyReactiveRules(document.page, prev, name, value, {
+				fallbackScope: externalScope,
 			});
-
-			const field = constraints[name];
-			if (field) {
-				setError(name, validateField(value, field.constraints, field.required));
+			for (const key of Object.keys(prev)) {
+				if (!(key in next) || next[key] === undefined) {
+					clearedFieldsRef.current.add(key);
+				}
 			}
+			for (const key of Object.keys(next)) {
+				if (next[key] !== undefined) {
+					clearedFieldsRef.current.delete(key);
+				}
+			}
+			valuesRef.current = next;
+			setValues(next);
+			onChange?.(next);
+
+			const allFailures = validateDocumentValues(document.page, next, externalScope);
+			const crossDeps = validationDependents.get(name);
+
+			setErrors((previous) => {
+				const updated: Record<string, string> = {};
+				// Re-check any field that previously had an error (clears errors when fixed or hidden).
+				for (const fieldName of Object.keys(previous)) {
+					if (allFailures[fieldName]) {
+						updated[fieldName] = allFailures[fieldName];
+					}
+				}
+				// Always reflect the changed field's current validation status.
+				if (allFailures[name]) {
+					updated[name] = allFailures[name];
+				} else {
+					delete updated[name];
+				}
+				// Re-check cross-field dependents that already carry a value.
+				if (crossDeps) {
+					for (const depName of crossDeps) {
+						if (!isEmptyValue(next[depName]) && allFailures[depName]) {
+							updated[depName] = allFailures[depName];
+						} else if (!allFailures[depName]) {
+							delete updated[depName];
+						}
+					}
+				}
+				return updated;
+			});
 		},
-		[onChange, constraints, setError],
+		[document.page, externalScope, onChange, validationDependents],
 	);
 
 	const handleAction = useCallback(
 		(action: UIAction, event: string) => {
 			if (event === 'submit' && onSubmit) {
-				const failures: Record<string, string> = {};
-				for (const name of collectFieldNames(document.page)) {
-					const field = constraints[name];
-					if (!field) continue;
-					const error = validateField(values[name], field.constraints, field.required);
-					if (error) failures[name] = error;
-				}
+				const currentValues = valuesRef.current;
+				const failures = validateDocumentValues(document.page, currentValues, externalScope);
 
 				if (Object.keys(failures).length > 0) {
 					setErrors(failures);
 					return;
 				}
 
-				onSubmit(values);
+				setErrors({});
+				const payload = buildSubmissionValues(document.page, currentValues, {
+					omitWhenHidden,
+					fallbackScope: externalScope,
+				});
+				onSubmit(payload);
 			}
 
 			onAction?.(action, event);
 		},
-		[onSubmit, onAction, values, document.page, constraints],
+		[onSubmit, onAction, document.page, externalScope, omitWhenHidden],
 	);
 
 	const contextValue: RendererContextValue = useMemo(

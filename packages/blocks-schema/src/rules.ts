@@ -1,0 +1,1196 @@
+/**
+ * Declarative cross-field rules engine and reactive dynamics for Constructive
+ * UI documents.
+ *
+ * Pure, deterministic JSON AST — zero `eval`, zero runtime dependencies beyond
+ * `blocks-schema`'s existing peer/core types, usable identically on client and
+ * server (SSR, form validation, payload filtering, agent authoring).
+ */
+import { resolveNodeProps } from 'json-renderer';
+import type { UIFieldOption, UINode, UINodeProps } from './node';
+import { isWidgetNode, walkNodes } from './node';
+import { validateField } from './validation';
+
+/** All supported leaf comparison operators. */
+export const RULE_OPERATORS = [
+	'eq',
+	'neq',
+	'gt',
+	'gte',
+	'lt',
+	'lte',
+	'in',
+	'notIn',
+	'contains',
+	'startsWith',
+	'endsWith',
+	'isEmpty',
+	'isNotEmpty',
+	'matches',
+] as const;
+
+export type RuleOperator = (typeof RULE_OPERATORS)[number];
+
+/** Reference to another field's current value (dotted paths supported). */
+export interface FieldRef {
+	fieldRef: string;
+}
+
+/** Leaf predicate comparing a field path against a literal or another field. */
+export interface FieldCondition {
+	/** Optional rule id (preserved from ConditionBuilder rows). */
+	id?: string;
+	field: string;
+	operator: RuleOperator;
+	value?: unknown;
+	/** Optional safe regex flags for `matches` (`i`, `m`, `u`). */
+	flags?: string;
+}
+
+/** Logical AND combinator. */
+export interface AllCondition {
+	all: RuleCondition[];
+}
+
+/** Logical OR combinator. */
+export interface AnyCondition {
+	any: RuleCondition[];
+}
+
+/** Logical NOT combinator. */
+export interface NotCondition {
+	not: RuleCondition;
+}
+
+/**
+ * `ConditionBuilder`-compatible group shape (`{ combinator: 'AND' | 'OR', rules }`).
+ * Accepted directly by `evaluateCondition` so UI-authored rule groups execute
+ * without translation, and convertible via {@link fromConditionGroup}.
+ */
+export interface ConditionGroupCondition {
+	combinator: 'AND' | 'OR';
+	rules: RuleCondition[];
+}
+
+/** Composable condition AST. */
+export type RuleCondition =
+	| FieldCondition
+	| AllCondition
+	| AnyCondition
+	| NotCondition
+	| ConditionGroupCondition;
+
+/** Safe declarative expression AST for derived/computed field values. */
+export type ComputedExpression =
+	| string
+	| number
+	| boolean
+	| null
+	| FieldRef
+	| { op: 'add'; args: ComputedExpression[] }
+	| { op: 'sub'; args: ComputedExpression[] }
+	| { op: 'mul'; args: ComputedExpression[] }
+	| { op: 'div'; args: ComputedExpression[] }
+	| { op: 'round'; value: ComputedExpression; decimals?: number }
+	| { op: 'concat'; args: ComputedExpression[]; separator?: string }
+	| { op: 'slugify'; value: ComputedExpression }
+	| { op: 'lower'; value: ComputedExpression }
+	| { op: 'upper'; value: ComputedExpression }
+	| { op: 'if'; when: RuleCondition; then: ComputedExpression; else: ComputedExpression }
+	| { op: 'coalesce'; args: ComputedExpression[] };
+
+/** Explicit reset descriptor with optional custom reset value. */
+export interface ResetRule {
+	when?: RuleCondition;
+	value?: unknown;
+}
+
+/** Dynamic option replacement or filtering rule for choice fields. */
+export interface DynamicOptionsRule {
+	when: RuleCondition;
+	/** Replace the field's options entirely when `when` matches. */
+	options?: Array<string | number | boolean | UIFieldOption>;
+	/** Keep only base options whose `value` is in `allowValues`. */
+	allowValues?: Array<string | number | boolean>;
+	/** Exclude base options whose `value` is in `excludeValues`. */
+	excludeValues?: Array<string | number | boolean>;
+}
+
+/** Cross-field validation rule attached to a field or form node. */
+export interface CrossFieldValidationRule {
+	/** Invariant that must hold for the value to be valid (fails when false). */
+	when?: RuleCondition;
+	/** Error trigger condition (fails when true). */
+	invalidWhen?: RuleCondition;
+	/** Human-readable error message shown when validation fails. */
+	message: string;
+}
+
+const UNSAFE_SEGMENTS = new Set(['__proto__', 'constructor', 'prototype']);
+const SAFE_REGEX_FLAGS = /^[imu]*$/;
+const MAX_REGEX_PATTERN_LENGTH = 256;
+const MAX_REGEX_INPUT_LENGTH = 10_000;
+const ISO_DATE_RE = /^\d{4}-\d{2}-\d{2}(?:[T ]\d{2}:\d{2}(?::\d{2}(?:\.\d+)?)?(?:Z|[+-]\d{2}:?\d{2})?)?$/;
+
+/** Type guard for `{ fieldRef: string }`. */
+export function isFieldRef(value: unknown): value is FieldRef {
+	return (
+		value !== null &&
+		typeof value === 'object' &&
+		!Array.isArray(value) &&
+		typeof (value as FieldRef).fieldRef === 'string' &&
+		Object.keys(value).length === 1
+	);
+}
+
+/**
+ * Normalize a `ConditionBuilder` group (`{ combinator: 'AND' | 'OR', rules }`)
+ * into canonical `{ all }` / `{ any }` AST form.
+ */
+export function fromConditionGroup(group: ConditionGroupCondition): AllCondition | AnyCondition {
+	const normalized = group.rules.map((rule) =>
+		isConditionGroup(rule) ? fromConditionGroup(rule) : rule,
+	);
+	return group.combinator === 'OR' ? { any: normalized } : { all: normalized };
+}
+
+function isConditionGroup(condition: RuleCondition): condition is ConditionGroupCondition {
+	return (
+		condition !== null &&
+		typeof condition === 'object' &&
+		'combinator' in condition &&
+		Array.isArray((condition as ConditionGroupCondition).rules)
+	);
+}
+
+/**
+ * Read a field path from form values (with optional fallback scope).
+ * Supports both flat dotted keys (`values['address.city']`) and nested objects
+ * (`values.address.city`), blocking prototype-chain segments.
+ */
+export function readFieldPath(
+	values: Record<string, unknown>,
+	path: string,
+	fallbackScope?: Record<string, unknown>,
+): unknown {
+	if (!path) return undefined;
+	const direct = readFromRecord(values, path);
+	if (direct !== undefined) return direct;
+	if (fallbackScope) {
+		return readFromRecord(fallbackScope, path);
+	}
+	return undefined;
+}
+
+function readFromRecord(record: Record<string, unknown>, path: string): unknown {
+	if (Object.prototype.hasOwnProperty.call(record, path)) {
+		return record[path];
+	}
+	let current: unknown = record;
+	for (const segment of path.split('.')) {
+		if (UNSAFE_SEGMENTS.has(segment)) return undefined;
+		if (current === null || current === undefined || typeof current !== 'object') {
+			return undefined;
+		}
+		if (!Object.prototype.hasOwnProperty.call(current, segment)) {
+			return undefined;
+		}
+		current = (current as Record<string, unknown>)[segment];
+	}
+	return current;
+}
+
+/** Check whether a value is considered empty (`undefined`, `null`, `''`, `[]`, `{}`). */
+export function isEmptyValue(value: unknown): boolean {
+	if (value === undefined || value === null || value === '') return true;
+	if (Array.isArray(value)) return value.length === 0;
+	if (value instanceof Date) return Number.isNaN(value.getTime());
+	if (typeof value === 'object') return Object.keys(value as Record<string, unknown>).length === 0;
+	return false;
+}
+
+/**
+ * Static safety check for user/document-supplied regex patterns to guard
+ * against ReDoS without external dependencies. Rejects overly long patterns,
+ * backreferences, and nested quantifiers (e.g. `(a+)+`, `(a|aa)+`, `([a-z]*)*`).
+ */
+export function isSafeRegexPattern(pattern: string): boolean {
+	if (typeof pattern !== 'string' || pattern.length === 0 || pattern.length > MAX_REGEX_PATTERN_LENGTH) {
+		return false;
+	}
+	// Reject backreferences (\1 .. \9) which can cause exponential backtracking.
+	if (/\\[1-9]/.test(pattern)) return false;
+
+	// Track group nesting and whether each open group contains a quantifier or alternation.
+	const stack: Array<{ hasQuantifier: boolean; hasAlternation: boolean }> = [];
+	let inCharClass = false;
+	let escaped = false;
+
+	for (let i = 0; i < pattern.length; i++) {
+		const ch = pattern[i]!;
+		if (escaped) {
+			escaped = false;
+			continue;
+		}
+		if (ch === '\\') {
+			escaped = true;
+			continue;
+		}
+		if (inCharClass) {
+			if (ch === ']') inCharClass = false;
+			continue;
+		}
+		if (ch === '[') {
+			inCharClass = true;
+			continue;
+		}
+		if (ch === '(') {
+			stack.push({ hasQuantifier: false, hasAlternation: false });
+			continue;
+		}
+		if (ch === '|') {
+			const top = stack[stack.length - 1];
+			if (top) top.hasAlternation = true;
+			continue;
+		}
+		if (ch === ')') {
+			const closed = stack.pop();
+			const next = pattern[i + 1];
+			const quantified = next === '+' || next === '*' || next === '{';
+			if (closed && quantified && (closed.hasQuantifier || closed.hasAlternation)) {
+				return false;
+			}
+			const parent = stack[stack.length - 1];
+			if (parent && closed && (closed.hasQuantifier || quantified)) {
+				parent.hasQuantifier = true;
+			}
+			continue;
+		}
+		if (ch === '+' || ch === '*' || ch === '{') {
+			const top = stack[stack.length - 1];
+			if (top) top.hasQuantifier = true;
+		}
+	}
+
+	return !inCharClass && stack.length === 0;
+}
+
+function toFiniteNumber(value: unknown): number | null {
+	if (typeof value === 'number') return Number.isFinite(value) ? value : null;
+	if (typeof value === 'string' && value.trim() !== '') {
+		const parsed = Number(value);
+		return Number.isFinite(parsed) ? parsed : null;
+	}
+	return null;
+}
+
+const ISO_NAIVE_DATETIME_RE = /^\d{4}-\d{2}-\d{2}[T ]\d{2}:\d{2}(:\d{2}(\.\d+)?)?$/;
+
+function toTimestamp(value: unknown): number | null {
+	if (value instanceof Date) {
+		const ms = value.getTime();
+		return Number.isNaN(ms) ? null : ms;
+	}
+	if (typeof value === 'string') {
+		const trimmed = value.trim();
+		if (!ISO_DATE_RE.test(trimmed)) return null;
+		const normalized = ISO_NAIVE_DATETIME_RE.test(trimmed)
+			? `${trimmed.replace(' ', 'T')}Z`
+			: trimmed;
+		const ms = Date.parse(normalized);
+		return Number.isNaN(ms) ? null : ms;
+	}
+	return null;
+}
+
+function compareOrdered(left: unknown, right: unknown): number | null {
+	if (left === undefined || left === null || left === '' || right === undefined || right === null || right === '') {
+		return null;
+	}
+	const leftNum = toFiniteNumber(left);
+	const rightNum = toFiniteNumber(right);
+	if (leftNum !== null && rightNum !== null) {
+		return leftNum < rightNum ? -1 : leftNum > rightNum ? 1 : 0;
+	}
+	const leftDate = toTimestamp(left);
+	const rightDate = toTimestamp(right);
+	if (leftDate !== null && rightDate !== null) {
+		return leftDate < rightDate ? -1 : leftDate > rightDate ? 1 : 0;
+	}
+	if (typeof left === 'string' && typeof right === 'string') {
+		return left < right ? -1 : left > right ? 1 : 0;
+	}
+	return null;
+}
+
+function valuesEqual(left: unknown, right: unknown): boolean {
+	if (Object.is(left, right)) return true;
+	if (Array.isArray(left) && Array.isArray(right)) {
+		return left.length === right.length && left.every((item, idx) => valuesEqual(item, right[idx]));
+	}
+	return false;
+}
+
+function evaluateLeafCondition(
+	condition: FieldCondition,
+	values: Record<string, unknown>,
+	fallbackScope?: Record<string, unknown>,
+): boolean {
+	const left = readFieldPath(values, condition.field, fallbackScope);
+	const right = isFieldRef(condition.value)
+		? readFieldPath(values, condition.value.fieldRef, fallbackScope)
+		: condition.value;
+
+	switch (condition.operator) {
+		case 'eq':
+			return valuesEqual(left, right);
+		case 'neq':
+			return !valuesEqual(left, right);
+		case 'gt': {
+			const cmp = compareOrdered(left, right);
+			return cmp !== null && cmp > 0;
+		}
+		case 'gte': {
+			const cmp = compareOrdered(left, right);
+			return cmp !== null && cmp >= 0;
+		}
+		case 'lt': {
+			const cmp = compareOrdered(left, right);
+			return cmp !== null && cmp < 0;
+		}
+		case 'lte': {
+			const cmp = compareOrdered(left, right);
+			return cmp !== null && cmp <= 0;
+		}
+		case 'in': {
+			if (Array.isArray(right)) {
+				if (Array.isArray(left)) {
+					return left.some((item) => right.some((candidate) => valuesEqual(item, candidate)));
+				}
+				return right.some((candidate) => valuesEqual(left, candidate));
+			}
+			if (typeof right === 'string' && typeof left === 'string') {
+				return right.includes(left);
+			}
+			return false;
+		}
+		case 'notIn': {
+			if (Array.isArray(right)) {
+				if (Array.isArray(left)) {
+					return !left.some((item) => right.some((candidate) => valuesEqual(item, candidate)));
+				}
+				return !right.some((candidate) => valuesEqual(left, candidate));
+			}
+			if (typeof right === 'string' && typeof left === 'string') {
+				return !right.includes(left);
+			}
+			return true;
+		}
+		case 'contains': {
+			if (Array.isArray(left)) {
+				return left.some((item) => valuesEqual(item, right));
+			}
+			if (typeof left === 'string' && right !== undefined && right !== null) {
+				return left.includes(String(right));
+			}
+			return false;
+		}
+		case 'startsWith':
+			return typeof left === 'string' && right !== undefined && right !== null && left.startsWith(String(right));
+		case 'endsWith':
+			return typeof left === 'string' && right !== undefined && right !== null && left.endsWith(String(right));
+		case 'isEmpty':
+			return isEmptyValue(left);
+		case 'isNotEmpty':
+			return !isEmptyValue(left);
+		case 'matches': {
+			if (typeof left !== 'string' || typeof right !== 'string') return false;
+			if (left.length > MAX_REGEX_INPUT_LENGTH) return false;
+			if (!isSafeRegexPattern(right)) return false;
+			const flags = typeof condition.flags === 'string' && SAFE_REGEX_FLAGS.test(condition.flags) ? condition.flags : '';
+			try {
+				return new RegExp(right, flags).test(left);
+			} catch {
+				return false;
+			}
+		}
+		default:
+			return false;
+	}
+}
+
+/**
+ * Evaluate a composable {@link RuleCondition} against form `values` (with
+ * optional `fallbackScope` for external scope paths such as `user.role`).
+ */
+export function evaluateCondition(
+	condition: RuleCondition | undefined,
+	values: Record<string, unknown>,
+	fallbackScope?: Record<string, unknown>,
+): boolean {
+	if (!condition || typeof condition !== 'object') return true;
+	if ('all' in condition && Array.isArray(condition.all)) {
+		return condition.all.every((child) => evaluateCondition(child, values, fallbackScope));
+	}
+	if ('any' in condition && Array.isArray(condition.any)) {
+		return condition.any.some((child) => evaluateCondition(child, values, fallbackScope));
+	}
+	if ('not' in condition && condition.not !== undefined) {
+		return !evaluateCondition(condition.not, values, fallbackScope);
+	}
+	if (isConditionGroup(condition)) {
+		if (condition.rules.length === 0) return true;
+		return condition.combinator === 'OR'
+			? condition.rules.some((child) => evaluateCondition(child, values, fallbackScope))
+			: condition.rules.every((child) => evaluateCondition(child, values, fallbackScope));
+	}
+	if ('field' in condition && 'operator' in condition) {
+		return evaluateLeafCondition(condition, values, fallbackScope);
+	}
+	return true;
+}
+
+function slugifyString(input: string): string {
+	return input
+		.normalize('NFKD')
+		.replace(/[\u0300-\u036f]/g, '')
+		.toLowerCase()
+		.replace(/[^a-z0-9]+/g, '-')
+		.replace(/^-+|-+$/g, '');
+}
+
+/**
+ * Evaluate a safe declarative {@link ComputedExpression} against `values`.
+ */
+export function evaluateComputed(
+	expression: ComputedExpression,
+	values: Record<string, unknown>,
+	fallbackScope?: Record<string, unknown>,
+): unknown {
+	if (
+		expression === null ||
+		typeof expression === 'string' ||
+		typeof expression === 'number' ||
+		typeof expression === 'boolean'
+	) {
+		return expression;
+	}
+	if (isFieldRef(expression)) {
+		return readFieldPath(values, expression.fieldRef, fallbackScope);
+	}
+	if (!expression || typeof expression !== 'object' || !('op' in expression)) {
+		return undefined;
+	}
+
+	switch (expression.op) {
+		case 'add': {
+			let sum = 0;
+			for (const arg of expression.args) {
+				const num = toFiniteNumber(evaluateComputed(arg, values, fallbackScope));
+				if (num !== null) sum += num;
+			}
+			return sum;
+		}
+		case 'sub': {
+			if (expression.args.length === 0) return 0;
+			const first = toFiniteNumber(evaluateComputed(expression.args[0]!, values, fallbackScope)) ?? 0;
+			let result = first;
+			for (let i = 1; i < expression.args.length; i++) {
+				const num = toFiniteNumber(evaluateComputed(expression.args[i]!, values, fallbackScope)) ?? 0;
+				result -= num;
+			}
+			return result;
+		}
+		case 'mul': {
+			if (expression.args.length === 0) return 0;
+			let product = 1;
+			for (const arg of expression.args) {
+				const num = toFiniteNumber(evaluateComputed(arg, values, fallbackScope));
+				if (num === null) return 0;
+				product *= num;
+			}
+			return product;
+		}
+		case 'div': {
+			if (expression.args.length < 2) return null;
+			const numerator = toFiniteNumber(evaluateComputed(expression.args[0]!, values, fallbackScope));
+			if (numerator === null) return null;
+			let result = numerator;
+			for (let i = 1; i < expression.args.length; i++) {
+				const divisor = toFiniteNumber(evaluateComputed(expression.args[i]!, values, fallbackScope));
+				if (divisor === null || divisor === 0) return null;
+				result /= divisor;
+			}
+			return Number.isFinite(result) ? result : null;
+		}
+		case 'round': {
+			const num = toFiniteNumber(evaluateComputed(expression.value, values, fallbackScope));
+			if (num === null) return null;
+			const decimals =
+				typeof expression.decimals === 'number' && Number.isInteger(expression.decimals) && expression.decimals >= 0
+					? Math.min(expression.decimals, 10)
+					: 0;
+			if (decimals === 0) return Math.round(num);
+			const raw = String(num);
+			if (!raw.includes('e') && !raw.includes('E')) {
+				const scaled = Number(`${raw}e${decimals}`);
+				if (Number.isFinite(scaled)) {
+					return Number(`${Math.round(scaled)}e-${decimals}`);
+				}
+			}
+			const factor = 10 ** decimals;
+			return Math.round(num * factor * (1 + Number.EPSILON)) / factor;
+		}
+		case 'concat': {
+			const sep = typeof expression.separator === 'string' ? expression.separator : '';
+			return expression.args
+				.map((arg) => {
+					const val = evaluateComputed(arg, values, fallbackScope);
+					return val === undefined || val === null ? '' : String(val);
+				})
+				.join(sep);
+		}
+		case 'slugify': {
+			const val = evaluateComputed(expression.value, values, fallbackScope);
+			if (val === undefined || val === null) return '';
+			return slugifyString(String(val));
+		}
+		case 'lower': {
+			const val = evaluateComputed(expression.value, values, fallbackScope);
+			if (val === undefined || val === null) return '';
+			return String(val).toLowerCase();
+		}
+		case 'upper': {
+			const val = evaluateComputed(expression.value, values, fallbackScope);
+			if (val === undefined || val === null) return '';
+			return String(val).toUpperCase();
+		}
+		case 'if': {
+			const branch = evaluateCondition(expression.when, values, fallbackScope) ? expression.then : expression.else;
+			return evaluateComputed(branch, values, fallbackScope);
+		}
+		case 'coalesce': {
+			for (const arg of expression.args) {
+				const val = evaluateComputed(arg, values, fallbackScope);
+				if (!isEmptyValue(val)) return val;
+			}
+			return null;
+		}
+		default:
+			return undefined;
+	}
+}
+
+/** Collect every field path referenced by a {@link RuleCondition}. */
+export function collectConditionDependencies(condition: RuleCondition | undefined): string[] {
+	const deps = new Set<string>();
+	const visit = (node: RuleCondition | undefined) => {
+		if (!node || typeof node !== 'object') return;
+		if ('all' in node && Array.isArray(node.all)) {
+			for (const child of node.all) visit(child);
+		} else if ('any' in node && Array.isArray(node.any)) {
+			for (const child of node.any) visit(child);
+		} else if ('not' in node && node.not) {
+			visit(node.not);
+		} else if (isConditionGroup(node)) {
+			for (const child of node.rules) visit(child);
+		} else if ('field' in node && typeof node.field === 'string') {
+			deps.add(node.field);
+			if (isFieldRef(node.value)) {
+				deps.add(node.value.fieldRef);
+			}
+		}
+	};
+	visit(condition);
+	return [...deps];
+}
+
+/** Collect every field path referenced by a {@link ComputedExpression}. */
+export function collectExpressionDependencies(expression: ComputedExpression | undefined): string[] {
+	const deps = new Set<string>();
+	const visit = (expr: ComputedExpression | undefined) => {
+		if (
+			expr === undefined ||
+			expr === null ||
+			typeof expr === 'string' ||
+			typeof expr === 'number' ||
+			typeof expr === 'boolean'
+		) {
+			return;
+		}
+		if (isFieldRef(expr)) {
+			deps.add(expr.fieldRef);
+			return;
+		}
+		if (typeof expr !== 'object' || !('op' in expr)) return;
+		switch (expr.op) {
+			case 'add':
+			case 'sub':
+			case 'mul':
+			case 'div':
+			case 'concat':
+			case 'coalesce':
+				for (const arg of expr.args) visit(arg);
+				break;
+			case 'round':
+			case 'slugify':
+			case 'lower':
+			case 'upper':
+				visit(expr.value);
+				break;
+			case 'if':
+				for (const dep of collectConditionDependencies(expr.when)) deps.add(dep);
+				visit(expr.then);
+				visit(expr.else);
+				break;
+		}
+	};
+	visit(expression);
+	return [...deps];
+}
+
+function isResetRuleObject(value: unknown): value is ResetRule {
+	if (!value || typeof value !== 'object') return false;
+	return !('field' in value) && !('all' in value) && !('any' in value) && !('not' in value) && !('combinator' in value);
+}
+
+function resetConditionOf(resetWhen: RuleCondition | ResetRule | undefined): RuleCondition | undefined {
+	if (!resetWhen) return undefined;
+	if (isResetRuleObject(resetWhen)) return resetWhen.when;
+	return resetWhen;
+}
+
+function resetTargetValueOf(node: UINode): unknown {
+	const resetWhen = node.props.resetWhen as RuleCondition | ResetRule | undefined;
+	if (isResetRuleObject(resetWhen) && 'value' in resetWhen) {
+		return resetWhen.value;
+	}
+	return undefined;
+}
+
+/**
+ * Detect cycles across `computed`, `dependsOn`, and `resetWhen` dependencies
+ * in a document tree. Returns each cycle as an array of field names ending with
+ * the repeated start node (e.g. `['a', 'b', 'a']`). Empty array means acyclic.
+ */
+export function detectRuleCycles(root: UINode): string[][] {
+	const graph = new Map<string, Set<string>>();
+
+	for (const node of walkNodes(root)) {
+		const name = typeof node.props.name === 'string' ? node.props.name : undefined;
+		if (!name) continue;
+		const deps = new Set<string>();
+		if (Array.isArray(node.props.dependsOn)) {
+			for (const dep of node.props.dependsOn) {
+				if (typeof dep === 'string') deps.add(dep);
+			}
+		}
+		if (node.props.computed !== undefined) {
+			for (const dep of collectExpressionDependencies(node.props.computed as ComputedExpression)) {
+				deps.add(dep);
+			}
+		}
+		const resetCond = resetConditionOf(node.props.resetWhen as RuleCondition | ResetRule | undefined);
+		if (resetCond) {
+			for (const dep of collectConditionDependencies(resetCond)) {
+				deps.add(dep);
+			}
+		}
+		if (deps.size > 0) {
+			graph.set(name, deps);
+		}
+	}
+
+	const cycles: string[][] = [];
+	const seenCycleKeys = new Set<string>();
+	const state = new Map<string, 'visiting' | 'visited'>();
+	const path: string[] = [];
+
+	const dfs = (nodeName: string) => {
+		state.set(nodeName, 'visiting');
+		path.push(nodeName);
+		const neighbors = graph.get(nodeName);
+		if (neighbors) {
+			for (const dep of neighbors) {
+				const depState = state.get(dep);
+				if (depState === 'visiting') {
+					const startIdx = path.indexOf(dep);
+					if (startIdx >= 0) {
+						const cycle = [...path.slice(startIdx), dep];
+						const canonical = [...cycle.slice(0, -1)].sort().join('->');
+						if (!seenCycleKeys.has(canonical)) {
+							seenCycleKeys.add(canonical);
+							cycles.push(cycle);
+						}
+					}
+				} else if (!depState && graph.has(dep)) {
+					dfs(dep);
+				}
+			}
+		}
+		path.pop();
+		state.set(nodeName, 'visited');
+	};
+
+	for (const nodeName of graph.keys()) {
+		if (!state.has(nodeName)) {
+			dfs(nodeName);
+		}
+	}
+
+	return cycles;
+}
+
+function optionValueOf(option: string | number | boolean | UIFieldOption): string | number | boolean {
+	if (option !== null && typeof option === 'object') {
+		return option.value;
+	}
+	return option;
+}
+
+/**
+ * Resolve dynamic options for a choice field using its `optionsWhen` rules.
+ * First matching rule wins; falls back to `baseOptions` when none match.
+ */
+export function resolveDynamicOptions(
+	baseOptions: Array<string | number | boolean | UIFieldOption> | undefined,
+	rules: DynamicOptionsRule[] | undefined,
+	values: Record<string, unknown>,
+	fallbackScope?: Record<string, unknown>,
+): Array<string | number | boolean | UIFieldOption> | undefined {
+	if (!rules || rules.length === 0) return baseOptions;
+
+	for (const rule of rules) {
+		if (!evaluateCondition(rule.when, values, fallbackScope)) continue;
+		let next = rule.options ? [...rule.options] : [...(baseOptions ?? [])];
+		if (rule.allowValues && rule.allowValues.length > 0) {
+			const allowed = new Set(rule.allowValues);
+			next = next.filter((opt) => allowed.has(optionValueOf(opt)));
+		}
+		if (rule.excludeValues && rule.excludeValues.length > 0) {
+			const excluded = new Set(rule.excludeValues);
+			next = next.filter((opt) => !excluded.has(optionValueOf(opt)));
+		}
+		return next;
+	}
+
+	return baseOptions;
+}
+
+function effectiveBaseProps(
+	node: UINode,
+	values: Record<string, unknown>,
+	baseProps?: UINodeProps,
+	fallbackScope?: Record<string, unknown>,
+): UINodeProps {
+	if (baseProps) return baseProps;
+	if (node.bindings) {
+		const scope = fallbackScope
+			? { ...fallbackScope, ...values, values }
+			: { ...values, values };
+		return resolveNodeProps<UINodeProps>(node, scope);
+	}
+	return node.props ?? {};
+}
+
+/**
+ * Evaluate a single node's declarative predicates (`visibleWhen`, `disabledWhen`,
+ * `readOnlyWhen`, `requiredWhen`, `optionsWhen`) and return the effective props.
+ */
+export function resolveNodeRuleProps(
+	node: UINode,
+	values: Record<string, unknown>,
+	baseProps?: UINodeProps,
+	fallbackScope?: Record<string, unknown>,
+): UINodeProps {
+	const source = effectiveBaseProps(node, values, baseProps, fallbackScope);
+	const visibleWhen = source.visibleWhen as RuleCondition | undefined;
+	const disabledWhen = source.disabledWhen as RuleCondition | undefined;
+	const readOnlyWhen = source.readOnlyWhen as RuleCondition | undefined;
+	const requiredWhen = source.requiredWhen as RuleCondition | undefined;
+	const optionsWhen = source.optionsWhen as DynamicOptionsRule[] | undefined;
+
+	const hasAnyRule =
+		visibleWhen !== undefined ||
+		disabledWhen !== undefined ||
+		readOnlyWhen !== undefined ||
+		requiredWhen !== undefined ||
+		(Array.isArray(optionsWhen) && optionsWhen.length > 0);
+
+	if (!hasAnyRule) return source;
+
+	const resolved: UINodeProps = { ...source };
+
+	if (visibleWhen !== undefined) {
+		const isVisible = source.hidden !== true && evaluateCondition(visibleWhen, values, fallbackScope);
+		resolved.hidden = !isVisible;
+	}
+
+	if (disabledWhen !== undefined) {
+		resolved.disabled = Boolean(source.disabled) || evaluateCondition(disabledWhen, values, fallbackScope);
+	}
+
+	if (readOnlyWhen !== undefined) {
+		resolved.readOnly = Boolean(source.readOnly) || evaluateCondition(readOnlyWhen, values, fallbackScope);
+	}
+
+	if (requiredWhen !== undefined) {
+		resolved.required = Boolean(source.required) || evaluateCondition(requiredWhen, values, fallbackScope);
+	}
+
+	if (Array.isArray(optionsWhen) && optionsWhen.length > 0) {
+		resolved.options = resolveDynamicOptions(source.options, optionsWhen, values, fallbackScope);
+	}
+
+	return resolved;
+}
+
+/** Whether a single node is visible under the current form values. */
+export function isNodeVisible(
+	node: UINode,
+	values: Record<string, unknown>,
+	baseProps?: UINodeProps,
+	fallbackScope?: Record<string, unknown>,
+): boolean {
+	const source = effectiveBaseProps(node, values, baseProps, fallbackScope);
+	if (source.hidden === true) return false;
+	const visibleWhen = source.visibleWhen as RuleCondition | undefined;
+	if (visibleWhen !== undefined) {
+		return evaluateCondition(visibleWhen, values, fallbackScope);
+	}
+	return true;
+}
+
+/**
+ * Collect the names of all currently visible widget fields, respecting
+ * ancestor container visibility (`Section`, `Row`, `FormStep`, `Tab`, etc.).
+ */
+export function collectVisibleFieldNames(
+	root: UINode,
+	values: Record<string, unknown>,
+	fallbackScope?: Record<string, unknown>,
+): Set<string> {
+	const visible = new Set<string>();
+	const visit = (node: UINode) => {
+		if (!isNodeVisible(node, values, undefined, fallbackScope)) return;
+		if (isWidgetNode(node) && typeof node.props.name === 'string') {
+			visible.add(node.props.name);
+		}
+		for (const child of node.children ?? []) {
+			visit(child);
+		}
+	};
+	visit(root);
+	return visible;
+}
+
+/** Topologically order computed field nodes; cyclic nodes come last and are bounded. */
+function orderedComputedNodes(root: UINode): UINode[] {
+	const nodesByName = new Map<string, UINode>();
+	const depsByName = new Map<string, Set<string>>();
+
+	for (const node of walkNodes(root)) {
+		const name = typeof node.props.name === 'string' ? node.props.name : undefined;
+		if (!name || node.props.computed === undefined) continue;
+		nodesByName.set(name, node);
+		depsByName.set(name, new Set(collectExpressionDependencies(node.props.computed as ComputedExpression)));
+	}
+
+	const inDegree = new Map<string, number>();
+	const dependents = new Map<string, string[]>();
+	for (const [name, deps] of depsByName) {
+		let count = 0;
+		for (const dep of deps) {
+			if (nodesByName.has(dep) && dep !== name) {
+				count++;
+				const list = dependents.get(dep) ?? [];
+				list.push(name);
+				dependents.set(dep, list);
+			}
+		}
+		inDegree.set(name, count);
+	}
+
+	const queue: string[] = [];
+	for (const [name, deg] of inDegree) {
+		if (deg === 0) queue.push(name);
+	}
+
+	const ordered: UINode[] = [];
+	const placed = new Set<string>();
+	while (queue.length > 0) {
+		const current = queue.shift()!;
+		placed.add(current);
+		ordered.push(nodesByName.get(current)!);
+		for (const dependent of dependents.get(current) ?? []) {
+			const nextDeg = (inDegree.get(dependent) ?? 1) - 1;
+			inDegree.set(dependent, nextDeg);
+			if (nextDeg === 0) queue.push(dependent);
+		}
+	}
+
+	// Append any cyclic computed nodes once so they still evaluate safely without looping.
+	for (const [name, node] of nodesByName) {
+		if (!placed.has(name)) ordered.push(node);
+	}
+
+	return ordered;
+}
+
+function runComputedPass(
+	computedNodes: UINode[],
+	values: Record<string, unknown>,
+	fallbackScope?: Record<string, unknown>,
+): string[] {
+	const changed: string[] = [];
+	for (const node of computedNodes) {
+		const name = node.props.name as string;
+		const nextVal = evaluateComputed(node.props.computed as ComputedExpression, values, fallbackScope);
+		if (!valuesEqual(values[name], nextVal)) {
+			values[name] = nextVal;
+			changed.push(name);
+		}
+	}
+	return changed;
+}
+
+function matchesChangedPath(dep: string, changedSet: Set<string>): boolean {
+	if (changedSet.has(dep)) return true;
+	for (const changed of changedSet) {
+		if (dep.startsWith(`${changed}.`) || changed.startsWith(`${dep}.`)) {
+			return true;
+		}
+	}
+	return false;
+}
+
+/**
+ * Evaluate `computed` fields over initial/default form values (cycle-safe).
+ */
+export function computeInitialValues(
+	root: UINode,
+	baseValues: Record<string, unknown>,
+	fallbackScope?: Record<string, unknown>,
+): Record<string, unknown> {
+	const computedNodes = orderedComputedNodes(root);
+	if (computedNodes.length === 0) return { ...baseValues };
+	const next: Record<string, unknown> = { ...baseValues };
+	runComputedPass(computedNodes, next, fallbackScope);
+	return next;
+}
+
+export interface ApplyReactiveRulesOptions {
+	fallbackScope?: Record<string, unknown>;
+	/** Upper bound on propagation passes to guarantee termination even with cycles. */
+	maxIterations?: number;
+}
+
+/**
+ * Apply a single field change and propagate all declarative reactive rules:
+ * 1. `dependsOn` / `resetWhen` clears or resets dependent fields (at most once
+ *    per field per edit — cycle-safe).
+ * 2. `computed` expressions recalculate in topological order and feed any
+ *    changed computed field back into dependent resets (bounded passes —
+ *    cycle-safe).
+ */
+export function applyReactiveRules(
+	root: UINode,
+	previousValues: Record<string, unknown>,
+	changedField: string,
+	nextValue: unknown,
+	options: ApplyReactiveRulesOptions = {},
+): Record<string, unknown> {
+	const { fallbackScope, maxIterations = 8 } = options;
+	const next: Record<string, unknown> = { ...previousValues, [changedField]: nextValue };
+
+	const fieldNodes: UINode[] = [];
+	for (const node of walkNodes(root)) {
+		if (typeof node.props.name === 'string') {
+			fieldNodes.push(node);
+		}
+	}
+	const computedNodes = orderedComputedNodes(root);
+
+	const changedSet = new Set<string>([changedField]);
+	const resetApplied = new Set<string>([changedField]);
+
+	for (let wave = 0; wave < maxIterations; wave++) {
+		// 1. Settle all chained dependsOn & resetWhen resets before recomputing derived values.
+		for (let resetPass = 0; resetPass < maxIterations; resetPass++) {
+			const resetChanged: string[] = [];
+
+			for (const node of fieldNodes) {
+				const name = node.props.name as string;
+				if (resetApplied.has(name)) continue;
+
+				const dependsOn = Array.isArray(node.props.dependsOn)
+					? (node.props.dependsOn.filter((d): d is string => typeof d === 'string'))
+					: [];
+				const resetWhen = node.props.resetWhen as RuleCondition | ResetRule | undefined;
+				const resetCond = resetConditionOf(resetWhen);
+
+				const upstreamChanged = dependsOn.some((dep) => matchesChangedPath(dep, changedSet));
+				let shouldReset = false;
+
+				if (upstreamChanged && !resetCond) {
+					shouldReset = true;
+				} else if (resetCond) {
+					const condDeps = collectConditionDependencies(resetCond);
+					const relevantChanged = upstreamChanged || condDeps.some((dep) => matchesChangedPath(dep, changedSet));
+					if (relevantChanged && evaluateCondition(resetCond, next, fallbackScope)) {
+						shouldReset = true;
+					}
+				}
+
+				if (shouldReset) {
+					resetApplied.add(name);
+					const target = resetTargetValueOf(node);
+					if (!valuesEqual(next[name], target)) {
+						if (target === undefined) {
+							delete next[name];
+						} else {
+							next[name] = target;
+						}
+						resetChanged.push(name);
+					}
+				}
+			}
+
+			if (resetChanged.length === 0) break;
+			for (const field of resetChanged) changedSet.add(field);
+		}
+
+		// 2. Recompute derived fields to convergence; propagate any computed field that moved to a new value differing from previousValues.
+		if (computedNodes.length === 0) break;
+
+		const beforeWave = new Map<string, unknown>(
+			computedNodes.map((node) => {
+				const name = node.props.name as string;
+				return [name, next[name]];
+			}),
+		);
+
+		let computedMoved = false;
+		for (let compPass = 0; compPass < maxIterations; compPass++) {
+			const computedChanged = runComputedPass(computedNodes, next, fallbackScope);
+			if (computedChanged.length === 0) break;
+			computedMoved = true;
+		}
+		if (!computedMoved) break;
+
+		let addedComputedChange = false;
+		for (const node of computedNodes) {
+			const name = node.props.name as string;
+			if (!valuesEqual(beforeWave.get(name), next[name]) && !valuesEqual(previousValues[name], next[name])) {
+				changedSet.add(name);
+				addedComputedChange = true;
+			}
+		}
+		if (!addedComputedChange) break;
+	}
+
+	return next;
+}
+
+/**
+ * Validate a single node's `validateWhen` / `rules` cross-field rules.
+ * Returns the first failing message, or `null` when all rules pass.
+ */
+export function validateNodeRules(
+	node: UINode,
+	values: Record<string, unknown>,
+	fallbackScope?: Record<string, unknown>,
+): string | null {
+	const validateWhen = Array.isArray(node.props.validateWhen)
+		? (node.props.validateWhen as CrossFieldValidationRule[])
+		: [];
+	const rules = Array.isArray(node.props.rules) ? (node.props.rules as CrossFieldValidationRule[]) : [];
+
+	for (const rule of [...validateWhen, ...rules]) {
+		if (!rule || typeof rule.message !== 'string') continue;
+		if (rule.invalidWhen !== undefined) {
+			if (evaluateCondition(rule.invalidWhen, values, fallbackScope)) {
+				return rule.message;
+			}
+		} else if (rule.when !== undefined) {
+			if (!evaluateCondition(rule.when, values, fallbackScope)) {
+				return rule.message;
+			}
+		}
+	}
+	return null;
+}
+
+/**
+ * Validate every currently visible field in a document tree against its
+ * constraints, effective `required` (`required || requiredWhen`), and
+ * cross-field `validateWhen` / `rules`. Hidden subtrees are skipped.
+ */
+export function validateDocumentValues(
+	root: UINode,
+	values: Record<string, unknown>,
+	fallbackScope?: Record<string, unknown>,
+): Record<string, string> {
+	const failures: Record<string, string> = {};
+
+	const visit = (node: UINode) => {
+		if (!isNodeVisible(node, values, undefined, fallbackScope)) return;
+
+		if (isWidgetNode(node) && typeof node.props.name === 'string') {
+			const name = node.props.name;
+			const resolved = resolveNodeRuleProps(node, values, undefined, fallbackScope);
+			const constraintError = validateField(values[name], resolved.constraints, Boolean(resolved.required));
+			if (constraintError) {
+				failures[name] = constraintError;
+			} else {
+				const ruleError = validateNodeRules(node, values, fallbackScope);
+				if (ruleError) failures[name] = ruleError;
+			}
+		} else {
+			const formRuleError = validateNodeRules(node, values, fallbackScope);
+			if (formRuleError && !failures._form) {
+				failures._form = formRuleError;
+			}
+		}
+
+		for (const child of node.children ?? []) {
+			visit(child);
+		}
+	};
+
+	visit(root);
+	return failures;
+}
+
+/**
+ * Build the form submission payload, excluding hidden fields whose
+ * `omitWhenHidden` is `true` (or when `options.omitWhenHidden` is `true` and
+ * the node did not explicitly set `omitWhenHidden: false`).
+ */
+export function buildSubmissionValues(
+	root: UINode,
+	values: Record<string, unknown>,
+	options: { omitWhenHidden?: boolean; fallbackScope?: Record<string, unknown> } = {},
+): Record<string, unknown> {
+	const visibleFields = collectVisibleFieldNames(root, values, options.fallbackScope);
+	const omitMap = new Map<string, boolean>();
+
+	for (const node of walkNodes(root)) {
+		if (isWidgetNode(node) && typeof node.props.name === 'string') {
+			if (typeof node.props.omitWhenHidden === 'boolean') {
+				omitMap.set(node.props.name, node.props.omitWhenHidden);
+			}
+		}
+	}
+
+	const payload: Record<string, unknown> = {};
+	for (const [key, val] of Object.entries(values)) {
+		if (!visibleFields.has(key)) {
+			const nodeOmit = omitMap.get(key);
+			const shouldOmit = nodeOmit !== undefined ? nodeOmit : Boolean(options.omitWhenHidden);
+			if (shouldOmit) continue;
+		}
+		payload[key] = val;
+	}
+	return payload;
+}

@@ -66,6 +66,75 @@ control), and named layout/tone tokens (`width`, `gap`, `align`, `spacing`,
 | Content & files | `RichTextEditor`, `FileUpload`, `ImageUpload`, `JsonEditor`, `CodeEditor`, `MarkdownEditor`, `LocationInput` |
 | Shared field states | `required`, `error`, `readOnly` (lock icon + muted surface), `disabled`, `hidden` |
 
+## Cross-field rules engine & reactive dynamics
+
+`blocks-schema` (`blocks-schema/rules`) defines a pure, deterministic JSON AST
+for conditional predicates and cross-field dynamics with zero `eval` and zero
+extra runtime dependencies. Every rule evaluates identically on client and
+server, and `blocks-renderer` executes them reactively during rendering,
+editing, validation, and submission.
+
+### Per-node predicates
+
+Any node — field widgets, `Row`, `Section`, `Tab`, `FormStep`, `Form`, or
+`Button` — accepts declarative predicates on `props`:
+
+- `visibleWhen`: hide the node (and its subtree, for containers) when `false`.
+- `disabledWhen`: disable the control or action when `true`.
+- `readOnlyWhen`: lock the field to read-only when `true`.
+- `requiredWhen`: require the field (and enforce on submit) when `true`.
+- `omitWhenHidden`: when `true`, omit this field from submitted payloads while
+  it (or any ancestor container) is hidden.
+
+### Condition AST
+
+Conditions compose arbitrarily with `all` (AND), `any` (OR), `not` (NOT), and
+also accept `ConditionBuilder`'s `{ combinator: 'AND' | 'OR', rules }` group
+shape directly (`fromConditionGroup` normalizes it when needed).
+
+Leaf predicates compare a dotted `field` path against either a literal `value`
+or another field via `{ "fieldRef": "otherField" }`:
+
+- Operators: `eq`, `neq`, `gt`, `gte`, `lt`, `lte`, `in`, `notIn`, `contains`,
+  `startsWith`, `endsWith`, `isEmpty`, `isNotEmpty`, `matches` (safe regex with
+  ReDoS guard).
+- Ordering operators (`gt`, `gte`, `lt`, `lte`) support numbers, ISO dates, and
+  strings.
+
+### Reactive dynamics
+
+- `computed`: safe declarative expressions for derived field values —
+  arithmetic (`add`, `sub`, `mul`, `div`, `round`), string transforms
+  (`concat`, `slugify`, `lower`, `upper`), `if` conditionals, and `coalesce`.
+  Evaluated in topological order on initial render and on every edit.
+- `dependsOn` / `resetWhen`: automatically clears or resets dependent fields
+  when upstream fields change (e.g. changing `country` resets `state`).
+  `detectRuleCycles(root)` reports dependency cycles, and reactive propagation
+  is cycle-safe so mutually dependent rules never infinite-loop.
+- `optionsWhen`: swap (`options`) or filter (`allowValues`, `excludeValues`)
+  choice options dynamically based on other field values.
+- `validateWhen` / `rules`: cross-field validation rules with custom `message`,
+  supporting both `when` (invariant that must hold) and `invalidWhen` (error
+  trigger). Hidden subtrees are skipped during validation.
+
+```json
+{
+  "type": "NumberInput",
+  "key": "total",
+  "props": {
+    "name": "total",
+    "label": "Total",
+    "readOnly": true,
+    "computed": {
+      "op": "round",
+      "decimals": 2,
+      "value": { "op": "mul", "args": [{ "fieldRef": "quantity" }, { "fieldRef": "unitPrice" }] }
+    }
+  },
+  "children": []
+}
+```
+
 ## Multi-step forms (`FormWizard` & `FormStep`)
 
 `FormWizard` and `FormStep` are container nodes in `CONTAINER_NODE_TYPES` for
