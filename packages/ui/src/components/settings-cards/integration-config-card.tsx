@@ -195,7 +195,7 @@ export function IntegrationConfigCard({
 	return (
 		<IntegrationCardContext.Provider value={contextValue}>
 			<DocumentRenderer
-				key={`${provider.id}:${resetGeneration}`}
+				key={`${provider.id}:${connected ? 'connected' : 'disconnected'}:${resetGeneration}`}
 				document={preparedDocument}
 				registry={registry}
 				initialValues={mergedInitialValues}

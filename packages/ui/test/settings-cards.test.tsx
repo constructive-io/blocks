@@ -269,7 +269,41 @@ it('renders schema-backed integration card shapes, JSON Schema providers, OAuth,
 			}),
 		);
 
-		// 7. JSON Schema provider converted via json-schema-to-blocks
+		// 6b. Connected webhook without hydrated events does not overwrite subscriptions with defaults
+		onConnect.mockClear();
+		await act(async () =>
+			root.render(
+				<IntegrationConfigCard
+					provider={slack}
+					connected
+					initialValues={{ callbackUrl: 'https://hooks.example.com/slack' }}
+					onConnect={onConnect}
+				/>,
+			),
+		);
+		await fill('Signing secret', 'whsec_rotated');
+		await click(button('Save'));
+		expect(onConnect).toHaveBeenLastCalledWith('slack', {
+			callbackUrl: 'https://hooks.example.com/slack',
+			signingSecret: 'whsec_rotated',
+		});
+
+		// 6c. Apple APNs .p8 signing key renders as multiline textarea preserving PEM newlines
+		const apns = DEFAULT_INTEGRATIONS.find((p) => p.id === 'apple-apns')!;
+		await act(async () =>
+			root.render(<IntegrationConfigCard provider={apns} onConnect={onConnect} />),
+		);
+		const pemTextarea = container.querySelector<HTMLTextAreaElement>('textarea[name="signingKey"]');
+		expect(pemTextarea).not.toBeNull();
+
+		// 6d. Credential form with only onOAuthConnect disables Connect
+		await act(async () =>
+			root.render(<IntegrationConfigCard provider={openai} onOAuthConnect={onOAuthConnect} />),
+		);
+		expect(button('Connect').disabled).toBe(true);
+
+		// 7. JSON Schema provider converted via json-schema-to-blocks (including RadioGroup enum + URL/step validation)
+		onConnect.mockClear();
 		const jsonSchemaProvider: IntegrationProvider = {
 			id: 'custom-json-schema',
 			name: 'Custom Schema',
@@ -277,9 +311,10 @@ it('renders schema-backed integration card shapes, JSON Schema providers, OAuth,
 			icon: 'webhook',
 			jsonSchema: {
 				type: 'object',
-				required: ['endpoint'],
+				required: ['endpoint', 'mode'],
 				properties: {
 					endpoint: { type: 'string', title: 'Endpoint URL', format: 'uri' },
+					mode: { type: 'string', title: 'Delivery mode', enum: ['sync', 'async'] },
 					retries: { type: 'integer', title: 'Max Retries', default: 3 },
 				},
 			},
@@ -287,10 +322,17 @@ it('renders schema-backed integration card shapes, JSON Schema providers, OAuth,
 		await act(async () =>
 			root.render(<IntegrationConfigCard provider={jsonSchemaProvider} onConnect={onConnect} />),
 		);
+		const syncRadio = container.querySelector<HTMLInputElement>('input[type="radio"][value="sync"]')!;
+		expect(syncRadio).not.toBeNull();
+		await click(syncRadio);
+		await fill('Endpoint URL', 'not-a-url');
+		await click(button('Connect'));
+		expect(onConnect).not.toHaveBeenCalled();
 		await fill('Endpoint URL', 'https://api.custom.dev');
 		await click(button('Connect'));
 		expect(onConnect).toHaveBeenLastCalledWith('custom-json-schema', {
 			endpoint: 'https://api.custom.dev',
+			mode: 'sync',
 			retries: 3,
 		});
 
