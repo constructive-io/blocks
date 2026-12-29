@@ -136,7 +136,9 @@ function RouteField({
 				const match = /^wp-(\d+)$/.exec(wp.id);
 				if (match) {
 					const num = Number(match[1]);
-					if (num > maxId) maxId = num;
+					if (Number.isSafeInteger(num) && num < Number.MAX_SAFE_INTEGER - waypoints.length && num > maxId) {
+						maxId = num;
+					}
 				}
 			}
 			let nextNum = maxId + 1;
