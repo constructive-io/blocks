@@ -381,6 +381,7 @@ function useListKeyboardNav({
 				event.preventDefault();
 				if (itemCount > 0) setActiveIndex(itemCount - 1);
 			} else if (event.key === 'Enter') {
+				if (event.target instanceof HTMLElement && event.target.closest('button')) return;
 				if (itemCount > 0 && activeIndex >= 0 && activeIndex < itemCount) {
 					event.preventDefault();
 					onSelectIndex(activeIndex);
@@ -549,7 +550,7 @@ export function RelationPickerField({
 	const resolvedPlaceholder = placeholder ?? (tableLabel ? `Select ${tableLabel.toLowerCase()}…` : 'Select record…');
 	const resolvedSearchPlaceholder =
 		searchPlaceholder ?? (tableLabel ? `Search ${tableLabel.toLowerCase()}…` : 'Search records…');
-	const showCreate = (allowCreate || Boolean(onCreateNew)) && !disabled && !readOnly;
+	const showCreate = Boolean(onCreateNew) && !disabled && !readOnly;
 	const resolvedCreateLabel =
 		createLabel ?? (query.trim() ? `Create "${query.trim()}"` : tableLabel ? `Create new ${tableLabel.toLowerCase()}` : 'Create new record');
 
@@ -947,7 +948,7 @@ export function PolymorphicRefField({
 	});
 
 	const createTable = activeTable !== 'all' ? activeTable : targets[0]?.table;
-	const showCreate = (allowCreate || Boolean(onCreateNew)) && Boolean(createTable) && !disabled && !readOnly;
+	const showCreate = Boolean(onCreateNew) && Boolean(createTable) && !disabled && !readOnly;
 
 	return (
 		<div
@@ -1814,11 +1815,24 @@ export function AutocompleteField({
 				commitCreate();
 			}
 		},
-		onClose: () => setOpen(false),
+		onClose: () => {
+			setInputValue(selectedOption?.label ?? value ?? '');
+			setOpen(false);
+		},
 	});
 
+	const handleOpenChange = React.useCallback(
+		(nextOpen: boolean) => {
+			if (!nextOpen) {
+				setInputValue(selectedOption?.label ?? value ?? '');
+			}
+			setOpen(nextOpen);
+		},
+		[selectedOption?.label, value],
+	);
+
 	return (
-		<Popover open={open && !disabled && !readOnly} onOpenChange={setOpen}>
+		<Popover open={open && !disabled && !readOnly} onOpenChange={handleOpenChange}>
 			<PopoverTrigger asChild nativeButton={false}>
 				<div
 					data-slot="autocomplete-field"

@@ -186,10 +186,14 @@ function foreignKeyAnnotation(table: MetaTable, field: MetaField): Record<string
 	for (const constraint of candidates) {
 		if (!constraint) continue;
 		const names = (constraint.fields ?? []).map((entry) => entry?.name);
-		if (!names.includes(field.name)) continue;
+		const fieldIndex = names.indexOf(field.name);
+		if (fieldIndex === -1) continue;
 
 		const referencedTable = constraint.referencedTable ?? constraint.refTable?.name ?? undefined;
+		const refAtIndex =
+			constraint.referencedFields?.[fieldIndex] ?? constraint.refFields?.[fieldIndex]?.name;
 		const referencedField =
+			(typeof refAtIndex === 'string' ? refAtIndex : undefined) ??
 			constraint.referencedFields?.find((name): name is string => typeof name === 'string') ??
 			constraint.refFields?.find((entry) => entry?.name)?.name ??
 			undefined;
