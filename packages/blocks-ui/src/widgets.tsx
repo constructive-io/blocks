@@ -845,7 +845,8 @@ export function FileUploadBlock({ props }: BlockProps) {
 	const field = useNodeField(props);
 	const accept = typeof props.accept === 'string' ? props.accept : undefined;
 	const multiple = Boolean(props.multiple);
-	const browseLabel = typeof props.browseLabel === 'string' ? props.browseLabel : 'Browse files';
+	const browseLabel = typeof props.browseLabel === 'string' ? props.browseLabel : 'Browse Computer';
+	const allowExternalLink = typeof props.allowExternalLink === 'boolean' ? props.allowExternalLink : true;
 	const fileVal = Array.isArray(field.value)
 		? field.value.map(String)
 		: typeof field.value === 'string'
@@ -862,6 +863,7 @@ export function FileUploadBlock({ props }: BlockProps) {
 				accept={accept}
 				multiple={multiple}
 				browseLabel={browseLabel}
+				allowExternalLink={allowExternalLink}
 				disabled={field.disabled}
 				readOnly={field.readOnly}
 				required={field.required}
@@ -875,6 +877,7 @@ export function ImageUploadBlock({ props }: BlockProps) {
 	const field = useNodeField(props);
 	const accept = typeof props.accept === 'string' ? props.accept : 'image/*';
 	const emitString = props.valueFormat === 'string' || typeof field.value === 'string';
+	const allowExternalLink = typeof props.allowExternalLink === 'boolean' ? props.allowExternalLink : true;
 
 	return (
 		<FieldShell props={props} id={field.id} error={field.error}>
@@ -890,6 +893,7 @@ export function ImageUploadBlock({ props }: BlockProps) {
 					}
 				}}
 				accept={accept}
+				allowExternalLink={allowExternalLink}
 				disabled={field.disabled}
 				readOnly={field.readOnly}
 				invalid={Boolean(field.error)}

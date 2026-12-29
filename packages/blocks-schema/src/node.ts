@@ -124,6 +124,10 @@ export const WIDGET_NODE_TYPES = [
 	'MultiSelect',
 	'DeliveryMethod',
 	'ConsentCheckbox',
+	'MatrixField',
+	'DrawField',
+	'VideoUploadField',
+	'AudioUploadField',
 ] as const;
 
 /** Layout node types that own children. */
@@ -157,6 +161,12 @@ export const BLOCK_NODE_TYPES = [
 	'MagicLinkCard',
 	'TotpSetupCard',
 	'LocaleSwitcher',
+	'FormTitle',
+	'StaticText',
+	'StaticImage',
+	'StaticVideo',
+	'FormDivider',
+	'FormSpacer',
 	'Slot',
 	'Fragment',
 	'Custom',
@@ -187,6 +197,22 @@ export type RowGap = (typeof ROW_GAPS)[number];
 /** Named cross-axis alignment for items in a `Row`. */
 export const ROW_ALIGNS = ['start', 'center', 'end', 'stretch', 'baseline'] as const;
 export type RowAlign = (typeof ROW_ALIGNS)[number];
+
+/** Named text alignment for decorative blocks (`FormTitle`). */
+export const TEXT_ALIGNS = ['left', 'center'] as const;
+export type TextAlign = (typeof TEXT_ALIGNS)[number];
+
+/** Named semantic size tokens for decorative blocks (`FormTitle`, `FormSpacer`). */
+export const FORM_SIZES = ['sm', 'md', 'lg'] as const;
+export type FormSize = (typeof FORM_SIZES)[number];
+
+/** Named aspect ratios for decorative media blocks (`StaticImage`, `StaticVideo`). */
+export const MEDIA_ASPECT_RATIOS = ['auto', '16:9', '4:3', '1:1'] as const;
+export type MediaAspectRatio = (typeof MEDIA_ASPECT_RATIOS)[number];
+
+/** Named selection mode for `MatrixField`. */
+export const MATRIX_MODES = ['single', 'multiple'] as const;
+export type MatrixMode = (typeof MATRIX_MODES)[number];
 
 /** Named vertical spacing tokens inside a `Section`. */
 export const SECTION_SPACINGS = ['tight', 'normal', 'loose'] as const;
@@ -360,7 +386,9 @@ export interface UINodePropsBase {
 	variant?: string;
 	width?: FieldWidth;
 	gap?: RowGap;
-	align?: RowAlign;
+	align?: RowAlign | TextAlign;
+	size?: FormSize;
+	aspectRatio?: MediaAspectRatio;
 	spacing?: SectionSpacing;
 	tone?: UITone;
 	progressVariant?: WizardProgressVariant;

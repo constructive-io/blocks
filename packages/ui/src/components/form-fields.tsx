@@ -2014,11 +2014,27 @@ export interface AttachmentDropzoneProps {
 	accept?: string;
 	multiple?: boolean;
 	browseLabel?: string;
+	/** Show a "Use External Link" button alongside browsing local files. Defaults to `true`. */
+	allowExternalLink?: boolean;
 	disabled?: boolean;
 	readOnly?: boolean;
 	required?: boolean;
 	invalid?: boolean;
 	className?: string;
+}
+
+function parseExternalUploadUrl(raw: string): { url: string; name: string } | null {
+	const trimmed = raw.trim();
+	if (!trimmed) return null;
+	try {
+		const parsed = new URL(trimmed);
+		if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') return null;
+		const segment = parsed.pathname.split('/').filter(Boolean).pop();
+		const name = segment ? decodeURIComponent(segment) : parsed.hostname;
+		return { url: parsed.toString(), name };
+	} catch {
+		return null;
+	}
 }
 
 export function AttachmentDropzone({
@@ -2028,7 +2044,8 @@ export function AttachmentDropzone({
 	onChange,
 	accept,
 	multiple = false,
-	browseLabel = 'Browse files',
+	browseLabel = 'Browse Computer',
+	allowExternalLink = true,
 	disabled,
 	readOnly,
 	required,
@@ -2036,13 +2053,40 @@ export function AttachmentDropzone({
 	className,
 }: AttachmentDropzoneProps) {
 	const files = Array.isArray(value) ? value : value ? [value] : [];
+	const [linkMode, setLinkMode] = React.useState(false);
+	const [linkInput, setLinkInput] = React.useState('');
+	const [linkError, setLinkError] = React.useState<string | null>(null);
+	const inputRef = React.useRef<HTMLInputElement | null>(null);
+	const locked = Boolean(disabled || readOnly);
 
 	const handleFiles = (fileList: FileList | null) => {
 		const picked = Array.from(fileList ?? []);
+		if (picked.length === 0) return;
 		if (multiple) {
-			onChange?.(picked.length > 0 ? picked.map((f) => f.name) : null);
+			const merged = [...files];
+			for (const file of picked) {
+				if (!merged.includes(file.name)) merged.push(file.name);
+			}
+			onChange?.(merged);
 		} else {
 			onChange?.(picked[0]?.name ?? null);
+		}
+	};
+
+	const handleAddExternalLink = () => {
+		if (locked) return;
+		const parsed = parseExternalUploadUrl(linkInput);
+		if (!parsed) {
+			setLinkError('Enter a valid http:// or https:// URL.');
+			return;
+		}
+		setLinkError(null);
+		setLinkMode(false);
+		setLinkInput('');
+		if (multiple) {
+			onChange?.(files.includes(parsed.url) ? files : [...files, parsed.url]);
+		} else {
+			onChange?.(parsed.url);
 		}
 	};
 
@@ -2050,48 +2094,114 @@ export function AttachmentDropzone({
 		<div
 			data-slot="attachment-dropzone"
 			onDragOver={(event) => {
-				if (!disabled && !readOnly) event.preventDefault();
+				if (!locked) event.preventDefault();
 			}}
 			onDrop={(event) => {
-				if (disabled || readOnly) return;
+				if (locked) return;
 				event.preventDefault();
 				handleFiles(event.dataTransfer.files);
 			}}
 			className={cn(
-				'relative flex min-h-[6.75rem] w-full flex-col items-center justify-center gap-1.5 rounded-lg border border-dashed border-input bg-muted/20 px-4 py-4 text-center transition-colors dark:bg-input/20',
-				!disabled && !readOnly && !invalid && 'hover:border-foreground/30 hover:bg-muted/35',
-				invalid && 'border-destructive/80',
+				'relative flex min-h-[7.25rem] w-full flex-col items-center justify-center gap-2 rounded-lg border border-dashed border-input bg-muted/20 px-4 py-4 text-center transition-colors dark:bg-input/20',
+				!locked && !invalid && 'hover:border-foreground/30 hover:bg-muted/35',
+				(invalid || linkError) && 'border-destructive/80',
 				disabled && 'cursor-not-allowed opacity-64',
 				className,
 			)}
 		>
 			<input
+				ref={inputRef}
 				id={id}
 				name={name}
 				type="file"
 				accept={accept}
 				multiple={multiple}
-				disabled={disabled || readOnly}
+				disabled={locked}
 				required={required}
-				aria-invalid={invalid || undefined}
+				aria-invalid={invalid || Boolean(linkError) || undefined}
 				onChange={(event) => {
 					handleFiles(event.target.files);
 					event.target.value = '';
 				}}
 				className="sr-only"
 			/>
-			<label
-				htmlFor={id}
-				className={cn(
-					'flex cursor-pointer flex-col items-center justify-center gap-1.5',
-					(disabled || readOnly) && 'pointer-events-none',
-				)}
-			>
-				<CloudUpload aria-hidden="true" className="size-5 text-muted-foreground" />
-				<span className="text-sm font-medium text-foreground underline-offset-4 hover:underline">
-					{browseLabel}
-				</span>
-			</label>
+			<CloudUpload aria-hidden="true" className="size-5 text-muted-foreground" />
+			<span className="text-sm font-medium text-foreground">Drag and drop your file</span>
+			{linkMode ? (
+				<div className="flex w-full max-w-md items-center gap-1.5">
+					<input
+						type="url"
+						value={linkInput}
+						disabled={locked}
+						onChange={(event) => {
+							setLinkInput(event.target.value);
+							if (linkError) setLinkError(null);
+						}}
+						onKeyDown={(event) => {
+							if (event.key === 'Enter') {
+								event.preventDefault();
+								handleAddExternalLink();
+							} else if (event.key === 'Escape') {
+								setLinkMode(false);
+								setLinkInput('');
+								setLinkError(null);
+							}
+						}}
+						placeholder="https://example.com/file.pdf"
+						aria-label="External file URL"
+						className="h-8 min-w-0 flex-1 rounded-md border border-input bg-background px-2.5 text-xs text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-ring"
+					/>
+					<button
+						type="button"
+						disabled={locked}
+						onClick={handleAddExternalLink}
+						className="inline-flex h-8 shrink-0 items-center rounded-md bg-foreground px-2.5 text-xs font-medium text-background transition-opacity hover:opacity-90"
+					>
+						Add Link
+					</button>
+					<button
+						type="button"
+						onClick={() => {
+							setLinkMode(false);
+							setLinkInput('');
+							setLinkError(null);
+						}}
+						className="inline-flex h-8 shrink-0 items-center rounded-md border border-border bg-background px-2 text-xs font-medium text-muted-foreground transition-colors hover:bg-accent hover:text-foreground dark:bg-card/60"
+					>
+						Cancel
+					</button>
+				</div>
+			) : (
+				!locked && (
+					<div className="flex flex-wrap items-center justify-center gap-2">
+						<button
+							type="button"
+							onClick={() => inputRef.current?.click()}
+							className="inline-flex h-8 items-center gap-1.5 rounded-md border border-border bg-background px-3 text-xs font-medium text-foreground transition-colors hover:bg-accent dark:bg-card/60"
+						>
+							{browseLabel}
+						</button>
+						{allowExternalLink && (
+							<button
+								type="button"
+								onClick={() => {
+									setLinkError(null);
+									setLinkMode(true);
+								}}
+								className="inline-flex h-8 items-center gap-1.5 rounded-md border border-border bg-background px-3 text-xs font-medium text-foreground transition-colors hover:bg-accent dark:bg-card/60"
+							>
+								<Link2 aria-hidden="true" className="size-3.5" />
+								<span>Use External Link</span>
+							</button>
+						)}
+					</div>
+				)
+			)}
+			{linkError && (
+				<p role="alert" className="text-xs text-destructive">
+					{linkError}
+				</p>
+			)}
 			{files.length > 0 && (
 				<div className="mt-1 flex flex-wrap items-center justify-center gap-1.5">
 					{files.map((fileName) => (
@@ -2099,7 +2209,7 @@ export function AttachmentDropzone({
 							key={fileName}
 							label={fileName}
 							tone="neutral"
-							disabled={disabled || readOnly}
+							disabled={locked}
 							onRemove={() => {
 								if (multiple) {
 									const remaining = files.filter((f) => f !== fileName);
@@ -2132,6 +2242,8 @@ export interface CompactImageUploadProps {
 	onChange?: (value: ImageFieldValue | null) => void;
 	accept?: string;
 	placeholder?: string;
+	/** Show a "Use External Link" toggle to paste an image URL directly. Defaults to `true`. */
+	allowExternalLink?: boolean;
 	disabled?: boolean;
 	readOnly?: boolean;
 	invalid?: boolean;
@@ -2145,12 +2257,17 @@ export function CompactImageUpload({
 	onChange,
 	accept = 'image/*',
 	placeholder = 'Choose image…',
+	allowExternalLink = true,
 	disabled,
 	readOnly,
 	invalid,
 	className,
 }: CompactImageUploadProps) {
 	const objectUrlRef = React.useRef<string | null>(null);
+	const [linkMode, setLinkMode] = React.useState(false);
+	const [linkInput, setLinkInput] = React.useState('');
+	const [linkError, setLinkError] = React.useState<string | null>(null);
+	const locked = Boolean(disabled || readOnly);
 
 	const revokeOwnedUrl = React.useCallback(() => {
 		if (objectUrlRef.current && typeof URL !== 'undefined' && URL.revokeObjectURL) {
@@ -2161,73 +2278,158 @@ export function CompactImageUpload({
 
 	React.useEffect(() => revokeOwnedUrl, [revokeOwnedUrl]);
 
+	const handleSubmitExternalLink = () => {
+		if (locked) return;
+		const parsed = parseExternalUploadUrl(linkInput);
+		if (!parsed) {
+			setLinkError('Enter a valid http:// or https:// URL.');
+			return;
+		}
+		revokeOwnedUrl();
+		setLinkError(null);
+		setLinkMode(false);
+		setLinkInput('');
+		onChange?.({ name: parsed.name, url: parsed.url });
+	};
+
 	return (
-		<div
-			data-slot="compact-image-upload"
-			className={fieldBoxClass({ invalid, readOnly, disabled, className: cn('justify-between gap-2.5 px-1.5', className) })}
-		>
-			<input
-				id={id}
-				name={name}
-				type="file"
-				accept={accept}
-				disabled={disabled || readOnly}
-				aria-invalid={invalid || undefined}
-				onChange={(event) => {
-					const file = event.target.files?.[0];
-					event.target.value = '';
-					if (!file) return;
-					revokeOwnedUrl();
-					const url = typeof URL !== 'undefined' && URL.createObjectURL ? URL.createObjectURL(file) : undefined;
-					if (url) objectUrlRef.current = url;
-					onChange?.({ name: file.name, url });
-				}}
-				className="sr-only"
-			/>
-			<label
-				htmlFor={id}
-				className={cn(
-					'flex h-full min-w-0 flex-1 cursor-pointer items-center gap-2.5',
-					(disabled || readOnly) && 'pointer-events-none',
-				)}
+		<div className="w-full space-y-1.5">
+			<div
+				data-slot="compact-image-upload"
+				className={fieldBoxClass({ invalid: invalid || Boolean(linkError), readOnly, disabled, className: cn('justify-between gap-2 px-1.5', className) })}
 			>
-				{value ? (
-					<>
-						{value.url ? (
-							<img
-								src={value.url}
-								alt={value.name}
-								className="h-7 w-12 shrink-0 rounded-md object-cover ring-1 ring-black/10 dark:ring-white/15"
-							/>
-						) : (
-							<span
-								aria-hidden="true"
-								className="inline-flex h-7 w-12 shrink-0 items-center justify-center rounded-md bg-muted text-muted-foreground"
-							>
-								<ImageIcon className="size-4" />
-							</span>
-						)}
-						<span className="truncate text-sm text-foreground">{value.name}</span>
-					</>
-				) : (
-					<span className="flex items-center gap-2 ps-1.5 text-subtle-foreground">
-						<ImageIcon aria-hidden="true" className="size-4 shrink-0" />
-						<span className="truncate">{placeholder}</span>
-					</span>
-				)}
-			</label>
-			{value && !disabled && !readOnly && (
-				<button
-					type="button"
-					aria-label={`Clear ${value.name}`}
-					onClick={() => {
+				<input
+					id={id}
+					name={name}
+					type="file"
+					accept={accept}
+					disabled={locked}
+					aria-invalid={invalid || Boolean(linkError) || undefined}
+					onChange={(event) => {
+						const file = event.target.files?.[0];
+						event.target.value = '';
+						if (!file) return;
 						revokeOwnedUrl();
-						onChange?.(null);
+						const url = typeof URL !== 'undefined' && URL.createObjectURL ? URL.createObjectURL(file) : undefined;
+						if (url) objectUrlRef.current = url;
+						setLinkError(null);
+						setLinkMode(false);
+						onChange?.({ name: file.name, url });
 					}}
-					className="me-1 inline-flex size-7 shrink-0 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
-				>
-					<X className="size-3.5" />
-				</button>
+					className="sr-only"
+				/>
+				{linkMode ? (
+					<div className="flex h-full min-w-0 flex-1 items-center gap-1.5 ps-1">
+						<input
+							type="url"
+							value={linkInput}
+							disabled={locked}
+							onChange={(event) => {
+								setLinkInput(event.target.value);
+								if (linkError) setLinkError(null);
+							}}
+							onKeyDown={(event) => {
+								if (event.key === 'Enter') {
+									event.preventDefault();
+									handleSubmitExternalLink();
+								} else if (event.key === 'Escape') {
+									setLinkMode(false);
+									setLinkInput('');
+									setLinkError(null);
+								}
+							}}
+							placeholder="https://example.com/image.png"
+							aria-label="External image URL"
+							className="h-7 min-w-0 flex-1 bg-transparent text-xs text-foreground placeholder:text-muted-foreground focus:outline-none"
+						/>
+						<button
+							type="button"
+							disabled={locked}
+							onClick={handleSubmitExternalLink}
+							className="inline-flex h-7 shrink-0 items-center rounded-md bg-foreground px-2 text-xs font-medium text-background transition-opacity hover:opacity-90"
+						>
+							Add
+						</button>
+						<button
+							type="button"
+							aria-label="Cancel external image link"
+							onClick={() => {
+								setLinkMode(false);
+								setLinkInput('');
+								setLinkError(null);
+							}}
+							className="inline-flex size-7 shrink-0 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
+						>
+							<X className="size-3.5" />
+						</button>
+					</div>
+				) : (
+					<>
+						<label
+							htmlFor={id}
+							className={cn(
+								'flex h-full min-w-0 flex-1 cursor-pointer items-center gap-2.5',
+								locked && 'pointer-events-none',
+							)}
+						>
+							{value ? (
+								<>
+									{value.url ? (
+										<img
+											src={value.url}
+											alt={value.name}
+											className="h-7 w-12 shrink-0 rounded-md object-cover ring-1 ring-black/10 dark:ring-white/15"
+										/>
+									) : (
+										<span
+											aria-hidden="true"
+											className="inline-flex h-7 w-12 shrink-0 items-center justify-center rounded-md bg-muted text-muted-foreground"
+										>
+											<ImageIcon className="size-4" />
+										</span>
+									)}
+									<span className="truncate text-sm text-foreground">{value.name}</span>
+								</>
+							) : (
+								<span className="flex items-center gap-2 ps-1.5 text-subtle-foreground">
+									<ImageIcon aria-hidden="true" className="size-4 shrink-0" />
+									<span className="truncate">{placeholder}</span>
+								</span>
+							)}
+						</label>
+						{!value && allowExternalLink && !locked && (
+							<button
+								type="button"
+								onClick={() => {
+									setLinkError(null);
+									setLinkMode(true);
+								}}
+								className="me-1 inline-flex h-7 shrink-0 items-center gap-1 rounded-md border border-border bg-background px-2 text-xs font-medium text-muted-foreground transition-colors hover:bg-accent hover:text-foreground dark:bg-card/60"
+							>
+								<Link2 aria-hidden="true" className="size-3" />
+								<span>Use External Link</span>
+							</button>
+						)}
+						{value && !locked && (
+							<button
+								type="button"
+								aria-label={`Clear ${value.name}`}
+								onClick={() => {
+									revokeOwnedUrl();
+									onChange?.(null);
+								}}
+								className="me-1 inline-flex size-7 shrink-0 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
+							>
+								<X className="size-3.5" />
+							</button>
+						)}
+					</>
+				)}
+			</div>
+			{linkError && (
+				<p role="alert" className="text-xs text-destructive">
+					{linkError}
+				</p>
 			)}
 		</div>
 	);

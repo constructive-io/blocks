@@ -675,3 +675,51 @@ export {
 	type TranslationsFieldProps,
 	type TranslationsValue,
 } from './components/translations-field';
+
+// Decorative form blocks & generic media/matrix/draw fields
+export {
+	FormTitle,
+	StaticText,
+	StaticImage,
+	StaticVideo,
+	FormDivider,
+	FormSpacer,
+	type FormTitleSize,
+	type FormTitleAlign,
+	type FormTitleProps,
+	type StaticTextTone,
+	type StaticTextVariant,
+	type StaticTextProps,
+	type StaticMediaAspectRatio,
+	type StaticImageVariant,
+	type StaticImageProps,
+	type StaticVideoProps,
+	type FormDividerProps,
+	type FormSpacerSize,
+	type FormSpacerProps,
+} from './components/decorative-blocks';
+export {
+	MatrixField,
+	type MatrixMode,
+	type MatrixOption,
+	type MatrixValue,
+	type MatrixFieldProps,
+} from './components/matrix-field';
+export {
+	DrawField,
+	type DrawStrokeColor,
+	type DrawTool,
+	type DrawStroke,
+	type DrawValue,
+	type DrawFieldProps,
+} from './components/draw-field';
+export {
+	VideoUploadField,
+	type VideoUploadValue,
+	type VideoUploadFieldProps,
+} from './components/video-upload-field';
+export {
+	AudioUploadField,
+	type AudioUploadValue,
+	type AudioUploadFieldProps,
+} from './components/audio-upload-field';

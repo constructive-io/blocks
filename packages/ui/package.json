@@ -1289,6 +1289,56 @@
         "types": "./dist/components/translations-field.d.cts",
         "default": "./dist/components/translations-field.cjs"
       }
+    },
+    "./decorative-blocks": {
+      "import": {
+        "types": "./dist/components/decorative-blocks.d.ts",
+        "default": "./dist/components/decorative-blocks.js"
+      },
+      "require": {
+        "types": "./dist/components/decorative-blocks.d.cts",
+        "default": "./dist/components/decorative-blocks.cjs"
+      }
+    },
+    "./matrix-field": {
+      "import": {
+        "types": "./dist/components/matrix-field.d.ts",
+        "default": "./dist/components/matrix-field.js"
+      },
+      "require": {
+        "types": "./dist/components/matrix-field.d.cts",
+        "default": "./dist/components/matrix-field.cjs"
+      }
+    },
+    "./draw-field": {
+      "import": {
+        "types": "./dist/components/draw-field.d.ts",
+        "default": "./dist/components/draw-field.js"
+      },
+      "require": {
+        "types": "./dist/components/draw-field.d.cts",
+        "default": "./dist/components/draw-field.cjs"
+      }
+    },
+    "./video-upload-field": {
+      "import": {
+        "types": "./dist/components/video-upload-field.d.ts",
+        "default": "./dist/components/video-upload-field.js"
+      },
+      "require": {
+        "types": "./dist/components/video-upload-field.d.cts",
+        "default": "./dist/components/video-upload-field.cjs"
+      }
+    },
+    "./audio-upload-field": {
+      "import": {
+        "types": "./dist/components/audio-upload-field.d.ts",
+        "default": "./dist/components/audio-upload-field.js"
+      },
+      "require": {
+        "types": "./dist/components/audio-upload-field.d.cts",
+        "default": "./dist/components/audio-upload-field.cjs"
+      }
     }
   },
   "main": "./dist/index.cjs",
