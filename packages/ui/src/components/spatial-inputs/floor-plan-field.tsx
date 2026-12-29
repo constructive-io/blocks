@@ -155,9 +155,13 @@ function FloorPlanField({
 			if (allowPin && value.zoneId === zone.id && svgRef.current) {
 				const rect = svgRef.current.getBoundingClientRect();
 				if (rect.width > 0 && rect.height > 0) {
-					const [, , vbW, vbH] = viewBox.split(/\s+/).map(Number);
-					const x = ((event.clientX - rect.left) / rect.width) * (vbW || 400);
-					const y = ((event.clientY - rect.top) / rect.height) * (vbH || 228);
+					const [vbX, vbY, vbW, vbH] = viewBox.split(/[\s,]+/).map(Number);
+					const originX = Number.isFinite(vbX) ? vbX : 0;
+					const originY = Number.isFinite(vbY) ? vbY : 0;
+					const width = Number.isFinite(vbW) && vbW > 0 ? vbW : 400;
+					const height = Number.isFinite(vbH) && vbH > 0 ? vbH : 228;
+					const x = originX + ((event.clientX - rect.left) / rect.width) * width;
+					const y = originY + ((event.clientY - rect.top) / rect.height) * height;
 					selectZone(zone, [x, y]);
 					return;
 				}
