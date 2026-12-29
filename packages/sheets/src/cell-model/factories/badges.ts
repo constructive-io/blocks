@@ -11,6 +11,7 @@
 // (which is deleted at cutover).
 
 import type { CellType } from '../../cell-types/types';
+import { readArrayValue } from '../../cell-types/array-value';
 import { isArrayCellType } from '../../cell-types/cell-type-groups';
 import type { CellCreationMetadata } from '../../grid/grid-cell-types';
 import type { SheetsCell } from '../sheets-cell';
@@ -48,6 +49,7 @@ function deriveBadges(value: unknown, metadata: CellCreationMetadata): string[] 
 	if (value === null || value === undefined) {
 		return [];
 	}
+	if (isArrayCellType(metadata.cellType)) value = readArrayValue(value) ?? value;
 
 	if (metadata.cellType === 'tags') {
 		if (Array.isArray(value)) {

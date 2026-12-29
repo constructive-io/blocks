@@ -116,7 +116,7 @@ export const ImageEditor: React.FC<ImageEditorProps> = ({
 		[sheetsContext, fileModel],
 	);
 	const kind = fileModel?.kind ?? (acceptAnyFile ? 'upload' : 'image');
-	const multiple = Boolean(fileModel?.multiple);
+	const multiple = Boolean(column?.value.isArray || fileModel?.multiple);
 	const noun = multiple ? 'files' : kind === 'image' ? 'image' : 'file';
 	const Noun = kind === 'attachment' ? 'Link' : multiple ? 'Files' : kind === 'image' ? 'Image' : 'File';
 	// The shared frame's title: the field's readable name (the raw name in the tooltip), the kind as its chip.

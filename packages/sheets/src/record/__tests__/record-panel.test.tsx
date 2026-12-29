@@ -18,7 +18,8 @@ import { Sheets } from '../../grid/sheets';
 import type { SheetsHandle } from '../../grid/sheets.types';
 import type { SheetsRowIdentifier } from '../../row-identity';
 import type { RecordedMutation } from '../../testing/model-backend';
-import { createTortureBackend, type TortureBackend } from '../../adapter/__tests__/torture-backend';
+import { createTortureBackend } from '../../adapter/__tests__/torture-backend';
+import { createUploadBackends, type UploadBackends } from '../../uploads/__tests__/upload-backends';
 
 const toast = vi.hoisted(() => ({ error: vi.fn(), success: vi.fn(), info: vi.fn(), warning: vi.fn() }));
 vi.mock('@constructive-io/ui/toast', () => ({ toast }));
@@ -117,6 +118,7 @@ describe('record panel', () => {
 		queryClient.clear();
 		container.remove();
 		vi.restoreAllMocks();
+		vi.unstubAllGlobals();
 		vi.clearAllMocks();
 	});
 
@@ -124,16 +126,19 @@ describe('record panel', () => {
 		recordId?: SheetsRowIdentifier | null;
 		onRecordOpenChange?: (recordId: SheetsRowIdentifier | null) => void;
 		execute?: SheetsExecuteFn;
+		storage?: SheetsConfig['storage'];
 		handle?: React.RefObject<SheetsHandle | null>;
+		infiniteScroll?: boolean;
 		/** The table has no rows: wait for the empty state instead of the first row. */
 		empty?: boolean;
 	}
 
-	async function mount(table: string, backend: TortureBackend, options: MountOptions = {}) {
+	async function mount(table: string, backend: Pick<ReturnType<typeof createTortureBackend>, 'execute'>, options: MountOptions = {}) {
 		const config: SheetsConfig = {
 			endpoint: 'https://data.local/graphql',
 			auth: { mode: 'embedded', getToken: () => null, getIdentityKey: () => 'user-1' },
 			execute: options.execute ?? backend.execute,
+			storage: options.storage,
 			queryClient,
 		};
 		const render = (recordId: SheetsRowIdentifier | null | undefined) =>
@@ -144,6 +149,7 @@ describe('record panel', () => {
 							ref={options.handle}
 							tableName={table}
 							recordId={recordId}
+							infiniteScroll={options.infiniteScroll}
 							onRecordOpenChange={options.onRecordOpenChange}
 						/>
 					</SheetsProvider>
@@ -407,6 +413,106 @@ describe('record panel', () => {
 		await fire(buttonIn(panel()!, 'Back to the previous record'), 'click');
 		await waitUntil(() => title() === person, 'back to the person');
 		expect(backend.mutations).toHaveLength(0);
+	});
+
+	it('shows typed array chips in the grid and saves a replacement from the record panel as an integer', async () => {
+		const backend = createTortureBackend({ server: 'v2' });
+		const execute: SheetsExecuteFn = async <T,>(document: unknown, variables?: Record<string, unknown>) => {
+			const data = await backend.execute<T>(document, variables);
+			const rows = (data as { arrayKinds?: { nodes?: Record<string, unknown>[] } }).arrayKinds?.nodes;
+			const first = rows?.find((row) => row.id === 1);
+			if (first) first.textList = '{"rug, runner",furniture,Gray}';
+			return data;
+		};
+		await mount('ArrayKind', backend, { recordId: 1, execute });
+		await waitUntil(() => title() === '1', 'the array record');
+		const gridCell = (text: string) => Array.from(container.querySelectorAll('[role="gridcell"]')).find(
+			(cell) => Array.from(cell.querySelectorAll('span')).some((chip) => chip.textContent === text),
+		);
+		expect(gridCell('rug, runner')).toBeTruthy();
+		expect(gridCell('furniture')).toBeTruthy();
+		expect(gridCell('2')).toBeTruthy();
+		expect(gridCell('a0eebc99-9c0b-4ef8-bb6d-6bb9bd380a11')).toBeTruthy();
+		expect(field('textList').textContent).not.toContain('{');
+		const integers = field('intList');
+		await fire(buttonIn(integers, 'Edit Int list'), 'click');
+		await fire(buttonIn(integers, 'Edit 2'), 'click');
+		const input = integers.querySelector('input')!;
+		await typeText(input, '12');
+		await fire(buttonIn(integers, 'Save'), 'click');
+		const update = await waitUntil(() => backend.mutations[0], 'the array update');
+		expect(writtenValues(update)).toEqual({ intList: [1, 12, 3] });
+	});
+
+	it('previews a thumbnail and a gallery, then removes only the selected gallery item', async () => {
+		const backend = createTortureBackend({ server: 'v2' });
+		const storage = createUploadBackends().storage;
+		const record = backend.rows.DomainKind[0];
+		const photos = ['Front', 'Detail', 'Side'].map((name, index) => ({
+			id: `00000000-0000-4000-8000-00000000004${index}`,
+			key: name, filename: `${name}.png`, mime: 'image/png', size: 2048,
+		}));
+		storage.rows.AppFile.push(...photos.map(({ id, key }) => ({ id, key, downloadUrl: `https://cdn.local/${key}.png` })));
+		Object.assign(record, { avatar: photos[0], gallery: photos });
+		await mount('DomainKind', backend, {
+			infiniteScroll: true,
+			recordId: String(record.id),
+			storage: { endpoint: 'https://storage.local/graphql', execute: storage.execute },
+		});
+		await waitUntil(() => title() === 'Someone@Example.com', 'the record');
+		const gridGallery = (description: string) =>
+			Array.from(container.querySelectorAll('[role="gridcell"] [title]')).find((cell) => cell.getAttribute('title')?.startsWith(description));
+		await waitUntil(() => gridGallery('3 files\nFront.png\nDetail.png\nSide.png'), 'the original grid gallery');
+		expect(field('avatar').textContent).toContain('Front.png');
+		expect(field('avatar').textContent).toContain('2 KB');
+		expect(field('avatar').querySelector('[role="slider"], input[type="range"]')).toBeNull();
+		expect(buttonIn(field('avatar'), 'Upload Avatar')).toBeTruthy();
+		expect(buttonIn(field('avatar'), 'Remove Front.png')).toBeTruthy();
+
+		const gallery = field('gallery');
+		await waitUntil(() => gallery.querySelectorAll('img').length === 3, 'the gallery thumbnails');
+		expect(Array.from(gallery.querySelectorAll('img'), (img) => img.alt)).toEqual(['Front.png', 'Detail.png', 'Side.png']);
+		expect(buttonIn(gallery, 'Scroll Gallery left')).toBeTruthy();
+		expect(buttonIn(gallery, 'Scroll Gallery right')).toBeTruthy();
+		await fire(buttonIn(gallery, 'Add to Gallery'), 'click');
+		await waitUntil(() => gallery.querySelector('input[type="file"][multiple]'), 'the gallery file picker');
+		await pressKey(document.activeElement!, 'Escape');
+		await waitUntil(() => !gallery.querySelector('input[type="file"]'), 'the picker to close');
+		await fire(buttonIn(gallery, 'Remove Detail.png'), 'click');
+		const update = await waitUntil(() => backend.mutations[0], 'the gallery update');
+		expect(writtenValues(update)).toEqual({ gallery: [photos[0], photos[2]] });
+		await waitUntil(() => !gallery.querySelector('[alt="Detail.png"]'), 'the updated gallery');
+		await waitUntil(() => gridGallery('2 files\nFront.png\nSide.png'), 'the updated grid gallery');
+		await fire(buttonIn(field('avatar'), 'Remove Front.png'), 'click');
+		const clear = await waitUntil(() => backend.mutations[1], 'the thumbnail update');
+		expect(writtenValues(clear)).toEqual({ avatar: null });
+		await waitUntil(() => field('avatar').textContent?.includes('Empty'), 'the empty thumbnail');
+	});
+
+	it('blocks gallery removal while a closed upload editor is still saving its files', async () => {
+		const backend = createUploadBackends({ managedColumns: ['DomainKind.gallery'] });
+		vi.stubGlobal('XMLHttpRequest', (backend as UploadBackends & { FakeXhr: unknown }).FakeXhr);
+		const record = backend.data.rows.DomainKind[0];
+		record.gallery = [{ id: '00000000-0000-4000-8000-000000000049', filename: 'Existing.png', mime: 'image/png' }];
+		await mount('DomainKind', backend.data, {
+			recordId: String(record.id),
+			storage: { endpoint: 'https://storage.local/graphql', execute: backend.storage.execute },
+		});
+		await waitUntil(() => title() === 'Someone@Example.com', 'the record');
+		const gallery = field('gallery');
+		await fire(buttonIn(gallery, 'Add to Gallery'), 'click');
+		const input = await waitUntil(() => gallery.querySelector<HTMLInputElement>('input[type="file"]:not(:disabled)'), 'the gallery file picker');
+		Object.defineProperty(input, 'files', { value: [new File(['new image'], 'Added.png', { type: 'image/png' })] });
+		await fire(input, 'change');
+		await fire(buttonIn(gallery, 'Upload & Save'), 'click');
+		await waitUntil(() => backend.refusals > 0, 'the server waiting for confirmation');
+		await fire(buttonIn(gallery, 'Close'), 'click');
+		await waitUntil(() => !gallery.querySelector('input[type="file"]'), 'the editor to close');
+		expect(buttonIn(gallery, 'Remove Existing.png').disabled).toBe(true);
+
+		backend.confirm(String(backend.uploadPayloads[0]!.fileId));
+		await waitUntil(() => backend.data.mutations.length === 1, 'the accepted upload');
+		await waitUntil(() => !buttonIn(gallery, 'Remove Existing.png').disabled, 'removal to be available again');
 	});
 
 	it('a file field opens the uploads editor, read-only with the grid\'s reason when there is no storage', async () => {

@@ -14,6 +14,8 @@
 
 import type { ColumnModel, ColumnOption, ColumnValueKind, InputFieldModel, InputValueModel } from '@constructive-io/data';
 
+import { readArrayValue } from './array-value';
+
 export type ColumnInputResult = { ok: true; value: unknown } | { ok: false; reason: string };
 
 export interface ColumnInputOptions {
@@ -543,9 +545,8 @@ function clearedValue(column: ColumnModel, creating: boolean): ColumnInputResult
 /** Split list text: a JSON array, else one element per comma. */
 function listFromText(text: string): unknown[] | null {
 	const trimmed = text.trim();
-	if (trimmed.startsWith('[')) {
-		const parsed = parseJsonText(trimmed);
-		return parsed.ok && Array.isArray(parsed.value) ? parsed.value : null;
+	if (trimmed.startsWith('[') || trimmed.startsWith('{')) {
+		return readArrayValue(trimmed);
 	}
 	return trimmed.split(',').map((element) => element.trim());
 }

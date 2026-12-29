@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 
 import { Badge } from '@constructive-io/ui/badge';
 import { XIcon } from 'lucide-react';
@@ -7,9 +7,6 @@ import { EditorFocusTrap } from './editor-focus-trap';
 import { EditorFooter, EditorHeader, editorClear, modifierKeyLabel } from './editor-frame';
 import { OVERLAY } from './overlay-presets';
 
-
-// Minimal editor component for scalar arrays using tag chips UI
-// It works with Glide's provideEditor by emitting a Text cell with JSON string
 
 type Props = {
 	value: unknown[];
@@ -43,48 +40,87 @@ export function ArrayEditor({ value, onChange, onFinished, validate, title = 'Li
 	const items = useMemo(() => (Array.isArray(value) ? value : []), [value]);
 	const [list, setList] = useState<unknown[]>(items);
 	const [input, setInput] = useState('');
+	const [editingIndex, setEditingIndex] = useState<number | null>(null);
 	const [error, setError] = useState<string | null>(null);
-	const inputRef = useRef<HTMLInputElement>(null);
+	const inputRef = useRef<HTMLInputElement | HTMLTextAreaElement | null>(null);
+	const setInputRef = useCallback((element: HTMLInputElement | HTMLTextAreaElement | null) => {
+		inputRef.current = element;
+	}, []);
+	const Input = editingIndex !== null && /[\r\n]/.test(String(list[editingIndex])) ? 'textarea' : 'input';
 	const keyContainerRef = useRef<HTMLDivElement>(null);
 
 	const handleCancel = useCallback(() => onFinished(undefined), [onFinished]);
+	const nextList = useCallback(() => {
+		if (editingIndex === null) return mergeArrayEditorValues(list, input);
+		return list.map((item, index) => index === editingIndex
+			? (item === null && input === '' ? null : input)
+			: item);
+	}, [editingIndex, input, list]);
+
 	const handleSave = useCallback(() => {
-		const next = mergeArrayEditorValues(list, input);
-		setList(next);
-		setInput('');
+		const next = nextList();
 		const problem = validate?.(next) ?? null;
+		if (editingIndex === null || !problem) {
+			setList(next);
+			setInput('');
+			setEditingIndex(null);
+		}
 		setError(problem);
 		if (problem) return;
 		onChange(next);
 		onFinished(next);
-	}, [input, list, onChange, onFinished, validate]);
+	}, [editingIndex, nextList, onChange, onFinished, validate]);
 
 	const add = useCallback(() => {
-		const next = mergeArrayEditorValues(list, input);
-		if (next.length === list.length) return;
+		const next = nextList();
+		if (next === list) return;
 		setList(next);
 		setInput('');
+		setEditingIndex(null);
 		setError(null);
 		onChange(next);
-	}, [input, list, onChange]);
+	}, [list, nextList, onChange]);
+
+	function edit(index: number) {
+		if (editingIndex === index) {
+			inputRef.current?.focus();
+			return;
+		}
+		add();
+		setEditingIndex(index);
+		setInput(list[index] == null ? '' : String(list[index]));
+		setError(null);
+	}
+
+	useLayoutEffect(() => {
+		if (editingIndex === null) return;
+		inputRef.current?.focus();
+		inputRef.current?.select();
+	}, [editingIndex]);
 
 	const remove = useCallback(
 		(idx: number) => {
 			const next = list.filter((_, i) => i !== idx);
 			setList(next);
+			if (editingIndex === idx) {
+				setEditingIndex(null);
+				setInput('');
+			} else if (editingIndex !== null && editingIndex > idx) {
+				setEditingIndex(editingIndex - 1);
+			}
 			setError(null);
 			onChange(next);
 			// Refocus input after removing a tag
 			inputRef.current?.focus();
 		},
-		[list, onChange],
+		[editingIndex, list, onChange],
 	);
 
 	// Keep refs to latest callbacks/state so the native handler always has fresh values.
 	const actionsRef = useRef({ add, handleSave, remove, handleCancel });
 	actionsRef.current = { add, handleSave, remove, handleCancel };
-	const stateRef = useRef({ input, listLength: list.length });
-	stateRef.current = { input, listLength: list.length };
+	const stateRef = useRef({ input, listLength: list.length, editingIndex });
+	stateRef.current = { input, listLength: list.length, editingIndex };
 
 	// Native DOM keydown listener on a wrapper div.
 	// Glide's overlay intercepts Enter/Tab/Escape via React onKeyDown on .gdg-clip-region.
@@ -96,7 +132,7 @@ export function ArrayEditor({ value, onChange, onFinished, validate, title = 'Li
 		if (!el) return;
 		const handler = (e: KeyboardEvent) => {
 			const { add, handleSave, remove, handleCancel } = actionsRef.current;
-			const { input, listLength } = stateRef.current;
+			const { input, listLength, editingIndex } = stateRef.current;
 			const fromInput = e.target === inputRef.current;
 
 			if (e.key === 'Escape') {
@@ -105,15 +141,16 @@ export function ArrayEditor({ value, onChange, onFinished, validate, title = 'Li
 				handleCancel();
 				return;
 			}
-			if (fromInput && e.key === 'Backspace' && !input && listLength > 0) {
+			if (fromInput && e.key === 'Backspace' && editingIndex === null && !input && listLength > 0) {
 				e.preventDefault();
 				e.stopPropagation();
 				remove(listLength - 1);
 				return;
 			}
 			if (fromInput && e.key === 'Enter' && !e.metaKey && !e.ctrlKey) {
-				e.preventDefault();
 				e.stopPropagation();
+				if (e.shiftKey && e.target instanceof HTMLTextAreaElement) return;
+				e.preventDefault();
 				add();
 				return;
 			}
@@ -148,32 +185,43 @@ export function ArrayEditor({ value, onChange, onFinished, validate, title = 'Li
 							size='sm'
 							className='group/tag !animate-none !transition-none gap-0.5 pe-0.5'
 						>
-							<span className='max-w-[180px] truncate tabular-nums' title={item === null ? 'Empty item' : String(item)}>
-								{item === null ? '(empty)' : String(item)}
-							</span>
 							<button
+								type='button'
+								className='max-w-[180px] truncate tabular-nums'
+								aria-label={`Edit ${item == null || item === '' ? 'empty item' : String(item)}`}
+								aria-pressed={editingIndex === i}
+								title={item == null || item === '' ? 'Empty item' : String(item)}
+								onClick={(e) => {
+									e.stopPropagation();
+									edit(i);
+								}}
+							>
+								{item == null || item === '' ? '(empty)' : String(item)}
+							</button>
+							<button
+								type='button'
 								className='text-muted-foreground/60 hover:bg-muted hover:text-foreground -me-px inline-flex size-4 items-center justify-center rounded-xs'
 								onClick={(e) => {
 									e.stopPropagation();
 									remove(i);
 								}}
 								aria-label={`Remove ${String(item)}`}
-								tabIndex={-1}
 							>
 								<XIcon className='size-3' />
 							</button>
 						</Badge>
 					))}
 
-					<input
-						ref={inputRef}
+					<Input
+						ref={setInputRef}
 						autoFocus
 						value={input}
 						onChange={(e) => {
 							setInput(e.target.value);
 							setError(null);
 						}}
-						placeholder={list.length === 0 ? 'Type and press Enter...' : 'Add more...'}
+						aria-label={editingIndex === null ? 'Add item' : 'Edit item'}
+						placeholder={editingIndex !== null ? 'Edit item…' : list.length === 0 ? 'Type and press Enter...' : 'Add more...'}
 						className='placeholder:text-muted-foreground/50 min-w-[80px] flex-1 bg-transparent py-0.5 text-sm outline-none'
 					/>
 				</div>

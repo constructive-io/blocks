@@ -27,10 +27,11 @@ function makeProps(value: unknown, over: Partial<EditorProps> = {}): EditorProps
 	};
 }
 
-function typeInto(input: HTMLInputElement, text: string) {
+function typeInto(input: HTMLInputElement | HTMLTextAreaElement, text: string) {
 	// React tracks the input's value via its own setter; bypass it so the change
 	// event reflects the new value (jsdom controlled-input idiom).
-	const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!;
+	const prototype = input instanceof HTMLTextAreaElement ? HTMLTextAreaElement.prototype : HTMLInputElement.prototype;
+	const setter = Object.getOwnPropertyDescriptor(prototype, 'value')!.set!;
 	setter.call(input, text);
 	input.dispatchEvent(new Event('input', { bubbles: true }));
 }
@@ -120,6 +121,58 @@ describe('ArrayEditorDom (native EditorProps adapter)', () => {
 		await press('Backspace');
 		expect(container.querySelector('[role="alert"]')).toBeNull();
 		expect(header.textContent).toContain('2 items');
+	});
+
+	it.each([
+		['text', '{"rug, runner","Gray",NULL}', 'Gray', 'Grey', null, ['rug, runner', 'Grey']],
+		['integer', '{1,2,3}', '2', '42', 'not a number', [1, 42]],
+		['uuid', '{a0eebc99-9c0b-4ef8-bb6d-6bb9bd380a11}', 'a0eebc99-9c0b-4ef8-bb6d-6bb9bd380a11', 'b0eebc99-9c0b-4ef8-bb6d-6bb9bd380a11', 'invalid', ['b0eebc99-9c0b-4ef8-bb6d-6bb9bd380a11']],
+	])('edits existing %s items from a PostgreSQL array literal without appending the replacement', async (kind, literal, item, replacement, invalid, expected) => {
+		const column = { name: 'values', value: { kind, isArray: true } } as ColumnModel;
+		const onCommit = vi.fn();
+		await act(async () => root.render(<ArrayEditorDom {...makeProps(literal, { column, onCommit })} />));
+		const button = (label: string) => Array.from(container.querySelectorAll('button')).find(
+			(entry) => entry.getAttribute('aria-label') === label || entry.textContent?.trim() === label,
+		);
+		await act(async () => button(`Edit ${item}`)!.click());
+		const input = container.querySelector('input')!;
+		expect(input.value).toBe(item);
+		if (invalid) {
+			await act(async () => typeInto(input, invalid));
+			await act(async () => button('Save')!.click());
+			expect(container.querySelector('[role="alert"]')?.textContent).toContain('Item');
+			expect(onCommit).not.toHaveBeenCalled();
+		}
+		await act(async () => typeInto(input, replacement));
+		await act(async () => input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true })));
+		if (kind === 'text' || kind === 'integer') {
+			await act(async () => button(kind === 'text' ? 'Remove null' : 'Remove 3')!.click());
+		}
+		await act(async () => button('Save')!.click());
+		expect(onCommit).toHaveBeenCalledExactlyOnceWith(expected);
+	});
+
+	it('preserves line breaks when editing and saving a multiline text item', async () => {
+		const column = { name: 'values', value: { kind: 'text', isArray: true } } as ColumnModel;
+		const onCommit = vi.fn();
+		const original = 'First line\nSecond line';
+		await act(async () => root.render(<ArrayEditorDom {...makeProps([original, 'other'], { column, onCommit })} />));
+		const edit = Array.from(container.querySelectorAll('button')).find((button) => button.getAttribute('aria-label') === `Edit ${original}`)!;
+		await act(async () => edit.click());
+		const input = container.querySelector<HTMLInputElement | HTMLTextAreaElement>('[aria-label="Edit item"]')!;
+		expect(input.value).toBe(original);
+		await act(async () => typeInto(input, 'First line\nUpdated second line'));
+		await act(async () => input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', ctrlKey: true, bubbles: true })));
+		expect(onCommit).toHaveBeenCalledExactlyOnceWith(['First line\nUpdated second line', 'other']);
+	});
+
+	it('can add the first item to an empty PostgreSQL array', async () => {
+		const onCommit = vi.fn();
+		await act(async () => root.render(<ArrayEditorDom {...makeProps('{}', { onCommit })} />));
+		expect(container.textContent).not.toContain('{}');
+		await act(async () => typeInto(container.querySelector('input')!, 'furniture'));
+		await act(async () => Array.from(container.querySelectorAll('button')).find((entry) => entry.textContent?.trim() === 'Save')!.click());
+		expect(onCommit).toHaveBeenCalledExactlyOnceWith(['furniture']);
 	});
 
 	it('Escape cancels via onFinished(undefined) and never commits', async () => {

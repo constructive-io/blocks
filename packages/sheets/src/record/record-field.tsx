@@ -32,6 +32,7 @@ import { appendFileElements, storedFileElements } from '../uploads/storage-objec
 import { cn } from '../utils/cn';
 import { filePickerTransport, useOpenFilePickerCard } from './card-stack-file-picker-card';
 import { useOpenGeometryMapCard } from './card-stack-map-card';
+import { RecordMediaField } from './record-media-field';
 
 /** Editors render inline in the panel; this bounds their own scroll areas. */
 const EDITOR_MAX_HEIGHT = 420;
@@ -356,6 +357,9 @@ export function RecordField(props: RecordFieldProps) {
 		[cellType, readOnlyReason, registry],
 	);
 	const notes = readOnlyReason || error || description ? noteId : undefined;
+	const multipleFiles = column.value.isArray || Boolean(column.value.file?.multiple);
+	const showMedia = cell.kind === 'image' && !cell.styleHint?.unreadable && column.value.kind === 'file'
+		&& (multipleFiles || column.value.file?.kind === 'image');
 	const nativePoint = column.value.kind === 'point' && !column.value.isArray;
 	const mapCardButton = (cell.kind === 'geometry' || nativePoint) && openMapCard ? (
 		<Button
@@ -431,6 +435,25 @@ export function RecordField(props: RecordFieldProps) {
 					/>
 				</OverlayMeasureContext.Provider>
 			</EditorFocusTrap>
+		) : showMedia ? (
+			<RecordMediaField
+				column={column}
+				table={props.table}
+				recordId={props.recordId}
+				label={label}
+				value={value}
+				multiple={multipleFiles}
+				readOnly={viewing}
+				saving={saving}
+				emptyText={emptyText}
+				actionRef={editButtonRef}
+				describedBy={notes}
+				onOpen={openEditor}
+				pickerAction={cardButton}
+				onRemove={async (next) => {
+					if (await props.onSave(next, false)) props.onInvalidate();
+				}}
+			/>
 		) : (
 			<div className='flex items-start justify-between gap-2'>
 				{/* A one-line value shares the Edit button's center line; a taller value keeps the button at its top. */}
