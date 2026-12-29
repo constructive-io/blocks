@@ -5,6 +5,10 @@ import { describe, expect, it, vi } from 'vitest';
 
 import { defaultBlockRegistry } from '../registry';
 
+if (typeof globalThis.PointerEvent === 'undefined') {
+	globalThis.PointerEvent = MouseEvent as unknown as typeof PointerEvent;
+}
+
 function createWizardDoc(options?: {
 	progressVariant?: WizardProgressVariant;
 	allowStepJump?: boolean;
@@ -208,6 +212,97 @@ describe('FormWizardBlock', () => {
 		fireEvent.click(editButtons[0]!);
 		await waitFor(() => {
 			expect(screen.getByRole('heading', { name: 'Basic Information' })).toBeDefined();
+		});
+	});
+
+	it('rejects malformed email/URL values and unchecked required confirmations', async () => {
+		const onSubmit = vi.fn();
+		const doc: UIDocument = {
+			formatVersion: '1.0',
+			type: 'UISchema',
+			id: 'contact-wizard-doc',
+			page: {
+				type: 'Page',
+				key: 'page',
+				props: {},
+				children: [
+					{
+						type: 'FormWizard',
+						key: 'contact-wizard',
+						props: { title: 'Apply', progressVariant: 'tabs', allowStepJump: true },
+						children: [
+							{
+								type: 'FormStep',
+								key: 'step-contact',
+								props: { id: 'contact', title: 'Contact' },
+								children: [
+									{
+										type: 'Input',
+										key: 'email',
+										props: { name: 'email', label: 'Email', inputType: 'email', required: true },
+										children: [],
+									},
+									{
+										type: 'Input',
+										key: 'portfolio',
+										props: { name: 'portfolio', label: 'Portfolio URL', inputType: 'url' },
+										children: [],
+									},
+								],
+							},
+							{
+								type: 'FormStep',
+								key: 'step-confirm',
+								props: { id: 'confirm', title: 'Confirm' },
+								children: [
+									{ type: 'Checkbox', key: 'terms', props: { name: 'terms', label: 'I confirm', required: true } },
+								],
+							},
+						],
+					},
+				],
+			},
+		};
+
+		render(<DocumentRenderer document={doc} registry={defaultBlockRegistry} onSubmit={onSubmit} />);
+
+		fireEvent.change(screen.getByLabelText(/Email/), { target: { value: 'not-an-email' } });
+		fireEvent.change(screen.getByLabelText(/Portfolio URL/), { target: { value: 'notaurl' } });
+		fireEvent.click(screen.getByRole('button', { name: /Continue/ }));
+
+		await waitFor(() => {
+			expect(screen.getByText('Enter a valid email address')).toBeDefined();
+			expect(screen.getByText('Enter a valid URL')).toBeDefined();
+		});
+		expect(screen.getByRole('heading', { name: 'Contact' })).toBeDefined();
+
+		fireEvent.change(screen.getByLabelText(/Email/), { target: { value: 'ada@constructive.io' } });
+		fireEvent.change(screen.getByLabelText(/Portfolio URL/), { target: { value: 'https://github.com/ada' } });
+		fireEvent.click(screen.getByRole('button', { name: /Continue/ }));
+
+		await waitFor(() => {
+			expect(screen.getByRole('heading', { name: 'Confirm' })).toBeDefined();
+		});
+
+		const checkbox = screen.getByRole('checkbox');
+		fireEvent.click(checkbox);
+		fireEvent.click(checkbox);
+		fireEvent.click(screen.getByRole('button', { name: 'Submit' }));
+
+		await waitFor(() => {
+			expect(screen.getByText('This field is required')).toBeDefined();
+		});
+		expect(onSubmit).not.toHaveBeenCalled();
+
+		fireEvent.click(checkbox);
+		fireEvent.click(screen.getByRole('button', { name: 'Submit' }));
+
+		await waitFor(() => {
+			expect(onSubmit).toHaveBeenCalledWith({
+				email: 'ada@constructive.io',
+				portfolio: 'https://github.com/ada',
+				terms: true,
+			});
 		});
 	});
 });

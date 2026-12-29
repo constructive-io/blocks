@@ -42,6 +42,42 @@ function progressVariant(value: unknown): FormWizardProgressVariant {
 	return 'numbered-with-bar';
 }
 
+const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+function validateWizardField(node: UINode, fieldProps: UINodeProps, value: unknown): string | null {
+	const required = fieldProps.required === true;
+	if ((node.type === 'Checkbox' || node.type === 'Switch') && required && value !== true) {
+		return 'This field is required';
+	}
+
+	const baseError = validateField(value, fieldProps.constraints, required);
+	if (baseError) return baseError;
+
+	if (typeof value === 'string') {
+		const trimmed = value.trim();
+		if (trimmed.length > 0) {
+			const inputType = typeof fieldProps.inputType === 'string' ? fieldProps.inputType : undefined;
+			if (node.type === 'EmailInput' || inputType === 'email') {
+				if (!EMAIL_PATTERN.test(trimmed)) {
+					return 'Enter a valid email address';
+				}
+			}
+			if (node.type === 'UrlInput' || inputType === 'url') {
+				try {
+					const parsed = new URL(trimmed);
+					if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') {
+						return 'Enter a valid URL';
+					}
+				} catch {
+					return 'Enter a valid URL';
+				}
+			}
+		}
+	}
+
+	return null;
+}
+
 function collectVisibleWidgets(node: UINode, scope: BindingScope, out: Array<{ node: UINode; props: UINodeProps }>) {
 	const resolved = resolveNodeProps(node, scope);
 	if (resolved.hidden) return;
@@ -124,10 +160,10 @@ export function FormWizardBlock({ node, props }: BlockProps) {
 			collectVisibleWidgets(stepNode, scope, widgets);
 
 			let valid = true;
-			for (const { props: fieldProps } of widgets) {
+			for (const { node: widgetNode, props: fieldProps } of widgets) {
 				const name = text(fieldProps, 'name');
 				if (!name) continue;
-				const error = validateField(values[name], fieldProps.constraints, fieldProps.required === true);
+				const error = validateWizardField(widgetNode, fieldProps, values[name]);
 				setError(name, error);
 				if (error) valid = false;
 			}
