@@ -1,7 +1,7 @@
 'use client';
 
 import { defaultBlockRegistry } from '@constructive-io/blocks-ui';
-import { markdownFormRegistry, TipTapMarkdownEditor } from '@constructive-io/forms-markdown';
+import { markdownFormRegistry, TipTapMarkdownEditor } from '@constructive-forms/markdown';
 import { composeRegistry, DocumentRenderer } from 'blocks-renderer';
 import type { UIDocument } from 'blocks-schema';
 import { useMemo, useState } from 'react';
@@ -97,7 +97,7 @@ export function MarkdownEditorShowcase() {
 		<div className="mx-auto max-w-5xl space-y-8">
 			<header className="space-y-1.5 border-b border-border pb-5">
 				<p className="text-xs font-medium uppercase tracking-wider text-muted-foreground">
-					@constructive-io/forms-markdown
+					@constructive-forms/markdown
 				</p>
 				<h1 className="text-2xl font-semibold tracking-tight text-foreground">
 					TipTap Markdown Form Pack

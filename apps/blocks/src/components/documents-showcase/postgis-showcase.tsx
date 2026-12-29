@@ -5,7 +5,7 @@ import {
   POSTGIS_GEOMETRY_PICKER_TYPE,
   postgisFormFieldRegistry,
   postgisMimeRendererRegistry,
-} from '@constructive-io/forms-postgis';
+} from '@constructive-forms/postgis';
 import { composeRegistry, DocumentRenderer } from 'blocks-renderer';
 import { createDocument } from 'blocks-schema';
 import { useState } from 'react';

@@ -1,10 +1,10 @@
-# @constructive-io/forms-postgis
+# @constructive-forms/postgis
 
 Opt-in PostGIS form field and GeoJSON previews for Constructive Blocks.
 
 ```tsx
 import { defaultBlockRegistry, defaultMimeRendererRegistry, mergeMimeRegistries, MimeRenderer } from '@constructive-io/blocks-ui';
-import { postgisFormFieldRegistry, postgisMimeRendererRegistry } from '@constructive-io/forms-postgis';
+import { postgisFormFieldRegistry, postgisMimeRendererRegistry } from '@constructive-forms/postgis';
 import { composeRegistry, DocumentRenderer } from 'blocks-renderer';
 
 const registry = composeRegistry(defaultBlockRegistry, postgisFormFieldRegistry.toBlockRegistry());

@@ -115,7 +115,7 @@ and text limits such as `maxLength` go on the child.
 
 Switching the form language switches every field; a field's own bar then changes
 that field alone until the next form-level switch. Flags load on
-demand from `@constructive-io/country-flags`; a host can replace or hide them with
+demand from `@constructive-forms/country-flags`; a host can replace or hide them with
 `FlagRendererProvider`. A language with no country shows only its code.
 
 ## Cross-field rules engine & reactive dynamics

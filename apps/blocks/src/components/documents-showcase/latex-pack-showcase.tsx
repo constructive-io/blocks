@@ -1,7 +1,7 @@
 'use client';
 
 import { defaultBlockRegistry, getFormBuilderPalette, MimeRenderer } from '@constructive-io/blocks-ui';
-import { createLatexFormFieldRegistry, createLatexMimeRegistry } from '@constructive-io/latex';
+import { createLatexFormFieldRegistry, createLatexMimeRegistry } from '@constructive-forms/latex';
 import { composeRegistry, DocumentRenderer } from 'blocks-renderer';
 import { createDocument } from 'blocks-schema';
 import { useState } from 'react';

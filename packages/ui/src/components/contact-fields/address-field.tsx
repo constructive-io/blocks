@@ -1,7 +1,7 @@
 'use client';
 
 import * as React from 'react';
-import { type CountryDefinition } from '@constructive-io/country-flags/catalog';
+import { type CountryDefinition } from '@constructive-forms/country-flags/catalog';
 import { MapPin } from 'lucide-react';
 
 import { cn } from '../../lib/utils';
@@ -166,7 +166,7 @@ export function AddressField({
 			return;
 		}
 		let cancelled = false;
-		void import('@constructive-io/country-flags/subdivisions')
+		void import('@constructive-forms/country-flags/subdivisions')
 			.then((mod) => {
 				if (!cancelled) setDynamicStateLabel(mod.getSubdivisionLabel(current.country));
 			})

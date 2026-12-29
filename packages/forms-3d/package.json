@@ -1,5 +1,5 @@
 {
-  "name": "@constructive-io/forms-3d",
+  "name": "@constructive-forms/3d",
   "version": "0.1.0",
   "description": "Opt-in 3D scene asset form field and MIME preview pack for Constructive Blocks",
   "keywords": ["react", "3d", "forms", "gltf", "glb", "obj", "stl", "blocks"],

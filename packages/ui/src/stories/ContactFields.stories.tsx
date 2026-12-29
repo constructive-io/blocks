@@ -88,7 +88,7 @@ function ContactFieldsShowcase({ openCountryPicker = false }: { openCountryPicke
 						<span className="text-base font-semibold tracking-tight">Constructive</span>
 						<span className="text-xs text-muted-foreground">Contact & Address Fields</span>
 					</div>
-					<span className="text-xs text-muted-foreground">@constructive-io/country-flags + @constructive-io/ui</span>
+					<span className="text-xs text-muted-foreground">@constructive-forms/country-flags + @constructive-io/ui</span>
 				</header>
 
 				<div className="grid grid-cols-1 gap-5 lg:grid-cols-2">

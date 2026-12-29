@@ -56,6 +56,18 @@ importers:
       '@base-ui/react':
         specifier: ^1.0.0
         version: 1.6.0(@types/react@19.3.0)(react-dom@19.3.0(react@19.3.0))(react@19.3.0)
+      '@constructive-forms/3d':
+        specifier: workspace:*
+        version: link:../../packages/forms-3d
+      '@constructive-forms/latex':
+        specifier: workspace:*
+        version: link:../../packages/latex
+      '@constructive-forms/markdown':
+        specifier: workspace:*
+        version: link:../../packages/forms-markdown
+      '@constructive-forms/postgis':
+        specifier: workspace:*
+        version: link:../../packages/forms-postgis
       '@constructive-io/blocks-ui':
         specifier: workspace:*
         version: link:../../packages/blocks-ui
@@ -65,21 +77,9 @@ importers:
       '@constructive-io/data':
         specifier: workspace:*
         version: link:../../packages/data
-      '@constructive-io/forms-3d':
-        specifier: workspace:*
-        version: link:../../packages/forms-3d
-      '@constructive-io/forms-markdown':
-        specifier: workspace:*
-        version: link:../../packages/forms-markdown
-      '@constructive-io/forms-postgis':
-        specifier: workspace:*
-        version: link:../../packages/forms-postgis
       '@constructive-io/graphql-types':
         specifier: ^3.4.3
         version: 3.14.0
-      '@constructive-io/latex':
-        specifier: workspace:*
-        version: link:../../packages/latex
       '@constructive-io/schema-builder':
         specifier: workspace:*
         version: link:../../packages/schema-builder
@@ -999,7 +999,7 @@ importers:
 
   packages/ui:
     dependencies:
-      '@constructive-io/country-flags':
+      '@constructive-forms/country-flags':
         specifier: workspace:^
         version: link:../country-flags
       '@constructive-io/data':

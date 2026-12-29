@@ -66,7 +66,7 @@ function controlBoxClass({
 
 async function defaultLoadSubdivisions(countryCode: string): Promise<readonly SubdivisionOption[]> {
 	if (!countryCode) return [];
-	const mod = await import('@constructive-io/country-flags/subdivisions');
+	const mod = await import('@constructive-forms/country-flags/subdivisions');
 	return mod.getSubdivisions(countryCode);
 }
 

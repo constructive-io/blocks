@@ -6,7 +6,7 @@ import path from 'node:path';
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const destination = path.join(root, '.artifacts', 'npm');
 const packages = [
-  '@constructive-io/country-flags',
+  '@constructive-forms/country-flags',
   '@constructive-io/integration-icons',
   '@constructive-io/ui',
   '@constructive-io/data',
@@ -20,10 +20,10 @@ const packages = [
   'meta-to-blocks',
   'flow-to-blocks',
   '@constructive-io/blocks-ui',
-  '@constructive-io/forms-markdown',
-  '@constructive-io/forms-3d',
-  '@constructive-io/forms-postgis',
-  '@constructive-io/latex'
+  '@constructive-forms/markdown',
+  '@constructive-forms/3d',
+  '@constructive-forms/postgis',
+  '@constructive-forms/latex'
 ];
 
 function run(command: string, args: string[], options?: { ignoreLifecycleScripts?: boolean }): Promise<void> {

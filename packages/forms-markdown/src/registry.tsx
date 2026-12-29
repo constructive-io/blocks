@@ -91,7 +91,7 @@ export function createMarkdownFormRegistry(options: MarkdownFormRegistryOptions 
  * ```tsx
  * import { composeRegistry } from 'blocks-renderer';
  * import { defaultBlockRegistry } from '@constructive-io/blocks-ui';
- * import { markdownFormRegistry } from '@constructive-io/forms-markdown';
+ * import { markdownFormRegistry } from '@constructive-forms/markdown';
  *
  * const registry = composeRegistry(defaultBlockRegistry, markdownFormRegistry);
  * ```

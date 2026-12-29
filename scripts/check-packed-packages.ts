@@ -97,7 +97,7 @@ const integrationIconsTarball = path.join(
 );
 const countryFlagsTarball = path.join(
   artifacts,
-  `constructive-io-country-flags-${countryFlagsVersion}.tgz`
+  `constructive-forms-country-flags-${countryFlagsVersion}.tgz`
 );
 const uiTarball = path.join(artifacts, `constructive-io-ui-${uiVersion}.tgz`);
 const dataTarball = path.join(artifacts, `constructive-io-data-${dataVersion}.tgz`);
@@ -138,7 +138,7 @@ await writeFile(
       type: 'module',
       pnpm: {
         overrides: {
-          '@constructive-io/country-flags': `file:${countryFlagsTarball}`,
+          '@constructive-forms/country-flags': `file:${countryFlagsTarball}`,
           '@constructive-io/data': `file:${dataTarball}`,
           '@constructive-io/integration-icons': `file:${integrationIconsTarball}`,
           // csstype 3.2.4 adds CSS pathLength, conflicting with Motion's SVG pathLength.
@@ -147,7 +147,7 @@ await writeFile(
       },
       dependencies: {
         '@constructive-io/command-palette': `file:${commandPaletteTarball}`,
-        '@constructive-io/country-flags': `file:${countryFlagsTarball}`,
+        '@constructive-forms/country-flags': `file:${countryFlagsTarball}`,
         '@constructive-io/data': `file:${dataTarball}`,
         '@constructive-io/integration-icons': `file:${integrationIconsTarball}`,
         '@constructive-io/schema-builder': `file:${schemaBuilderTarball}`,
@@ -538,7 +538,7 @@ async function checkPackedDocumentPackages(): Promise<void> {
     artifacts,
     `constructive-io-blocks-ui-${blocksUiManifest.version}.tgz`
   );
-  const latexTarball = path.join(artifacts, `constructive-io-latex-${latexManifest.version}.tgz`);
+  const latexTarball = path.join(artifacts, `constructive-forms-latex-${latexManifest.version}.tgz`);
   await Promise.all([
     access(blocksUiTarball),
     access(latexTarball),
@@ -571,7 +571,7 @@ async function checkPackedDocumentPackages(): Promise<void> {
           'meta-to-blocks': `file:${metaTarball}`,
           'flow-to-blocks': `file:${flowTarball}`,
           '@constructive-io/blocks-ui': `file:${blocksUiTarball}`,
-          '@constructive-io/latex': `file:${latexTarball}`,
+          '@constructive-forms/latex': `file:${latexTarball}`,
           // Optional peer of the subpath-only @constructive-io/blocks-ui/connected.
           '@constructive-io/data': `file:${dataTarball}`,
           '@constructive-io/ui': `file:${uiTarball}`,
@@ -585,7 +585,7 @@ async function checkPackedDocumentPackages(): Promise<void> {
         // The packed dependents resolve local tarballs, not registry copies.
         pnpm: {
           overrides: {
-            '@constructive-io/country-flags': `file:${countryFlagsTarball}`,
+            '@constructive-forms/country-flags': `file:${countryFlagsTarball}`,
             '@constructive-io/data': `file:${dataTarball}`,
             '@constructive-io/integration-icons': `file:${integrationIconsTarball}`,
             'json-renderer': `file:${coreTarball}`,
@@ -648,13 +648,13 @@ assert.ok(require('meta-to-blocks').tableToFormDocument);
 assert.ok(require('meta-to-blocks/schema').tableToSchema);
 assert.ok(require('flow-to-blocks').flowToDocument);
 assert.ok(require('flow-to-blocks/definitions').uiNodeDefinitions);
-assert.equal(require('@constructive-io/latex').latexFormulaField.type, 'latex:FormulaField');
-assert.equal(require('@constructive-io/latex/mime').latexMimeRenderer.id, 'latex');
+assert.equal(require('@constructive-forms/latex').latexFormulaField.type, 'latex:FormulaField');
+assert.equal(require('@constructive-forms/latex/mime').latexMimeRenderer.id, 'latex');
 
 const { DOCUMENT_FORMAT_VERSION, createEnvelope } = await import('json-renderer');
 const { composeEnvelope } = await import('json-renderer/compose');
-const { latexFormulaField } = await import('@constructive-io/latex');
-const { createLatexMimeRegistry } = await import('@constructive-io/latex/mime');
+const { latexFormulaField } = await import('@constructive-forms/latex');
+const { createLatexMimeRegistry } = await import('@constructive-forms/latex/mime');
 const latexNode = { type: 'latex:FormulaField', key: 'formula', props: {}, children: [] };
 assert.equal(latexFormulaField.validate('$x^2$', {}, { node: latexNode, values: {}, required: false }), null);
 assert.equal(createLatexMimeRegistry().resolve({ filename: 'formula.tex' })?.id, 'latex');
@@ -792,7 +792,7 @@ console.log('Packed document packages resolved from root entry points and deep i
     access(path.join(documentConsumer, 'node_modules', 'meta-to-blocks', 'LICENSE')),
     access(path.join(documentConsumer, 'node_modules', 'flow-to-blocks', 'LICENSE')),
     access(path.join(documentConsumer, 'node_modules', '@constructive-io', 'blocks-ui', 'LICENSE')),
-    access(path.join(documentConsumer, 'node_modules', '@constructive-io', 'latex', 'LICENSE'))
+    access(path.join(documentConsumer, 'node_modules', latexManifest.name, 'LICENSE'))
   ]);
   await run('pnpm', ['exec', 'tsx', 'check-documents.ts'], documentConsumer);
 
@@ -818,7 +818,7 @@ async function checkPackedSheets(): Promise<void> {
         type: 'module',
         pnpm: {
           overrides: {
-            '@constructive-io/country-flags': `file:${countryFlagsTarball}`,
+            '@constructive-forms/country-flags': `file:${countryFlagsTarball}`,
             '@constructive-io/data': `file:${dataTarball}`,
             '@constructive-io/integration-icons': `file:${integrationIconsTarball}`
           }
