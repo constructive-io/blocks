@@ -88,6 +88,15 @@ export function localeDirection(code: string): 'ltr' | 'rtl' {
 
 export type ResolvedLocale = LocaleOption & { label: string };
 
+/** English name of any language the runtime knows, for codes outside `COMMON_LOCALES`. */
+function languageName(code: string): string | undefined {
+	try {
+		return new Intl.DisplayNames(['en'], { type: 'language', fallback: 'none' }).of(code);
+	} catch {
+		return undefined;
+	}
+}
+
 export function resolveLocale(input: LocaleInput): ResolvedLocale {
 	const option = typeof input === 'string' ? { code: input } : input;
 	const known = COMMON_LOCALES.find((entry) => sameLocale(entry.code, option.code));
@@ -96,7 +105,7 @@ export function resolveLocale(input: LocaleInput): ResolvedLocale {
 	const base = COMMON_LOCALES.find((entry) => sameLocale(entry.code, parts[0]));
 	return {
 		...option,
-		label: option.label ?? known?.label ?? (base && region ? `${base.label} (${region.toUpperCase()})` : base?.label) ?? option.code,
+		label: option.label ?? known?.label ?? (base && region ? `${base.label} (${region.toUpperCase()})` : base?.label) ?? languageName(option.code) ?? option.code,
 		nativeLabel: option.nativeLabel ?? known?.nativeLabel,
 		country: option.country ?? known?.country ?? region?.toUpperCase() ?? base?.country,
 	};
@@ -398,7 +407,7 @@ export function AddLocaleButton({ existing, options, onAdd, size = 'sm', compact
 	);
 	const typed = options ? undefined : canonicalLocale(query.trim());
 	const custom =
-		typed && /-/.test(typed) && !isTaken(typed) && !available.some((entry) => sameLocale(entry.code, typed))
+		typed && (typed.includes('-') || languageName(typed)) && !isTaken(typed) && !available.some((entry) => sameLocale(entry.code, typed))
 			? resolveLocale(typed)
 			: undefined;
 

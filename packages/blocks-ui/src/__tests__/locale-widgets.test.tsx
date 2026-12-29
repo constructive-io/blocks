@@ -114,3 +114,14 @@ it('stores nothing when a locale map holds only spaces', () => {
 
 	expect(onChange).toHaveBeenLastCalledWith({ title: null });
 });
+
+it('offers a base language outside the common list by its code', () => {
+	renderFields({ title: { en: 'Hello' } }, translated('title', 'Title', 'Input'));
+
+	fireEvent.click(screen.getAllByRole('button', { name: 'Add language' })[0]);
+	fireEvent.change(screen.getByLabelText('Search languages'), { target: { value: 'ca' } });
+	fireEvent.click(screen.getByText('Catalan'));
+
+	pick('Title language', /Catalan/);
+	expect(screen.getByLabelText('Title')).toHaveProperty('placeholder', 'Hello');
+});
