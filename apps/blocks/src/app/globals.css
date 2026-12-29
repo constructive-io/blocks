@@ -19,6 +19,7 @@
 @source '../../../../packages/ui/src/components/resource-kit';
 @source '../../../../packages/ui/src/components/auth-pages';
 @source '../../../../packages/ui/src/components/dashboard-tiles';
+@source '../../../../packages/blocks-ui/src';
 
 html {
   scroll-padding-top: 4.5rem;
