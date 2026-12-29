@@ -296,14 +296,14 @@ function fromJsonSchemaObject(
 		if (type === 'object') {
 			if (defObj.properties !== undefined) {
 				const child = fromJsonSchemaObject(defObj);
-				if (child.error) return child;
+				if (child.error !== null) return child;
 				nested = child.properties;
 			} else {
 				nested = [];
 			}
 		} else if (type === 'array' && defObj.items !== undefined) {
 			const child = fromJsonSchemaObject(defObj.items);
-			if (child.error) {
+			if (child.error !== null) {
 				return {
 					properties: null,
 					error: `Array property "${name}" items must be an object schema with "properties".`,
@@ -360,7 +360,7 @@ export function JsonSchemaField({
 		try {
 			const parsed = JSON.parse(nextText);
 			const converted = fromJsonSchemaObject(parsed);
-			if (converted.error) {
+			if (converted.error !== null) {
 				setJsonError(converted.error);
 				return;
 			}
