@@ -37,6 +37,7 @@ import {
 	TabBlock,
 	TabsBlock,
 } from './containers';
+import { FormStepBlock, FormWizardBlock } from './form-wizard';
 import {
 	AnchorPointFieldBlock,
 	CameraAngleFieldBlock,
@@ -191,6 +192,8 @@ export const widgetRegistry: BlockRegistry = {
 export const containerRegistry: BlockRegistry = {
 	Page: PageBlock,
 	Form: FormBlock,
+	FormWizard: FormWizardBlock,
+	FormStep: FormStepBlock,
 	Row: RowBlock,
 	Section: SectionBlock,
 	Grid: GridBlock,

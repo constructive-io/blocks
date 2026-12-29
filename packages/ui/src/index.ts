@@ -191,12 +191,48 @@ export {
 	type AutocompleteFieldProps,
 } from './components/relation-pickers';
 export {
+	FormWizard,
+	type FormWizardProgressVariant,
+	type FormWizardProps,
+	type FormWizardReviewStep,
+	type FormWizardStepItem,
+	type FormWizardSummaryField,
+	type FormWizardSummaryGroup,
+} from './components/form-wizard';
+export {
 	InputGroup,
 	InputGroupAddon,
 	InputGroupText,
 	InputGroupInput,
 	InputGroupTextarea,
 } from './components/input-group';
+export {
+	CompoundInputGroup,
+	InputAddon,
+	IconButton,
+	RemoveButton,
+	CollectionAddButton,
+	FieldChip,
+	CircularIndicator,
+	StepIndicator,
+	DotMatrix,
+	TreeConnector,
+	TreeConnectorItem,
+	SelectionRow,
+	type CompoundInputGroupProps,
+	type InputAddonProps,
+	type IconButtonProps,
+	type RemoveButtonProps,
+	type CollectionAddButtonProps,
+	type FieldChipProps,
+	type CircularIndicatorProps,
+	type StepIndicatorItem,
+	type StepIndicatorProps,
+	type DotMatrixProps,
+	type TreeConnectorProps,
+	type TreeConnectorItemProps,
+	type SelectionRowProps,
+} from './components/field-primitives';
 export {
 	Field,
 	FieldContent,

@@ -1,10 +1,10 @@
 'use client';
 
 import * as React from 'react';
-import { Plus, X } from 'lucide-react';
 
 import { useControllableState } from '../../lib/use-controllable-state';
 import { cn } from '../../lib/utils';
+import { CollectionAddButton, FieldChip } from '../field-primitives';
 import { Input } from '../input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../select';
 
@@ -24,6 +24,8 @@ export interface WebhookFieldProps {
 	urlPlaceholder?: string;
 	eventPlaceholder?: string;
 	disabled?: boolean;
+	readOnly?: boolean;
+	invalid?: boolean;
 	id?: string;
 	className?: string;
 }
@@ -35,10 +37,11 @@ const DEFAULT_WEBHOOK: WebhookValue = {
 };
 
 const METHOD_STYLES: Record<WebhookHttpMethod, string> = {
-	POST: 'border-success/35 bg-success/14 text-success-foreground dark:border-success/40 dark:bg-success/18',
-	PUT: 'border-warning/35 bg-warning/14 text-warning-foreground dark:border-warning/40 dark:bg-warning/18',
-	PATCH: 'border-warning/35 bg-warning/14 text-warning-foreground dark:border-warning/40 dark:bg-warning/18',
-	GET: 'border-info/35 bg-info/14 text-info-foreground dark:border-info/40 dark:bg-info/18',
+	POST: 'border-[color-mix(in_oklab,var(--success)_30%,var(--card))] bg-success/12 text-success-foreground dark:border-[color-mix(in_oklab,var(--success)_38%,var(--card))] dark:bg-success/18',
+	PUT: 'border-[color-mix(in_oklab,var(--warning)_30%,var(--card))] bg-warning/12 text-warning-foreground dark:border-[color-mix(in_oklab,var(--warning)_38%,var(--card))] dark:bg-warning/18',
+	PATCH:
+		'border-[color-mix(in_oklab,var(--warning)_30%,var(--card))] bg-warning/12 text-warning-foreground dark:border-[color-mix(in_oklab,var(--warning)_38%,var(--card))] dark:bg-warning/18',
+	GET: 'border-[color-mix(in_oklab,var(--info)_30%,var(--card))] bg-info/12 text-info-foreground dark:border-[color-mix(in_oklab,var(--info)_38%,var(--card))] dark:bg-info/18',
 };
 
 export function WebhookField({
@@ -48,6 +51,8 @@ export function WebhookField({
 	urlPlaceholder = 'https://example.org/hook',
 	eventPlaceholder = 'Add event…',
 	disabled = false,
+	readOnly = false,
+	invalid = false,
 	id,
 	className,
 }: WebhookFieldProps) {
@@ -76,7 +81,7 @@ export function WebhookField({
 	return (
 		<div
 			data-slot="webhook-field"
-			className={cn('grid gap-3', className)}
+			className={cn('grid gap-2.5', className)}
 		>
 			<div className="flex items-center gap-2">
 				<Select
@@ -84,12 +89,13 @@ export function WebhookField({
 					onValueChange={(nextMethod) =>
 						setCurrent({ ...current, method: nextMethod as WebhookHttpMethod })
 					}
-					disabled={disabled}
+					disabled={disabled || readOnly}
 				>
 					<SelectTrigger
+						size="lg"
 						aria-label="HTTP method"
 						className={cn(
-							'h-10 w-[5.75rem] shrink-0 rounded-lg font-mono text-xs font-semibold',
+							'h-11 min-h-11 w-[5.25rem] min-w-0 shrink-0 rounded-lg px-2.5 font-mono text-xs font-semibold',
 							METHOD_STYLES[current.method],
 						)}
 					>
@@ -106,38 +112,38 @@ export function WebhookField({
 
 				<Input
 					id={id}
+					size="lg"
 					type="url"
 					aria-label="Webhook endpoint URL"
+					aria-invalid={invalid || undefined}
 					placeholder={urlPlaceholder}
 					value={current.url}
 					disabled={disabled}
+					readOnly={readOnly}
 					onChange={(event) => setCurrent({ ...current, url: event.target.value })}
 					className="min-w-0 flex-1"
 				/>
 			</div>
 
-			<div className="flex flex-wrap items-center gap-2">
+			<div data-slot="webhook-events" className="flex flex-wrap items-center gap-2">
 				{current.events.map((eventName) => (
-					<span
+					<FieldChip
 						key={eventName}
 						data-slot="webhook-event-pill"
-						className="inline-flex h-8 items-center gap-1.5 rounded-lg bg-info/14 px-2.5 text-xs font-medium text-info-foreground dark:bg-info/18"
+						tone="info"
+						disabled={disabled || readOnly}
+						removeLabel={`Remove event ${eventName}`}
+						onRemove={readOnly ? undefined : () => removeEvent(eventName)}
 					>
-						<span>{eventName}</span>
-						<button
-							type="button"
-							disabled={disabled}
-							aria-label={`Remove event ${eventName}`}
-							onClick={() => removeEvent(eventName)}
-							className="inline-flex size-4 items-center justify-center rounded-sm text-info-foreground/80 outline-none transition-colors hover:bg-info/20 hover:text-info-foreground focus-visible:ring-2 focus-visible:ring-info/40 disabled:pointer-events-none"
-						>
-							<X className="size-3" />
-						</button>
-					</span>
+						{eventName}
+					</FieldChip>
 				))}
 
-				{!disabled && (
-					<div className="inline-flex h-8 items-center rounded-lg border border-dashed border-input bg-transparent px-2 text-xs focus-within:border-ring focus-within:ring-2 focus-within:ring-ring/25">
+				{!disabled && !readOnly && (
+					<div
+						data-slot="webhook-add-event"
+						className="inline-flex h-8 items-center gap-1 rounded-md border border-dashed border-input bg-transparent pl-2.5 pr-1 text-xs transition-[border-color,box-shadow] hover:border-foreground/25 focus-within:border-ring focus-within:ring-2 focus-within:ring-ring/25"
+					>
 						<input
 							type="text"
 							aria-label="Add webhook event"
@@ -150,16 +156,14 @@ export function WebhookField({
 									addEvent(draftEvent);
 								}
 							}}
-							className="w-[6.5rem] bg-transparent text-xs text-foreground outline-none placeholder:text-muted-foreground"
+							className="w-[5.5rem] bg-transparent text-xs leading-none text-foreground outline-none placeholder:text-muted-foreground"
 						/>
-						<button
-							type="button"
+						<CollectionAddButton
+							variant="compact"
+							iconOnly
 							aria-label="Add event"
 							onClick={() => addEvent(draftEvent)}
-							className="inline-flex size-5 items-center justify-center rounded text-muted-foreground hover:bg-accent hover:text-foreground"
-						>
-							<Plus className="size-3" />
-						</button>
+						/>
 					</div>
 				)}
 			</div>

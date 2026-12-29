@@ -130,6 +130,21 @@ export default function DocumentsPage() {
       </DocSection>
 
       <DocSection
+        description="Multi-step wizard forms built from FormWizard and FormStep container nodes with per-step validation, horizontal Row snapping, and switchable progress indicators."
+        id="form-wizard"
+        title="Form wizard"
+      >
+        <ApplicationBlockShowcasePreview
+          block={{
+            title: 'Form wizard',
+            previewHeight: 720,
+            previewDescription: '',
+          }}
+          previewPath={withBase('/blocks/documents/form-wizard/')}
+        />
+      </DocSection>
+
+      <DocSection
         description="Declarative JSON AST rules for visibleWhen, disabledWhen, readOnlyWhen, requiredWhen, dependsOn resets, dynamic option filtering, live computed totals, and cross-field validation."
         id="rules-dynamics"
         title="Cross-field rules & dynamics"

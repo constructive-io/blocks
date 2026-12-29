@@ -116,6 +116,8 @@ export const WIDGET_NODE_TYPES = [
 export const CONTAINER_NODE_TYPES = [
 	'Page',
 	'Form',
+	'FormWizard',
+	'FormStep',
 	'Row',
 	'Grid',
 	'GridColumn',
@@ -182,6 +184,10 @@ export type UITone = (typeof UI_TONES)[number];
 export const FIELD_ORIENTATIONS = ['horizontal', 'vertical'] as const;
 export type FieldOrientation = (typeof FIELD_ORIENTATIONS)[number];
 
+/** Named progress indicator variants for `FormWizard`. */
+export const WIZARD_PROGRESS_VARIANTS = ['numbered', 'bar', 'dots', 'tabs', 'numbered-with-bar'] as const;
+export type WizardProgressVariant = (typeof WIZARD_PROGRESS_VARIANTS)[number];
+
 /** Named option entry for choice, tag, relation, person, media, and autocomplete controls. */
 export interface UIFieldOption {
 	value: string | number | boolean;
@@ -232,12 +238,16 @@ export interface UINodeConstraints extends NodeConstraints {
 }
 
 export interface UINodePropsBase {
+	id?: string;
 	fieldId?: string;
 	name?: string;
+	title?: string;
+	subtitle?: string;
 	label?: string;
 	description?: string;
 	placeholder?: string;
 	required?: boolean;
+	optional?: boolean;
 	hidden?: boolean;
 	disabled?: boolean;
 	readOnly?: boolean;
@@ -266,6 +276,14 @@ export interface UINodePropsBase {
 	align?: RowAlign;
 	spacing?: SectionSpacing;
 	tone?: UITone;
+	progressVariant?: WizardProgressVariant;
+	allowStepJump?: boolean;
+	submitLabel?: string;
+	continueLabel?: string;
+	backLabel?: string;
+	showReview?: boolean;
+	reviewTitle?: string;
+	reviewDescription?: string;
 	/** Show this node only when the condition evaluates to true. */
 	visibleWhen?: RuleCondition;
 	/** Disable this node when the condition evaluates to true. */
