@@ -3,6 +3,24 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+# [0.26.0](https://github.com/constructive-io/blocks/compare/@constructive-io/ui@0.25.0...@constructive-io/ui@0.26.0) (2026-12-29)
+
+
+### Bug Fixes
+
+* **sheets,ui:** remove camcorder icon from document fields and use Film icon for Add video link ([#153](https://github.com/constructive-io/blocks/issues/153)) ([92b14e9](https://github.com/constructive-io/blocks/commit/92b14e9106ff173d07579f1b630e2584c616df73))
+
+
+### Features
+
+* **sheets,ui:** streamline stacked File Picker with FilePickerDrawer and bordered stack close buttons ([#156](https://github.com/constructive-io/blocks/issues/156)) ([121427a](https://github.com/constructive-io/blocks/commit/121427a92bc6b8bd209809ec94e823987e49b995))
+* **ui:** add theme-aware veil to peeking CardStack cards ([#152](https://github.com/constructive-io/blocks/issues/152)) ([ed3367e](https://github.com/constructive-io/blocks/commit/ed3367e8bb189ad1ece08b9a485b61b5cb116296))
+* **ui:** polish CardStack peek veil, back sliver, settings icons and close arrow ([#154](https://github.com/constructive-io/blocks/issues/154)) ([79cafac](https://github.com/constructive-io/blocks/commit/79cafacf785e9d4d5a1a80ebde9bd9956ea7a13f))
+
+
+
+
+
 # [0.25.0](https://github.com/constructive-io/blocks/compare/@constructive-io/ui@0.24.0...@constructive-io/ui@0.25.0) (2026-12-29)
 
 

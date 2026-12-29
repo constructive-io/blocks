@@ -3,6 +3,14 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+# [0.14.0](https://github.com/constructive-io/blocks/compare/@constructive-io/schema-builder@0.13.8...@constructive-io/schema-builder@0.14.0) (2026-12-29)
+
+**Note:** Version bump only for package @constructive-io/schema-builder
+
+
+
+
+
 ## [0.13.8](https://github.com/constructive-io/blocks/compare/@constructive-io/schema-builder@0.13.7...@constructive-io/schema-builder@0.13.8) (2026-12-29)
 
 **Note:** Version bump only for package @constructive-io/schema-builder

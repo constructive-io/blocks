@@ -3,6 +3,23 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+# [0.23.0](https://github.com/constructive-io/blocks/compare/@constructive-io/sheets@0.22.0...@constructive-io/sheets@0.23.0) (2026-12-29)
+
+
+### Bug Fixes
+
+* **sheets,ui:** remove camcorder icon from document fields and use Film icon for Add video link ([#153](https://github.com/constructive-io/blocks/issues/153)) ([92b14e9](https://github.com/constructive-io/blocks/commit/92b14e9106ff173d07579f1b630e2584c616df73))
+
+
+### Features
+
+* **sheets,ui:** streamline stacked File Picker with FilePickerDrawer and bordered stack close buttons ([#156](https://github.com/constructive-io/blocks/issues/156)) ([121427a](https://github.com/constructive-io/blocks/commit/121427a92bc6b8bd209809ec94e823987e49b995))
+* **sheets:** tuck record ID fields into hover info icon and align field aesthetics ([#158](https://github.com/constructive-io/blocks/issues/158)) ([7b30221](https://github.com/constructive-io/blocks/commit/7b30221a2524ebde0b7593d4b6106b10481c887e))
+
+
+
+
+
 # [0.22.0](https://github.com/constructive-io/blocks/compare/@constructive-io/sheets@0.21.0...@constructive-io/sheets@0.22.0) (2026-12-29)
 
 
