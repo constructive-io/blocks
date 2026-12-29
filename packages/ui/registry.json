@@ -3721,6 +3721,7 @@
         "cn",
         "button",
         "badge",
+        "checkbox",
         "dialog",
         "input",
         "workspace-kit"
@@ -3736,6 +3737,10 @@
         },
         {
           "path": "registry/constructive/blocks/storage/file-picker.tsx",
+          "type": "registry:component"
+        },
+        {
+          "path": "registry/constructive/blocks/storage/file-picker-drawer.tsx",
           "type": "registry:component"
         },
         {

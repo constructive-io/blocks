@@ -55,6 +55,12 @@ export {
 } from './file-picker';
 export { type FilePickerGridVariant } from './object-grid';
 export {
+	FilePickerDrawer,
+	StorageFilePickerDrawer,
+	type FilePickerDrawerProps,
+	type StorageFilePickerDrawerProps,
+} from './file-picker-drawer';
+export {
 	parseExternalLink,
 	externalEmbedUrl,
 	externalPosterUrl,

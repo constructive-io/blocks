@@ -94,6 +94,7 @@ const clientFiles = new Set([
 	'storage-breadcrumb.tsx',
 	'storage-browser.tsx',
 	'file-picker.tsx',
+	'file-picker-drawer.tsx',
 	'external-link-form.tsx',
 	'media-preview.tsx',
 	'object-grid.tsx',
