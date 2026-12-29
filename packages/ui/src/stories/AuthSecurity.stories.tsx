@@ -77,18 +77,21 @@ function AuthSecurityShowcase() {
 								action="form-submit"
 								value={turnstileToken}
 								onChange={setTurnstileToken}
+								onVerify={async () => '0.ts_intake_9f4a2e8c7b1d'}
 							/>
 							<TurnstileField
 								siteKey="0x4AAAAAA_demo"
 								status="idle"
 								compact
 								label="Click to run bot challenge"
+								onVerify={async () => '0.ts_compact_verified'}
 							/>
 							<TurnstileField
 								siteKey="0x4AAAAAA_demo"
 								status="error"
 								compact
 								error="Challenge expired — please retry"
+								onVerify={async () => '0.ts_retry_verified'}
 							/>
 						</div>
 					</ShowcaseTile>
@@ -122,6 +125,7 @@ function AuthSecurityShowcase() {
 							<ApiKeyField
 								value={apiKey}
 								onChange={setApiKey}
+								onRotate={async () => 'sk_live_rotated_9e2b8c7d1a603e5f'}
 								scopes={[
 									'read:records',
 									'write:records',
@@ -139,10 +143,11 @@ function AuthSecurityShowcase() {
 
 					<ShowcaseTile title="Magic link" subtitle="MagicLinkCard">
 						<div className="grid gap-3">
-							<MagicLinkCard defaultEmail="dan@constructive.io" />
+							<MagicLinkCard defaultEmail="dan@constructive.io" onSend={async () => {}} />
 							<MagicLinkCard
 								defaultEmail="dan@constructive.io"
 								status="sent"
+								onSend={async () => {}}
 							/>
 						</div>
 					</ShowcaseTile>

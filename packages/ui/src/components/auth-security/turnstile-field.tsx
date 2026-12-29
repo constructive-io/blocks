@@ -23,8 +23,8 @@ export interface TurnstileFieldProps {
 	onChange?: (token: string | null) => void;
 	/** Controlled challenge status. When omitted, status is derived from `value` and user interaction. */
 	status?: TurnstileStatus;
-	/** Optional async verifier. Resolves to a token string, or throws an Error to enter the error state. */
-	onVerify?: () => string | Promise<string>;
+	/** Optional async verifier. Resolves to a token string (or void when updating controlled state externally), or throws an Error to enter the error state. */
+	onVerify?: () => string | void | Promise<string | void>;
 	/** Error message shown when `status === 'error'` or verification rejects. */
 	error?: string | null;
 	/** Label inside the challenge widget. */
@@ -52,15 +52,9 @@ function CloudflareMark({ className }: { className?: string }) {
 	);
 }
 
-function createDemoToken(action?: string): string {
-	const prefix = action ? action.replace(/[^a-z0-9_-]/gi, '').slice(0, 12) : 'cf';
-	const suffix = Math.random().toString(36).slice(2, 14);
-	return `0.ts_${prefix}_${suffix}`;
-}
-
 export function TurnstileField({
 	siteKey,
-	action,
+	action: _action,
 	value,
 	defaultValue = null,
 	onChange,
@@ -83,13 +77,6 @@ export function TurnstileField({
 		(value ?? defaultValue) ? 'verified' : 'idle',
 	);
 	const [internalError, setInternalError] = React.useState<string | null>(null);
-	const timerRef = React.useRef<ReturnType<typeof setTimeout> | null>(null);
-
-	React.useEffect(() => {
-		return () => {
-			if (timerRef.current) clearTimeout(timerRef.current);
-		};
-	}, []);
 
 	const status: TurnstileStatus =
 		controlledStatus ??
@@ -98,18 +85,17 @@ export function TurnstileField({
 
 	const runVerification = React.useCallback(async () => {
 		if (disabled || status === 'pending') return;
+		if (!onVerify) {
+			setToken(null);
+			setInternalStatus('error');
+			setInternalError('Verification handler is not configured.');
+			return;
+		}
 		setInternalError(null);
 		setInternalStatus('pending');
 		try {
-			if (onVerify) {
-				const issued = await onVerify();
-				setToken(issued);
-				setInternalStatus('verified');
-			} else {
-				await new Promise<void>((resolve) => {
-					timerRef.current = setTimeout(resolve, 260);
-				});
-				const issued = createDemoToken(action);
+			const issued = await onVerify();
+			if (typeof issued === 'string' && issued.length > 0) {
 				setToken(issued);
 				setInternalStatus('verified');
 			}
@@ -118,7 +104,7 @@ export function TurnstileField({
 			setInternalStatus('error');
 			setInternalError(err instanceof Error ? err.message : 'Verification failed. Please retry.');
 		}
-	}, [action, disabled, onVerify, setToken, status]);
+	}, [disabled, onVerify, setToken, status]);
 
 	const reset = React.useCallback(() => {
 		if (disabled) return;

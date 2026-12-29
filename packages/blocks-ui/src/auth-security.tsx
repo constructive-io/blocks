@@ -24,6 +24,7 @@ import {
 	type VerificationGateKey,
 } from '@constructive-io/ui';
 import { useRenderer } from 'blocks-renderer';
+import * as React from 'react';
 import type { BlockProps } from 'blocks-renderer';
 import type { UINodeProps } from 'blocks-schema';
 
@@ -106,6 +107,8 @@ export function TurnstileFieldBlock({ node, props }: BlockProps) {
 	const field = useNodeField(props);
 	const { onAction } = useRenderer();
 	const verifyAction = node.actions?.verify;
+	const siteKey = str(props, 'siteKey');
+	const turnstileAction = str(props, 'action');
 	const rawStatus = str(props, 'status');
 	const status = rawStatus && VALID_TURNSTILE_STATUSES.has(rawStatus as TurnstileStatus)
 		? (rawStatus as TurnstileStatus)
@@ -116,18 +119,31 @@ export function TurnstileFieldBlock({ node, props }: BlockProps) {
 			<TurnstileField
 				id={field.id}
 				name={field.name}
-				siteKey={str(props, 'siteKey')}
-				action={str(props, 'action')}
+				siteKey={siteKey}
+				action={turnstileAction}
 				label={str(props, 'challengeLabel') ?? 'Verify you are human'}
 				compact={Boolean(props.compact)}
 				status={status}
 				value={typeof field.value === 'string' ? field.value : null}
-				onChange={(token) => {
-					field.setValue(token);
-					if (token && verifyAction) {
-						onAction?.(verifyAction, 'verify');
-					}
-				}}
+				onChange={(token) => field.setValue(token)}
+				onVerify={
+					verifyAction && onAction
+						? () => {
+								onAction(
+									{
+										...verifyAction,
+										params: {
+											...verifyAction.params,
+											siteKey,
+											action: turnstileAction,
+											field: field.name,
+										},
+									},
+									'verify',
+								);
+							}
+						: undefined
+				}
 				error={field.error}
 				disabled={field.disabled}
 			/>
@@ -155,7 +171,15 @@ export function OtpInputBlock({ node, props }: BlockProps) {
 				destination={str(props, 'destination')}
 				value={textValue(field.value)}
 				onChange={(code) => field.setValue(code)}
-				onComplete={completeAction ? () => onAction?.(completeAction, 'complete') : undefined}
+				onComplete={
+					completeAction && onAction
+						? (code) =>
+								onAction(
+									{ ...completeAction, params: { ...completeAction.params, code, channel } },
+									'complete',
+								)
+						: undefined
+				}
 				onResend={resendAction ? () => onAction?.(resendAction, 'resend') : undefined}
 				initialCooldownSeconds={num(props, 'initialCooldownSeconds') ?? 0}
 				resendCooldownSeconds={num(props, 'resendCooldownSeconds') ?? 30}
@@ -174,6 +198,12 @@ export function AccessControlFieldBlock({ props }: BlockProps) {
 		? (rawGates.filter((gate) => VALID_GATES.has(gate as VerificationGateKey)) as VerificationGateKey[])
 		: undefined;
 	const value = isAccessControlValue(field.value) ? field.value : DEFAULT_ACCESS_CONTROL_VALUE;
+
+	React.useEffect(() => {
+		if (field.value === undefined && field.name) {
+			field.setValue(DEFAULT_ACCESS_CONTROL_VALUE);
+		}
+	}, [field.name, field.setValue, field.value]);
 
 	return (
 		<FieldShell props={props} id={field.id} error={field.error}>
@@ -238,14 +268,14 @@ export function MagicLinkCardBlock({ node, props }: BlockProps) {
 			emailPlaceholder={str(props, 'emailPlaceholder', 'placeholder')}
 			submitLabel={str(props, 'submitLabel')}
 			defaultEmail={str(props, 'defaultEmail', 'email') ?? ''}
-			status={status}
+			status={status ?? 'idle'}
 			resendCooldownSeconds={num(props, 'resendCooldownSeconds')}
 			error={str(props, 'error')}
 			disabled={Boolean(props.disabled) || mode === 'edit'}
 			onSend={
-				sendAction
-					? () => {
-							onAction?.(sendAction, 'send');
+				sendAction && onAction
+					? (email) => {
+							onAction({ ...sendAction, params: { ...sendAction.params, email } }, 'send');
 						}
 					: undefined
 			}
@@ -273,16 +303,22 @@ export function AuthGateBlock({ node, props, children }: BlockProps) {
 			error={str(props, 'error')}
 			disabled={Boolean(props.disabled) || mode === 'edit'}
 			onSignIn={
-				signInAction
-					? () => {
-							onAction?.(signInAction, 'signIn');
+				signInAction && onAction
+					? (credentials) => {
+							onAction(
+								{ ...signInAction, params: { ...signInAction.params, ...credentials } },
+								'signIn',
+							);
 						}
 					: undefined
 			}
 			onProviderClick={
-				providerAction
-					? () => {
-							onAction?.(providerAction, 'provider');
+				providerAction && onAction
+					? (providerId) => {
+							onAction(
+								{ ...providerAction, params: { ...providerAction.params, providerId } },
+								'provider',
+							);
 						}
 					: undefined
 			}
@@ -306,14 +342,14 @@ export function TotpSetupCardBlock({ node, props }: BlockProps) {
 			accountName={str(props, 'accountName')}
 			secret={str(props, 'secret') ?? 'JBSWY3DPEHPK3PXP'}
 			recoveryCodes={stringList(props, 'recoveryCodes')}
-			verified={typeof props.verified === 'boolean' ? props.verified : undefined}
+			verified={Boolean(props.verified)}
 			showRecoveryCodes={Boolean(props.showRecoveryCodes)}
 			error={str(props, 'error')}
 			disabled={Boolean(props.disabled) || mode === 'edit'}
 			onVerify={
-				verifyAction
-					? () => {
-							onAction?.(verifyAction, 'verify');
+				verifyAction && onAction
+					? (code) => {
+							onAction({ ...verifyAction, params: { ...verifyAction.params, code } }, 'verify');
 						}
 					: undefined
 			}

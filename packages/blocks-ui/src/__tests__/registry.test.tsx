@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { composeRegistry, DocumentRenderer, missingTypes } from 'blocks-renderer';
 import type { UIDocument, UINode } from 'blocks-schema';
 import { walkNodes } from 'blocks-schema';
@@ -283,7 +283,14 @@ describe('defaultBlockRegistry', () => {
 		const loginLink = screen.getByRole('link', { name: /Open full sign-in page/i }) as HTMLAnchorElement;
 		expect(loginLink.getAttribute('href')).toBe('/login?next=%2Fforms%2Fintake');
 
-		// AccessControlField toggles audience and updates renderer form state
+		// AccessControlField seeds its default into form state and updates when toggled
+		await waitFor(() => {
+			expect(onChange).toHaveBeenCalledWith(
+				expect.objectContaining({
+					access: expect.objectContaining({ audience: 'authenticated' }),
+				}),
+			);
+		});
 		fireEvent.click(screen.getByRole('radio', { name: /Anyone \(anonymous\)/i }));
 		expect(onChange).toHaveBeenCalledWith(
 			expect.objectContaining({
@@ -297,9 +304,12 @@ describe('defaultBlockRegistry', () => {
 		fireEvent.click(screen.getByRole('button', { name: /Reveal API key/i }));
 		expect(keyInput.value).toBe('sk_live_1234567890abcdef9999');
 
-		// MagicLinkCard fires send action and transitions to confirmation state
+		// MagicLinkCard forwards entered email in action params without faking sent state before host confirms
 		fireEvent.click(screen.getByRole('button', { name: /Send magic link/i }));
-		expect(onAction).toHaveBeenCalledWith({ type: 'handler', handler: 'sendMagicLink' }, 'send');
-		expect(await screen.findByText(/Check your inbox/i)).toBeDefined();
+		expect(onAction).toHaveBeenCalledWith(
+			{ type: 'handler', handler: 'sendMagicLink', params: { email: 'dan@constructive.io' } },
+			'send',
+		);
+		expect(screen.queryByText(/Check your inbox/i)).toBeNull();
 	});
 });
