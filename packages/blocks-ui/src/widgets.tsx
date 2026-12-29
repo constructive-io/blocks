@@ -152,6 +152,13 @@ function TextInput({ props, type }: { props: UINodeProps; type?: string }) {
 	const field = useNodeField(props);
 	const inputType = type ?? (typeof props.inputType === 'string' ? props.inputType : 'text');
 
+	const iconPlacement =
+		props.iconPlacement === 'leading' ||
+		props.iconPlacement === 'trailing' ||
+		props.iconPlacement === 'trailing-box'
+			? props.iconPlacement
+			: undefined;
+
 	return (
 		<FieldShell props={props} id={field.id} error={field.error}>
 			<TextFieldInput
@@ -164,6 +171,7 @@ function TextInput({ props, type }: { props: UINodeProps; type?: string }) {
 				readOnly={field.readOnly}
 				required={field.required}
 				invalid={Boolean(field.error)}
+				{...(iconPlacement ? { iconPlacement } : {})}
 				{...(field.placeholder ? { placeholder: field.placeholder } : {})}
 				{...inputConstraints(props)}
 			/>
@@ -576,6 +584,9 @@ export function RelationPickerBlock({ node, props }: BlockProps) {
 				value={textValue(field.value)}
 				onChange={(next) => field.setValue(next)}
 				options={options}
+				variant={props.variant === 'minimal' ? 'minimal' : 'default'}
+				clearable={typeof props.clearable === 'boolean' ? props.clearable : true}
+				searchable={typeof props.searchable === 'boolean' ? props.searchable : false}
 				onOpenRecord={
 					openAction
 						? () => {

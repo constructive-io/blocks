@@ -19,6 +19,15 @@ import {
 } from './auth-security';
 import { ActionBarBlock, ButtonBlock, MarkdownBlock, StatCardBlock } from './blocks';
 import {
+	AddressFieldBlock,
+	CountryPickerFieldBlock,
+	FullNameFieldBlock,
+	PhoneNumberFieldBlock,
+	SplitDateFieldBlock,
+	StatePickerFieldBlock,
+	VatIdFieldBlock,
+} from './contact-fields';
+import {
 	FormBlock,
 	GridBlock,
 	GridColumnBlock,
@@ -160,6 +169,13 @@ export const widgetRegistry: BlockRegistry = {
 	RangeSlider: RangeSliderBlock,
 	SignaturePad: SignaturePadBlock,
 	SlugField: SlugFieldBlock,
+	FullNameField: FullNameFieldBlock,
+	PhoneNumberField: PhoneNumberFieldBlock,
+	CountryPickerField: CountryPickerFieldBlock,
+	StatePickerField: StatePickerFieldBlock,
+	AddressField: AddressFieldBlock,
+	SplitDateField: SplitDateFieldBlock,
+	VatIdField: VatIdFieldBlock,
 };
 
 /** Every layout type in `CONTAINER_NODE_TYPES`. */

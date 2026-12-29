@@ -195,14 +195,21 @@ export function StatusPill({ label, tone = 'neutral', showDot = false, onRemove,
 // TextFieldInput (Text, Email, Password, Phone, URL, Search, Location, ReadOnly)
 // ---------------------------------------------------------------------------
 
+export type TextFieldIconPlacement = 'leading' | 'trailing' | 'trailing-box';
+
 export interface TextFieldInputProps extends Omit<React.InputHTMLAttributes<HTMLInputElement>, 'size'> {
 	leadingIcon?: React.ReactNode;
+	trailingIcon?: React.ReactNode;
+	/** Position of the auto or custom icon: `leading` (default), `trailing`, or `trailing-box` (bordered end cap). */
+	iconPlacement?: TextFieldIconPlacement;
 	invalid?: boolean;
 }
 
 export function TextFieldInput({
 	type = 'text',
 	leadingIcon,
+	trailingIcon,
+	iconPlacement = 'leading',
 	invalid,
 	disabled,
 	readOnly,
@@ -222,17 +229,26 @@ export function TextFieldInput({
 		return null;
 	}, [leadingIcon, readOnly, type]);
 
+	const resolvedLeading = iconPlacement === 'leading' ? autoIcon : leadingIcon;
+	const resolvedTrailing =
+		trailingIcon !== undefined
+			? trailingIcon
+			: iconPlacement !== 'leading'
+				? autoIcon
+				: null;
+
 	return (
 		<div
 			data-slot="text-field-input"
+			data-icon-placement={iconPlacement}
 			className={fieldBoxClass({ invalid, readOnly, disabled, className })}
 		>
-			{autoIcon && (
+			{resolvedLeading && (
 				<span
 					aria-hidden="true"
 					className="pointer-events-none flex shrink-0 items-center ps-3 text-muted-foreground"
 				>
-					{autoIcon}
+					{resolvedLeading}
 				</span>
 			)}
 			<input
@@ -242,8 +258,8 @@ export function TextFieldInput({
 				aria-invalid={invalid || undefined}
 				className={cn(
 					'h-full w-full min-w-0 flex-1 rounded-[inherit] bg-transparent text-sm outline-none placeholder:text-subtle-foreground disabled:cursor-not-allowed',
-					autoIcon ? 'ps-2' : 'ps-3',
-					isPassword ? 'pe-2' : 'pe-3',
+					resolvedLeading ? 'ps-2' : 'ps-3',
+					isPassword || resolvedTrailing ? 'pe-2' : 'pe-3',
 					type === 'search' &&
 						'[&::-webkit-search-cancel-button]:appearance-none [&::-webkit-search-decoration]:appearance-none',
 				)}
@@ -260,6 +276,19 @@ export function TextFieldInput({
 				>
 					{showPassword ? <EyeOff className="size-4" /> : <Eye className="size-4" />}
 				</button>
+			)}
+			{!isPassword && resolvedTrailing && (
+				<span
+					aria-hidden="true"
+					className={cn(
+						'pointer-events-none flex shrink-0 items-center justify-center text-muted-foreground',
+						iconPlacement === 'trailing-box'
+							? 'h-full border-s border-border/70 px-3'
+							: 'pe-3',
+					)}
+				>
+					{resolvedTrailing}
+				</span>
 			)}
 		</div>
 	);
@@ -1217,6 +1246,8 @@ export function TagFieldInput({
 // RelationFieldInput (icon + value + open-in-new + chevron)
 // ---------------------------------------------------------------------------
 
+export type RelationFieldVariant = 'default' | 'minimal';
+
 export interface RelationFieldInputProps {
 	id?: string;
 	value: string;
@@ -1224,6 +1255,12 @@ export interface RelationFieldInputProps {
 	options: readonly FormFieldOption[];
 	placeholder?: string;
 	onOpenRecord?: (option: FormFieldOption) => void;
+	/** Show a clear (`×`) button when a record is selected. Defaults to true. */
+	clearable?: boolean;
+	/** Visual variant: `default` (folder icon + open link) or `minimal` (clean lookup dropdown). */
+	variant?: RelationFieldVariant;
+	/** Show a search filter input inside the dropdown popover. */
+	searchable?: boolean;
 	disabled?: boolean;
 	readOnly?: boolean;
 	invalid?: boolean;
@@ -1237,20 +1274,37 @@ export function RelationFieldInput({
 	options,
 	placeholder = 'Select record…',
 	onOpenRecord,
+	clearable = true,
+	variant = 'default',
+	searchable,
 	disabled,
 	readOnly,
 	invalid,
 	className,
 }: RelationFieldInputProps) {
 	const [open, setOpen] = React.useState(false);
+	const [query, setQuery] = React.useState('');
 	const selected = options.find((o) => o.value === value);
+	const showSearch = searchable ?? options.length > 8;
+	const filtered = React.useMemo(() => {
+		const q = query.trim().toLowerCase();
+		if (!q) return options;
+		return options.filter((o) => o.label.toLowerCase().includes(q) || o.value.toLowerCase().includes(q));
+	}, [options, query]);
 
 	return (
 		<div
 			data-slot="relation-field-input"
-			className={fieldBoxClass({ invalid, readOnly, disabled, className: cn('justify-between gap-1 px-2.5', className) })}
+			data-variant={variant}
+			className={fieldBoxClass({ invalid, readOnly, disabled, className: cn('justify-between gap-1 ps-3 pe-2', className) })}
 		>
-			<Popover open={open && !disabled && !readOnly} onOpenChange={setOpen}>
+			<Popover
+				open={open && !disabled && !readOnly}
+				onOpenChange={(next) => {
+					setOpen(next);
+					if (!next) setQuery('');
+				}}
+			>
 				<PopoverTrigger asChild>
 					<button
 						id={id}
@@ -1259,37 +1313,74 @@ export function RelationFieldInput({
 						aria-invalid={invalid || undefined}
 						className="flex h-full min-w-0 flex-1 items-center gap-2 text-start outline-none"
 					>
-						<Folder aria-hidden="true" className="size-4 shrink-0 text-violet-500 dark:text-violet-400" />
+						{variant === 'default' && (
+							<Folder aria-hidden="true" className="size-4 shrink-0 text-muted-foreground" />
+						)}
 						<span className={cn('truncate', !selected && 'text-subtle-foreground')}>
 							{selected?.label ?? placeholder}
 						</span>
 					</button>
 				</PopoverTrigger>
-				<PopoverContent align="start" className="w-60 p-1">
-					{options.map((option) => (
-						<button
-							key={option.value}
-							type="button"
-							onClick={() => {
-								onChange?.(option.value);
-								setOpen(false);
-							}}
-							className={cn(
-								'flex w-full items-center justify-between gap-2 rounded-md px-2 py-1.5 text-sm hover:bg-accent',
-								option.value === value && 'bg-accent/70 font-medium',
-							)}
-						>
-							<span className="flex min-w-0 items-center gap-2">
-								<Folder className="size-3.5 shrink-0 text-muted-foreground" />
-								<span className="truncate">{option.label}</span>
-							</span>
-							{option.value === value && <Check className="size-3.5 shrink-0" />}
-						</button>
-					))}
+				<PopoverContent align="start" className="w-64 p-1">
+					{showSearch && (
+						<div className="mb-1 flex items-center gap-1.5 border-b border-border px-2 pb-1.5">
+							<Search aria-hidden="true" className="size-3.5 shrink-0 text-muted-foreground" />
+							<input
+								type="text"
+								value={query}
+								onChange={(event) => setQuery(event.target.value)}
+								placeholder="Search…"
+								aria-label="Search options"
+								className="h-6 w-full min-w-0 bg-transparent text-sm outline-none placeholder:text-subtle-foreground"
+							/>
+						</div>
+					)}
+					<div className="max-h-56 overflow-y-auto">
+						{filtered.length === 0 ? (
+							<div className="px-2 py-4 text-center text-xs text-muted-foreground">No matches</div>
+						) : (
+							filtered.map((option) => (
+								<button
+									key={option.value}
+									type="button"
+									onClick={() => {
+										onChange?.(option.value);
+										setOpen(false);
+									}}
+									className={cn(
+										'flex w-full items-center justify-between gap-2 rounded-md px-2 py-1.5 text-sm hover:bg-accent',
+										option.value === value && 'bg-accent/70 font-medium',
+									)}
+								>
+									<span className="flex min-w-0 items-center gap-2">
+										{variant === 'default' && (
+											<Folder className="size-3.5 shrink-0 text-muted-foreground" />
+										)}
+										<span className="truncate">{option.label}</span>
+									</span>
+									{option.value === value && <Check className="size-3.5 shrink-0" />}
+								</button>
+							))
+						)}
+					</div>
 				</PopoverContent>
 			</Popover>
 			<div className="flex shrink-0 items-center gap-0.5">
-				{selected && (
+				{clearable && selected && !disabled && !readOnly && (
+					<button
+						type="button"
+						aria-label={`Clear ${selected.label}`}
+						onClick={(event) => {
+							event.preventDefault();
+							event.stopPropagation();
+							onChange?.('');
+						}}
+						className="inline-flex size-6 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
+					>
+						<X className="size-3.5" />
+					</button>
+				)}
+				{variant === 'default' && selected && (onOpenRecord || selected.href) && (
 					<button
 						type="button"
 						disabled={disabled}
@@ -1301,7 +1392,7 @@ export function RelationFieldInput({
 								window.open(selected.href, '_blank', 'noopener,noreferrer');
 							}
 						}}
-						className="inline-flex size-7 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-accent hover:text-foreground disabled:pointer-events-none"
+						className="inline-flex size-6 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-accent hover:text-foreground disabled:pointer-events-none"
 					>
 						<ExternalLink className="size-3.5" />
 					</button>
@@ -1313,7 +1404,7 @@ export function RelationFieldInput({
 					onClick={() => setOpen((prev) => !prev)}
 					className="inline-flex size-6 items-center justify-center rounded-md text-muted-foreground transition-colors hover:text-foreground disabled:pointer-events-none"
 				>
-					<ChevronDown className="size-4" />
+					<ChevronDown className="size-3.5" />
 				</button>
 			</div>
 		</div>

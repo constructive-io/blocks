@@ -11,6 +11,15 @@ export {
 	TotpSetupCardBlock,
 	TurnstileFieldBlock,
 } from './auth-security';
+export {
+	AddressFieldBlock,
+	CountryPickerFieldBlock,
+	FullNameFieldBlock,
+	PhoneNumberFieldBlock,
+	SplitDateFieldBlock,
+	StatePickerFieldBlock,
+	VatIdFieldBlock,
+} from './contact-fields';
 export { ActionBarBlock, ButtonBlock, MarkdownBlock, StatCardBlock } from './blocks';
 export {
 	FIELD_WIDTH_MIN,

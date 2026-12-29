@@ -472,6 +472,7 @@ export { MfaCodeForm, type MfaCodeFormProps, type MfaCodeMode, type MfaDeliveryM
 
 // Complex subsystems
 export * from './components/auth-security';
+export * from './components/contact-fields';
 export * from './components/stack';
 export * from './components/settings-cards';
 export * from './components/spatial-inputs';
