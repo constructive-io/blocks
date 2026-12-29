@@ -1085,6 +1085,17 @@ export function applyReactiveChanges(
 	changes: Record<string, unknown>,
 	options: ApplyReactiveRulesOptions = {},
 ): Record<string, unknown> {
+	return propagateChanges(root, previousValues, changes, options);
+}
+
+/** `original` holds the values before anything was calculated, when `changes` already include calculated ones. */
+function propagateChanges(
+	root: UINode,
+	previousValues: Record<string, unknown>,
+	changes: Record<string, unknown>,
+	options: ApplyReactiveRulesOptions,
+	original?: Record<string, unknown>,
+): Record<string, unknown> {
 	const { fallbackScope, maxIterations = MAX_PASSES } = options;
 	const next: Record<string, unknown> = { ...previousValues, ...changes };
 	const scope = () => (typeof fallbackScope === 'function' ? fallbackScope(next) : fallbackScope);
@@ -1098,7 +1109,7 @@ export function applyReactiveChanges(
 	const computedNodes = orderedComputedNodes(root);
 	const repeaters = repeaterNodes(root);
 	const repeaterNames = new Set(repeaters.map((node) => node.props.name as string));
-	const edited: Record<string, unknown> = { ...next };
+	const edited: Record<string, unknown> = original ?? { ...next };
 	const derivedNames = [...computedNodes, ...repeaters].map((node) => node.props.name as string);
 
 	// A bound field writes all its keys, so most of them usually hold what they did before.
@@ -1184,14 +1195,18 @@ export function applyReactiveChanges(
 		const itemsReset = updateRepeaterItems(repeaters, next, scope, (itemRoot, item, itemScope, { name, index }) => {
 			const before = readRepeaterRows(edited[name])[index];
 			if (!before) return item;
-			// A value the item did not have yet is its first calculation, not a change.
-			const changed = Object.keys(item).filter((key) => key in before && !valuesEqual(before[key], item[key]));
+			// The first calculation of an item that was just added is not a change.
+			const isNew = index >= readRepeaterRows(previousValues[name]).length;
+			const changed = Object.keys(item).filter(
+				(key) => (!isNew || key in before) && !valuesEqual(before[key], item[key]),
+			);
 			if (changed.length === 0) return item;
-			return applyReactiveChanges(
+			return propagateChanges(
 				itemRoot,
 				{ ...item, ...Object.fromEntries(changed.map((key) => [key, before[key]])) },
 				Object.fromEntries(changed.map((key) => [key, item[key]])),
 				{ fallbackScope: itemScope, maxIterations },
+				before,
 			);
 		});
 		if (itemsReset.length === 0) break;
