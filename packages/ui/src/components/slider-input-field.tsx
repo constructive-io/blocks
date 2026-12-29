@@ -75,7 +75,12 @@ export function SliderInputField({
 	const percent = ((sliderValue - min) / rangeSpan) * 100;
 
 	const handleTextChange = (raw: string) => {
-		const cleaned = raw.replace(/[^0-9.-]/g, '');
+		const trimmed = raw.trim();
+		const normalized =
+			!trimmed.includes('.') && /^-?(?:0,\d+|\d+,\d{1,2})$/.test(trimmed)
+				? trimmed.replace(',', '.')
+				: raw;
+		const cleaned = normalized.replace(/[^0-9.-]/g, '');
 		setDraft(cleaned);
 		if (cleaned === '' || cleaned === '-') {
 			setCurrent(null);
