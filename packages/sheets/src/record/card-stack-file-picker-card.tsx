@@ -178,19 +178,21 @@ let nextId = 0;
 
 export function openFilePickerCard(stack: CardStackApi, { width, onCommit, onCommitLink, ...options }: OpenFilePickerCardOptions) {
 	const id = `sheets-file-picker:${++nextId}`;
-	const close = () => stack.dismiss(id, { cascade: false });
 	const linkId = `${id}:external-link`;
 	const closeLink = () => stack.dismiss(linkId, { cascade: false });
+	const close = () => {
+		closeLink();
+		stack.dismiss(id, { cascade: false });
+	};
 	const openLink = onCommitLink && (() => stack.push({
 		id: linkId,
 		title: 'External Link',
-		width: 480,
+		width: 440,
 		Component: ExternalLinkStackCard,
 		props: {
 			onCancel: closeLink,
 			onCommit: async (link: ExternalLink) => {
 				if (await onCommitLink(link) === false) return false;
-				closeLink();
 				close();
 				return true;
 			},

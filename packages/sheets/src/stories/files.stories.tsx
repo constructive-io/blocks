@@ -202,7 +202,7 @@ function FilesGrid({ table, uploads, stackPicker }: FilesGridProps) {
 			</SheetsProvider>
 		</div>
 	);
-	return stackPicker ? <CardStackProvider layoutMode="side-by-side" defaultWidth={480} defaultPeekOffset={48}>{grid}<CardStackViewport peekDepth={3} /></CardStackProvider> : grid;
+	return stackPicker ? <CardStackProvider layoutMode="side-by-side" defaultWidth={440} defaultPeekOffset={48}>{grid}<CardStackViewport peekDepth={3} /></CardStackProvider> : grid;
 }
 
 const meta: Meta<typeof FilesGrid> = {

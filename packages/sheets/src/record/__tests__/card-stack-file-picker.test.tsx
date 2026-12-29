@@ -213,6 +213,23 @@ it('drops a picker thumbnail on the Record image field and previews the saved im
 	expect(grid.row.avatar).toMatchObject({ id: grid.object.id, key: grid.object.key });
 });
 
+it('ignores picker drops while the Record gallery editor is open', async () => {
+	const grid = await mountGrid();
+	await openRecordPicker(grid, 'gallery');
+	const gallery = await waitFor(() => document.querySelector<HTMLElement>('[data-slot="sheets-record-stack-card"] [data-field="gallery"]'));
+	const edit = await waitFor(() => gallery.querySelector<HTMLButtonElement>('[aria-label^="Add to "]'));
+	await click(edit);
+	expect(edit.isConnected).toBe(false);
+
+	const before = grid.row.gallery;
+	const transfer = { types: [CONSTRUCTIVE_STORAGE_OBJECT_MIME], getData: vi.fn(() => JSON.stringify(grid.object)) };
+	await drag(gallery, 'dragover', transfer);
+	expect(gallery.dataset.dropTarget).toBeUndefined();
+	await drag(gallery, 'drop', transfer);
+	expect(transfer.getData).not.toHaveBeenCalled();
+	expect(grid.row.gallery).toEqual(before);
+});
+
 it('keeps staged files in the grid editor when cancelling its storage picker', async () => {
 	const { cell } = await mountGrid();
 	await act(async () => {
@@ -369,6 +386,17 @@ it.each([
 	await waitFor(() => !pickerCard() && !linkCard());
 	expect(document.querySelector('[data-slot="sheets-record-stack-card"]')).not.toBeNull();
 	expect(grid.row[field]).toEqual(stored);
+});
+
+it('closes the External Link card when cancelling its File Picker', async () => {
+	const grid = await mountGrid();
+	const picker = await openRecordPicker(grid, 'document');
+	await openExternalLink(picker);
+	const before = grid.row.document;
+	await click(button('Cancel', picker)!);
+	await waitFor(() => !pickerCard() && !linkCard());
+	expect(document.querySelector('[data-slot="sheets-record-stack-card"]')).not.toBeNull();
+	expect(grid.row.document).toEqual(before);
 });
 
 it('appends an external link to a list and leaves the files already there', async () => {

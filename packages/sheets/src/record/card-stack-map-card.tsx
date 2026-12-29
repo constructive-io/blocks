@@ -90,7 +90,7 @@ export function SheetsMapStackCard({
 }
 
 export interface OpenGeometryMapCardOptions extends Omit<SheetsMapStackCardProps, 'onCancel'> {
-	/** Preferred width in pixels. Default: 480. */
+	/** Preferred width in pixels. Default: 440. */
 	width?: number;
 }
 
@@ -103,7 +103,7 @@ export function openGeometryMapCard(stack: CardStackApi, { width, onCommit, ...o
 	return stack.push({
 		id,
 		title: options.title,
-		width: width ?? 480,
+		width: width ?? 440,
 		Component: SheetsMapStackCard,
 		props: {
 			...options,

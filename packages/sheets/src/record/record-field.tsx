@@ -335,10 +335,13 @@ export function RecordField(props: RecordFieldProps) {
 	const { name, label, description, column, cellType, readOnlyReason, required, value, cell, saving, error, registry } = props;
 	const openMapCard = useOpenGeometryMapCard();
 	const fileActions = useRecordFileActions(props);
+	const [editing, setEditing] = useState(false);
 	const [dropTarget, setDropTarget] = useState(false);
 	const dropping = useRef(false);
+	const canDrop = (event: DragEvent<HTMLDivElement>) =>
+		!editing && !saving && !dropping.current && event.dataTransfer.types.includes(CONSTRUCTIVE_STORAGE_OBJECT_MIME);
 	const hoverDrop = (event: DragEvent<HTMLDivElement>) => {
-		if (saving || dropping.current || !event.dataTransfer.types.includes(CONSTRUCTIVE_STORAGE_OBJECT_MIME)) return;
+		if (!canDrop(event)) return;
 		event.preventDefault();
 		event.dataTransfer.dropEffect = 'copy';
 		setDropTarget(true);
@@ -346,7 +349,6 @@ export function RecordField(props: RecordFieldProps) {
 	const emptyText = props.emptyText ?? 'Empty';
 	const inputId = useId();
 	const noteId = useId();
-	const [editing, setEditing] = useState(false);
 	const editButtonRef = useRef<HTMLButtonElement>(null);
 	// When the editor closes, the Edit button that replaces it takes focus back, so the keyboard
 	// stays on this field. The editor and the button that opened it are gone by then: focus is
@@ -356,6 +358,7 @@ export function RecordField(props: RecordFieldProps) {
 	const refocusEditButton = useRef(false);
 	const openEditor = () => {
 		focusBeforeEdit.current = document.activeElement;
+		setDropTarget(false);
 		setEditing(true);
 	};
 	const closeEditor = () => {
@@ -518,7 +521,7 @@ export function RecordField(props: RecordFieldProps) {
 			} : undefined}
 			onDrop={fileActions ? (event) => {
 				setDropTarget(false);
-				if (saving || dropping.current || !event.dataTransfer.types.includes(CONSTRUCTIVE_STORAGE_OBJECT_MIME)) return;
+				if (!canDrop(event)) return;
 				event.preventDefault();
 				event.stopPropagation();
 				dropping.current = true;

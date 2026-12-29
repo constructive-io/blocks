@@ -14,7 +14,7 @@ import { recordPanelEntryId, type RecordDrawerRenderProps } from './record-panel
 import type { RecordPanelEntry } from './record-target';
 
 export interface CardStackRecordDrawerOptions {
-	/** Preferred width in pixels for pushed record peek cards. Default: 480. */
+	/** Preferred width in pixels for pushed record peek cards. Default: 440. */
 	width?: number;
 	/** Prefix for card IDs pushed into `CardStackProvider`. Default: `'sheets-record'`. */
 	cardIdPrefix?: string;
@@ -74,7 +74,7 @@ export function CardStackRecordDrawer({
 	controller,
 	renderEntry,
 	returnFocus,
-	width = 480,
+	width = 440,
 	cardIdPrefix = 'sheets-record',
 }: CardStackRecordDrawerProps): null {
 	const stack = useCardStack();
