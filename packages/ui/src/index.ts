@@ -197,6 +197,7 @@ export {
 export {
 	AvatarUploadField,
 	type AvatarChooseFileHandler,
+	type AvatarChooseFileOptions,
 	type AvatarFileChoice,
 	type AvatarUploadFieldProps,
 	type AvatarUploadHandler,

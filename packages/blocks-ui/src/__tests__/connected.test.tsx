@@ -42,9 +42,14 @@ const schema = buildSchema(`
 		workEmail: StringFilter
 		active: BooleanFilter
 	}
-	enum OrgMemberOrderBy { FULL_NAME_ASC FULL_NAME_DESC }
+	enum OrgMemberOrderBy { NATURAL PRIMARY_KEY_ASC PRIMARY_KEY_DESC MEMBER_ID_ASC MEMBER_ID_DESC FULL_NAME_ASC FULL_NAME_DESC }
+	type Badge { badgeNo: Int!, holder: String }
+	type BadgesConnection { nodes: [Badge]! }
+	input IntFilter { equalTo: Int, in: [Int!] }
+	input BadgeFilter { and: [BadgeFilter!], badgeNo: IntFilter, holder: StringFilter }
 	type Query {
 		orgMembers(first: Int, after: String, where: OrgMemberFilter, orderBy: [OrgMemberOrderBy!]): OrgMembersConnection
+		badges(first: Int, where: BadgeFilter): BadgesConnection
 	}
 `);
 
@@ -60,6 +65,17 @@ const orgMember: MetaschemaTable = {
 		{ name: 'workEmail', type: text },
 		{ name: 'active', type: { gqlType: 'Boolean', pgType: 'bool', isArray: false } },
 		{ name: 'photo', type: { gqlType: 'JSON', pgType: 'jsonb', isArray: false } },
+	],
+};
+
+// `holder` is the GraphQL name of the SQL column `person_label`.
+const badge: MetaschemaTable = {
+	name: 'Badge',
+	schemaName: 'app_public',
+	query: { all: 'badges' },
+	fields: [
+		{ name: 'badgeNo', isPrimaryKey: true, type: { gqlType: 'Int', pgType: 'int4', isArray: false } },
+		{ name: 'holder', columnName: 'person_label', type: text },
 	],
 };
 
@@ -91,6 +107,9 @@ function matches(row: Member, where: Where = {}): boolean {
 }
 
 const rootValue = {
+	badges: ({ where }: { where?: { badgeNo?: { in?: number[] } } }) => ({
+		nodes: [{ badgeNo: 7, holder: 'Katherine Johnson' }].filter(({ badgeNo }) => where?.badgeNo?.in?.includes(badgeNo) ?? true),
+	}),
 	orgMembers({ first = 100, after, where, orderBy }: { first?: number; after?: string; where?: Where; orderBy?: string[] }) {
 		const rows = members
 			.filter((row) => matches(row, where))
@@ -251,6 +270,35 @@ describe('ConstructiveUserDirectoryProvider', () => {
 		expect(await screen.findByText('Retired Ada')).toBeDefined();
 	});
 
+	it('names a saved user with a numeric id, through a column renamed in GraphQL', async () => {
+		const directory = createConstructiveUserDirectoryAdapter({
+			execute,
+			resolver: createTableModelResolver([badge]),
+			table: 'badges',
+			fieldMapping: { idField: 'badge_no', nameField: 'person_label' },
+		});
+		render(
+			<ConstructiveUserDirectoryProvider directory={directory}>
+				<UserPicker value="7" />
+			</ConstructiveUserDirectoryProvider>,
+		);
+		expect(await screen.findByText('Katherine Johnson')).toBeDefined();
+	});
+
+	it('accepts the sorts every table has', async () => {
+		const orderBys: unknown[] = [];
+		const spy: GraphQLExecutor = (source, variables) => {
+			if (variables?.first) orderBys.push(variables.orderBy);
+			return execute(source, variables);
+		};
+		const { fetchUsers } = directoryOver({ execute: spy });
+		for (const orderBy of ['PRIMARY_KEY_DESC', 'NATURAL']) {
+			const page = await fetchUsers({ table: 'org_members', fieldMapping: mapping, query: '', first: 5, orderBy });
+			expect(page.items).toHaveLength(4);
+		}
+		expect(orderBys).toEqual([['MEMBER_ID_DESC'], undefined]);
+	});
+
 	it('returns the selected fields in the requested order', async () => {
 		const page = await directoryOver().fetchUsers({
 			table: 'app_public.OrgMember',
@@ -375,6 +423,32 @@ describe('ConstructiveAvatarUpload', () => {
 		} finally {
 			vi.useRealTimers();
 		}
+	});
+
+	it('reports a projection only once the server has confirmed the file', async () => {
+		vi.useFakeTimers();
+		try {
+			const onFileChange = vi.fn();
+			const getDownloadUrl = vi.fn<StorageTransport['getDownloadUrl']>().mockResolvedValueOnce(null).mockResolvedValue('https://cdn.test/me.png');
+			const { container } = render(<Field onFileChange={onFileChange} storage={{ getDownloadUrl }} />);
+			upload(container);
+			await act(() => vi.advanceTimersByTimeAsync(500));
+			expect(onFileChange).not.toHaveBeenCalled();
+			await act(() => vi.advanceTimersByTimeAsync(1_000));
+			expect(onFileChange).toHaveBeenCalledWith(expect.objectContaining({ id: NEW_PHOTO }));
+		} finally {
+			vi.useRealTimers();
+		}
+	});
+
+	it('refuses an oversized upload inside Files before it reaches storage', async () => {
+		const uploadObject = vi.fn(fakeStorage().uploadObject);
+		render(<Field maxSizeBytes={3} storage={{ uploadObject }} />);
+		fireEvent.click(screen.getByRole('button', { name: 'Choose from Files' }));
+		await screen.findByRole('option', { name: /ada\.png/ });
+		upload(screen.getByRole('dialog'));
+		expect(await screen.findByText(/Image must be 3 B or smaller/)).toBeDefined();
+		expect(uploadObject).not.toHaveBeenCalled();
 	});
 
 	it('shows an upload error and keeps the current photo', async () => {

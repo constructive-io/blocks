@@ -148,7 +148,8 @@ By default the field's value is the **file id**: it never expires, works for
 private buckets, and shows as a thumbnail wherever it is read through these
 adapters. Set `valueFormat: 'url'` when other code reads the column as a link.
 That needs a public bucket and waits for the server to confirm the upload. To
-write an image or upload column, use the projection from `onFileChange`.
+write an image or upload column, use the projection from `onFileChange`; with it
+set, the field also waits for that confirmation, which those columns require.
 
 `Choose from Files` opens on the page's CardStack when there is one, else in a
 side sheet. Hide it with `chooseFromFiles={false}`.
