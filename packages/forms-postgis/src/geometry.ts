@@ -126,7 +126,7 @@ export function wktToGeojson(wkt: string): GeometryValue | null {
 			if (!next) break;
 			coordinates.push(Number(next[0]));
 		}
-		if (coordinates.length < 2 || coordinates.length > 3) throw new Error('Invalid position');
+		if (coordinates.length < 2 || coordinates.length > 4) throw new Error('Invalid position');
 		return coordinates;
 	}
 	function group<T>(item: () => T): T[] {
@@ -148,9 +148,9 @@ export function wktToGeojson(wkt: string): GeometryValue | null {
 		const word = read(/[a-z]+/iy)?.[0].toUpperCase();
 		const type = GEOMETRY_KINDS.find((kind) => kind.toUpperCase() === word);
 		if (!type) throw new Error('Unknown geometry type');
-		const hasZ = !!read(/Z\b/iy);
+		const dimensions = read(/(?:ZM|Z|M)\b/iy);
 		if (read(/EMPTY\b/iy)) {
-			if (hasZ) throw new Error('Empty GeoJSON cannot preserve elevation');
+			if (dimensions) throw new Error('Empty GeoJSON cannot preserve dimensions');
 			return type === 'GeometryCollection' ? { type, geometries: [] } : { type, coordinates: [] };
 		}
 		switch (type) {

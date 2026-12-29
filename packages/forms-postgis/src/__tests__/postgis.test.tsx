@@ -88,6 +88,46 @@ describe('PostGIS form pack', () => {
 		expect(validate({ lat: 0, lng: 181 }, { fieldBindings: bindings, srid: 3857 })).toMatch(/longitude/i);
 	});
 
+	it('matches dimensional typmods, emits their suffix, and rejects missing ordinates', () => {
+		for (const [pgType, subtype, config, expectedColumn, coordinates] of [
+			['geometry(PointZ,4326)', undefined, { dimensions: 'Z', srid: 4326 }, 'geometry(PointZ,4326)', [-122, 37, 10]],
+			['geometry', 'PointM', { dimensions: 'M', srid: 0 }, 'geometry(PointM,0)', [-122, 37, 10]],
+			['geometry(PointZM,3857)', undefined, { dimensions: 'ZM', srid: 3857 }, 'geometry(PointZM,3857)', [-122, 37, 10, 12]],
+		] as const) {
+			const { props } = postgisFormFieldRegistry.matchColumn({ pgType, subtype }) ?? {};
+			expect(props).toEqual({ columnKind: 'geometry', geometryType: 'Point', ...config });
+			const node = picker('place', { name: 'place', ...props });
+			const validate = (value: unknown) => postgisFormFieldRegistry.validate(node, value, { required: false, node, values: {} });
+			expect(postgisGeometryPickerField.toColumns?.(node)?.[0]?.pgType).toBe(expectedColumn);
+			expect(validate(null)).toBeNull();
+			expect(validate({ type: 'Point', coordinates: coordinates.slice(0, -1) })).toMatch(/ordinates/);
+			expect(validate({ type: 'Point', coordinates })).toBeNull();
+			expect(validate(`POINT ${config.dimensions}(${coordinates.join(' ')})`)).toBeNull();
+		}
+	});
+
+	it('lets users enter all four ordinates of a new PointZM', () => {
+		const onSubmit = vi.fn();
+		const document = createDocument({
+			type: 'Page', key: 'page', props: {}, children: [{
+				type: 'Form', key: 'form', props: {}, children: [
+					picker('point', { name: 'point', label: 'Point', geometryType: 'Point', dimensions: 'ZM' }),
+				],
+			}],
+		}, { id: 'postgis-ordinates-test' });
+		render(<DocumentRenderer
+			document={document}
+			fieldRegistry={postgisFormFieldRegistry}
+			onSubmit={onSubmit}
+			registry={composeRegistry(defaultBlockRegistry, postgisFormFieldRegistry.toBlockRegistry())}
+		/>);
+		for (const [axis, value] of [['measure', '12'], ['longitude', '-122'], ['latitude', '37'], ['elevation', '10']]) {
+			fireEvent.change(screen.getByRole('spinbutton', { name: `Point ${axis}` }), { target: { value } });
+		}
+		fireEvent.click(screen.getByRole('button', { name: 'Submit' }));
+		expect(onSubmit).toHaveBeenCalledWith({ point: { type: 'Point', coordinates: [-122, 37, 10, 12] } });
+	});
+
 	it('edits one GeoJSON column and two numeric columns and blocks invalid submissions', () => {
 		const onSubmit = vi.fn();
 		const document = createDocument({

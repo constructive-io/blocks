@@ -54,7 +54,8 @@ export function GeometryPickerBlock({ props }: BlockProps) {
 	const parts = bindings && isRecord(value) ? value : {};
 	const lng = bindings ? parts.lng : coordinates[0];
 	const lat = bindings ? parts.lat : coordinates[1];
-	const elevation = coordinates.slice(2);
+	const additionalAxes = bindings ? [] : config.dimensions === 'ZM' ? ['Elevation', 'Measure']
+		: config.dimensions === 'Z' ? ['Elevation'] : config.dimensions === 'M' ? ['Measure'] : [];
 	const number = (coordinate: unknown) => typeof coordinate === 'number' && Number.isFinite(coordinate) ? coordinate : null;
 	const x = number(lng);
 	const y = number(lat);
@@ -62,12 +63,25 @@ export function GeometryPickerBlock({ props }: BlockProps) {
 		? x !== null && y !== null ? { type: 'Point' as const, coordinates: [x, y] as Position } : undefined
 		: parsed?.geojson;
 
-	function setPoint(lng: number | null, lat: number | null) {
+	function setPoint(lng: number | null, lat: number | null, extra = coordinates.slice(2)) {
 		if (bindings) setValue({ ...parts, lng, lat });
-		else setValue(lng === null && lat === null ? null : withSpatialMetadata(
-			{ type: 'Point', coordinates: [lng, lat, ...elevation] }, { crs, srid, wrapped: !!wrapper },
+		else setValue(lng === null && lat === null && extra.every((part) => part == null) ? null : withSpatialMetadata(
+			{ type: 'Point', coordinates: [lng, lat, ...extra] }, { crs, srid, wrapped: !!wrapper },
 		));
 	}
+
+	const axes = [
+		{ axis: wgs84 ? 'Latitude' : 'Y', value: y, change: (next: number | null) => setPoint(x, next) },
+		{ axis: wgs84 ? 'Longitude' : 'X', value: x, change: (next: number | null) => setPoint(next, y) },
+		...additionalAxes.map((axis, index) => ({
+			axis, value: number(coordinates[index + 2]),
+			change(next: number | null) {
+				const extra = Array.from({ length: Math.max(coordinates.length - 2, additionalAxes.length) },
+					(_, i) => i === index ? next : coordinates[i + 2] ?? null);
+				setPoint(x, y, extra);
+			},
+		})),
+	];
 
 	return (
 		<Field
@@ -96,16 +110,13 @@ export function GeometryPickerBlock({ props }: BlockProps) {
 				</div>
 				{pointMode ? (
 					<div className="grid grid-cols-2 gap-2">
-						{([
-							{ axis: wgs84 ? 'Latitude' : 'Y', value: y, change: (next: number | null) => setPoint(x, next) },
-							{ axis: wgs84 ? 'Longitude' : 'X', value: x, change: (next: number | null) => setPoint(next, y) },
-						]).map(({ axis, value: coordinate, change }, index) => (
-							<label key={axis} className="grid gap-1 text-xs text-muted-foreground" htmlFor={index ? `${id}-x` : id}>
+						{axes.map(({ axis, value: coordinate, change }, index) => (
+							<label key={axis} className="grid gap-1 text-xs text-muted-foreground" htmlFor={index ? `${id}-${index}` : id}>
 								{axis}
 								<input {...controlProps}
 									aria-label={`${label} ${axis.toLowerCase()}`}
 									className={inputClass}
-									id={index ? `${id}-x` : id}
+									id={index ? `${id}-${index}` : id}
 									onChange={(event) => change(number(event.currentTarget.valueAsNumber))}
 									step="any"
 									type="number"

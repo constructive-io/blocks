@@ -8,17 +8,31 @@ export interface GeometryPickerConfig {
 	srid: number;
 	geometryType: GeometryKind | 'Geometry';
 	columnKind: 'geometry' | 'geography';
+	dimensions?: 'Z' | 'M' | 'ZM';
 }
 
-function geometryType(type: unknown): GeometryPickerConfig['geometryType'] {
-	if (typeof type !== 'string') return 'Geometry';
-	return GEOMETRY_KINDS.find((kind) => kind.toLowerCase() === type.toLowerCase()) ?? 'Geometry';
+function dimensionsOf(value: unknown): GeometryPickerConfig['dimensions'] {
+	const dimensions = typeof value === 'string' ? value.trim().toUpperCase() : undefined;
+	return dimensions === 'Z' || dimensions === 'M' || dimensions === 'ZM' ? dimensions : undefined;
+}
+
+function shapeConfig(value: unknown): Pick<GeometryPickerConfig, 'geometryType' | 'dimensions'> {
+	const shape = typeof value === 'string' ? value.trim() : '';
+	const suffix = /\s*(ZM|Z|M)$/i.exec(shape);
+	const base = suffix ? shape.slice(0, suffix.index) : shape;
+	const type = GEOMETRY_KINDS.find((kind) => kind.toLowerCase() === base.toLowerCase());
+	const geometryType = type ?? 'Geometry';
+	const dimensions = type || /^geometry$/i.test(base) ? dimensionsOf(suffix?.[1]) : undefined;
+	return dimensions ? { geometryType, dimensions } : { geometryType };
 }
 
 export function parseGeometryPickerConfig(props: UINodeProps): GeometryPickerConfig {
+	const shape = shapeConfig(props.geometryType);
+	const dimensions = dimensionsOf(props.dimensions) ?? shape.dimensions;
 	return {
+		...shape,
 		srid: parseSrid(props.srid) ?? DEFAULT_SRID,
-		geometryType: geometryType(props.geometryType),
+		...(dimensions ? { dimensions } : {}),
 		columnKind: props.columnKind === 'geography' ? 'geography' : 'geometry',
 	};
 }
@@ -43,7 +57,7 @@ export const postgisGeometryPickerField = defineFormField<GeometryPickerConfig>(
 		if (meta.isArray || meta.jsonSchema?.type === 'array' ||
 			types.some((type) => /(?:^_|\._|\[|\barray!?$)/i.test(type?.trim() ?? ''))) return false;
 		for (const type of [meta.pgType, meta.udtName]) {
-			const match = /^(?:\w+\.)?(geometry|geography)(?:\s*\(\s*([a-z]+?)\s*(?:,\s*(\d+)\s*)?\))?$/i.exec(type?.trim() ?? '');
+			const match = /^(?:\w+\.)?(geometry|geography)(?:\s*\(\s*([a-z]+?(?:\s+(?:ZM|Z|M))?)\s*(?:,\s*(\d+)\s*)?\))?$/i.exec(type?.trim() ?? '');
 			if (match) {
 				const [, kind, shape, srid] = match;
 				const columnKind = kind.toLowerCase();
@@ -52,7 +66,7 @@ export const postgisGeometryPickerField = defineFormField<GeometryPickerConfig>(
 					priority: 10,
 					props: {
 						columnKind,
-						geometryType: geometryType((shape ?? meta.subtype)?.trim().replace(/\s*(?:ZM|Z|M)$/i, '')),
+						...shapeConfig(shape ?? meta.subtype),
 						srid: parseSrid(srid) ?? (columnKind === 'geography' ? DEFAULT_SRID : 0),
 					},
 				};
@@ -78,9 +92,12 @@ export const postgisGeometryPickerField = defineFormField<GeometryPickerConfig>(
 		if (config.geometryType !== 'Geometry' && geometry.type !== config.geometryType) {
 			return `Expected a ${config.geometryType} geometry.`;
 		}
+		const minimum = config.dimensions === 'ZM' ? 4 : config.dimensions ? 3 : 2;
 		let hasPositions = false;
-		for (const [x, y] of positionsOf(geometry)) {
+		for (const position of positionsOf(geometry)) {
 			hasPositions = true;
+			if (position.length < minimum) return `Each position must contain at least ${minimum} ordinates for ${config.dimensions}.`;
+			const [x, y] = position;
 			const error = checkWgs84(config, false) ? rangeError(x, y) : null;
 			if (error) return error;
 		}
@@ -97,7 +114,7 @@ export const postgisGeometryPickerField = defineFormField<GeometryPickerConfig>(
 			}));
 		}
 		if (typeof props.name !== 'string') return [];
-		const { columnKind, geometryType, srid } = parseGeometryPickerConfig(props);
-		return [{ name: props.name, pgType: `${columnKind}(${geometryType},${srid})`, nullable }];
+		const { columnKind, dimensions, geometryType, srid } = parseGeometryPickerConfig(props);
+		return [{ name: props.name, pgType: `${columnKind}(${geometryType}${dimensions ?? ''},${srid})`, nullable }];
 	},
 });
