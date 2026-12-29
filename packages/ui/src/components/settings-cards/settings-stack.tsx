@@ -27,6 +27,7 @@ export interface SettingsStackProps {
 
 const SettingsStackContext = createContext<SettingsStackProps>({});
 const MENU_ID = 'settings-options';
+const STANDARD_CARD_WIDTH = 440;
 const emptyPublish = { published: false, subdomain: '', customDomain: '' };
 const emptyProfile = { name: '', description: '' };
 const emptyPassword = { enabled: false, message: '' };
@@ -49,7 +50,7 @@ function sectionSpec(section: SettingsSectionId): CardSpec<{ section: SettingsSe
 	const item = DEFAULT_SETTINGS_SECTIONS.find((entry) => entry.id === section)!;
 	return {
 		id: section,
-		title: item.title,
+		title: section === 'integrations' ? 'Add Integrations' : item.title,
 		description: item.subtitle,
 		headerSize: 'lg',
 		Component: SectionCard,
@@ -75,7 +76,6 @@ const optionsSpec: CardSpec = {
 	title: 'Options',
 	description: 'Manage your site settings',
 	headerSize: 'lg',
-	width: 310,
 	dismissable: false,
 	Component: OptionsCard,
 };
@@ -86,10 +86,10 @@ export function SettingsStack({ initialSection = 'integrations', ...props }: Set
 			<CardStackProvider
 				initial={[optionsSpec, sectionSpec(initialSection) as CardSpec]}
 				layoutMode="side-by-side"
-				defaultPeekOffset={48}
-				defaultWidth={500}
+				defaultPeekOffset={64}
+				defaultWidth={STANDARD_CARD_WIDTH}
 			>
-				<CardStackViewport peekDepth={3} mobile={{ breakpoint: 810 }} />
+				<CardStackViewport peekDepth={3} peekGestures={{ hoverExpansion: 0 }} mobile={{ breakpoint: 810 }} />
 			</CardStackProvider>
 		</SettingsStackContext.Provider>
 	);

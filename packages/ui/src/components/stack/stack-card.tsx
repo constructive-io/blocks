@@ -16,7 +16,7 @@ import {
 import { CardReadyProvider, useCardInjectedProps, useStackContext } from './stack-context';
 import { StackHeader } from './stack-header';
 import type { AnimationConfig, CardSpec, CardStackApi, GestureConfig, PeekGestureConfig } from './stack.types';
-import { getCardZIndex, getResponsiveCardOffset, normalizeWidth } from './stack-utils';
+import { getCardZIndex, getResponsiveCardOffset, getSideBySidePlacement, normalizeWidth, parseWidthToPixels } from './stack-utils';
 import { usePeekGestures } from './use-peek-gestures';
 import type { StackGestureBind } from './use-stack-gestures';
 
@@ -111,29 +111,34 @@ function StackCardInner({
 	// Calculate card positioning
 	const isTopCard = index === totalCards - 1;
 	const isSecondCard = index === totalCards - 2;
+	const isSideBySide = config.layoutMode === 'side-by-side';
 	// In side-by-side mode, second card is fully visible - no peek needed
 	// Peek zone only for cards that are actually peeking (partially hidden under cards above)
-	const hasPeekZone = !isTopCard && !isMobile && !(config.layoutMode === 'side-by-side' && isSecondCard);
 	const zIndex = getCardZIndex(index, config.zIndexBase);
 
 	// Use adjusted peek offset or default
 	const effectivePeekOffset = adjustedPeekOffset ?? config.defaultPeekOffset;
 
 	// Calculate responsive offset (compresses as viewport shrinks)
-	const baseOffset = useMemo(
-		() =>
-			getResponsiveCardOffset(
-				index,
-				totalCards,
-				state.cards,
-				config.layoutMode,
-				topCardWidth,
-				effectivePeekOffset,
-				compressionRatio,
-				typeof config.defaultWidth === 'number' ? config.defaultWidth : 480,
-			),
-		[index, totalCards, state.cards, config.layoutMode, topCardWidth, effectivePeekOffset, compressionRatio, config.defaultWidth],
-	);
+	const { offset: baseOffset, peekWidth } = useMemo(() => {
+		const defaultWidth = parseWidthToPixels(config.defaultWidth) ?? 480;
+		if (isSideBySide) {
+			return getSideBySidePlacement(index, totalCards, state.cards, topCardWidth, effectivePeekOffset, compressionRatio, defaultWidth);
+		}
+		const offset = getResponsiveCardOffset(
+			index,
+			totalCards,
+			state.cards,
+			config.layoutMode,
+			topCardWidth,
+			effectivePeekOffset,
+			compressionRatio,
+			defaultWidth,
+		);
+		return { offset, peekWidth: Math.max(32, offset) };
+	}, [index, totalCards, state.cards, isSideBySide, config.layoutMode, topCardWidth, effectivePeekOffset, compressionRatio, config.defaultWidth]);
+	const hasPeekZone = !isTopCard && !isMobile && !(isSideBySide && isSecondCard) && peekWidth > 0;
+	const isBackSliver = isSideBySide && totalCards - index >= 4;
 
 	// Card width
 	const cardWidth = isMobile ? '100%' : normalizeWidth(card.width, config.defaultWidth);
@@ -253,6 +258,7 @@ function StackCardInner({
 			data-card-id={card.id}
 			data-card-index={index}
 			data-is-top={isTopCard}
+			data-is-peeking={hasPeekZone || undefined}
 			data-offset={baseOffset}
 			initial={{ x: initialX, opacity: 1 }}
 			animate={{ x: animateX, opacity: 1 }}
@@ -271,7 +277,7 @@ function StackCardInner({
 				touchAction: isMobile ? 'pan-y pinch-zoom' : undefined,
 			}}
 			className={cn(
-				'flex flex-col',
+				'group/stack-card flex flex-col',
 				'bg-background',
 				'shadow-lg',
 				'border-l border-border',
@@ -282,25 +288,22 @@ function StackCardInner({
 		>
 			{/* Peek Zone - invisible overlay for gesture handling */}
 			{hasPeekZone && (
-				<div
+				<button
+					type="button"
+					aria-label={`Back to ${card.title ?? card.id}`}
 					data-slot="peek-zone"
 					className={cn(
 						'absolute inset-y-0',
-						'cursor-pointer',
-						// Visual feedback during hover/drag (using viewport-coordinated state)
-						isPeekHovered && 'bg-primary/5',
-						peekGestures.isDragging && 'bg-primary/10',
+						'cursor-pointer transition-[background-color,filter] focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring',
+						isBackSliver
+							? isPeekHovered ? 'bg-muted-foreground brightness-110' : 'bg-muted-foreground'
+							: isPeekHovered && 'bg-primary/5',
+						peekGestures.isDragging && !isBackSliver && 'bg-primary/10',
 					)}
 					style={{
-						// Peek zone covers the visible peek area (baseOffset determines how much is visible)
-						// Minimum 32px, expands when hovered to keep mouse inside during animation
 						left: 0,
-						width: isPeekHovered
-							? Math.max(32, baseOffset) + hoverExpansion
-							: Math.max(32, baseOffset),
+						width: peekWidth + hoverExpansion,
 						zIndex: zIndex + 1,
-						// Smooth transition to prevent sudden size jumps
-						transition: 'width 0.15s ease-out',
 					}}
 					// Use viewport-coordinated hover + local gesture handlers
 					onMouseEnter={handlePeekHoverStart}
