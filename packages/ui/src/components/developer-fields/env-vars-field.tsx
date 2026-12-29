@@ -79,6 +79,8 @@ export function EnvVarsField({
 
 	return (
 		<div
+			id={id}
+			role="group"
 			data-slot="env-vars-field"
 			className={cn('grid gap-2.5', className)}
 		>
@@ -166,7 +168,6 @@ export function EnvVarsField({
 			})}
 
 			<button
-				id={id}
 				type="button"
 				aria-label={addLabel}
 				disabled={disabled}

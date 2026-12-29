@@ -226,11 +226,12 @@ export function JsonSchemaField({
 
 	return (
 		<div
+			id={id}
+			role="group"
 			data-slot="json-schema-field"
 			className={cn('grid gap-1 text-sm', className)}
 		>
 			<button
-				id={id}
 				type="button"
 				aria-expanded={expanded}
 				onClick={() => setExpanded((prev) => !prev)}

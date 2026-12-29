@@ -74,6 +74,8 @@ export function ReleaseRolloutField({
 
 	return (
 		<div
+			id={id}
+			role="group"
 			data-slot="release-rollout-field"
 			className={cn('grid gap-4', className)}
 		>
@@ -108,7 +110,6 @@ export function ReleaseRolloutField({
 
 			<div className="flex items-center gap-3">
 				<button
-					id={id}
 					type="button"
 					disabled={disabled}
 					onClick={cycleStrategy}
