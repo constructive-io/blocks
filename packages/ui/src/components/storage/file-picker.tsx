@@ -50,8 +50,11 @@ export interface FilePickerProps {
 	selectedIds: string[];
 	onSelectionChange: (selectedIds: string[]) => void;
 	onObjectDragStart?: (object: StorageObject, event: React.DragEvent<HTMLElement>) => void;
-	/** Offers "Use external link": a Vimeo, YouTube or direct file URL used instead of a stored file. */
-	onSelectLink?: (link: ExternalLink) => void;
+	/**
+	 * Offers "Use external link": a Vimeo, YouTube or direct file URL used instead of a stored file.
+	 * Return false to refuse the link.
+	 */
+	onSelectLink?: (link: ExternalLink) => boolean | void;
 	/** Preview URL for an image or video object that carries no `downloadUrl`. */
 	resolveObjectUrl?: ResolveObjectUrl;
 	/** The view the picker opens in. Default: `list`. */
@@ -717,7 +720,7 @@ export function StorageFilePicker({
 
 	const handleSelectLink = React.useCallback(
 		(link: ExternalLink) => {
-			onSelectLink?.(link);
+			if (onSelectLink?.(link) === false) return;
 			if (!keepSelectionOnConfirm) onOpenChange?.(false);
 		},
 		[onSelectLink, onOpenChange, keepSelectionOnConfirm],

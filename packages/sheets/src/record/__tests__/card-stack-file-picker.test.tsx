@@ -364,6 +364,22 @@ it('saves an external link from the grid cell editor', async () => {
 	expect(grid.row.document).toEqual({ url: VIMEO, provider: 'vimeo', mime: 'video/vimeo' });
 });
 
+it('keeps the cell editor picker open on a refused link, and closes it on an accepted one', async () => {
+	const { cell } = await mountGrid();
+	await act(async () => { cell('avatar')!.dispatchEvent(new MouseEvent('dblclick', { bubbles: true })); });
+	const overlay = await waitFor(() => document.querySelector<HTMLElement>('[data-slot="sheets-editor-overlay"]'));
+	await click(await waitFor(() => button('Choose from storage', overlay)));
+	const modal = await waitFor(() => Array.from(document.querySelectorAll<HTMLElement>('[role="dialog"]')).find((dialog) =>
+		!overlay.contains(dialog) && dialog.textContent?.includes('Choose file from storage')));
+	await pasteLink(modal, 'https://example.com/report.pdf');
+	expect(toast.error).toHaveBeenCalledWith({ message: 'This column takes images. Enter an image, Vimeo or YouTube link.' });
+	expect(modal.isConnected).toBe(true);
+	expect(modal.querySelector<HTMLInputElement>('[aria-label="External link URL"]')?.value).toBe('https://example.com/report.pdf');
+	await pasteLink(modal, 'https://example.com/photo.png');
+	await waitFor(() => !modal.isConnected);
+	expect(overlay.textContent).toContain('photo.png');
+});
+
 it('browses thumbnails, filters by type, shows details and submits the chosen file', async () => {
 	const pdf = { ...OBJECT, id: '00000000-0000-4000-8000-0000000000fc', key: 'docs/notes.pdf', filename: 'notes.pdf', mimeType: 'application/pdf' };
 	const image = { ...OBJECT, downloadUrl: 'https://cdn.example.com/sunset.png' };
