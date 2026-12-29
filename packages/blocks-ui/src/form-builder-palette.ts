@@ -37,13 +37,14 @@ const variants: BuiltinVariantGroup[] = [
 			'double precision', 'numeric', 'decimal', 'number'],
 		fields: ['NumberInput', 'SliderInput', 'SliderInputField', 'RatingInput'],
 	},
-	{ types: ['date'], fields: ['DatePicker', 'SplitDateField'] },
+	{ types: ['date'], fields: ['DatePicker'] },
 	{
 		types: ['datetime', 'timestamp', 'timestamptz', 'timestamp with time zone', 'timestamp without time zone'],
 		fields: ['DateTimePicker'],
 	},
 	{ types: ['time', 'timetz', 'time with time zone', 'time without time zone'], fields: ['TimePicker'] },
-	{ types: ['json', 'jsonb', 'geometry', 'geography', 'geojson', 'point', 'vector'], fields: ['JsonEditor'] },
+	{ types: ['jsonb', 'json'], fields: ['JsonEditor', 'SplitDateField'] },
+	{ types: ['geometry', 'geography', 'geojson', 'point', 'vector'], fields: ['JsonEditor'] },
 	{ types: ['image'], fields: ['ImageUpload', 'FileUpload'], arrayFields: ['FileUpload'] },
 	{ types: ['upload', 'attachment', 'bytea'], fields: ['FileUpload'], arrayFields: ['FileUpload'] },
 ];

@@ -40,6 +40,17 @@ const fieldRegistry = createReactFormFieldRegistry([
 ]);
 
 describe('form field plugins in Blocks UI', () => {
+	it('offers split date only for JSON columns, not scalar date or geometry columns', () => {
+		const types = (pgType: string) => getCompatibleFieldVariants({ pgType }).map(({ type }) => type);
+		expect(types('date')).toContain('DatePicker');
+		expect(types('date')).not.toContain('SplitDateField');
+		expect(types('json')).toContain('SplitDateField');
+		expect(types('jsonb')).toContain('SplitDateField');
+		expect(types('geometry')).not.toContain('SplitDateField');
+		expect(getFormBuilderPalette().fields.find(({ type }) => type === 'SplitDateField')?.supportedColumnTypes)
+			.toEqual(['jsonb', 'json']);
+	});
+
 	it('offers only array-capable plugins for array column variants', () => {
 		const registry = createReactFormFieldRegistry([
 			{ type: 'demo:Scalar', component: GeometryPicker, supportedColumnTypes: ['text'] },
