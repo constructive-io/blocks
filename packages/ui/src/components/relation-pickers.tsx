@@ -1816,7 +1816,7 @@ export function AutocompleteField({
 			}
 		},
 		onClose: () => {
-			setInputValue(selectedOption?.label ?? value ?? '');
+			setInputText(selectedOption?.label ?? normalizedValue);
 			setOpen(false);
 		},
 	});
@@ -1824,11 +1824,11 @@ export function AutocompleteField({
 	const handleOpenChange = React.useCallback(
 		(nextOpen: boolean) => {
 			if (!nextOpen) {
-				setInputValue(selectedOption?.label ?? value ?? '');
+				setInputText(selectedOption?.label ?? normalizedValue);
 			}
 			setOpen(nextOpen);
 		},
-		[selectedOption?.label, value],
+		[selectedOption?.label, normalizedValue],
 	);
 
 	return (
