@@ -24,7 +24,7 @@ export interface ConstructiveAvatarUploadOptions {
 	valueFormat?: AvatarValueFormat;
 	/** Width of the preview, in device pixels. Default 192. */
 	previewWidth?: number;
-	/** How long `valueFormat: 'url'` waits for the server to confirm a new file. Default 120 000 ms. */
+	/** How long to wait for the server to confirm a new file, when its URL or projection is stored. Default 120 000 ms. */
 	confirmTimeoutMs?: number;
 	/** Called when a stored avatar cannot be resolved. Upload errors show in the field. */
 	onError?: (error: Error) => void;
@@ -36,14 +36,19 @@ export interface StoredAvatar {
 	file: StorageFileProjection;
 }
 
+export interface StoreAvatarOptions {
+	/** Wait until the server has confirmed the file. Image and upload columns refuse a projection before that. */
+	untilConfirmed?: boolean;
+}
+
 export interface ConstructiveAvatarUploadAdapter {
 	readonly transport: StorageTransport;
 	readonly databaseId: string;
 	readonly bucketKey?: string;
 	/** Upload a new file. */
-	upload(file: File): Promise<StoredAvatar>;
+	upload(file: File, options?: StoreAvatarOptions): Promise<StoredAvatar>;
 	/** Use a file that is already in storage. */
-	select(object: StorageObject): Promise<StoredAvatar>;
+	select(object: StorageObject, options?: StoreAvatarOptions): Promise<StoredAvatar>;
 	/** Turn a stored value into an image URL. */
 	resolveUrl(value: string): string | null | Promise<string | null>;
 }
@@ -64,13 +69,10 @@ export function createConstructiveAvatarUploadAdapter({
 	// The server hands out no URL until it has confirmed an upload, so new files are shown from the page.
 	const localPreviews = new Map<string, string>();
 
-	async function permanentUrl(fileId: string): Promise<string> {
+	async function confirmedUrl(fileId: string): Promise<string> {
 		const started = Date.now();
 		for (let delay = 1_000; ; delay = Math.min(delay * 2, 8_000)) {
 			const url = await transport.getDownloadUrl(fileId);
-			if (url && isSignedStorageUrl(url)) {
-				throw new Error('This avatar is stored as a link, so it needs a public bucket.');
-			}
 			if (url) return url;
 			if (Date.now() - started + delay > confirmTimeoutMs) {
 				throw new Error('The file is still being processed. Try again in a moment.');
@@ -79,30 +81,34 @@ export function createConstructiveAvatarUploadAdapter({
 		}
 	}
 
-	const store = async (file: StorageFileProjection): Promise<StoredAvatar> => ({
-		url: valueFormat === 'url' ? await permanentUrl(file.id) : file.id,
-		file,
-	});
+	async function store(file: StorageFileProjection, untilConfirmed: boolean): Promise<StoredAvatar> {
+		const url = untilConfirmed || valueFormat === 'url' ? await confirmedUrl(file.id) : null;
+		if (valueFormat === 'fileId') return { url: file.id, file };
+		if (!url || isSignedStorageUrl(url)) {
+			throw new Error('This avatar is stored as a link, so it needs a public bucket.');
+		}
+		return { url, file };
+	}
 
 	return {
 		transport,
 		databaseId,
 		bucketKey,
 
-		async upload(file) {
+		async upload(file, { untilConfirmed = false } = {}) {
 			const payload = await transport.uploadObject({
 				databaseId,
 				file,
 				...(bucketKey ? { bucketKey } : { isPublic }),
 			});
-			const stored = await store(payload.file);
+			const stored = await store(payload.file, untilConfirmed);
 			if (valueFormat === 'fileId' && !localPreviews.has(stored.url)) {
 				localPreviews.set(stored.url, URL.createObjectURL(file));
 			}
 			return stored;
 		},
 
-		select: (object) =>
+		select: (object, { untilConfirmed = false } = {}) =>
 			store({
 				id: object.id,
 				key: object.key,
@@ -110,7 +116,7 @@ export function createConstructiveAvatarUploadAdapter({
 				mime: object.mimeType,
 				size: object.size,
 				...(object.filename ? { filename: object.filename } : {}),
-			}),
+			}, untilConfirmed),
 
 		resolveUrl(value) {
 			const ref = readAvatarRef(value);

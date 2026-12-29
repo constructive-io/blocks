@@ -16,6 +16,7 @@ import { useAvatarFilePicker } from './use-avatar-file-picker';
 export function useAvatarHandlers(
 	adapter: ConstructiveAvatarUploadAdapter | undefined,
 	onStored?: (stored: StoredAvatar) => void,
+	untilConfirmed = false,
 ) {
 	const { open, element } = useAvatarFilePicker(adapter);
 
@@ -23,11 +24,11 @@ export function useAvatarHandlers(
 		() =>
 			adapter &&
 			(async (file) => {
-				const stored = await adapter.upload(file);
+				const stored = await adapter.upload(file, { untilConfirmed });
 				onStored?.(stored);
 				return stored;
 			}),
-		[adapter, onStored],
+		[adapter, onStored, untilConfirmed],
 	);
 
 	const onChooseFile = React.useMemo<AvatarChooseFileHandler | undefined>(
@@ -36,11 +37,12 @@ export function useAvatarHandlers(
 			(async (options) => {
 				const object = await open(options);
 				if (!object) return null;
-				const stored = await adapter.select(object);
+				options.onProcessing?.();
+				const stored = await adapter.select(object, { untilConfirmed });
 				onStored?.(stored);
 				return { url: stored.url, name: object.filename ?? object.key, type: object.mimeType, size: object.size };
 			}),
-		[adapter, open, onStored],
+		[adapter, open, onStored, untilConfirmed],
 	);
 
 	return { onUpload, onChooseFile, element };
@@ -51,7 +53,10 @@ export interface ConstructiveAvatarUploadProps
 	adapter: ConstructiveAvatarUploadAdapter;
 	/** A file id, a URL, or the projection of an image or upload column. */
 	value?: string | StorageFileProjection | null;
-	/** The projection to write to an image or upload column; null for an external link or a removed photo. */
+	/**
+	 * The projection to write to an image or upload column; null for an external link or a removed photo.
+	 * When set, the field waits for the server to confirm a new file first, because those columns refuse it before that.
+	 */
 	onFileChange?: (file: StorageFileProjection | null) => void;
 	/** Show `Choose from Files`. Default true. */
 	chooseFromFiles?: boolean;
@@ -70,7 +75,7 @@ export function ConstructiveAvatarUpload({
 	const remember = React.useCallback((next: StoredAvatar) => {
 		stored.current = next;
 	}, []);
-	const { onUpload, onChooseFile, element } = useAvatarHandlers(adapter, remember);
+	const { onUpload, onChooseFile, element } = useAvatarHandlers(adapter, remember, Boolean(onFileChange));
 
 	return (
 		<>

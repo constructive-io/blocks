@@ -25,6 +25,8 @@ export interface AvatarChooseFileOptions {
 	accept: string;
 	/** The field's size limit, for pickers that can also upload. */
 	maxSizeBytes?: number;
+	/** Call when a file is chosen but not ready yet: the field shows its progress state until the promise settles. */
+	onProcessing?: () => void;
 }
 
 /** Opens the host's file picker. Resolves null when the user cancels. */
@@ -297,7 +299,7 @@ export function AvatarUploadField({
 		if (!interactive || !onChooseFile) return;
 		setLocalError(null);
 		try {
-			const choice = await onChooseFile({ accept, maxSizeBytes });
+			const choice = await onChooseFile({ accept, maxSizeBytes, onProcessing: () => setUploading(true) });
 			if (!choice) return;
 			const problem = describeFileProblem(choice, accept, maxSizeBytes);
 			if (problem) {
@@ -310,6 +312,8 @@ export function AvatarUploadField({
 			onChange?.(choice.url);
 		} catch (err) {
 			setLocalError(err instanceof Error ? err.message : 'Failed to use the chosen file.');
+		} finally {
+			setUploading(false);
 		}
 	}, [interactive, onChooseFile, accept, maxSizeBytes, revokeOwnedUrl, onChange]);
 
