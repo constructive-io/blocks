@@ -8,7 +8,7 @@
 // field. A field that cannot be changed shows why.
 
 import { useContext, useEffect, useId, useMemo, useRef, useState, type DragEvent } from 'react';
-import { Eye, FolderOpen, Lock, Maximize2, Pencil } from 'lucide-react';
+import { Check, Copy, Eye, FolderOpen, Lock, Maximize2, Pencil } from 'lucide-react';
 
 import type { ColumnModel, TableModel } from '@constructive-io/data';
 import { pageContext } from '@constructive-io/data/page-context';
@@ -32,9 +32,10 @@ import { useFileCellWriter, useResolveColumnUpload } from '../hooks/use-sheets-u
 import type { SheetsRowIdentifier } from '../row-identity';
 import { appendFileElements, CONSTRUCTIVE_STORAGE_OBJECT_MIME, readStorageObject, storedFileElements } from '../uploads/storage-object';
 import { cn } from '../utils/cn';
-import { filePickerTransport, useOpenFilePickerCard } from './card-stack-file-picker-card';
+import { filePickerTransport, useOpenExternalLinkCard, useOpenFilePickerCard } from './card-stack-file-picker-card';
 import { externalLinkElement } from '../uploads/external-link-value';
 import { useOpenGeometryMapCard } from './card-stack-map-card';
+import { useRecordDisplayOptions, type RecordMediaVariant } from './record-display-options';
 import { RecordMediaField } from './record-media-field';
 
 /** Editors render inline in the panel; this bounds their own scroll areas. */
@@ -80,6 +81,8 @@ export interface RecordFieldProps {
 	onCommitPatch: (patch: Record<string, unknown>) => void;
 	/** A self-committing editor wrote to the server. */
 	onInvalidate: () => void;
+	/** Optional layout variant override for single-image / Avatar media fields. */
+	mediaVariant?: RecordMediaVariant;
 }
 
 function seedText(value: unknown): string {
@@ -170,9 +173,38 @@ function FieldValue({
 	}
 }
 
+function CopyValueButton({ text, label, className }: { text: string; label: string; className?: string }) {
+	const [copied, setCopied] = useState(false);
+	const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+	useEffect(() => () => { if (timer.current) clearTimeout(timer.current); }, []);
+	const copy = () => {
+		if (typeof navigator === 'undefined' || !navigator.clipboard?.writeText) return;
+		void navigator.clipboard.writeText(text).then(() => {
+			setCopied(true);
+			if (timer.current) clearTimeout(timer.current);
+			timer.current = setTimeout(() => setCopied(false), 1500);
+		}, () => {});
+	};
+	return (
+		<button
+			type='button'
+			aria-label={copied ? `Copied ${label}` : `Copy ${label}`}
+			title={copied ? 'Copied' : `Copy ${label}`}
+			onClick={copy}
+			className={cn(
+				'text-muted-foreground hover:text-foreground hover:bg-muted/70 flex size-6 shrink-0 items-center justify-center rounded-md transition-opacity',
+				className,
+			)}
+		>
+			{copied ? <Check className='size-3.5 text-emerald-600 dark:text-emerald-400' aria-hidden /> : <Copy className='size-3.5' aria-hidden />}
+		</button>
+	);
+}
+
 /** Text and numbers edit in place: saved on blur or Enter (Ctrl/Cmd+Enter in multi-line text), Escape restores. */
-function TextValue({ id, column, value, numeric, describedBy, placeholder, onSave }: {
+function TextValue({ id, label, column, value, numeric, describedBy, placeholder, onSave }: {
 	id: string;
+	label: string;
 	column: ColumnModel;
 	value: unknown;
 	numeric: boolean;
@@ -215,6 +247,7 @@ function TextValue({ id, column, value, numeric, describedBy, placeholder, onSav
 		}
 	}
 
+	const canCopy = !multiline && text.length > 0;
 	const shared = {
 		id,
 		value: text,
@@ -224,8 +257,9 @@ function TextValue({ id, column, value, numeric, describedBy, placeholder, onSav
 		onKeyDown: handleKeyDown,
 		spellCheck: false,
 		className: cn(
-			'placeholder:text-muted-foreground bg-muted/40 border-border/60 focus-visible:border-ring/60 focus-visible:ring-ring/35 w-full rounded-md border px-2.5 py-1.5 text-sm outline-none focus-visible:ring-[3px]',
+			'placeholder:text-muted-foreground bg-background/70 border-border/60 hover:border-border focus-visible:border-ring/60 focus-visible:ring-ring/35 w-full rounded-lg border px-2.5 py-1.5 text-sm outline-none transition-colors focus-visible:ring-[3px]',
 			numeric && 'tabular-nums',
+			canCopy && 'pe-8',
 		),
 	};
 	return multiline ? (
@@ -238,14 +272,23 @@ function TextValue({ id, column, value, numeric, describedBy, placeholder, onSav
 			}}
 		/>
 	) : (
-		<input
-			{...shared}
-			inputMode={numeric ? 'decimal' : undefined}
-			onChange={(e) => {
-				setDirty(true);
-				setText(e.target.value);
-			}}
-		/>
+		<div className='group/input relative'>
+			<input
+				{...shared}
+				inputMode={numeric ? 'decimal' : undefined}
+				onChange={(e) => {
+					setDirty(true);
+					setText(e.target.value);
+				}}
+			/>
+			{canCopy ? (
+				<CopyValueButton
+					text={text}
+					label={label}
+					className='absolute end-1.5 top-1/2 -translate-y-1/2 opacity-0 group-hover/input:opacity-100 focus-visible:opacity-100'
+				/>
+			) : null}
+		</div>
 	);
 }
 
@@ -283,7 +326,9 @@ function BooleanValue({ name, column, value, describedBy, onSave }: {
 
 function useRecordFileActions(field: RecordFieldProps) {
 	const context = useContext(SheetsContext);
+	const displayOptions = useRecordDisplayOptions();
 	const open = useOpenFilePickerCard();
+	const openLink = useOpenExternalLinkCard();
 	const resolveUpload = useResolveColumnUpload();
 	const write = useFileCellWriter();
 	const latestField = useRef(field);
@@ -303,16 +348,26 @@ function useRecordFileActions(field: RecordFieldProps) {
 		? save(await storedFileElements(column, objects, () => resolveUpload(table, column)))
 		: false;
 	if (!canChoose) return null;
+	const isImageOnly = model?.kind === 'image' || (!model && cell.meta?.cellType === 'image');
 	return {
 		choose: () => open({
 			transport: filePickerTransport(context, model),
 			initialBucketKey: model?.bucketKey,
 			lockedBucketKey: model?.bucketKey,
 			multiple: model?.multiple,
-			accept: (model?.kind === 'image' || !model && cell.meta?.cellType === 'image') ? 'image/*' : undefined,
+			accept: isImageOnly ? 'image/*' : undefined,
+			defaultGridVariant: displayOptions.filePickerGridVariant,
+			onGridVariantChange: displayOptions.onFilePickerGridVariantChange,
+			showGridVariantToggle: displayOptions.showGridVariantToggle,
 			onCommit: saveObjects,
 			onCommitLink: (link) => save([externalLinkElement(column, link)]),
 		}),
+		openVideoLink: !isImageOnly && openLink
+			? () => openLink({
+				mode: 'video',
+				onCommit: (link) => save([externalLinkElement(column, link)]),
+			})
+			: undefined,
 		drop: async (payload: string) => {
 			try {
 				const object = readStorageObject(payload);
@@ -333,6 +388,8 @@ function useRecordFileActions(field: RecordFieldProps) {
 
 export function RecordField(props: RecordFieldProps) {
 	const { name, label, description, column, cellType, readOnlyReason, required, value, cell, saving, error, registry } = props;
+	const displayOptions = useRecordDisplayOptions();
+	const mediaVariant = props.mediaVariant ?? displayOptions.mediaVariant ?? displayOptions.avatarVariant ?? 'square';
 	const openMapCard = useOpenGeometryMapCard();
 	const fileActions = useRecordFileActions(props);
 	const [editing, setEditing] = useState(false);
@@ -403,7 +460,16 @@ export function RecordField(props: RecordFieldProps) {
 		</Button>
 	) : null;
 	const cardButton = fileActions ? (
-		<Button type='button' size='icon-sm' variant='outline' aria-label={`Choose file for ${label}`} title={`Choose file for ${label}`} data-slot='record-field-open-file-picker-card' onClick={fileActions.choose}>
+		<Button
+			type='button'
+			size={showMedia && multipleFiles ? 'icon-xs' : 'icon-sm'}
+			variant={showMedia && !multipleFiles ? 'ghost' : 'outline'}
+			className={showMedia && !multipleFiles ? 'text-muted-foreground hover:text-foreground' : undefined}
+			aria-label={`Choose file for ${label}`}
+			title={`Choose file for ${label}`}
+			data-slot='record-field-open-file-picker-card'
+			onClick={fileActions.choose}
+		>
 			<FolderOpen aria-hidden />
 		</Button>
 	) : mapCardButton;
@@ -413,6 +479,7 @@ export function RecordField(props: RecordFieldProps) {
 		control = (
 			<TextValue
 				id={inputId}
+				label={label}
 				column={column}
 				value={value}
 				numeric={cell.kind === 'number'}
@@ -470,14 +537,17 @@ export function RecordField(props: RecordFieldProps) {
 				emptyText={emptyText}
 				actionRef={editButtonRef}
 				describedBy={notes}
+				variant={mediaVariant}
 				onOpen={openEditor}
+				onChooseFile={fileActions?.choose}
 				pickerAction={cardButton}
+				onOpenVideoLink={fileActions?.openVideoLink}
 				onRemove={async (next) => {
 					if (await props.onSave(next, false)) props.onInvalidate();
 				}}
 			/>
 		) : (
-			<div className='bg-muted/25 border-border/60 flex items-start justify-between gap-2 rounded-lg border px-2.5 py-1.5'>
+			<div className='bg-background/70 border-border/60 hover:border-border flex items-start justify-between gap-2 rounded-lg border px-2.5 py-1.5 transition-colors'>
 				{/* A one-line value shares the Edit button's center line; a taller value keeps the button at its top. */}
 				<div className='flex min-h-7 min-w-0 flex-1 flex-col justify-center'>
 					<FieldValue cell={cell} value={value} name={name} recordId={props.recordId} readOnlyReason={readOnlyReason} emptyText={emptyText} />
@@ -486,7 +556,8 @@ export function RecordField(props: RecordFieldProps) {
 					ref={editButtonRef}
 					type='button'
 					size='icon-sm'
-					variant='outline'
+					variant='ghost'
+					className='text-muted-foreground hover:text-foreground'
 					aria-label={actionLabel}
 					title={actionLabel}
 					aria-describedby={notes}
@@ -499,9 +570,17 @@ export function RecordField(props: RecordFieldProps) {
 		);
 	} else {
 		const field = <FieldValue cell={cell} value={value} name={name} recordId={props.recordId} readOnlyReason={readOnlyReason} emptyText={emptyText} />;
-		control = cardButton ? (
-			<div className='flex items-start justify-between gap-2'>
+		const copyableText = readOnlyReason && cell.displayData && cell.kind !== 'image' && cell.kind !== 'geometry' ? cell.displayData : null;
+		control = cardButton || copyableText ? (
+			<div className='group/readonly flex items-center justify-between gap-2'>
 				<div className='flex min-h-7 min-w-0 flex-1 flex-col justify-center'>{field}</div>
+				{copyableText ? (
+					<CopyValueButton
+						text={copyableText}
+						label={label}
+						className='opacity-60 group-hover/readonly:opacity-100 focus-visible:opacity-100'
+					/>
+				) : null}
 				{cardButton}
 			</div>
 		) : field;
@@ -512,7 +591,7 @@ export function RecordField(props: RecordFieldProps) {
 			data-slot='record-field'
 			data-field={name}
 			{...(props.rowIdentifier !== null && pageContext.field({ field: name }))}
-			className={cn('flex flex-col gap-1.5', fileActions && dropTarget && 'rounded-lg ring-2 ring-primary ring-offset-2')}
+			className={cn('flex flex-col gap-1.5', fileActions && dropTarget && 'rounded-lg ring-2 ring-foreground/40 ring-offset-2')}
 			data-drop-target={fileActions && dropTarget ? 'true' : undefined}
 			onDragEnter={fileActions ? hoverDrop : undefined}
 			onDragOver={fileActions ? hoverDrop : undefined}

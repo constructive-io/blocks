@@ -74,9 +74,18 @@ export function MediaPreview({ mimeType, url, playable = false, onDimensions, ti
 		);
 	}
 
+	const isPdf = mimeType?.toLowerCase() === 'application/pdf';
 	return (
 		<div data-slot="media-preview" className={cn('relative flex items-center justify-center overflow-hidden bg-muted', className)}>
-			{content ?? (playMark ? null : <FileTypeIcon mimeType={hosted ? 'video/mp4' : mimeType} className={cn('opacity-70', compact ? 'size-3.5' : 'size-7')} />)}
+			{content ?? (playMark ? null : (
+				<FileTypeIcon
+					mimeType={hosted ? 'video/mp4' : mimeType}
+					className={cn(
+						isPdf ? 'text-red-500 dark:text-red-400' : 'opacity-70',
+						compact ? 'size-3.5' : 'size-7',
+					)}
+				/>
+			))}
 			{playMark ? (
 				<span data-slot="media-play" className="pointer-events-none absolute inset-0 flex items-center justify-center">
 					<span className={cn('flex items-center justify-center rounded-full bg-black/60 text-white shadow-md', compact ? 'size-4' : 'size-9')}>

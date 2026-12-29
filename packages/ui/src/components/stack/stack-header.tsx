@@ -61,7 +61,7 @@ export function StackHeader({ card, onClose, className, renderTitle }: StackHead
       className={cn(
         'flex shrink-0 items-center justify-between',
         'border-b border-border',
-        'px-4',
+        size === 'lg' ? 'px-6' : 'px-4',
         hasDescription ? styles.heightWithDesc : styles.height,
         className
       )}

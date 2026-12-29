@@ -14,6 +14,7 @@ import { SheetDescription, SheetHeader, SheetTitle } from '@constructive-io/ui/s
 import type { CellTypeRegistry } from '../cell-types/cell-type-registry';
 import { writeErrorMessages } from '../grid/feedback/write-errors';
 import type { SheetsOpenRecordRequest } from '../relations/relation-navigation';
+import { RecordDisplayOptionsProvider, useRecordDisplayOptions, type RecordMediaVariant } from './record-display-options';
 import { RecordField } from './record-field';
 import { recordFieldCell, recordLayout } from './record-layout';
 import type { RecordRelationSectionComponent } from './record-relation-section';
@@ -47,13 +48,48 @@ export interface RecordViewProps {
 	RelationSection: RecordRelationSectionComponent | null;
 	/** Surface container: `'sheet'` uses Base UI Sheet primitives; `'embedded'` uses plain semantic HTML for host drawers/stacks. */
 	surface?: 'sheet' | 'embedded';
+	/** Layout variant for single-image / Avatar media fields. */
+	mediaVariant?: RecordMediaVariant;
+	/** Show an interactive Banner / Square / Circle switcher for media fields. */
+	showMediaVariantToggle?: boolean;
 }
 
 function operationIssue(model: TableModel, operation: 'delete'): string | null {
 	return model.issues.find((issue) => issue.scope === 'operation' && issue.target === operation)?.message ?? null;
 }
 
-export function RecordView({ entry, registry, typeOverrides, mediaReason, navigation, onBack, onOpenRecord, onDeleted, onInvalidate, RelationSection, surface = 'sheet' }: RecordViewProps) {
+const MEDIA_VARIANTS: { value: RecordMediaVariant; label: string }[] = [
+	{ value: 'banner', label: 'Banner' },
+	{ value: 'square', label: 'Square' },
+	{ value: 'circle', label: 'Circle' },
+];
+
+export function RecordView({
+	entry,
+	registry,
+	typeOverrides,
+	mediaReason,
+	navigation,
+	onBack,
+	onOpenRecord,
+	onDeleted,
+	onInvalidate,
+	RelationSection,
+	surface = 'sheet',
+	mediaVariant: mediaVariantProp,
+	showMediaVariantToggle: showMediaVariantToggleProp,
+}: RecordViewProps) {
+	const displayOptions = useRecordDisplayOptions();
+	const [localMediaVariant, setLocalMediaVariant] = useState<RecordMediaVariant>(
+		mediaVariantProp ?? displayOptions.mediaVariant ?? displayOptions.avatarVariant ?? 'square',
+	);
+	const controlledVariant = mediaVariantProp ?? displayOptions.mediaVariant ?? displayOptions.avatarVariant;
+	const activeMediaVariant = controlledVariant ?? localMediaVariant;
+	const showMediaToggle = showMediaVariantToggleProp ?? displayOptions.showMediaVariantToggle ?? false;
+	const setMediaVariant = (next: RecordMediaVariant) => {
+		if (controlledVariant === undefined) setLocalMediaVariant(next);
+		displayOptions.onMediaVariantChange?.(next);
+	};
 	const data = useRecord(entry.tableName, entry.key);
 	const { model, record } = data;
 	const [confirmDelete, setConfirmDelete] = useState(false);
@@ -103,11 +139,11 @@ export function RecordView({ entry, registry, typeOverrides, mediaReason, naviga
 			{...(identity?.status === 'identified' && pageContext.record({
 				entity: identity.identity.tableName, id: rowIdentityToPageContextId(identity.identity), label: title, state: ['open'],
 			}))}
-			className='flex min-h-0 flex-1 flex-col gap-4'
+			className='flex min-h-0 flex-1 flex-col gap-5'
 		>
-			<HeaderTag className={surface === 'sheet' ? 'gap-2' : 'flex flex-col gap-2'}>
+			<HeaderTag className={surface === 'sheet' ? 'gap-2' : 'flex flex-col gap-2.5'}>
 				{/* Pulled up so its icons share a center line with the panel's close button. */}
-				<div className='-mt-1.5 flex items-center gap-1'>
+				<div className={displayOptions.inStackCard ? 'flex items-center gap-2' : '-mt-1.5 flex items-center gap-1'}>
 					{onBack ? (
 						// Less padding on the chevron side: the icon's own empty space already pads it.
 						<Button size='xs' variant='ghost' className='ps-1' onClick={onBack} aria-label='Back to the previous record'>
@@ -115,7 +151,11 @@ export function RecordView({ entry, registry, typeOverrides, mediaReason, naviga
 							Back
 						</Button>
 					) : null}
-					<span className='text-muted-foreground truncate text-xs font-medium'>{entry.tableName}</span>
+					{displayOptions.inStackCard ? (
+						<TitleTag className='text-foreground min-w-0 truncate text-base font-semibold'>{title}</TitleTag>
+					) : (
+						<span className='text-muted-foreground truncate text-xs font-medium'>{entry.tableName}</span>
+					)}
 					<div className='ms-auto flex items-center gap-1'>
 						{navigation ? (
 							<>
@@ -154,8 +194,30 @@ export function RecordView({ entry, registry, typeOverrides, mediaReason, naviga
 						</Button>
 					</div>
 				</div>
-				<TitleTag className={surface === 'sheet' ? 'break-words' : 'text-foreground text-base font-medium break-words'}>{title}</TitleTag>
+				{!displayOptions.inStackCard ? (
+					<TitleTag className={surface === 'sheet' ? 'break-words' : 'text-foreground text-base font-medium break-words'}>{title}</TitleTag>
+				) : null}
 				<DescriptionTag className='sr-only'>The fields and linked records of this {entry.tableName} record.</DescriptionTag>
+				{showMediaToggle ? (
+					<div className='flex items-center justify-between gap-2 pt-0.5'>
+						<span className='text-muted-foreground text-xs'>Media layout</span>
+						<div role='group' aria-label='Media layout' className='border-border inline-flex items-center gap-0.5 rounded-md border p-0.5'>
+							{MEDIA_VARIANTS.map(({ value, label }) => (
+								<Button
+									key={value}
+									type='button'
+									size='xs'
+									variant={activeMediaVariant === value ? 'secondary' : 'ghost'}
+									aria-pressed={activeMediaVariant === value}
+									className='h-6 px-2 text-xs'
+									onClick={() => setMediaVariant(value)}
+								>
+									{label}
+								</Button>
+							))}
+						</div>
+					</div>
+				) : null}
 				{deleteReason ? <p className='text-muted-foreground text-xs'>{deleteReason}</p> : null}
 				{confirmDelete ? (
 					// Confirmed inline: a second modal on top of the side panel would take the grid's focus.
@@ -213,53 +275,56 @@ export function RecordView({ entry, registry, typeOverrides, mediaReason, naviga
 			) : data.isMissing || !record || !model ? (
 				<p className='text-muted-foreground text-sm'>This record no longer exists. It may have been deleted.</p>
 			) : (
-				<div className='flex flex-col gap-4'>
-					{layout.map((item) =>
-						item.kind === 'field' ? (
-							<RecordField
-								key={item.field.name}
-								name={item.field.name}
-								label={item.field.label}
-								description={item.field.description}
-								column={item.field.column}
-								cellType={item.cellType}
-								readOnlyReason={item.readOnlyReason}
-								required={item.field.required}
-								value={record[item.field.name]}
-								cell={recordFieldCell(registry, model, item, record[item.field.name], readCellError(record, item.field.name) !== null)}
-								saving={item.field.name in data.pending}
-								error={data.errors[item.field.name] ?? null}
-								registry={registry}
-								table={model}
-								row={record}
-								rowIdentifier={identifier}
-								recordId={recordId}
-								onSave={(value, fromText) => data.saveField(item.field.column, value, { fromText })}
-								onCommitPatch={() => data.refetch()}
-								onInvalidate={() => {
-									data.refetch();
-									onInvalidate();
-								}}
-							/>
-						) : RelationSection ? (
-							<RelationSection
-								key={item.relation.fieldName}
-								table={model}
-								relation={item.relation}
-								row={record}
-								rowIdentifier={identifier}
-								isDraft={false}
-								readOnlyReason={item.readOnlyReason}
-								onCommitPatch={() => data.refetch()}
-								onInvalidateData={() => {
-									data.refetch();
-									onInvalidate();
-								}}
-								onOpenRecord={onOpenRecord}
-							/>
-						) : null,
-					)}
-				</div>
+				<RecordDisplayOptionsProvider mediaVariant={activeMediaVariant}>
+					<div className='flex flex-col gap-5'>
+						{layout.map((item) =>
+							item.kind === 'field' ? (
+								<RecordField
+									key={item.field.name}
+									name={item.field.name}
+									label={item.field.label}
+									description={item.field.description}
+									column={item.field.column}
+									cellType={item.cellType}
+									readOnlyReason={item.readOnlyReason}
+									required={item.field.required}
+									value={record[item.field.name]}
+									cell={recordFieldCell(registry, model, item, record[item.field.name], readCellError(record, item.field.name) !== null)}
+									saving={item.field.name in data.pending}
+									error={data.errors[item.field.name] ?? null}
+									registry={registry}
+									table={model}
+									row={record}
+									rowIdentifier={identifier}
+									recordId={recordId}
+									mediaVariant={activeMediaVariant}
+									onSave={(value, fromText) => data.saveField(item.field.column, value, { fromText })}
+									onCommitPatch={() => data.refetch()}
+									onInvalidate={() => {
+										data.refetch();
+										onInvalidate();
+									}}
+								/>
+							) : RelationSection ? (
+								<RelationSection
+									key={item.relation.fieldName}
+									table={model}
+									relation={item.relation}
+									row={record}
+									rowIdentifier={identifier}
+									isDraft={false}
+									readOnlyReason={item.readOnlyReason}
+									onCommitPatch={() => data.refetch()}
+									onInvalidateData={() => {
+										data.refetch();
+										onInvalidate();
+									}}
+									onOpenRecord={onOpenRecord}
+								/>
+							) : null,
+						)}
+					</div>
+				</RecordDisplayOptionsProvider>
 			)}
 
 		</div>

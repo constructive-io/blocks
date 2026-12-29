@@ -5,7 +5,7 @@ import {
 	type StorageObjectSummary,
 	type StorageTransport,
 } from '@constructive-io/data';
-import { FolderOpenIcon, LayoutGridIcon, Link2Icon, ListIcon, SearchIcon, UploadIcon } from 'lucide-react';
+import { FolderOpenIcon, Grid2x2Icon, Grid3x3Icon, LayoutDashboardIcon, LayoutGridIcon, Link2Icon, ListIcon, SearchIcon, UploadIcon, VideoIcon } from 'lucide-react';
 import * as React from 'react';
 
 import { cn } from '../../lib/utils';
@@ -21,7 +21,7 @@ import { Input } from '../input';
 import { BucketRail } from './bucket-rail';
 import type { ExternalLink } from './external-link';
 import { ExternalLinkForm } from './external-link-form';
-import { ObjectGrid, type ResolveObjectUrl } from './object-grid';
+import { ObjectGrid, type FilePickerGridVariant, type ResolveObjectUrl } from './object-grid';
 import { ObjectInspector } from './object-inspector';
 import { ObjectTable } from './object-table';
 import { ObjectSortMenu } from './object-toolbar';
@@ -57,10 +57,20 @@ export interface FilePickerProps {
 	onSelectLink?: (link: ExternalLink) => boolean | void;
 	/** Open a host-owned link editor instead of the inline link form. */
 	onOpenExternalLink?: () => void;
+	/** Open a host-owned link editor pre-focused on video links (Vimeo, Vimeo Pro, YouTube, direct video URLs). */
+	onOpenVideoLink?: () => void;
 	/** Preview URL for an image or video object that carries no `downloadUrl`. */
 	resolveObjectUrl?: ResolveObjectUrl;
 	/** The view the picker opens in. Default: `list`. */
 	defaultView?: FilePickerView;
+	/** Controlled grid layout variant when in grid view. */
+	gridVariant?: FilePickerGridVariant;
+	/** Initial grid layout variant when uncontrolled. Default: `'captioned'`. */
+	defaultGridVariant?: FilePickerGridVariant;
+	/** Called when the user switches grid layout variant. */
+	onGridVariantChange?: (variant: FilePickerGridVariant) => void;
+	/** Show the compact grid variant toggle (Overlay / Captioned / Masonry) in grid view. Default: `true`. */
+	showGridVariantToggle?: boolean;
 	/** Current object sort. */
 	sort: ObjectSort;
 	onSortChange: (sort: ObjectSort) => void;
@@ -113,8 +123,13 @@ export function FilePicker({
 	onObjectDragStart,
 	onSelectLink,
 	onOpenExternalLink,
+	onOpenVideoLink,
 	resolveObjectUrl,
 	defaultView = 'list',
+	gridVariant,
+	defaultGridVariant = 'captioned',
+	onGridVariantChange,
+	showGridVariantToggle = true,
 	sort,
 	onSortChange,
 	query,
@@ -138,8 +153,17 @@ export function FilePicker({
 	confirmLabel,
 	className,
 }: FilePickerProps) {
-	const [panel, setPanel] = React.useState<'upload' | 'link' | null>(null);
+	const [panel, setPanel] = React.useState<'upload' | 'link' | 'video-link' | null>(null);
 	const [view, setView] = React.useState<FilePickerView>(defaultView);
+	const [internalGridVariant, setInternalGridVariant] = React.useState<FilePickerGridVariant>(defaultGridVariant);
+	const activeGridVariant = gridVariant ?? internalGridVariant;
+	const setGridVariant = React.useCallback(
+		(next: FilePickerGridVariant) => {
+			if (gridVariant === undefined) setInternalGridVariant(next);
+			onGridVariantChange?.(next);
+		},
+		[gridVariant, onGridVariantChange],
+	);
 	const [types, setTypes] = React.useState<FileTypeFilter[]>([]);
 
 	const activeBucket = React.useMemo(
@@ -254,6 +278,28 @@ export function FilePicker({
 								/>
 							</div>
 							<ObjectSortMenu sort={sort} onSortChange={onSortChange} />
+							{view === 'grid' && showGridVariantToggle ? (
+								<div className="flex items-center gap-0.5 rounded-md border border-border p-0.5" role="group" aria-label="Grid layout">
+									{([
+										['overlay', 'Overlay grid', Grid2x2Icon],
+										['captioned', 'Captioned grid', Grid3x3Icon],
+										['masonry', 'Masonry grid', LayoutDashboardIcon],
+									] as const).map(([value, label, Icon]) => (
+										<Button
+											key={value}
+											type="button"
+											size="icon-xs"
+											variant={activeGridVariant === value ? 'secondary' : 'ghost'}
+											aria-label={label}
+											title={label}
+											aria-pressed={activeGridVariant === value}
+											onClick={() => setGridVariant(value)}
+										>
+											<Icon aria-hidden="true" className="size-3.5" />
+										</Button>
+									))}
+								</div>
+							) : null}
 							<div className="flex items-center gap-0.5 rounded-md border border-border p-0.5" role="group" aria-label="View">
 								{([['grid', 'Grid view', LayoutGridIcon], ['list', 'List view', ListIcon]] as const).map(([value, label, Icon]) => (
 									<Button
@@ -316,6 +362,22 @@ export function FilePicker({
 										Use external link
 									</Button>
 								) : null}
+								{onSelectLink || onOpenVideoLink || onOpenExternalLink ? (
+									<Button
+										type="button"
+										size="sm"
+										variant={panel === 'video-link' ? 'secondary' : 'outline'}
+										aria-expanded={onOpenVideoLink || (!onSelectLink && onOpenExternalLink) ? undefined : panel === 'video-link'}
+										onClick={
+											onOpenVideoLink
+											?? (!onSelectLink && onOpenExternalLink ? onOpenExternalLink : () => setPanel((prev) => (prev === 'video-link' ? null : 'video-link')))
+										}
+										className="h-8 gap-1.5 text-xs"
+									>
+										<VideoIcon className="size-3.5" aria-hidden="true" />
+										Add video link
+									</Button>
+								) : null}
 							</div>
 						</div>
 					</div>
@@ -337,6 +399,11 @@ export function FilePicker({
 							<ExternalLinkForm onSubmit={onSelectLink} />
 						</div>
 					) : null}
+					{panel === 'video-link' && onSelectLink && !onOpenVideoLink ? (
+						<div className="border-b border-border bg-muted/20 p-3">
+							<ExternalLinkForm mode="video" onSubmit={onSelectLink} />
+						</div>
+					) : null}
 
 					<div className="min-h-0 flex-1 overflow-auto p-2">
 						{view === 'grid' ? (
@@ -346,6 +413,7 @@ export function FilePicker({
 								onToggle={handleOpenObject}
 								onObjectDragStart={onObjectDragStart}
 								resolveUrl={resolveObjectUrl}
+								variant={activeGridVariant}
 								isLoading={isLoading}
 								emptyLabel={emptyLabel}
 							/>
@@ -384,11 +452,17 @@ export function FilePicker({
 									: 'Select a file'
 								: `${selectedObjects.length} ${selectedObjects.length === 1 ? 'file' : 'files'} selected`}
 						</span>
-						<Button type="button" size="sm" disabled={selectedObjects.length === 0} onClick={handleConfirm}>
+						<Button
+							type="button"
+							size="sm"
+							className="border-foreground bg-foreground text-background hover:border-foreground/90 hover:bg-foreground/90 disabled:border-border disabled:bg-muted disabled:text-muted-foreground"
+							disabled={selectedObjects.length === 0}
+							onClick={handleConfirm}
+						>
 							{resolvedConfirmLabel}
 						</Button>
 						{cancel ? (
-							<Button type="button" size="sm" variant="ghost" onClick={cancel}>
+							<Button type="button" size="sm" variant="outline" onClick={cancel}>
 								Cancel
 							</Button>
 						) : null}
@@ -435,7 +509,12 @@ export interface StorageFilePickerProps {
 	/** Offers "Use external link"; the dialog closes on use unless `keepSelectionOnConfirm`. */
 	onSelectLink?: FilePickerProps['onSelectLink'];
 	onOpenExternalLink?: FilePickerProps['onOpenExternalLink'];
+	onOpenVideoLink?: FilePickerProps['onOpenVideoLink'];
 	defaultView?: FilePickerView;
+	gridVariant?: FilePickerGridVariant;
+	defaultGridVariant?: FilePickerGridVariant;
+	onGridVariantChange?: (variant: FilePickerGridVariant) => void;
+	showGridVariantToggle?: boolean;
 	/** Cancel an inline picker. */
 	onCancel?: () => void;
 	/** Keep the selection when the host owns dismissal (e.g. while saving). */
@@ -505,7 +584,12 @@ export function StorageFilePicker({
 	onObjectDragStart,
 	onSelectLink,
 	onOpenExternalLink,
+	onOpenVideoLink,
 	defaultView,
+	gridVariant,
+	defaultGridVariant,
+	onGridVariantChange,
+	showGridVariantToggle,
 	onCancel,
 	keepSelectionOnConfirm = false,
 	onError,
@@ -759,8 +843,13 @@ export function StorageFilePicker({
 			onObjectDragStart={onObjectDragStart}
 			onSelectLink={onSelectLink ? handleSelectLink : undefined}
 			onOpenExternalLink={onOpenExternalLink}
+			onOpenVideoLink={onOpenVideoLink}
 			resolveObjectUrl={resolveObjectUrl}
 			defaultView={defaultView}
+			gridVariant={gridVariant}
+			defaultGridVariant={defaultGridVariant}
+			onGridVariantChange={onGridVariantChange}
+			showGridVariantToggle={showGridVariantToggle}
 			sort={sort}
 			onSortChange={setSort}
 			query={query}
