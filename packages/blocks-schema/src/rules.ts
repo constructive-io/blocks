@@ -939,17 +939,27 @@ function runComputedPass(
 	computedNodes: UINode[],
 	values: Record<string, unknown>,
 	fallbackScope?: Record<string, unknown>,
-): boolean {
-	let changed = false;
+): string[] {
+	const changed: string[] = [];
 	for (const node of computedNodes) {
 		const name = node.props.name as string;
 		const nextVal = evaluateComputed(node.props.computed as ComputedExpression, values, fallbackScope);
 		if (!valuesEqual(values[name], nextVal)) {
 			values[name] = nextVal;
-			changed = true;
+			changed.push(name);
 		}
 	}
 	return changed;
+}
+
+function matchesChangedPath(dep: string, changedSet: Set<string>): boolean {
+	if (changedSet.has(dep)) return true;
+	for (const changed of changedSet) {
+		if (dep.startsWith(`${changed}.`) || changed.startsWith(`${dep}.`)) {
+			return true;
+		}
+	}
+	return false;
 }
 
 /**
@@ -977,7 +987,8 @@ export interface ApplyReactiveRulesOptions {
  * Apply a single field change and propagate all declarative reactive rules:
  * 1. `dependsOn` / `resetWhen` clears or resets dependent fields (at most once
  *    per field per edit — cycle-safe).
- * 2. `computed` expressions recalculate in topological order (bounded passes —
+ * 2. `computed` expressions recalculate in topological order and feed any
+ *    changed computed field back into dependent resets (bounded passes —
  *    cycle-safe).
  */
 export function applyReactiveRules(
@@ -996,14 +1007,15 @@ export function applyReactiveRules(
 			fieldNodes.push(node);
 		}
 	}
+	const computedNodes = orderedComputedNodes(root);
 
-	// 1. Propagate dependsOn & resetWhen resets with per-field visited guard.
 	const changedSet = new Set<string>([changedField]);
 	const resetApplied = new Set<string>([changedField]);
 
 	for (let pass = 0; pass < maxIterations; pass++) {
 		const newlyChanged: string[] = [];
 
+		// 1. Propagate dependsOn & resetWhen resets with per-field visited guard.
 		for (const node of fieldNodes) {
 			const name = node.props.name as string;
 			if (resetApplied.has(name)) continue;
@@ -1014,14 +1026,14 @@ export function applyReactiveRules(
 			const resetWhen = node.props.resetWhen as RuleCondition | ResetRule | undefined;
 			const resetCond = resetConditionOf(resetWhen);
 
-			const upstreamChanged = dependsOn.some((dep) => changedSet.has(dep));
+			const upstreamChanged = dependsOn.some((dep) => matchesChangedPath(dep, changedSet));
 			let shouldReset = false;
 
 			if (upstreamChanged && !resetCond) {
 				shouldReset = true;
 			} else if (resetCond) {
 				const condDeps = collectConditionDependencies(resetCond);
-				const relevantChanged = upstreamChanged || condDeps.some((dep) => changedSet.has(dep));
+				const relevantChanged = upstreamChanged || condDeps.some((dep) => matchesChangedPath(dep, changedSet));
 				if (relevantChanged && evaluateCondition(resetCond, next, fallbackScope)) {
 					shouldReset = true;
 				}
@@ -1041,16 +1053,16 @@ export function applyReactiveRules(
 			}
 		}
 
+		// 2. Recompute derived fields in topological order and feed changes into subsequent passes.
+		if (computedNodes.length > 0) {
+			const computedChanged = runComputedPass(computedNodes, next, fallbackScope);
+			for (const field of computedChanged) {
+				newlyChanged.push(field);
+			}
+		}
+
 		if (newlyChanged.length === 0) break;
 		for (const field of newlyChanged) changedSet.add(field);
-	}
-
-	// 2. Recompute derived fields in topological order (bounded passes for cycles).
-	const computedNodes = orderedComputedNodes(root);
-	if (computedNodes.length > 0) {
-		for (let pass = 0; pass < maxIterations; pass++) {
-			if (!runComputedPass(computedNodes, next, fallbackScope)) break;
-		}
 	}
 
 	return next;
