@@ -31,6 +31,8 @@ export interface IntegrationsCatalogCardProps
 	connectedIds?: readonly string[];
 	/** Optional map of provider ID → connected account identifier (email/handle) for OAuth cards. */
 	connectedAccounts?: Record<string, string>;
+	/** Optional map of provider ID → saved initial field values hydrated into config cards. */
+	initialValuesByProvider?: Record<string, Record<string, unknown>>;
 	card?: CardInjectedProps['card'];
 	onConfigure?: (provider: IntegrationProvider) => void;
 	googleFonts?: Omit<GoogleFontsIntegrationCardProps, 'compactHeader' | 'provider'>;
@@ -57,6 +59,7 @@ function IntegrationList({
 	providers = DEFAULT_INTEGRATIONS,
 	connectedIds = emptyConnectedIds,
 	connectedAccounts,
+	initialValuesByProvider,
 	card,
 	onConnect,
 	onOAuthConnect,
@@ -145,6 +148,7 @@ function IntegrationList({
 					provider,
 					connected: connected.has(provider.id),
 					connectedAccount: connectedAccounts?.[provider.id],
+					initialValues: initialValuesByProvider?.[provider.id],
 					blockRegistry,
 					customBlocks,
 					googleFonts,
@@ -241,6 +245,7 @@ export function IntegrationsCatalogCard({
 	providers = DEFAULT_INTEGRATIONS,
 	connectedIds = emptyConnectedIds,
 	connectedAccounts,
+	initialValuesByProvider,
 	card,
 	onConnect,
 	onOAuthConnect,
@@ -291,6 +296,7 @@ export function IntegrationsCatalogCard({
 				providers,
 				connectedIds,
 				connectedAccounts,
+				initialValuesByProvider,
 				onConnect,
 				onOAuthConnect,
 				onDisconnect,
@@ -306,6 +312,7 @@ export function IntegrationsCatalogCard({
 		providers,
 		connectedIds,
 		connectedAccounts,
+		initialValuesByProvider,
 		onConnect,
 		onOAuthConnect,
 		onDisconnect,
@@ -339,6 +346,7 @@ export function IntegrationsCatalogCard({
 				providers,
 				connectedIds,
 				connectedAccounts,
+				initialValuesByProvider,
 				onConnect,
 				onOAuthConnect,
 				onDisconnect,
@@ -361,6 +369,7 @@ export function IntegrationsCatalogCard({
 						providers,
 						connectedIds,
 						connectedAccounts,
+						initialValuesByProvider,
 						card,
 						onConnect,
 						onOAuthConnect,
@@ -401,6 +410,7 @@ export function IntegrationsCatalogCard({
 					providers,
 					connectedIds,
 					connectedAccounts,
+					initialValuesByProvider,
 					card,
 					onConnect,
 					onOAuthConnect,

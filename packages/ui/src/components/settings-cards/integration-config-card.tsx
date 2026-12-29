@@ -12,6 +12,7 @@ import {
 	type IntegrationCustomBlockRegistry,
 } from './integration-document-renderer';
 import {
+	isOAuthDocument,
 	prepareDocumentForConnectionState,
 	resolveIntegrationDocument,
 } from './integration-schemas';
@@ -102,11 +103,13 @@ export function IntegrationConfigCard({
 	);
 	const registry = useMemo(() => createIntegrationBlockRegistry(blockRegistry), [blockRegistry]);
 
+	const isOAuth = useMemo(() => isOAuthDocument(preparedDocument), [preparedDocument]);
 	const mergedInitialValues = useMemo(() => {
+		if (connected) return initialValues;
 		const webhookDefaults = collectWebhookEventDefaults(preparedDocument);
 		if (Object.keys(webhookDefaults).length === 0) return initialValues;
 		return { ...webhookDefaults, ...initialValues };
-	}, [preparedDocument, initialValues]);
+	}, [preparedDocument, initialValues, connected]);
 
 	const handleSubmit = useCallback(
 		async (values: Record<string, unknown>) => {
@@ -162,7 +165,7 @@ export function IntegrationConfigCard({
 			pending,
 			error,
 			saved,
-			canConnect: Boolean(onConnect || onOAuthConnect),
+			canConnect: isOAuth ? Boolean(onOAuthConnect || onConnect) : Boolean(onConnect),
 			onConnect,
 			onDisconnect: handleDisconnect,
 			onCancel: cancelAction,
@@ -178,6 +181,7 @@ export function IntegrationConfigCard({
 			pending,
 			error,
 			saved,
+			isOAuth,
 			onConnect,
 			onOAuthConnect,
 			handleDisconnect,
