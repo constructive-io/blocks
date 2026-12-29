@@ -74,3 +74,15 @@ export interface SettingsChoice {
 	value: string;
 	label: string;
 }
+
+export interface GoogleFontItem {
+	family: string;
+	spec: string;
+	stylesCount: number;
+	enabled: boolean;
+}
+
+export interface GoogleFontsValue {
+	enabled: boolean;
+	fonts: readonly GoogleFontItem[];
+}

@@ -1,0 +1,328 @@
+import type { GoogleFontItem } from './types';
+
+export interface ParsedGoogleFont {
+	family: string;
+	spec: string;
+	stylesCount: number;
+}
+
+const GOOGLE_FONTS_HOSTS = new Set(['fonts.googleapis.com']);
+const PLAIN_FAMILY_PATTERN = /^[A-Za-z0-9][A-Za-z0-9\s-]{0,79}$/;
+
+function decodeHtmlEntities(input: string): string {
+	return input
+		.replace(/&amp;/gi, '&')
+		.replace(/&quot;/gi, '"')
+		.replace(/&#39;|&apos;/gi, "'");
+}
+
+function normalizeFamilyName(raw: string): string {
+	return raw.replace(/\+/g, ' ').replace(/\s+/g, ' ').trim();
+}
+
+function encodeFamilyName(family: string): string {
+	return encodeURIComponent(family).replace(/%20/g, '+');
+}
+
+function parseCss2FamilyParam(param: string): ParsedGoogleFont | null {
+	const colonIndex = param.indexOf(':');
+	const rawFamily = colonIndex === -1 ? param : param.slice(0, colonIndex);
+	const rawAxes = colonIndex === -1 ? '' : param.slice(colonIndex + 1).trim();
+	const family = normalizeFamilyName(rawFamily);
+	if (!family || !PLAIN_FAMILY_PATTERN.test(family)) return null;
+
+	if (!rawAxes) {
+		return {
+			family,
+			spec: encodeFamilyName(family),
+			stylesCount: 1,
+		};
+	}
+
+	const atIndex = rawAxes.indexOf('@');
+	const tuplesPart = atIndex === -1 ? '' : rawAxes.slice(atIndex + 1).trim();
+	const tuples = tuplesPart
+		? tuplesPart.split(';').map((entry) => entry.trim()).filter(Boolean)
+		: [];
+	const stylesCount = Math.max(1, tuples.length);
+
+	return {
+		family,
+		spec: `${encodeFamilyName(family)}:${rawAxes}`,
+		stylesCount,
+	};
+}
+
+function parseCss1Variant(token: string): { ital: 0 | 1; weight: number } | null {
+	const cleaned = token.trim().toLowerCase();
+	if (!cleaned) return null;
+	if (cleaned === 'regular' || cleaned === 'r') return { ital: 0, weight: 400 };
+	if (cleaned === 'italic' || cleaned === 'i') return { ital: 1, weight: 400 };
+	if (cleaned === 'bold' || cleaned === 'b') return { ital: 0, weight: 700 };
+	if (cleaned === 'bolditalic' || cleaned === 'bi') return { ital: 1, weight: 700 };
+
+	const match = /^(\d{3})(i|italic)?$/.exec(cleaned);
+	if (!match) return null;
+	const weight = Number(match[1]);
+	if (!Number.isFinite(weight) || weight < 100 || weight > 1000) return null;
+	return { ital: match[2] ? 1 : 0, weight };
+}
+
+function parseCss1FamilyParam(param: string): ParsedGoogleFont[] {
+	const results: ParsedGoogleFont[] = [];
+	for (const segment of param.split('|')) {
+		const trimmed = segment.trim();
+		if (!trimmed) continue;
+		const colonIndex = trimmed.indexOf(':');
+		const rawFamily = colonIndex === -1 ? trimmed : trimmed.slice(0, colonIndex);
+		const rawVariants = colonIndex === -1 ? '' : trimmed.slice(colonIndex + 1).trim();
+		const family = normalizeFamilyName(rawFamily);
+		if (!family || !PLAIN_FAMILY_PATTERN.test(family)) continue;
+
+		if (!rawVariants) {
+			results.push({
+				family,
+				spec: encodeFamilyName(family),
+				stylesCount: 1,
+			});
+			continue;
+		}
+
+		const variantTokens = rawVariants.split(',').map((token) => token.trim()).filter(Boolean);
+		const parsedVariants = variantTokens
+			.map(parseCss1Variant)
+			.filter((entry): entry is { ital: 0 | 1; weight: number } => entry !== null);
+
+		if (parsedVariants.length === 0) {
+			results.push({
+				family,
+				spec: encodeFamilyName(family),
+				stylesCount: Math.max(1, variantTokens.length),
+			});
+			continue;
+		}
+
+		// Deduplicate and sort tuples in Google Fonts CSS2 required order (ital ASC, weight ASC).
+		const seen = new Set<string>();
+		const unique = parsedVariants
+			.filter((entry) => {
+				const key = `${entry.ital},${entry.weight}`;
+				if (seen.has(key)) return false;
+				seen.add(key);
+				return true;
+			})
+			.sort((a, b) => (a.ital - b.ital) || (a.weight - b.weight));
+
+		const hasItalic = unique.some((entry) => entry.ital === 1);
+		const axisSpec = hasItalic
+			? `ital,wght@${unique.map((entry) => `${entry.ital},${entry.weight}`).join(';')}`
+			: `wght@${unique.map((entry) => String(entry.weight)).join(';')}`;
+
+		results.push({
+			family,
+			spec: `${encodeFamilyName(family)}:${axisSpec}`,
+			stylesCount: unique.length,
+		});
+	}
+	return results;
+}
+
+function parseGoogleFontsUrl(rawUrl: string): ParsedGoogleFont[] {
+	const normalized = rawUrl.trim().startsWith('//') ? `https:${rawUrl.trim()}` : rawUrl.trim();
+	let url: URL;
+	try {
+		url = new URL(normalized);
+	} catch {
+		return [];
+	}
+
+	if (!GOOGLE_FONTS_HOSTS.has(url.hostname.toLowerCase())) {
+		return [];
+	}
+
+	const pathname = url.pathname.replace(/\/+$/, '');
+	const isCss2 = pathname === '/css2';
+	const isCss1 = pathname === '/css';
+	if (!isCss2 && !isCss1) return [];
+
+	const familyParams = url.searchParams.getAll('family');
+	if (familyParams.length === 0) return [];
+
+	const parsed: ParsedGoogleFont[] = [];
+	for (const param of familyParams) {
+		if (isCss2) {
+			const item = parseCss2FamilyParam(param);
+			if (item) parsed.push(item);
+		} else {
+			parsed.push(...parseCss1FamilyParam(param));
+		}
+	}
+	return parsed;
+}
+
+function extractCandidateUrls(snippet: string): string[] {
+	const urls: string[] = [];
+	const decoded = decodeHtmlEntities(snippet);
+
+	// 1. href="..." or href='...' inside <link> tags
+	const hrefRegex = /href\s*=\s*(?:"([^"]+)"|'([^']+)')/gi;
+	for (const match of decoded.matchAll(hrefRegex)) {
+		const candidate = match[1] ?? match[2];
+		if (candidate) urls.push(candidate.trim());
+	}
+
+	// 2. @import url(...) or @import "..."
+	const importUrlRegex = /@import\s+(?:url\(\s*(?:"([^"]+)"|'([^']+)'|([^)\s]+))\s*\)|"([^"]+)"|'([^']+)')/gi;
+	for (const match of decoded.matchAll(importUrlRegex)) {
+		const candidate = match[1] ?? match[2] ?? match[3] ?? match[4] ?? match[5];
+		if (candidate) urls.push(candidate.trim());
+	}
+
+	// 3. Bare Google Fonts URLs
+	if (urls.length === 0) {
+		const bareUrlRegex = /(?:https?:)?\/\/fonts\.googleapis\.com\/css2?\?[^\s"'<>)]+/gi;
+		for (const match of decoded.matchAll(bareUrlRegex)) {
+			if (match[0]) urls.push(match[0].trim());
+		}
+	}
+
+	return urls;
+}
+
+function dedupeParsedFonts(fonts: readonly ParsedGoogleFont[]): ParsedGoogleFont[] {
+	const byKey = new Map<string, ParsedGoogleFont>();
+	for (const font of fonts) {
+		const key = font.family.toLowerCase();
+		const existing = byKey.get(key);
+		if (!existing) {
+			byKey.set(key, font);
+		} else if (font.stylesCount > existing.stylesCount || (font.spec.includes(':') && !existing.spec.includes(':'))) {
+			byKey.set(key, font);
+		}
+	}
+	return Array.from(byKey.values());
+}
+
+/**
+ * Parse a Google Fonts snippet into structured font family entries.
+ * Supports:
+ * - CSS2 `<link href="https://fonts.googleapis.com/css2?family=...">` (including multi-link embed blocks)
+ * - Legacy CSS1 `<link href="http://fonts.googleapis.com/css?family=...">`
+ * - CSS `@import url(...)` rules (with or without `<style>`)
+ * - Bare Google Fonts URLs
+ * - Plain font family names (comma or newline separated)
+ */
+export function parseGoogleFontsSnippet(snippet: string): ParsedGoogleFont[] {
+	const trimmed = snippet.trim();
+	if (!trimmed) return [];
+
+	const candidateUrls = extractCandidateUrls(trimmed);
+	if (candidateUrls.length > 0) {
+		const fromUrls: ParsedGoogleFont[] = [];
+		for (const url of candidateUrls) {
+			fromUrls.push(...parseGoogleFontsUrl(url));
+		}
+		return dedupeParsedFonts(fromUrls);
+	}
+
+	// Reject non-Google-Fonts HTML, CSS rules, or URLs instead of treating them as plain family names.
+	if (/[<>={};/@]/.test(trimmed) || /https?:/i.test(trimmed)) {
+		return [];
+	}
+
+	const plainFonts: ParsedGoogleFont[] = [];
+	for (const segment of trimmed.split(/[,\n]+/)) {
+		const family = normalizeFamilyName(segment.replace(/^["']|["']$/g, ''));
+		if (!family || !PLAIN_FAMILY_PATTERN.test(family)) continue;
+		plainFonts.push({
+			family,
+			spec: encodeFamilyName(family),
+			stylesCount: 1,
+		});
+	}
+
+	return dedupeParsedFonts(plainFonts);
+}
+
+/**
+ * Merge newly parsed Google Fonts into an existing list, preserving existing
+ * fonts and their enabled states while avoiding case-insensitive duplicates.
+ */
+export function mergeGoogleFonts(
+	existing: readonly GoogleFontItem[],
+	incoming: readonly ParsedGoogleFont[],
+	defaultEnabled = true,
+): GoogleFontItem[] {
+	const result = existing.map((item) => ({ ...item }));
+	const indexByKey = new Map<string, number>();
+	result.forEach((item, index) => {
+		indexByKey.set(item.family.toLowerCase(), index);
+	});
+
+	for (const next of dedupeParsedFonts(incoming)) {
+		const key = next.family.toLowerCase();
+		const existingIndex = indexByKey.get(key);
+		if (existingIndex === undefined) {
+			indexByKey.set(key, result.length);
+			result.push({
+				family: next.family,
+				spec: next.spec,
+				stylesCount: next.stylesCount,
+				enabled: defaultEnabled,
+			});
+		} else {
+			const current = result[existingIndex];
+			if (next.stylesCount > current.stylesCount || (next.spec.includes(':') && !current.spec.includes(':'))) {
+				result[existingIndex] = {
+					...current,
+					spec: next.spec,
+					stylesCount: next.stylesCount,
+				};
+			}
+		}
+	}
+
+	return result;
+}
+
+/**
+ * Build a Google Fonts CSS2 stylesheet URL for the provided font specs.
+ */
+export function buildGoogleFontsStylesheetUrl(fonts: readonly Pick<GoogleFontItem, 'spec'>[]): string | null {
+	const specs = fonts.map((font) => font.spec.trim()).filter(Boolean);
+	if (specs.length === 0) return null;
+	return `https://fonts.googleapis.com/css2?${specs.map((spec) => `family=${spec}`).join('&')}&display=swap`;
+}
+
+/**
+ * Inject, update, or remove a managed Google Fonts `<link rel="stylesheet">`
+ * element in `document.head`.
+ */
+export function syncGoogleFontsStylesheetLink(
+	linkKey: string,
+	href: string | null,
+	doc: Document | undefined = typeof document !== 'undefined' ? document : undefined,
+): HTMLLinkElement | null {
+	if (!doc?.head) return null;
+	const selector = `link[data-constructive-google-fonts="${linkKey}"]`;
+	const existing = doc.head.querySelector<HTMLLinkElement>(selector);
+
+	if (!href) {
+		existing?.remove();
+		return null;
+	}
+
+	if (existing) {
+		if (existing.getAttribute('href') !== href) {
+			existing.setAttribute('href', href);
+		}
+		return existing;
+	}
+
+	const link = doc.createElement('link');
+	link.rel = 'stylesheet';
+	link.href = href;
+	link.setAttribute('data-constructive-google-fonts', linkKey);
+	doc.head.appendChild(link);
+	return link;
+}

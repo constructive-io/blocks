@@ -16,6 +16,10 @@ import { useOptionalCardStack } from '../stack/stack-context';
 import type { CardInjectedProps } from '../stack/stack.types';
 
 import { DEFAULT_INTEGRATIONS } from './default-integrations';
+import {
+	GoogleFontsIntegrationCard,
+	type GoogleFontsIntegrationCardProps,
+} from './google-fonts-integration-card';
 import { IntegrationConfigCard, type IntegrationConfigCardProps } from './integration-config-card';
 import { IntegrationIconBadge } from './integration-icons';
 import type { IntegrationProvider } from './types';
@@ -25,10 +29,15 @@ export interface IntegrationsCatalogCardProps extends Pick<IntegrationConfigCard
 	connectedIds?: readonly string[];
 	card?: CardInjectedProps['card'];
 	onConfigure?: (provider: IntegrationProvider) => void;
+	googleFonts?: Omit<GoogleFontsIntegrationCardProps, 'compactHeader' | 'provider'>;
 }
 
 function StackedIntegrationConfigCard({ card, ...props }: IntegrationConfigCardProps & CardInjectedProps) {
 	return <IntegrationConfigCard {...props} compactHeader onComplete={card.close} />;
+}
+
+function StackedGoogleFontsCard({ card: _card, ...props }: GoogleFontsIntegrationCardProps & CardInjectedProps) {
+	return <GoogleFontsIntegrationCard {...props} compactHeader />;
 }
 
 const emptyConnectedIds: readonly string[] = [];
@@ -44,6 +53,7 @@ function IntegrationList({
 	onConnect,
 	onDisconnect,
 	onConfigure,
+	googleFonts,
 	connectedOnly = false,
 }: IntegrationListProps) {
 	const [search, setSearch] = useState('');
@@ -70,6 +80,21 @@ function IntegrationList({
 		if (onConfigure) {
 			onConfigure(provider);
 		} else if (card) {
+			if (provider.id === 'google-fonts') {
+				card.push({
+					id: `integration-${provider.id}`,
+					title: provider.name,
+					description: 'Free fonts library',
+					icon: <IntegrationIconBadge provider={provider} bare />,
+					headerSize: 'lg',
+					Component: StackedGoogleFontsCard,
+					props: {
+						provider,
+						...googleFonts,
+					},
+				});
+				return;
+			}
 			card.push({
 				id: `integration-${provider.id}`,
 				title: `${connected.has(provider.id) ? 'Manage' : 'Connect'} ${provider.name}`,
@@ -175,10 +200,12 @@ export function IntegrationsCatalogCard({
 	onConnect,
 	onDisconnect,
 	onConfigure,
+	googleFonts,
 }: IntegrationsCatalogCardProps) {
 	const [showingMine, setShowingMine] = useState(false);
 	const stack = useOptionalCardStack();
 	const mineCardId = card ? `${card.id}-mine` : undefined;
+	const googleFontsCardId = 'integration-google-fonts';
 	const connectedCount = providers.filter((provider) => connectedIds.includes(provider.id)).length;
 
 	useEffect(() => {
@@ -189,9 +216,18 @@ export function IntegrationsCatalogCard({
 				onConnect,
 				onDisconnect,
 				onConfigure,
+				googleFonts,
 			});
 		}
-	}, [mineCardId, stack, providers, connectedIds, onConnect, onDisconnect, onConfigure]);
+	}, [mineCardId, stack, providers, connectedIds, onConnect, onDisconnect, onConfigure, googleFonts]);
+
+	useEffect(() => {
+		if (googleFonts && stack?.has(googleFontsCardId)) {
+			stack.updateProps<GoogleFontsIntegrationCardProps>(googleFontsCardId, {
+				...googleFonts,
+			});
+		}
+	}, [stack, googleFonts]);
 
 	function openMyIntegrations() {
 		if (!card) {
@@ -205,7 +241,7 @@ export function IntegrationsCatalogCard({
 			icon: <RiPlugLine className="size-5" />,
 			headerSize: 'lg',
 			Component: MyIntegrationsCard,
-			props: { providers, connectedIds, onConnect, onDisconnect, onConfigure },
+			props: { providers, connectedIds, onConnect, onDisconnect, onConfigure, googleFonts },
 		});
 	}
 
@@ -216,7 +252,7 @@ export function IntegrationsCatalogCard({
 					<RiArrowLeftLine aria-hidden="true" /> Back to all integrations
 				</Button>
 				<IntegrationList
-					{...{ providers, connectedIds, card, onConnect, onDisconnect, onConfigure }}
+					{...{ providers, connectedIds, card, onConnect, onDisconnect, onConfigure, googleFonts }}
 					connectedOnly
 				/>
 			</div>
@@ -244,7 +280,7 @@ export function IntegrationsCatalogCard({
 				</span>
 			</Button>
 			<IntegrationList
-				{...{ providers, connectedIds, card, onConnect, onDisconnect, onConfigure }}
+				{...{ providers, connectedIds, card, onConnect, onDisconnect, onConfigure, googleFonts }}
 			/>
 		</div>
 	);

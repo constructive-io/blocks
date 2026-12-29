@@ -59,7 +59,7 @@ export const DEFAULT_INTEGRATIONS = [
 	{ id: 'google-analytics', name: 'Google Analytics', description: 'Measure site traffic and visitor activity.', category: 'Analytics & Site' },
 	{ id: 'google-tag-manager', name: 'Google Tag Manager', description: 'Manage site tags and tracking scripts.', category: 'Analytics & Site' },
 	{ id: 'google-search-console', name: 'Google Search Console', description: 'Monitor your site’s visibility in Google Search.', category: 'Analytics & Site', icon: 'google' },
-	{ id: 'google-fonts', name: 'Google Fonts', description: 'Use fonts from Google’s open font library.', category: 'Analytics & Site' },
+	{ id: 'google-fonts', name: 'Google Fonts', description: 'Free fonts library', category: 'Analytics & Site', docsUrl: 'https://fonts.google.com' },
 	{ id: 'prometheus', name: 'Prometheus', description: 'Collect and query operational metrics.', category: 'Analytics & Site' },
 	{ id: 'grafana', name: 'Grafana', description: 'Visualize metrics and monitor your services.', category: 'Analytics & Site' },
 	{ id: 'cloudflare-turnstile', name: 'Cloudflare Turnstile', description: 'Protect forms from automated submissions.', category: 'Analytics & Site' },

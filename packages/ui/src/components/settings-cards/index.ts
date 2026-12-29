@@ -2,6 +2,8 @@
 
 export * from './types';
 export * from './default-integrations';
+export * from './google-fonts';
+export * from './google-fonts-integration-card';
 export * from './integration-icons';
 export * from './integration-config-card';
 export * from './integrations-catalog-card';
