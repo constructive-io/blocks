@@ -7,9 +7,12 @@ import { useControllableState } from '../../lib/use-controllable-state';
 import { cn } from '../../lib/utils';
 import { Button } from '../button';
 import { Input } from '../input';
-import { PhoneInput, type PhoneCountry } from '../phone-input';
+import type { PhoneCountry } from '../phone-input';
 import { Spinner } from '../spinner';
 import { OtpInput } from './otp-input';
+
+// Loaded on demand so email-only hosts never need the optional `react-phone-number-input` peer.
+const PhoneInput = React.lazy(() => import('../phone-input').then((module) => ({ default: module.PhoneInput })));
 
 export type ContactVerificationChannel = 'sms' | 'email';
 export type ContactVerificationStatus = 'idle' | 'sending' | 'sent' | 'verifying' | 'verified';
@@ -167,7 +170,8 @@ export function ContactVerification({
 				>
 					<div className="min-w-48 flex-1">
 						{channel === 'sms' ? (
-							<PhoneInput
+							<React.Suspense fallback={<Input id={id} type="tel" disabled placeholder={placeholder} />}>
+								<PhoneInput
 								id={id}
 								value={destination}
 								onChange={(next) => {
@@ -178,7 +182,8 @@ export function ContactVerification({
 								placeholder={placeholder}
 								disabled={busy}
 								invalid={Boolean(errorMessage)}
-							/>
+								/>
+							</React.Suspense>
 						) : (
 							<Input
 								id={id}
