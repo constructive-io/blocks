@@ -8,7 +8,7 @@
  * or layer overrides on it with `composeDocument`.
  */
 
-import { createDocument, type UIDocument, type UINode } from 'blocks-schema';
+import { createDocument, isWidgetNode, type FieldWidth, type UIDocument, type UINode } from 'blocks-schema';
 import { schemaToNodes } from 'json-schema-to-blocks';
 import { selectFields, tableToSchema, typeToSchema } from './schema';
 import { titleize } from './naming';
@@ -18,6 +18,63 @@ import type { DetailOptions, FormOptions, ListOptions, MetaField, MetaOptions, M
 const WIDE_FORMATS = new Set(['json', 'data-url']);
 
 const DEFAULT_MAX_COLUMNS = 8;
+
+const SMALL_WIDGETS = new Set<string>(['NumberInput', 'DatePicker', 'TimePicker', 'Checkbox', 'Switch']);
+const FULL_WIDGETS = new Set<string>(['Textarea', 'CodeEditor', 'MarkdownEditor', 'JsonEditor', 'FileUpload']);
+
+/** Type-based default field width for snapping inside a `Row`. */
+export function defaultFieldWidth(node: UINode): FieldWidth {
+	if (SMALL_WIDGETS.has(node.type)) return 'small';
+	if (FULL_WIDGETS.has(node.type)) return 'full';
+	return 'medium';
+}
+
+/**
+ * Group form nodes into `Row` containers: consecutive non-`full` widget fields
+ * share a flex-wrap row, `full` widgets get their own row, and container nodes
+ * (such as repeatable `Section`s) stay at the top level.
+ */
+export function fieldsToRows(nodes: UINode[]): UINode[] {
+	const output: UINode[] = [];
+	let pending: UINode[] = [];
+	let rowIndex = 0;
+
+	const flush = () => {
+		if (pending.length === 0) return;
+		output.push({
+			type: 'Row',
+			key: `row-${rowIndex++}`,
+			props: {},
+			children: pending,
+		});
+		pending = [];
+	};
+
+	for (const node of nodes) {
+		if (!isWidgetNode(node)) {
+			flush();
+			output.push(node);
+			continue;
+		}
+
+		const width = node.props.width ?? defaultFieldWidth(node);
+		if (width === 'full') {
+			flush();
+			output.push({
+				type: 'Row',
+				key: `row-${rowIndex++}`,
+				props: {},
+				children: [node],
+			});
+			continue;
+		}
+
+		pending.push(node);
+	}
+
+	flush();
+	return output;
+}
 
 function screenTitle(table: MetaTable, options: MetaOptions): string {
 	return options.title ?? titleize(table.name);
@@ -83,22 +140,30 @@ export function tableToNodes(table: MetaTable, options: FormOptions = {}): UINod
 	// primary key but does not let it be edited.
 	const includeSystemFields = options.includeSystemFields ?? options.mode === 'update';
 	const schema = tableToSchema(table, { ...options, includeSystemFields, id: documentId(table, options, 'form') });
-	const nodes = schemaToNodes(schema, {
+	const lowered = schemaToNodes(schema, {
 		rules: options.rules,
 		replaceDefaultRules: options.replaceDefaultRules,
 	});
 
-	if (options.mode !== 'update') return nodes;
-
-	const keys = new Set(primaryKeyFields(table));
-	return nodes.map((node) =>
-		keys.has(String(node.props.name)) ? { ...node, props: { ...node.props, disabled: true } } : node
-	);
+	const keys = options.mode === 'update' ? new Set(primaryKeyFields(table)) : undefined;
+	return lowered.map((node) => {
+		const needsWidth = isWidgetNode(node) && node.props.width === undefined;
+		const needsDisabled = Boolean(keys?.has(String(node.props.name)));
+		if (!needsWidth && !needsDisabled) return node;
+		return {
+			...node,
+			props: {
+				...node.props,
+				...(needsWidth ? { width: defaultFieldWidth(node) } : {}),
+				...(needsDisabled ? { disabled: true } : {}),
+			},
+		};
+	});
 }
 
-/** Create/edit screen: `Page > Form > fields`. */
+/** Create/edit screen: `Page > Form > Row > fields`. */
 export function tableToFormDocument(table: MetaTable, options: FormOptions = {}): UIDocument {
-	const fields = tableToNodes(table, options);
+	const rows = fieldsToRows(tableToNodes(table, options));
 	const rowKey = primaryKeyFields(table);
 	const form: UINode = {
 		type: 'Form',
@@ -109,7 +174,7 @@ export function tableToFormDocument(table: MetaTable, options: FormOptions = {})
 			...(options.submitLabel ? { submitLabel: options.submitLabel } : {}),
 			...(options.mode === 'update' ? { mode: 'update' } : {}),
 		},
-		children: fields,
+		children: rows,
 	};
 
 	return createDocument(
@@ -117,7 +182,7 @@ export function tableToFormDocument(table: MetaTable, options: FormOptions = {})
 			type: 'Page',
 			key: options.rootKey ?? 'page',
 			props: { title: screenTitle(table, options) },
-			children: options.form === false ? fields : [form],
+			children: options.form === false ? rows : [form],
 		},
 		{
 			id: documentId(table, options, 'form'),

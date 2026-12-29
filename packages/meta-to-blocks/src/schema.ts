@@ -255,6 +255,12 @@ export function fieldToSchema(table: MetaTable, field: MetaField, override?: Fie
 
 	const fk = file ? undefined : foreignKeyAnnotation(table, field);
 	const baseUi = file ?? fk;
+	const width = override?.width ?? field.width ?? undefined;
+	const mergedProps: Record<string, unknown> = {
+		...(baseUi?.props as Record<string, unknown>),
+		...(width ? { width } : {}),
+		...override?.props,
+	};
 	const ui = {
 		...baseUi,
 		// `author_id` picks an author, so the label loses the id suffix.
@@ -266,9 +272,7 @@ export function fieldToSchema(table: MetaTable, field: MetaField, override?: Fie
 		...(override?.hidden ? { hidden: true } : {}),
 		...(override?.disabled ? { disabled: true } : {}),
 		...(override?.order != null ? { order: override.order } : {}),
-		...(baseUi?.props || override?.props
-			? { props: { ...(baseUi?.props as Record<string, unknown>), ...override?.props } }
-			: {}),
+		...(Object.keys(mergedProps).length > 0 ? { props: mergedProps } : {}),
 	};
 
 	const isArray = isArrayColumn(field) || Boolean(field.file?.isMultiple);

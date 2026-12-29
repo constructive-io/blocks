@@ -1,10 +1,13 @@
 import { describe, expect, it } from 'vitest';
 
 import { createDocument, isUIDocument } from '../envelope';
+import { toDocumentJsonSchema } from '../json-schema';
 import {
 	collectDefaultValues,
 	collectFieldConstraints,
 	collectFieldNames,
+	isContainerNodeType,
+	isKnownNodeType,
 	type UINode,
 } from '../node';
 import { validateField } from '../validation';
@@ -78,6 +81,53 @@ describe('zod schemas', () => {
 
 	it('rejects a node without a key', () => {
 		expect(() => parseNode({ type: 'Input', key: '' })).toThrow();
+	});
+
+	it('recognizes Row as a container and validates named layout and tone props', () => {
+		expect(isContainerNodeType('Row')).toBe(true);
+		expect(isKnownNodeType('Row')).toBe(true);
+
+		const rowDoc = createDocument(
+			node({
+				type: 'Form',
+				key: 'form',
+				children: [
+					node({
+						type: 'Section',
+						key: 'details',
+						props: { spacing: 'normal' },
+						children: [
+							node({
+								type: 'Row',
+								key: 'row-0',
+								props: { gap: 'normal', align: 'start' },
+								children: [
+									node({ type: 'Select', key: 'status', props: { name: 'status', width: 'medium', tone: 'info' } }),
+									node({ type: 'Select', key: 'review_status', props: { name: 'review_status', width: 'medium' } }),
+									node({ type: 'Select', key: 'priority', props: { name: 'priority', width: 'small' } }),
+									node({ type: 'DatePicker', key: 'due_on', props: { name: 'due_on', width: 'small' } }),
+								],
+							}),
+						],
+					}),
+				],
+			}),
+			{ id: 'row-doc' },
+		);
+
+		const parsed = parseDocument(rowDoc);
+		expect(collectFieldNames(parsed.page)).toEqual(['status', 'review_status', 'priority', 'due_on']);
+		expect(toDocumentJsonSchema()).toBeDefined();
+	});
+
+	it('rejects raw CSS values, style objects, and className strings', () => {
+		expect(() => parseNode({ type: 'Input', key: 'a', props: { width: '240px' } })).toThrow();
+		expect(() => parseNode({ type: 'Row', key: 'r', props: { gap: '16px' } })).toThrow();
+		expect(() => parseNode({ type: 'Row', key: 'r', props: { align: 'flex-start' } })).toThrow();
+		expect(() => parseNode({ type: 'Section', key: 's', props: { spacing: '20px' } })).toThrow();
+		expect(() => parseNode({ type: 'Select', key: 't', props: { tone: '#ff0000' } })).toThrow();
+		expect(() => parseNode({ type: 'Input', key: 's', props: { style: { width: '160px' } } })).toThrow();
+		expect(() => parseNode({ type: 'Input', key: 'c', props: { className: 'w-40' } })).toThrow();
 	});
 });
 

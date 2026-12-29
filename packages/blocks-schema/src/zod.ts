@@ -17,9 +17,22 @@ import { z } from 'zod';
 
 import { UI_DOCUMENT_KIND } from './envelope';
 import type { UIDocument } from './envelope';
-import type { UINode } from './node';
+import {
+	FIELD_WIDTHS,
+	ROW_ALIGNS,
+	ROW_GAPS,
+	SECTION_SPACINGS,
+	UI_TONES,
+	type UINode,
+} from './node';
 
 export const uiNodeConstraintsSchema = nodeConstraintsSchema;
+
+export const fieldWidthSchema = z.enum(FIELD_WIDTHS);
+export const rowGapSchema = z.enum(ROW_GAPS);
+export const rowAlignSchema = z.enum(ROW_ALIGNS);
+export const sectionSpacingSchema = z.enum(SECTION_SPACINGS);
+export const uiToneSchema = z.enum(UI_TONES);
 
 export const uiNodePropsSchema = nodePropsSchema.extend({
 	fieldId: z.string().optional(),
@@ -32,7 +45,13 @@ export const uiNodePropsSchema = nodePropsSchema.extend({
 	disabled: z.boolean().optional(),
 	defaultValue: z.union([z.string(), z.number(), z.boolean(), z.null()]).optional(),
 	constraints: uiNodeConstraintsSchema.optional(),
-	className: z.string().optional(),
+	width: fieldWidthSchema.optional(),
+	gap: rowGapSchema.optional(),
+	align: rowAlignSchema.optional(),
+	spacing: sectionSpacingSchema.optional(),
+	tone: uiToneSchema.optional(),
+	style: z.never({ error: 'Raw style objects are not allowed in UI documents; use named layout and tone props.' }).optional(),
+	className: z.never({ error: 'Raw className strings are not allowed in UI documents; use named layout and tone props.' }).optional(),
 });
 
 export const uiBindingSchema = nodeBindingsSchema;

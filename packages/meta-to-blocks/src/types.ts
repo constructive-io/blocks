@@ -8,7 +8,7 @@
  * depending on a GraphQL client.
  */
 
-import type { UINodeType } from 'blocks-schema';
+import type { FieldWidth, UINodeType } from 'blocks-schema';
 import type { JSONSchema, WidgetRule } from 'json-schema-to-blocks';
 
 export interface MetaEnum {
@@ -47,6 +47,7 @@ export interface MetaField {
 	description?: string | null;
 	enumValues?: MetaEnum | null;
 	file?: MetaFile | null;
+	width?: FieldWidth | null;
 }
 
 export interface MetaTableRef {
@@ -112,6 +113,7 @@ export interface MetaTable {
 /** How a field is presented, overriding what the column type implies. */
 export interface FieldOverride {
 	widget?: UINodeType;
+	width?: FieldWidth;
 	label?: string;
 	description?: string;
 	placeholder?: string;

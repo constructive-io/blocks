@@ -8,9 +8,63 @@
  */
 
 import { Button, Card, CardContent, CardHeader, CardTitle, Tabs, TabsContent, TabsList, TabsTrigger } from '@constructive-io/ui';
-import { BlockRenderer, useRenderer } from 'blocks-renderer';
+import { BlockRenderer, resolveNodeProps, useRenderer } from 'blocks-renderer';
 import type { BlockProps } from 'blocks-renderer';
-import type { UINodeProps } from 'blocks-schema';
+import type { FieldWidth, RowAlign, RowGap, SectionSpacing, UINodeProps } from 'blocks-schema';
+import { Children, type CSSProperties } from 'react';
+
+/** Renderer-owned minimum widths for fields snapped inside a `Row`. */
+export const FIELD_WIDTH_MIN: Record<FieldWidth, string> = {
+	small: '10rem',
+	medium: '15rem',
+	full: '100%',
+};
+
+/** Renderer-owned gap tokens for `Row` containers. */
+export const ROW_GAP_SIZE: Record<RowGap, string> = {
+	none: '0rem',
+	tight: '0.5rem',
+	normal: '1rem',
+	loose: '1.5rem',
+};
+
+/** Renderer-owned cross-axis alignment values for `Row` containers. */
+export const ROW_ALIGN_VALUE: Record<RowAlign, CSSProperties['alignItems']> = {
+	start: 'flex-start',
+	center: 'center',
+	end: 'flex-end',
+	stretch: 'stretch',
+	baseline: 'baseline',
+};
+
+/** Renderer-owned vertical spacing tokens for `Section` containers. */
+export const SECTION_SPACING_SIZE: Record<SectionSpacing, string> = {
+	tight: '0.75rem',
+	normal: '1.25rem',
+	loose: '1.75rem',
+};
+
+function fieldWidth(value: unknown): FieldWidth {
+	if (value === 'small' || value === 'medium' || value === 'full') return value;
+	return 'medium';
+}
+
+function rowGap(value: unknown): RowGap {
+	if (value === 'none' || value === 'tight' || value === 'normal' || value === 'loose') return value;
+	return 'normal';
+}
+
+function rowAlign(value: unknown): RowAlign {
+	if (value === 'start' || value === 'center' || value === 'end' || value === 'stretch' || value === 'baseline') {
+		return value;
+	}
+	return 'start';
+}
+
+function sectionSpacing(value: unknown): SectionSpacing | undefined {
+	if (value === 'tight' || value === 'normal' || value === 'loose') return value;
+	return undefined;
+}
 
 function text(props: UINodeProps, key: string): string | undefined {
 	const value = props[key];
@@ -62,9 +116,15 @@ export function FormBlock({ node, props, children }: BlockProps) {
 
 export function SectionBlock({ props, children }: BlockProps) {
 	const title = text(props, 'title');
+	const spacing = sectionSpacing(props.spacing);
+	const style = spacing ? { gap: SECTION_SPACING_SIZE[spacing] } : undefined;
 
 	if (!title) {
-		return <section className="flex flex-col gap-4">{children}</section>;
+		return (
+			<section className="flex flex-col gap-4" style={style}>
+				{children}
+			</section>
+		);
 	}
 
 	return (
@@ -72,8 +132,63 @@ export function SectionBlock({ props, children }: BlockProps) {
 			<CardHeader>
 				<CardTitle>{title}</CardTitle>
 			</CardHeader>
-			<CardContent className="flex flex-col gap-5">{children}</CardContent>
+			<CardContent className="flex flex-col gap-5" style={style}>
+				{children}
+			</CardContent>
 		</Card>
+	);
+}
+
+/**
+ * Flex-wrap row of snapped fields. Each child gets `flex: 1 1 <min>` from its
+ * named `width` prop so fields share a line while they fit and wrap cleanly at
+ * any container width.
+ */
+export function RowBlock({ node, props, children }: BlockProps) {
+	const { scope } = useRenderer();
+	const renderedChildren = Children.toArray(children);
+	const items = (node.children ?? [])
+		.map((child, index) => ({
+			child,
+			childProps: resolveNodeProps(child, scope),
+			rendered: renderedChildren[index] ?? <BlockRenderer node={child} />,
+		}))
+		.filter(({ childProps }) => !childProps.hidden);
+
+	if (items.length === 0) return null;
+
+	const gap = rowGap(props.gap);
+	const align = rowAlign(props.align);
+
+	return (
+		<div
+			data-slot="block-row"
+			data-gap={gap}
+			data-align={align}
+			style={{
+				display: 'flex',
+				flexWrap: 'wrap',
+				gap: ROW_GAP_SIZE[gap],
+				alignItems: ROW_ALIGN_VALUE[align],
+			}}
+		>
+			{items.map(({ child, childProps, rendered }) => {
+				const width = fieldWidth(childProps.width);
+				return (
+					<div
+						key={child.key}
+						data-slot="block-row-item"
+						data-width={width}
+						style={{
+							flex: `1 1 ${FIELD_WIDTH_MIN[width]}`,
+							minWidth: 0,
+						}}
+					>
+						{rendered}
+					</div>
+				);
+			})}
+		</div>
 	);
 }
 

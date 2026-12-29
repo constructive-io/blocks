@@ -182,4 +182,48 @@ describe('defaultBlockRegistry', () => {
 		fireEvent.change(gallery, { target: { files: [singleFile, secondFile] } });
 		expect(onChange).toHaveBeenLastCalledWith({ photo: 'guest.jpg', gallery: ['guest.jpg', 'party.png'] });
 	});
+
+	it('renders a Row as flex-wrap with rem-token field widths and skips hidden children', () => {
+		const onChange = vi.fn();
+		const { container } = render(
+			<DocumentRenderer
+				document={form({
+					type: 'Row',
+					key: 'row-0',
+					props: { gap: 'tight', align: 'center' },
+					children: [
+						field('Input', { name: 'status', label: 'Status', width: 'medium' }),
+						field('Input', { name: 'review_status', label: 'Review status', width: 'medium' }),
+						field('Input', { name: 'priority', label: 'Priority', width: 'small' }),
+						field('DatePicker', { name: 'due_on', label: 'Due on', width: 'small' }),
+						field('Textarea', { name: 'notes', label: 'Notes', width: 'full' }),
+						field('Input', { name: 'secret', label: 'Secret', width: 'small', hidden: true }),
+					],
+				})}
+				registry={defaultBlockRegistry}
+				onChange={onChange}
+			/>,
+		);
+
+		const row = container.querySelector('[data-slot="block-row"]') as HTMLElement;
+		expect(row).not.toBeNull();
+		expect(row.style.display).toBe('flex');
+		expect(row.style.flexWrap).toBe('wrap');
+		expect(row.style.gap).toBe('0.5rem');
+		expect(row.style.alignItems).toBe('center');
+
+		const items = Array.from(row.querySelectorAll<HTMLElement>('[data-slot="block-row-item"]'));
+		expect(items).toHaveLength(5);
+		expect(items.map((item) => item.style.flex)).toEqual([
+			'1 1 15rem',
+			'1 1 15rem',
+			'1 1 10rem',
+			'1 1 10rem',
+			'1 1 100%',
+		]);
+		expect(screen.queryByLabelText(/Secret/)).toBeNull();
+
+		fireEvent.change(screen.getByLabelText(/Priority/), { target: { value: 'High' } });
+		expect(onChange).toHaveBeenCalledWith({ priority: 'High' });
+	});
 });
