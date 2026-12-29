@@ -73,6 +73,9 @@ interface LegacyFieldProps {
 	descriptionId?: string;
 	error?: string;
 	errorId?: string;
+	success?: string;
+	counter?: string;
+	appearance?: 'outline' | 'filled' | 'underline' | 'floating-label' | 'inline-label';
 	required?: boolean;
 	htmlFor?: string;
 	className?: string;
@@ -110,13 +113,96 @@ function Field(props: FieldProps) {
 		descriptionId,
 		error,
 		errorId,
+		success,
+		counter,
+		appearance = 'outline',
 		required,
 		htmlFor,
 		className,
 		children,
 	} = props;
+
+	const footer = (description || error || success || counter) ? (
+		<div className='flex items-start justify-between gap-3'>
+			<div className='min-w-0 flex-1'>
+				{error ? (
+					<FieldError id={errorId}>{error}</FieldError>
+				) : success ? (
+					<p className='text-xs font-normal text-emerald-600 dark:text-emerald-400'>{success}</p>
+				) : description ? (
+					<FieldDescription id={descriptionId}>{description}</FieldDescription>
+				) : null}
+			</div>
+			{counter && (
+				<span className='shrink-0 text-xs tabular-nums text-muted-foreground'>{counter}</span>
+			)}
+		</div>
+	) : null;
+
+	if (appearance === 'floating-label') {
+		return (
+			<FieldContainer className={cn('pt-1.5', className)} data-appearance='floating-label' data-invalid={Boolean(error)}>
+				<div className='group/floating relative w-full'>
+					{label && (
+						<label
+							htmlFor={htmlFor}
+							data-slot='field-label'
+							className={cn(
+								'pointer-events-none absolute start-2.5 -top-2 z-10 max-w-[calc(100%-1.5rem)] truncate bg-background px-1 text-[11px] font-medium leading-4 text-muted-foreground transition-colors group-focus-within/floating:text-foreground',
+								error && 'text-destructive group-focus-within/floating:text-destructive',
+							)}
+						>
+							{label}
+							{required && (
+								<span className='ms-0.5 text-destructive' aria-hidden='true'>
+									*
+								</span>
+							)}
+						</label>
+					)}
+					{children}
+				</div>
+				{footer}
+			</FieldContainer>
+		);
+	}
+
+	if (appearance === 'inline-label') {
+		return (
+			<FieldContainer className={className} data-appearance='inline-label' data-invalid={Boolean(error)}>
+				<div
+					className={cn(
+						'flex min-h-10 w-full items-center gap-3 rounded-lg bg-muted/70 px-3 py-1.5 transition-[background-color,box-shadow] dark:bg-muted/45',
+						'focus-within:bg-muted focus-within:ring-2 focus-within:ring-ring/25 dark:focus-within:bg-muted/65',
+						error && 'bg-destructive/10 focus-within:bg-destructive/10 focus-within:ring-destructive/20 dark:bg-destructive/15',
+					)}
+				>
+					{label && (
+						<label
+							htmlFor={htmlFor}
+							data-slot='field-label'
+							className={cn(
+								'shrink-0 text-xs font-medium text-muted-foreground select-none',
+								error && 'text-destructive',
+							)}
+						>
+							{label}
+							{required && (
+								<span className='ms-0.5 text-destructive' aria-hidden='true'>
+									*
+								</span>
+							)}
+						</label>
+					)}
+					<div className='min-w-0 flex-1'>{children}</div>
+				</div>
+				{footer}
+			</FieldContainer>
+		);
+	}
+
 	return (
-		<FieldContainer className={className} data-invalid={Boolean(error)}>
+		<FieldContainer className={className} data-appearance={appearance} data-invalid={Boolean(error)}>
 			<FieldLabel htmlFor={htmlFor}>
 				{/* One inline run, so a wrapped label keeps the star after its last word. */}
 				<span>
@@ -129,8 +215,7 @@ function Field(props: FieldProps) {
 				</span>
 			</FieldLabel>
 			{children}
-			{description && <FieldDescription id={descriptionId}>{description}</FieldDescription>}
-			{error && <FieldError id={errorId}>{error}</FieldError>}
+			{footer}
 		</FieldContainer>
 	);
 }

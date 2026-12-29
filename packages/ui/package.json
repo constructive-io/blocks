@@ -1339,6 +1339,36 @@
         "types": "./dist/components/audio-upload-field.d.cts",
         "default": "./dist/components/audio-upload-field.cjs"
       }
+    },
+    "./token-amount-field": {
+      "import": {
+        "types": "./dist/components/token-amount-field.d.ts",
+        "default": "./dist/components/token-amount-field.js"
+      },
+      "require": {
+        "types": "./dist/components/token-amount-field.d.cts",
+        "default": "./dist/components/token-amount-field.cjs"
+      }
+    },
+    "./inline-submit-field": {
+      "import": {
+        "types": "./dist/components/inline-submit-field.d.ts",
+        "default": "./dist/components/inline-submit-field.js"
+      },
+      "require": {
+        "types": "./dist/components/inline-submit-field.d.cts",
+        "default": "./dist/components/inline-submit-field.cjs"
+      }
+    },
+    "./slider-input-field": {
+      "import": {
+        "types": "./dist/components/slider-input-field.d.ts",
+        "default": "./dist/components/slider-input-field.js"
+      },
+      "require": {
+        "types": "./dist/components/slider-input-field.d.cts",
+        "default": "./dist/components/slider-input-field.cjs"
+      }
     }
   },
   "main": "./dist/index.cjs",

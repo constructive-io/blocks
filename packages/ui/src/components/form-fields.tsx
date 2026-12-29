@@ -128,27 +128,57 @@ function deriveInitials(label: string, explicit?: string): string {
 export function fieldBoxClass({
 	invalid,
 	valid,
+	success,
 	readOnly,
 	disabled,
+	appearance = 'outline',
 	className,
 }: {
 	invalid?: boolean;
 	valid?: boolean;
+	success?: boolean;
 	readOnly?: boolean;
 	disabled?: boolean;
+	appearance?: 'outline' | 'filled' | 'underline' | 'floating-label' | 'inline-label';
 	className?: string;
 }) {
+	const isSuccess = Boolean(success || valid);
 	return cn(
-		'relative inline-flex h-10 w-full min-w-0 items-center rounded-lg border border-input bg-background bg-clip-padding text-sm text-foreground shadow-2xs transition-[border-color,box-shadow] dark:bg-input/32 dark:bg-clip-border',
-		!disabled && !readOnly && !invalid && !valid && 'hover:border-foreground/25',
-		!disabled && !readOnly && !invalid && !valid && 'focus-within:border-ring focus-within:ring-2 focus-within:ring-ring/25 focus-within:shadow-none',
-		valid &&
+		'relative inline-flex h-10 w-full min-w-0 items-center text-sm text-foreground transition-[border-color,box-shadow,background-color]',
+		(appearance === 'outline' || appearance === 'floating-label') && [
+			'rounded-lg border border-input bg-background bg-clip-padding shadow-2xs dark:bg-input/32 dark:bg-clip-border',
+			!disabled && !readOnly && !invalid && !isSuccess && 'hover:border-foreground/25',
+			!disabled && !readOnly && !invalid && !isSuccess && 'focus-within:border-ring focus-within:ring-2 focus-within:ring-ring/25 focus-within:shadow-none',
+		],
+		appearance === 'filled' && [
+			'rounded-lg border border-transparent bg-muted/75 shadow-none dark:bg-muted/45',
+			!disabled && !readOnly && !invalid && !isSuccess && 'hover:bg-muted dark:hover:bg-muted/60',
+			!disabled && !readOnly && 'focus-within:border-ring focus-within:bg-background focus-within:ring-2 focus-within:ring-ring/25 dark:focus-within:bg-input/32',
+		],
+		appearance === 'underline' && [
+			'rounded-none border-0 border-b border-input bg-transparent shadow-none',
+			!disabled && !readOnly && !invalid && !isSuccess && 'hover:border-b-foreground/40',
+			!disabled && !readOnly && 'focus-within:border-b-ring focus-within:shadow-[0_1px_0_0_var(--color-ring)]',
+		],
+		appearance === 'inline-label' && [
+			'h-7 rounded-md border-0 bg-transparent shadow-none',
+		],
+		isSuccess &&
 			!invalid &&
-			'border-emerald-500/75 shadow-none focus-within:border-emerald-500 focus-within:ring-2 focus-within:ring-emerald-500/20 dark:border-emerald-400/70 dark:focus-within:ring-emerald-400/24',
+			(appearance === 'underline'
+				? 'border-b-emerald-600 dark:border-b-emerald-400'
+				: appearance !== 'inline-label' &&
+					'border-emerald-500/75 shadow-none focus-within:border-emerald-500 focus-within:ring-2 focus-within:ring-emerald-500/20 dark:border-emerald-400/70 dark:focus-within:ring-emerald-400/24'),
 		invalid &&
-			'border-destructive/80 shadow-none focus-within:border-destructive focus-within:ring-2 focus-within:ring-destructive/20 dark:border-destructive/80 dark:focus-within:ring-destructive/24',
-		readOnly && !disabled && 'bg-muted/55 text-foreground/90 shadow-none dark:bg-muted/30',
-		disabled && 'cursor-not-allowed bg-muted/45 text-muted-foreground opacity-64 shadow-none dark:bg-muted/25',
+			(appearance === 'underline'
+				? 'border-b-destructive shadow-[0_1px_0_0_var(--color-destructive)]'
+				: appearance !== 'inline-label' &&
+					'border-destructive/80 shadow-none focus-within:border-destructive focus-within:ring-2 focus-within:ring-destructive/20 dark:border-destructive/80 dark:focus-within:ring-destructive/24'),
+		readOnly && !disabled && appearance !== 'underline' && appearance !== 'inline-label' && 'bg-muted/55 text-foreground/90 shadow-none dark:bg-muted/30',
+		disabled &&
+			(appearance === 'underline' || appearance === 'inline-label'
+				? 'cursor-not-allowed text-muted-foreground opacity-64 shadow-none'
+				: 'cursor-not-allowed bg-muted/45 text-muted-foreground opacity-64 shadow-none dark:bg-muted/25'),
 		className,
 	);
 }
@@ -211,7 +241,11 @@ export interface TextFieldInputProps extends Omit<React.InputHTMLAttributes<HTML
 	iconPlacement?: TextFieldIconPlacement;
 	invalid?: boolean;
 	valid?: boolean;
+	success?: boolean;
 	suffix?: string;
+	clearable?: boolean;
+	onClear?: () => void;
+	appearance?: 'outline' | 'filled' | 'underline' | 'floating-label' | 'inline-label';
 }
 
 export function TextFieldInput({
@@ -221,7 +255,11 @@ export function TextFieldInput({
 	iconPlacement = 'leading',
 	invalid,
 	valid,
+	success,
 	suffix,
+	clearable,
+	onClear,
+	appearance = 'outline',
 	disabled,
 	readOnly,
 	className,
@@ -230,6 +268,9 @@ export function TextFieldInput({
 	const [showPassword, setShowPassword] = React.useState(false);
 	const isPassword = type === 'password';
 	const resolvedType = isPassword && showPassword ? 'text' : type;
+	const hasValue = typeof props.value === 'string' ? props.value.length > 0 : props.value !== undefined && props.value !== null && String(props.value).length > 0;
+	const showClear = Boolean(clearable && hasValue && !disabled && !readOnly && onClear);
+	const isFlush = appearance === 'underline' || appearance === 'inline-label';
 
 	const autoIcon = React.useMemo(() => {
 		if (leadingIcon !== undefined) return leadingIcon;
@@ -240,7 +281,7 @@ export function TextFieldInput({
 		return null;
 	}, [leadingIcon, readOnly, suffix, type]);
 
-	const hasTrailing = isPassword || Boolean(suffix) || Boolean(invalid) || Boolean(valid);
+	const hasTrailing = isPassword || Boolean(suffix) || Boolean(invalid) || Boolean(valid) || Boolean(success) || showClear;
 
 	const resolvedLeading = iconPlacement === 'leading' ? autoIcon : leadingIcon;
 	const resolvedTrailing =
@@ -254,12 +295,16 @@ export function TextFieldInput({
 		<div
 			data-slot="text-field-input"
 			data-icon-placement={iconPlacement}
-			className={fieldBoxClass({ invalid, valid, readOnly, disabled, className })}
+			data-appearance={appearance}
+			className={fieldBoxClass({ invalid, valid, success, readOnly, disabled, appearance, className })}
 		>
 			{resolvedLeading && (
 				<span
 					aria-hidden="true"
-					className="pointer-events-none flex shrink-0 items-center ps-3 text-muted-foreground"
+					className={cn(
+						'pointer-events-none flex shrink-0 items-center text-muted-foreground',
+						isFlush ? 'ps-0' : 'ps-3',
+					)}
 				>
 					{resolvedLeading}
 				</span>
@@ -271,13 +316,24 @@ export function TextFieldInput({
 				aria-invalid={invalid || undefined}
 				className={cn(
 					'h-full w-full min-w-0 flex-1 rounded-[inherit] bg-transparent text-sm outline-none placeholder:text-subtle-foreground disabled:cursor-not-allowed',
-					resolvedLeading ? 'ps-2' : 'ps-3',
-					hasTrailing || resolvedTrailing ? 'pe-2' : 'pe-3',
+					resolvedLeading ? 'ps-2' : isFlush ? 'ps-0' : 'ps-3',
+					hasTrailing || resolvedTrailing ? 'pe-2' : isFlush ? 'pe-0' : 'pe-3',
 					type === 'search' &&
 						'[&::-webkit-search-cancel-button]:appearance-none [&::-webkit-search-decoration]:appearance-none',
 				)}
 				{...props}
 			/>
+			{showClear && (
+				<button
+					type="button"
+					disabled={disabled}
+					aria-label="Clear input"
+					onClick={onClear}
+					className="me-1 inline-flex size-7 shrink-0 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-accent hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40 disabled:pointer-events-none"
+				>
+					<X className="size-3.5" />
+				</button>
+			)}
 			{suffix && (
 				<span className="me-1.5 inline-flex h-7 shrink-0 items-center rounded-md bg-muted px-2 text-xs font-medium text-muted-foreground">
 					{suffix}
@@ -288,7 +344,7 @@ export function TextFieldInput({
 					<AlertCircle className="size-4" />
 				</span>
 			)}
-			{!isPassword && !suffix && !invalid && valid && (
+			{!isPassword && !suffix && !invalid && (valid || success) && (
 				<span
 					aria-hidden="true"
 					className="pointer-events-none me-2.5 flex shrink-0 items-center text-emerald-600 dark:text-emerald-400"

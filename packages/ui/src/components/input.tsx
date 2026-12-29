@@ -9,12 +9,16 @@ import { cn } from '../lib/utils';
 // right-aligned and clip their start, which is the part that identifies them.
 const LEFT_TO_RIGHT_TYPES = new Set(['email', 'url', 'tel']);
 
+export const INPUT_APPEARANCES = ['outline', 'filled', 'underline', 'floating-label', 'inline-label'] as const;
+export type InputAppearance = (typeof INPUT_APPEARANCES)[number];
+
 type InputProps = Omit<InputPrimitive.Props & React.RefAttributes<HTMLInputElement>, 'size'> & {
 	size?: 'sm' | 'default' | 'lg' | number;
+	appearance?: InputAppearance;
 	unstyled?: boolean;
 };
 
-function Input({ className, size = 'default', unstyled = false, ...props }: InputProps) {
+function Input({ className, size = 'default', appearance = 'outline', unstyled = false, ...props }: InputProps) {
 	const isFloating = props.placeholder === ' ';
 
 	return (
@@ -23,36 +27,66 @@ function Input({ className, size = 'default', unstyled = false, ...props }: Inpu
 				cn(
 					!unstyled && [
 						// Base layout
-						'relative inline-flex w-full rounded-lg border border-input bg-background bg-clip-padding text-sm shadow-2xs transition-[border-color,box-shadow]',
-						// Hover state
-						'not-has-disabled:not-has-focus-visible:not-has-aria-invalid:hover:border-foreground/25',
-						// Focus state
-						'has-focus-visible:border-ring has-focus-visible:ring-2 has-focus-visible:ring-ring/25',
-						// Invalid state
-						'has-aria-invalid:border-destructive/50',
-						'has-focus-visible:has-aria-invalid:border-destructive has-focus-visible:has-aria-invalid:ring-destructive/20',
+						'relative inline-flex w-full text-sm transition-[border-color,box-shadow,background-color]',
+						appearance === 'outline' && [
+							'rounded-lg border border-input bg-background bg-clip-padding shadow-2xs',
+							'not-has-disabled:not-has-focus-visible:not-has-aria-invalid:hover:border-foreground/25',
+							'has-focus-visible:border-ring has-focus-visible:ring-2 has-focus-visible:ring-ring/25',
+							'has-aria-invalid:border-destructive/50',
+							'has-focus-visible:has-aria-invalid:border-destructive has-focus-visible:has-aria-invalid:ring-destructive/20',
+							'dark:bg-input/32 dark:not-in-data-[slot=group]:bg-clip-border',
+							'dark:has-aria-invalid:ring-destructive/24',
+						],
+						appearance === 'floating-label' && [
+							'rounded-lg border border-input bg-background bg-clip-padding shadow-2xs',
+							'not-has-disabled:not-has-focus-visible:not-has-aria-invalid:hover:border-foreground/25',
+							'has-focus-visible:border-ring has-focus-visible:ring-2 has-focus-visible:ring-ring/25',
+							'has-aria-invalid:border-destructive/50',
+							'has-focus-visible:has-aria-invalid:border-destructive has-focus-visible:has-aria-invalid:ring-destructive/20',
+							'dark:bg-input/32 dark:not-in-data-[slot=group]:bg-clip-border',
+							'dark:has-aria-invalid:ring-destructive/24',
+						],
+						appearance === 'filled' && [
+							'rounded-lg border border-transparent bg-muted/75 shadow-none dark:bg-muted/45',
+							'not-has-disabled:not-has-focus-visible:not-has-aria-invalid:hover:bg-muted dark:not-has-disabled:not-has-focus-visible:not-has-aria-invalid:hover:bg-muted/60',
+							'has-focus-visible:border-ring has-focus-visible:bg-background has-focus-visible:ring-2 has-focus-visible:ring-ring/25 dark:has-focus-visible:bg-input/32',
+							'has-aria-invalid:border-destructive/60 has-aria-invalid:bg-destructive/5 dark:has-aria-invalid:bg-destructive/10',
+							'has-focus-visible:has-aria-invalid:border-destructive has-focus-visible:has-aria-invalid:ring-destructive/20',
+						],
+						appearance === 'underline' && [
+							'rounded-none border-0 border-b border-input bg-transparent shadow-none',
+							'not-has-disabled:not-has-focus-visible:not-has-aria-invalid:hover:border-b-foreground/40',
+							'has-focus-visible:border-b-ring has-focus-visible:shadow-[0_1px_0_0_var(--color-ring)]',
+							'has-aria-invalid:border-b-destructive has-aria-invalid:shadow-[0_1px_0_0_var(--color-destructive)]',
+						],
+						appearance === 'inline-label' && [
+							'rounded-md border-0 bg-transparent shadow-none',
+						],
 						// Disabled state
 						'has-disabled:opacity-64 has-[:disabled,:focus-visible,[aria-invalid]]:shadow-none',
-						// Dark mode
-						'dark:bg-input/32 dark:not-in-data-[slot=group]:bg-clip-border',
-						'dark:has-aria-invalid:ring-destructive/24',
 					],
 					className,
 				) || undefined
 			}
+			data-appearance={appearance}
 			data-size={size}
 			data-slot="input-control"
 		>
 			<InputPrimitive
 				className={cn(
-					'w-full min-w-0 text-ellipsis rounded-[inherit] bg-transparent px-3 outline-none pointer-coarse:min-h-11',
+					'w-full min-w-0 text-ellipsis rounded-[inherit] bg-transparent outline-none pointer-coarse:min-h-11',
+					appearance === 'underline' || appearance === 'inline-label' ? 'px-0' : 'px-3',
 					isFloating
 						? 'h-11 pt-4.5 pb-1 leading-none placeholder:text-transparent sm:h-10'
-						: 'h-10 leading-10 placeholder:text-subtle-foreground',
+						: appearance === 'inline-label'
+							? 'h-7 leading-7 placeholder:text-subtle-foreground'
+							: 'h-10 leading-10 placeholder:text-subtle-foreground',
 					size === 'sm' &&
 						(isFloating
 							? 'h-10 px-2.5 pt-4 pb-1 sm:h-9'
-							: 'h-9 px-2.5 leading-9'),
+							: appearance === 'underline' || appearance === 'inline-label'
+								? 'h-9 px-0 leading-9'
+								: 'h-9 px-2.5 leading-9'),
 					size === 'lg' &&
 						(isFloating ? 'h-12 pt-5 pb-1.5 sm:h-11' : 'h-11 leading-11'),
 					props.type === 'search' &&

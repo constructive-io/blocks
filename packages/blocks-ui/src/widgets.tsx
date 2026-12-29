@@ -52,7 +52,7 @@ import { type BlockProps } from 'blocks-renderer';
 import type { UINodeConstraints, UINodeProps } from 'blocks-schema';
 import type { ReactNode } from 'react';
 
-import { FieldShell, readOptions, textValue, useNodeField } from './field';
+import { FieldShell, readAppearance, readOptions, textValue, useNodeField } from './field';
 import {
 	EnhancedCheckboxGroupVariantBlock,
 	EnhancedInputVariantBlock,
@@ -160,6 +160,12 @@ function zonedValue(local: string, zone: string): string | null {
 function TextInput({ props, type }: { props: UINodeProps; type?: string }) {
 	const field = useNodeField(props);
 	const inputType = type ?? (typeof props.inputType === 'string' ? props.inputType : 'text');
+	const appearance = readAppearance(props);
+	const strValue = textValue(field.value);
+	const constraints = inputConstraints(props);
+	const showCount = Boolean(props.showCount) && constraints.maxLength != null;
+	const counter = showCount ? `${strValue.length} / ${constraints.maxLength}` : undefined;
+	const hasSuccess = Boolean(props.success);
 
 	const iconPlacement =
 		props.iconPlacement === 'leading' ||
@@ -169,13 +175,17 @@ function TextInput({ props, type }: { props: UINodeProps; type?: string }) {
 			: undefined;
 
 	return (
-		<FieldShell props={props} id={field.id} error={field.error}>
+		<FieldShell props={props} id={field.id} error={field.error} counter={counter}>
 			<TextFieldInput
 				id={field.id}
 				name={field.name}
 				type={inputType}
-				value={textValue(field.value)}
+				appearance={appearance}
+				value={strValue}
 				onChange={(event) => field.setValue(event.target.value)}
+				clearable={Boolean(props.clearable)}
+				onClear={props.clearable ? () => field.setValue('') : undefined}
+				success={hasSuccess}
 				disabled={field.disabled}
 				readOnly={field.readOnly}
 				required={field.required}
@@ -184,7 +194,7 @@ function TextInput({ props, type }: { props: UINodeProps; type?: string }) {
 				valid={Boolean(props.valid) && !field.error}
 				{...(typeof props.suffix === 'string' ? { suffix: props.suffix } : {})}
 				{...(field.placeholder ? { placeholder: field.placeholder } : {})}
-				{...inputConstraints(props)}
+				{...constraints}
 			/>
 		</FieldShell>
 	);
@@ -203,20 +213,26 @@ export function TextareaBlock(blockProps: BlockProps) {
 	}
 	const { props } = blockProps;
 	const field = useNodeField(props);
+	const appearance = readAppearance(props);
+	const strValue = textValue(field.value);
+	const constraints = inputConstraints(props);
+	const showCount = Boolean(props.showCount) && constraints.maxLength != null;
+	const counter = showCount ? `${strValue.length} / ${constraints.maxLength}` : undefined;
 
 	return (
-		<FieldShell props={props} id={field.id} error={field.error}>
+		<FieldShell props={props} id={field.id} error={field.error} counter={counter}>
 			<Textarea
 				id={field.id}
 				name={field.name}
-				value={textValue(field.value)}
+				appearance={appearance}
+				value={strValue}
 				onChange={(event) => field.setValue(event.target.value)}
 				disabled={field.disabled}
 				readOnly={field.readOnly}
 				required={field.required}
 				aria-invalid={Boolean(field.error) || undefined}
 				{...(field.placeholder ? { placeholder: field.placeholder } : {})}
-				{...inputConstraints(props)}
+				{...constraints}
 			/>
 		</FieldShell>
 	);
@@ -325,6 +341,7 @@ export function NumberInputBlock(blockProps: BlockProps) {
 	}
 	const { props } = blockProps;
 	const field = useNodeField(props);
+	const appearance = readAppearance(props);
 
 	return (
 		<FieldShell props={props} id={field.id} error={field.error}>
@@ -332,6 +349,7 @@ export function NumberInputBlock(blockProps: BlockProps) {
 				id={field.id}
 				name={field.name}
 				type="number"
+				appearance={appearance}
 				value={textValue(field.value)}
 				onChange={(event) => field.setValue(numberValue(event.target.value))}
 				disabled={field.disabled}
@@ -455,6 +473,8 @@ export function SelectBlock({ props }: BlockProps) {
 		);
 	}
 
+	const appearance = readAppearance(props);
+
 	return (
 		<FieldShell props={props} id={field.id} error={field.error}>
 			<Select
@@ -464,7 +484,7 @@ export function SelectBlock({ props }: BlockProps) {
 				onValueChange={(value) => field.setValue(value)}
 				disabled={field.disabled || field.readOnly}
 			>
-				<SelectTrigger id={field.id} aria-invalid={Boolean(field.error) || undefined}>
+				<SelectTrigger id={field.id} appearance={appearance} aria-invalid={Boolean(field.error) || undefined}>
 					<SelectValue placeholder={field.placeholder ?? 'Select…'} />
 				</SelectTrigger>
 				<SelectContent>

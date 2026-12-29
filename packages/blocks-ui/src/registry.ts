@@ -109,6 +109,12 @@ import {
 	TimePickerBlock,
 } from './widgets';
 import {
+	InlineSubmitFieldBlock,
+	SliderInputFieldBlock,
+	SwapPairFieldBlock,
+	TokenAmountFieldBlock,
+} from './input-widgets';
+import {
 	AvailabilitySlotsBlock,
 	ConditionBuilderBlock,
 	DurationPickerBlock,
@@ -233,6 +239,10 @@ export const widgetRegistry: BlockRegistry = {
 	DrawField: DrawFieldBlock,
 	VideoUploadField: VideoUploadFieldBlock,
 	AudioUploadField: AudioUploadFieldBlock,
+	TokenAmountField: TokenAmountFieldBlock,
+	SwapPairField: SwapPairFieldBlock,
+	InlineSubmitField: InlineSubmitFieldBlock,
+	SliderInputField: SliderInputFieldBlock,
 };
 
 /** Every layout type in `CONTAINER_NODE_TYPES`. */

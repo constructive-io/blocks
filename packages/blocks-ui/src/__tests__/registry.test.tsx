@@ -905,4 +905,95 @@ describe('defaultBlockRegistry', () => {
 			}),
 		);
 	});
+
+	it('renders TokenAmountField, SwapPairField, InlineSubmitField, SliderInputField, and input appearances', () => {
+		const onChange = vi.fn();
+		const onAction = vi.fn();
+		const document = form(
+			field('TokenAmountField', {
+				name: 'deposit',
+				label: 'Deposit',
+				showSlippage: true,
+			}),
+			field('SwapPairField', {
+				name: 'swap',
+				label: 'Swap',
+			}),
+			{
+				type: 'InlineSubmitField',
+				key: 'comment',
+				props: { name: 'comment', label: 'Comment below', maxLength: 50 },
+				actions: { submit: { type: 'handler', handler: 'sendComment' } },
+				children: [],
+			},
+			field('SliderInputField', {
+				name: 'budget',
+				label: 'Budget',
+				min: 0,
+				max: 1000,
+				step: 50,
+				prefix: '$',
+			}),
+			field('Input', {
+				name: 'filledField',
+				label: 'Filled',
+				appearance: 'filled',
+				clearable: true,
+			}),
+			field('Input', {
+				name: 'floatingField',
+				label: 'Floating',
+				appearance: 'floating-label',
+			}),
+		);
+
+		const used = [...walkNodes(document.page)].map((n) => n.type);
+		expect(missingTypes(defaultBlockRegistry, used)).toEqual([]);
+
+		render(
+			<DocumentRenderer
+				document={document}
+				registry={defaultBlockRegistry}
+				onChange={onChange}
+				onAction={onAction}
+			/>,
+		);
+
+		// TokenAmountField: click Max button & select 1% slippage
+		const maxButtons = screen.getAllByRole('button', { name: 'Max' });
+		fireEvent.click(maxButtons[0]!);
+		expect(onChange).toHaveBeenLastCalledWith(
+			expect.objectContaining({
+				deposit: expect.objectContaining({ amount: '4.25', symbol: 'ETH' }),
+			}),
+		);
+		fireEvent.click(screen.getByRole('button', { name: '1%' }));
+		expect(onChange).toHaveBeenLastCalledWith(
+			expect.objectContaining({
+				deposit: expect.objectContaining({ slippage: 1 }),
+			}),
+		);
+
+		// SwapPairField: enter FROM amount and flip
+		const fromInput = screen.getByLabelText('FROM amount');
+		fireEvent.change(fromInput, { target: { value: '1' } });
+		fireEvent.click(screen.getByRole('button', { name: 'Swap assets' }));
+		expect(onChange).toHaveBeenLastCalledWith(
+			expect.objectContaining({
+				swap: expect.objectContaining({ fromSymbol: 'LINK', toSymbol: 'ETH' }),
+			}),
+		);
+
+		// InlineSubmitField: type comment and submit via Enter
+		const commentInput = screen.getByLabelText('Comment below');
+		fireEvent.change(commentInput, { target: { value: 'Looks great' } });
+		fireEvent.keyDown(commentInput, { key: 'Enter' });
+		expect(onAction).toHaveBeenCalledWith({ type: 'handler', handler: 'sendComment' }, 'submit');
+		expect(onChange).toHaveBeenCalledWith(expect.objectContaining({ comment: 'Looks great' }));
+
+		// SliderInputField: adjust range slider
+		const slider = screen.getByLabelText('Slider value');
+		fireEvent.change(slider, { target: { value: '500' } });
+		expect(onChange).toHaveBeenLastCalledWith(expect.objectContaining({ budget: 500 }));
+	});
 });

@@ -128,6 +128,10 @@ export const WIDGET_NODE_TYPES = [
 	'DrawField',
 	'VideoUploadField',
 	'AudioUploadField',
+	'TokenAmountField',
+	'SwapPairField',
+	'InlineSubmitField',
+	'SliderInputField',
 ] as const;
 
 /** Layout node types that own children. */
@@ -230,6 +234,9 @@ export type FieldOrientation = (typeof FIELD_ORIENTATIONS)[number];
 export const WIZARD_PROGRESS_VARIANTS = ['numbered', 'bar', 'dots', 'tabs', 'numbered-with-bar'] as const;
 export type WizardProgressVariant = (typeof WIZARD_PROGRESS_VARIANTS)[number];
 
+/** Visual appearance variants for core text, number, textarea, and select inputs. */
+export const INPUT_APPEARANCES = ['outline', 'filled', 'underline', 'floating-label', 'inline-label'] as const;
+export type InputAppearance = (typeof INPUT_APPEARANCES)[number];
 /** Named option entry for choice, tag, relation, person, media, and autocomplete controls. */
 export interface UIFieldOption {
 	value: string | number | boolean;
@@ -421,6 +428,7 @@ export interface UINodePropsBase {
 	rules?: CrossFieldValidationRule[];
 	/** When true, exclude this field from submitted form payloads while hidden. */
 	omitWhenHidden?: boolean;
+	appearance?: InputAppearance;
 }
 
 export type UINodeProps = UINodePropsBase & Record<string, unknown>;

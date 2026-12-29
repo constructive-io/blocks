@@ -9,11 +9,18 @@
 
 import { Field } from '@constructive-io/ui';
 import { useBlockField } from 'blocks-renderer';
-import { UI_TONES, type UINodeProps, type UITone } from 'blocks-schema';
+import { INPUT_APPEARANCES, UI_TONES, type InputAppearance, type UINodeProps, type UITone } from 'blocks-schema';
 import { createContext, useContext, useId } from 'react';
 import type { ReactNode } from 'react';
 
 const KNOWN_TONES = new Set<string>(UI_TONES);
+const KNOWN_APPEARANCES = new Set<string>(INPUT_APPEARANCES);
+
+export function readAppearance(props: UINodeProps): InputAppearance {
+	return typeof props.appearance === 'string' && KNOWN_APPEARANCES.has(props.appearance)
+		? (props.appearance as InputAppearance)
+		: 'outline';
+}
 
 /**
  * Set by a widget that wraps another field node (`TranslationsField`): the inner
@@ -47,6 +54,7 @@ export interface FieldShellProps {
 	props: UINodeProps;
 	id: string;
 	error?: string;
+	counter?: string;
 	children: ReactNode;
 }
 
@@ -54,20 +62,31 @@ export interface FieldShellProps {
  * Label, description, and error chrome around a control. `hidden` fields stay
  * in the document (they still carry a value) but render nothing.
  */
+<<<<<<< HEAD
 export function FieldShell({ props, id, error, children }: FieldShellProps) {
 	const wrapped = useContext(WrappedFieldContext) !== null;
+||||||| parent of 2c646400 (feat(ui,blocks): add TokenAmount, SwapPair, InlineSubmit, SliderInput fields and input appearance variants)
+export function FieldShell({ props, id, error, children }: FieldShellProps) {
+=======
+export function FieldShell({ props, id, error, counter, children }: FieldShellProps) {
+>>>>>>> 2c646400 (feat(ui,blocks): add TokenAmount, SwapPair, InlineSubmit, SliderInput fields and input appearance variants)
 	if (props.hidden) return null;
 	if (wrapped) return <>{children}</>;
 
 	const label = typeof props.label === 'string' ? props.label : (props.name as string | undefined) ?? '';
+	const appearance = readAppearance(props);
+	const success = typeof props.success === 'string' && props.success.length > 0 ? props.success : undefined;
 
 	return (
 		<Field
 			label={label}
 			htmlFor={id}
+			appearance={appearance}
 			required={Boolean(props.required)}
 			{...(typeof props.description === 'string' ? { description: props.description } : {})}
 			{...(error ? { error } : {})}
+			{...(success ? { success } : {})}
+			{...(counter ? { counter } : {})}
 			{...(typeof props.className === 'string' ? { className: props.className } : {})}
 		>
 			{children}
