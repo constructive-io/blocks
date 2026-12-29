@@ -3,6 +3,17 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+## [0.23.1](https://github.com/constructive-io/blocks/compare/@constructive-io/sheets@0.23.0...@constructive-io/sheets@0.23.1) (2026-12-29)
+
+
+### Bug Fixes
+
+* **sheets:** tighten ID hover popover into a single-line tooltip inside card bounds ([#159](https://github.com/constructive-io/blocks/issues/159)) ([e5f3ccd](https://github.com/constructive-io/blocks/commit/e5f3ccde569cec3b8c546e89f8b20ec1024de6d8))
+
+
+
+
+
 # [0.23.0](https://github.com/constructive-io/blocks/compare/@constructive-io/sheets@0.22.0...@constructive-io/sheets@0.23.0) (2026-12-29)
 
 
