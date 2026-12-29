@@ -5881,6 +5881,7 @@
       ],
       "registryDependencies": [
         "@constructive/checkbox",
+        "@constructive/dropdown-menu",
         "@constructive/field-primitives",
         "@constructive/input",
         "@constructive/popover",
