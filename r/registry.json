@@ -5784,12 +5784,12 @@
       "name": "auth-security",
       "type": "registry:block",
       "title": "Auth & Security Components",
-      "description": "Composable authentication and security UI components: TurnstileField, OtpInput, MagicLinkCard, AuthGate, AccessControlField, TotpSetupCard, and ApiKeyField.",
+      "description": "Composable authentication and security UI components: TurnstileField, OtpInput, MagicLinkCard, AuthGate, AccessControlField, TotpSetupCard, ApiKeyField, ContactVerification, StepUpGate, and BotChallengeField.",
       "categories": [
         "block",
         "auth"
       ],
-      "docs": "Import: `import { TurnstileField, OtpInput, MagicLinkCard, AuthGate, AccessControlField, TotpSetupCard, ApiKeyField } from '@/components/ui/auth-security'`",
+      "docs": "Import: `import { TurnstileField, OtpInput, MagicLinkCard, AuthGate, AccessControlField, TotpSetupCard, ApiKeyField, ContactVerification, StepUpGate, BotChallengeField } from '@/components/ui/auth-security'`",
       "dependencies": [
         "lucide-react"
       ],
@@ -5801,6 +5801,7 @@
         "@constructive/input",
         "@constructive/input-otp",
         "@constructive/label",
+        "@constructive/phone-input",
         "@constructive/separator",
         "@constructive/spinner",
         "@constructive/switch",
@@ -5848,6 +5849,16 @@
           "path": "registry/constructive/blocks/auth-security/api-key-field.tsx",
           "type": "registry:component",
           "target": "@ui/auth-security/api-key-field.tsx"
+        },
+        {
+          "path": "registry/constructive/blocks/auth-security/contact-verification.tsx",
+          "type": "registry:component",
+          "target": "@ui/auth-security/contact-verification.tsx"
+        },
+        {
+          "path": "registry/constructive/blocks/auth-security/step-up-gate.tsx",
+          "type": "registry:component",
+          "target": "@ui/auth-security/step-up-gate.tsx"
         }
       ]
     },
