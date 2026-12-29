@@ -44,6 +44,7 @@ import { useGridCommandPipeline } from './render/use-grid-command-pipeline';
 import { useGridContextMenu } from './render/use-grid-context-menu';
 import { useGridCsvExport } from './render/use-grid-csv-export';
 import { useGridEditing } from './render/use-grid-editing';
+import { useGridFileActions } from './render/use-grid-file-actions';
 import { useGridKeyboard } from './render/use-grid-keyboard';
 import { useGridTableState } from './render/use-grid-table-state';
 import { cellCopyText } from './cell-copy-text';
@@ -279,6 +280,13 @@ function SheetsDomInner<TRow extends SheetsRow = SheetsRow>({
 		},
 		[combinedRowsRef],
 	);
+	const { pickFile, dropFile } = useGridFileActions({
+		table: shell.tableModel,
+		rows: combinedRows,
+		getRowId,
+		resolveCell: getSheetsCellContent,
+		submitDraft: submitDraftRowGuided,
+	});
 
 	// ============== CELL-RANGE SELECTION (Stage B) ==============
 	// `anchorRef` holds the FIXED corner a contiguous range extends FROM. A plain activate
@@ -334,6 +342,8 @@ function SheetsDomInner<TRow extends SheetsRow = SheetsRow>({
 				ctx={ctx}
 				getSheetsCellContent={getSheetsCellContent}
 				openEditor={openEditor}
+				onPickFile={pickFile}
+				onDropFile={dropFile}
 				onInlineCommit={onInlineCommit}
 				onInlineCancel={overlayClose}
 				onActivateCell={handleActivateCell}
@@ -341,7 +351,7 @@ function SheetsDomInner<TRow extends SheetsRow = SheetsRow>({
 				onSubmitDraftRow={submitDraftRowGuided}
 			/>
 		),
-		[onInlineCommit, overlayClose, getSheetsCellContent, openEditor, handleActivateCell, handleContextMenu, submitDraftRowGuided],
+		[onInlineCommit, overlayClose, getSheetsCellContent, openEditor, pickFile, dropFile, handleActivateCell, handleContextMenu, submitDraftRowGuided],
 	);
 
 	// ============== SPREADSHEET KEYBOARD NAV (grid root owns keys) ==============

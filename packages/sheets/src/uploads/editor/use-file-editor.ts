@@ -184,7 +184,7 @@ export function useFileEditor(args: UseFileEditorArgs) {
 		setPhase((current) => (current.name === 'failed' ? { name: 'idle' } : current));
 	}, [discard, multiple, setEntries]);
 
-	const addStoredFiles = useCallback((projections: readonly FileProjection[]) => {
+	const addStoredFiles = useCallback((projections: readonly FileProjection[], deduplicate = false) => {
 		if (projections.length === 0) return;
 		const chosen = multiple ? projections : projections.slice(0, 1);
 		const picked: FileEntry[] = chosen.map((projection): FileEntry => {
@@ -210,7 +210,10 @@ export function useFileEditor(args: UseFileEditorArgs) {
 			};
 		});
 		setEntries((current) => {
-			if (multiple) return [...current, ...picked];
+			if (multiple) {
+				const existing = deduplicate ? new Set(current.map((entry) => entry.stored?.id)) : null;
+				return [...current, ...picked.filter((entry) => !existing?.has(entry.stored?.id))];
+			}
 			current.forEach(discard);
 			return picked;
 		});
@@ -327,9 +330,10 @@ export function useFileEditor(args: UseFileEditorArgs) {
 				},
 			});
 			// After the editor closed, the cell shows the saved value from the refetch.
-			if (!mounted.current) return;
+			if (!mounted.current) return true;
 			setPhase({ name: 'idle' });
 			onSaved(saved, { createdRow: committed.current !== null });
+			return true;
 		} catch (error) {
 			if (isAbortError(error) || !mounted.current) return;
 			setPhase({ name: 'failed', message: fileWriteMessage(error) });

@@ -11,6 +11,7 @@ import { useCallback, useSyncExternalStore } from 'react';
 import type { SheetsScopeKey } from '../context/sheets-context';
 
 export type PendingFileWrite =
+	| { status: 'uploading'; percentage: number }
 	| { status: 'processing' }
 	| { status: 'failed'; message: string; retry: () => void; dismiss: () => void };
 

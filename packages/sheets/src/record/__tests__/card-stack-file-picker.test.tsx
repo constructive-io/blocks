@@ -1,0 +1,213 @@
+/* @vitest-environment jsdom */
+
+import { act, createRef } from 'react';
+import { createRoot, type Root } from 'react-dom/client';
+import { QueryClient } from '@tanstack/react-query';
+import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+import { CardStackProvider, CardStackViewport, useCardStack } from '@constructive-io/ui/stack';
+import type { StorageObject } from '@constructive-io/ui/storage';
+import type { StorageTransport } from '@constructive-io/data';
+import { toast } from '@constructive-io/ui/toast';
+
+import { SheetsProvider } from '../../context/sheets-provider';
+import { Sheets } from '../../grid/sheets';
+import type { SheetsHandle } from '../../grid/sheets.types';
+import { createUploadBackends } from '../../uploads/__tests__/upload-backends';
+import { CONSTRUCTIVE_STORAGE_OBJECT_MIME, openFilePickerCard } from '../card-stack-file-picker-card';
+import { renderCardStackRecordDrawer } from '../card-stack-record-drawer';
+
+vi.mock('@constructive-io/ui/toast', () => ({
+	toast: { error: vi.fn(), success: vi.fn(), info: vi.fn(), warning: vi.fn() },
+}));
+
+(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+
+const OBJECT: StorageObject = {
+	id: '00000000-0000-4000-8000-0000000000f9',
+	bucketId: 'demo-bucket',
+	key: 'photos/sunset.png',
+	filename: 'sunset.png',
+	mimeType: 'image/png',
+	size: 16,
+	isPublic: true,
+	createdAt: '2026-01-01T00:00:00Z',
+};
+
+const transport = {
+	endpoint: 'mock://picker',
+	listBuckets: async () => [{ id: OBJECT.bucketId, key: 'photos', name: 'Photos', visibility: 'public', isPublic: true, allowCustomKeys: true }],
+	listObjects: async () => [OBJECT],
+	uploadObject: async () => { throw new Error('No uploads in this test'); },
+	getDownloadUrl: async () => null,
+	deleteObject: async () => {},
+} satisfies StorageTransport;
+
+let container: HTMLDivElement;
+let root: Root;
+let queryClient: QueryClient;
+
+beforeEach(() => {
+	container = document.createElement('div');
+	document.body.append(container);
+	root = createRoot(container);
+	queryClient = new QueryClient({ defaultOptions: { queries: { retry: false, gcTime: 0 } } });
+	vi.spyOn(HTMLElement.prototype, 'offsetWidth', 'get').mockReturnValue(4000);
+	vi.spyOn(HTMLElement.prototype, 'offsetHeight', 'get').mockReturnValue(800);
+	vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockReturnValue(new DOMRect(0, 0, 4000, 33));
+	vi.stubGlobal('PointerEvent', MouseEvent);
+});
+
+afterEach(async () => {
+	await act(async () => root.unmount());
+	queryClient.clear();
+	container.remove();
+	vi.unstubAllGlobals();
+	vi.restoreAllMocks();
+	vi.clearAllMocks();
+});
+
+async function waitFor<T>(read: () => T | null | undefined | false): Promise<T> {
+	for (let attempt = 0; attempt < 100; attempt++) {
+		const found = read();
+		if (found) return found;
+		await act(async () => { await new Promise((resolve) => setTimeout(resolve, 20)); });
+	}
+	throw new Error(`The expected picker or grid state did not appear. Toasts: ${JSON.stringify(vi.mocked(toast.error).mock.calls)}`);
+}
+
+const pickerCard = () => document.querySelector<HTMLElement>('[data-slot="sheets-file-picker-stack-card"]');
+const button = (label: string, within: ParentNode = document) =>
+	Array.from(within.querySelectorAll('button')).find((item) => item.textContent?.trim() === label);
+const click = async (element: HTMLElement) => act(async () => { element.click(); });
+
+function drag(target: HTMLElement, type: string, dataTransfer: Partial<DataTransfer>) {
+	const event = new Event(type, { bubbles: true, cancelable: true });
+	Object.defineProperty(event, 'dataTransfer', { value: dataTransfer });
+	return act(async () => { target.dispatchEvent(event); });
+}
+
+it('keeps the parent and selection when saving is refused, then pops just the picker on success', async () => {
+	const save = vi.fn().mockResolvedValueOnce(false).mockResolvedValueOnce(true);
+	function Launch() {
+		const stack = useCardStack();
+		return <button onClick={() => stack.push({ id: 'parent', title: 'Parent record', Component: Parent })}>Open record</button>;
+	}
+	function Parent() {
+		const stack = useCardStack();
+		return (
+			<button onClick={() => openFilePickerCard(stack, {
+				transport,
+				confirmLabel: 'Select file',
+				onCommit: save,
+			})}>Choose a photo</button>
+		);
+	}
+	await act(async () => root.render(<CardStackProvider><Launch /><CardStackViewport /></CardStackProvider>));
+	await click(button('Open record')!);
+	const parent = await waitFor(() => button('Choose a photo'));
+	await click(parent);
+	const card = await waitFor(pickerCard);
+	const confirm = await waitFor(() => button('Select file', card));
+	expect(confirm.disabled).toBe(true);
+	const source = await waitFor(() => Array.from(card.querySelectorAll('tr')).find((row) => row.textContent?.includes('sunset.png')));
+	const setData = vi.fn();
+	await drag(source, 'dragstart', { setData });
+	expect(setData).toHaveBeenCalledWith(CONSTRUCTIVE_STORAGE_OBJECT_MIME, expect.any(String));
+	await drag(source, 'dragend', {});
+	await click(await waitFor(() => card.querySelector<HTMLElement>('[aria-label="Select sunset.png"]')));
+	await click(confirm);
+	await waitFor(() => card.querySelector('[role="alert"]'));
+	expect(confirm.disabled).toBe(false);
+	await click(confirm);
+	await waitFor(() => !pickerCard());
+	expect(parent.isConnected).toBe(true);
+	expect(save).toHaveBeenLastCalledWith([OBJECT]);
+});
+
+async function mountGrid() {
+	const backends = createUploadBackends();
+	backends.data.rows.AppFile!.find((file) => file.key === 'gallery/1.jpg')!.status = 'uploaded';
+	vi.stubGlobal('XMLHttpRequest', backends.FakeXhr);
+	const handle = createRef<SheetsHandle>();
+	const bucket = backends.storage.rows.AppBucket!.find((candidate) => candidate.isPublic === true)!;
+	const object = { ...OBJECT, bucketId: String(bucket.id) };
+	backends.storage.rows.AppFile!.push({
+		...backends.storage.rows.AppFile![0],
+		id: object.id, bucketId: bucket.id, key: object.key, filename: object.filename,
+		mimeType: object.mimeType, size: String(object.size), isPublic: true, status: 'uploaded', createdAt: object.createdAt,
+	});
+	await act(async () => root.render(
+		<CardStackProvider>
+			<SheetsProvider config={{
+				endpoint: 'mock://files',
+				auth: { mode: 'embedded', getToken: () => 'test' },
+				execute: backends.data.execute,
+				storage: { endpoint: 'mock://storage', execute: backends.storage.execute },
+				queryClient,
+			}}>
+				<div style={{ height: 800, width: 4000 }}>
+					<Sheets ref={handle} tableName='DomainKind' renderRecordDrawer={renderCardStackRecordDrawer()} />
+				</div>
+			</SheetsProvider>
+			<CardStackViewport />
+		</CardStackProvider>,
+	));
+	function cell(key: string) {
+		const headers = Array.from(container.querySelectorAll<HTMLElement>('[role="columnheader"][data-col-key]'));
+		const index = headers.findIndex((header) => header.dataset.colKey === key);
+		return container.querySelector<HTMLElement>(`#sheets-cell-0-${index}`);
+	}
+	const row = backends.data.rows.DomainKind![0]!;
+	await waitFor(() => cell('id')?.textContent?.trim() === row.id);
+	return { backends, bucket, cell, handle, object, row };
+}
+
+it('writes a picked file from the record field and leaves the record open', async () => {
+	const { bucket, handle, row, object } = await mountGrid();
+	await act(async () => { handle.current!.openRecord(String(row.id)); });
+	const record = await waitFor(() => document.querySelector<HTMLElement>('[data-slot="sheets-record-stack-card"]'));
+	await click(await waitFor(() => record.querySelector<HTMLElement>('[data-field="document"] [data-slot="record-field-open-file-picker-card"]')));
+	const card = await waitFor(pickerCard);
+	await click(await waitFor(() => Array.from(card.querySelectorAll<HTMLButtonElement>('aside button')).find((item) =>
+		item.textContent?.includes(String(bucket.name ?? bucket.key)))));
+	await click(await waitFor(() => card.querySelector<HTMLElement>('[aria-label="Select sunset.png"]')));
+	await click(button('Select file', card)!);
+	await waitFor(() => !pickerCard());
+	expect(record.isConnected).toBe(true);
+	expect(row.document).toMatchObject({ id: object.id, key: object.key });
+});
+
+it('opens the picker from a grid cell and accepts local and stored drops without writing malformed data', async () => {
+	const { backends, cell, object, row } = await mountGrid();
+	const avatar = cell('avatar')!;
+	await click(await waitFor(() => avatar.querySelector<HTMLButtonElement>('[aria-label="Choose file"]')));
+	const card = await waitFor(pickerCard);
+	await click(await waitFor(() => button('Cancel', card)));
+	await waitFor(() => !pickerCard());
+
+	const local = { types: ['Files'], files: [new File(['image'], 'local.png', { type: 'image/png' })] } as unknown as DataTransfer;
+	await drag(avatar, 'dragenter', local);
+	expect(avatar.dataset.dropTarget).toBe('true');
+	await drag(avatar, 'dragleave', local);
+	expect(avatar.dataset.dropTarget).toBeUndefined();
+	await drag(avatar, 'dragover', local);
+	await drag(avatar, 'drop', local);
+	expect(avatar.dataset.dropTarget).toBeUndefined();
+	await waitFor(() => (row.avatar as { filename?: string } | null)?.filename === 'local.png');
+	await waitFor(() => cell('avatar')?.querySelector('[title*="local.png"]'));
+	expect(backends.puts).toHaveLength(1);
+
+	const gallery = cell('gallery')!;
+	const before = Array.isArray(row.gallery) ? row.gallery.slice() : [];
+	const stored = { types: [CONSTRUCTIVE_STORAGE_OBJECT_MIME], getData: () => JSON.stringify(object) };
+	await drag(gallery, 'dragover', stored);
+	expect(gallery.dataset.dropTarget).toBe('true');
+	await drag(gallery, 'drop', stored);
+	await waitFor(() => Array.isArray(row.gallery) && row.gallery.length === before.length + 1);
+	expect(row.gallery).toEqual([...before, expect.objectContaining({ id: object.id, key: object.key })]);
+	const saved = row.gallery;
+	await drag(gallery, 'drop', { ...stored, getData: () => '{"id":true}' });
+	expect(toast.error).toHaveBeenCalledWith({ message: 'The dropped storage file could not be read.' });
+	expect(row.gallery).toEqual(saved);
+	expect(backends.puts).toHaveLength(1);
+});
