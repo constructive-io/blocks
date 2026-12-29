@@ -1713,11 +1713,15 @@ export function StorageFilePickerDrawer({
 		[onDelete, onError, transport],
 	);
 
-	const handleSelectBucket = React.useCallback((bucketId: string) => {
-		setSelectedBucketId(bucketId);
-		setSelectedIds([]);
-		setObjects([]);
-	}, []);
+	const handleSelectBucket = React.useCallback(
+		(bucketId: string) => {
+			if (bucketId === selectedBucketId) return;
+			setSelectedBucketId(bucketId);
+			setSelectedIds([]);
+			setObjects([]);
+		},
+		[selectedBucketId],
+	);
 
 	return (
 		<FilePickerDrawer
