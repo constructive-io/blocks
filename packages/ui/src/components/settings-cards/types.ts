@@ -1,3 +1,6 @@
+import type { UIDocument } from 'blocks-schema';
+import type { JSONSchema } from 'json-schema-to-blocks';
+
 export type SettingsSectionId = 'publish' | 'site-profile' | 'users' | 'password' | 'site-defaults' | 'integrations';
 
 export interface SettingsSectionItem {
@@ -5,6 +8,14 @@ export interface SettingsSectionItem {
 	title: string;
 	subtitle: string;
 }
+
+export type IntegrationCardShape =
+	| 'api-key'
+	| 'oauth'
+	| 'cloud-key-pair'
+	| 'host-credentials'
+	| 'webhook'
+	| 'custom';
 
 export interface IntegrationConfigField {
 	id: string;
@@ -14,17 +25,40 @@ export interface IntegrationConfigField {
 	required?: boolean;
 }
 
+export interface IntegrationOAuthScope {
+	id: string;
+	label: string;
+	description?: string;
+	required?: boolean;
+}
+
+export interface IntegrationWebhookEvent {
+	id: string;
+	label: string;
+	description?: string;
+	defaultEnabled?: boolean;
+}
+
 export interface IntegrationProvider {
 	id: string;
 	name: string;
 	description: string;
 	category?: string;
+	/** Semantic icon slug resolved by `@constructive-io/integration-icons` (e.g. `"amazon-s3"`). */
 	icon?: string;
 	docsUrl?: string;
+	/** Canonical `blocks-schema` UI document backing this integration's configuration card. */
+	uiDocument?: UIDocument;
+	/** Optional JSON Schema lowered into a `blocks-schema` UI document via `json-schema-to-blocks`. */
+	jsonSchema?: JSONSchema;
+	/** Optional shape hint for catalog filtering or metadata. */
+	cardShape?: IntegrationCardShape;
+	/** Legacy flat field descriptors; lowered into a canonical UI document when `uiDocument` is omitted. */
 	fields?: readonly IntegrationConfigField[];
 }
 
-export type IntegrationConfigValues = Record<string, string>;
+export type IntegrationConfigValue = string | number | boolean | readonly string[];
+export type IntegrationConfigValues = Record<string, IntegrationConfigValue>;
 export type SettingsActionResult = void | Promise<void>;
 
 export interface PublishSettingsValue {
