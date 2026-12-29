@@ -53,11 +53,14 @@ export {
 	type StorageFilePickerProps,
 	type FilePickerView,
 } from './file-picker';
+export { type FilePickerGridVariant } from './object-grid';
 export {
 	parseExternalLink,
 	externalEmbedUrl,
 	externalPosterUrl,
+	isVideoExternalLink,
 	type ExternalLink,
+	type ExternalLinkMode,
 	type ExternalLinkProvider,
 } from './external-link';
 export { ExternalLinkForm, type ExternalLinkFormProps } from './external-link-form';

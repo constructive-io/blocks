@@ -61,23 +61,37 @@ export function StackHeader({ card, onClose, className, renderTitle }: StackHead
       className={cn(
         'flex shrink-0 items-center justify-between',
         'border-b border-border',
-        'px-4',
+        size === 'lg' ? 'px-6' : 'px-4',
         hasDescription ? styles.heightWithDesc : styles.height,
         className
       )}
     >
-      {/* Title & Description */}
-      <div className="flex-1 min-w-0">
-        {title && (
-          <h2 className={cn('text-foreground truncate', styles.title)} title={typeof title === 'string' ? title : undefined}>
-            {title}
-          </h2>
+      {/* Leading Icon + Title & Description */}
+      <div className="flex min-w-0 flex-1 items-center gap-3.5">
+        {card.icon && (
+          <div
+            data-slot="stack-header-icon"
+            className={cn(
+              'flex shrink-0 items-center justify-center rounded-xl bg-muted/80 text-foreground ring-1 ring-border/60',
+              size === 'sm' ? 'size-8' : 'size-10',
+            )}
+            aria-hidden="true"
+          >
+            {card.icon}
+          </div>
         )}
-        {card.description && (
-          <p className={cn('text-muted-foreground truncate', styles.description)} title={card.description}>
-            {card.description}
-          </p>
-        )}
+        <div className="flex-1 min-w-0">
+          {title && (
+            <h2 className={cn('text-foreground truncate', styles.title)} title={typeof title === 'string' ? title : undefined}>
+              {title}
+            </h2>
+          )}
+          {card.description && (
+            <p className={cn('text-muted-foreground truncate', styles.description)} title={card.description}>
+              {card.description}
+            </p>
+          )}
+        </div>
       </div>
 
       {/* Close button */}

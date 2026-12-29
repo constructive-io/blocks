@@ -4,8 +4,23 @@ export { CardStackRecordDrawer, renderCardStackRecordDrawer } from './card-stack
 export type { CardStackRecordDrawerOptions, CardStackRecordDrawerProps } from './card-stack-record-drawer';
 export { SheetsMapStackCard, openGeometryMapCard } from './card-stack-map-card';
 export type { SheetsMapStackCardProps, OpenGeometryMapCardOptions } from './card-stack-map-card';
-export { CONSTRUCTIVE_STORAGE_OBJECT_MIME, SheetsFilePickerStackCard, openFilePickerCard, useOpenFilePickerCard } from './card-stack-file-picker-card';
-export type { SheetsFilePickerStackCardProps, OpenFilePickerCardOptions } from './card-stack-file-picker-card';
+export {
+	CONSTRUCTIVE_STORAGE_OBJECT_MIME,
+	SheetsFilePickerStackCard,
+	openFilePickerCard,
+	openExternalLinkCard,
+	useOpenFilePickerCard,
+	useOpenExternalLinkCard,
+} from './card-stack-file-picker-card';
+export type {
+	SheetsFilePickerStackCardProps,
+	OpenFilePickerCardOptions,
+	OpenExternalLinkCardOptions,
+	FilePickerGridVariant,
+	ExternalLinkMode,
+} from './card-stack-file-picker-card';
+export { RecordDisplayOptionsProvider, useRecordDisplayOptions } from './record-display-options';
+export type { RecordDisplayOptions, RecordMediaVariant } from './record-display-options';
 export { useGridRecordPanel } from './use-grid-record-panel';
 export type { GridRecordPanel, UseGridRecordPanelArgs } from './use-grid-record-panel';
 export { useRecordPanelState } from './use-record-panel-state';

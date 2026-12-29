@@ -4,6 +4,7 @@
  */
 
 export type ExternalLinkProvider = 'vimeo' | 'youtube' | 'external';
+export type ExternalLinkMode = 'any' | 'video';
 
 export interface ExternalLink {
 	url: string;
@@ -53,9 +54,20 @@ function youtubeId(url: URL, host: string): string | null {
 }
 
 function vimeoId(url: URL, host: string): string | null {
+	if (host === 'vimeopro.com') {
+		const match = url.pathname.match(/^\/[^/]+\/[^/]+\/video\/(\d+)(?:\/|$)/);
+		return match?.[1] ?? null;
+	}
 	if (host !== 'vimeo.com' && host !== 'player.vimeo.com') return null;
-	const match = url.pathname.match(/^\/(?:video\/|channels\/[^/]+\/|groups\/[^/]+\/videos\/)?(\d+)(?:\/|$)/);
+	const match = url.pathname.match(
+		/^\/(?:video\/|manage\/videos\/|channels\/[^/]+\/|groups\/[^/]+\/videos\/|showcase\/[^/]+\/video\/|album\/[^/]+\/video\/|ondemand\/[^/]+\/)?(\d+)(?:\/|$)/,
+	);
 	return match?.[1] ?? null;
+}
+
+/** True for Vimeo, Vimeo Pro, YouTube, or direct video file URLs. */
+export function isVideoExternalLink(link: ExternalLink): boolean {
+	return link.provider === 'vimeo' || link.provider === 'youtube' || Boolean(link.mime?.startsWith('video/'));
 }
 
 /** Null unless the text is an absolute http(s) URL, which is what the file column domains accept. */

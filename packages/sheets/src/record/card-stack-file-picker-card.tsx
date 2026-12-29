@@ -2,10 +2,19 @@
 
 import { useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { QueryClientContext, QueryClientProvider, type QueryClient } from '@tanstack/react-query';
+import { FolderOpen, Link2, Video } from 'lucide-react';
 import type { ColumnModel, StorageTransport } from '@constructive-io/data';
 import { Button } from '@constructive-io/ui/button';
 import { useOptionalCardStack, type CardStackApi } from '@constructive-io/ui/stack';
-import { ExternalLinkForm, StorageFilePicker, type ExternalLink, type StorageFilePickerProps, type StorageObject } from '@constructive-io/ui/storage';
+import {
+	ExternalLinkForm,
+	StorageFilePicker,
+	type ExternalLink,
+	type ExternalLinkMode,
+	type FilePickerGridVariant,
+	type StorageFilePickerProps,
+	type StorageObject,
+} from '@constructive-io/ui/storage';
 
 import { createPostGraphileAdapter } from '../adapter/postgraphile-adapter';
 import { SheetsContext, type SheetsContextValue } from '../context/sheets-context';
@@ -18,16 +27,17 @@ export { CONSTRUCTIVE_STORAGE_OBJECT_MIME } from '../uploads/storage-object';
 const defaultSheetsAdapter = createPostGraphileAdapter();
 
 export interface SheetsFilePickerStackCardProps extends Pick<StorageFilePickerProps,
-	'databaseId' | 'initialBucketKey' | 'lockedBucketKey' | 'multiple' | 'accept' | 'title' | 'description' | 'confirmLabel'> {
+	'databaseId' | 'initialBucketKey' | 'lockedBucketKey' | 'multiple' | 'accept' | 'title' | 'description' | 'confirmLabel' | 'gridVariant' | 'defaultGridVariant' | 'onGridVariantChange' | 'showGridVariantToggle'> {
 	transport?: StorageTransport;
 	readOnlyReason?: string | null;
 	sheetsContext?: SheetsContextValue | null;
 	queryClient?: QueryClient;
 	/** Return or resolve false to keep the card open with the current selection. */
 	onCommit: (objects: StorageObject[]) => boolean | Promise<boolean> | void;
-	/** Offers "Use external link". Same contract as `onCommit`. */
+	/** Offers "Use external link" and "Add video link". Same contract as `onCommit`. */
 	onCommitLink?: (link: ExternalLink) => boolean | Promise<boolean> | void;
 	onOpenExternalLink?: () => void;
+	onOpenVideoLink?: () => void;
 	onCancel: () => void;
 }
 
@@ -53,6 +63,7 @@ export function SheetsFilePickerStackCard({
 	onCommit,
 	onCommitLink,
 	onOpenExternalLink,
+	onOpenVideoLink,
 	onCancel,
 	title = 'File Picker',
 	description = 'Select a file, or drag it onto a record field or sheet cell.',
@@ -103,31 +114,29 @@ export function SheetsFilePickerStackCard({
 			<SheetsContext.Provider value={sheetsContext ?? null}>
 				<div data-slot='sheets-file-picker-stack-card' className='flex h-full min-h-0 flex-col' onDragEnd={finishDrag}>
 					{resolvedTransport && !readOnlyReason ? (
-						<>
-							{description && <p className='text-muted-foreground shrink-0 px-3 pt-3 text-sm'>{description}</p>}
-							<StorageFilePicker
-								{...pickerProps}
-								title={title}
-								transport={resolvedTransport}
-								inline
-								open
-								onOpenChange={() => {}}
-								keepSelectionOnConfirm
-								defaultView='grid'
-								onObjectDragStart={startDrag}
-								onSelect={(objects) => void commit(() => onCommit(objects))}
-								onSelectLink={onCommitLink && ((link) => void commit(() => onCommitLink(link)))}
-								onOpenExternalLink={onOpenExternalLink}
-								onCancel={onCancel}
-								className='p-3'
-							/>
-						</>
+						<StorageFilePicker
+							{...pickerProps}
+							title={title}
+							transport={resolvedTransport}
+							inline
+							open
+							onOpenChange={() => {}}
+							keepSelectionOnConfirm
+							defaultView='grid'
+							onObjectDragStart={startDrag}
+							onSelect={(objects) => void commit(() => onCommit(objects))}
+							onSelectLink={onCommitLink && ((link) => void commit(() => onCommitLink(link)))}
+							onOpenExternalLink={onOpenExternalLink}
+							onOpenVideoLink={onOpenVideoLink}
+							onCancel={onCancel}
+							className='p-6'
+						/>
 					) : (
-						<p role='status' className='text-muted-foreground p-3 text-sm'>
+						<p role='status' className='text-muted-foreground p-6 text-sm'>
 							{readOnlyReason ?? 'Storage is not available.'}
 						</p>
 					)}
-					{saveError && <p role='alert' className='text-destructive shrink-0 px-3 pb-2 text-xs'>{saveError}</p>}
+					{saveError && <p role='alert' className='text-destructive shrink-0 px-6 pb-3 text-xs'>{saveError}</p>}
 				</div>
 			</SheetsContext.Provider>
 		</SheetsReadOnlyProvider>
@@ -135,9 +144,10 @@ export function SheetsFilePickerStackCard({
 	return queryClient ? <QueryClientProvider client={queryClient}>{content}</QueryClientProvider> : content;
 }
 
-function ExternalLinkStackCard({ onCommit, onCancel }: {
+function ExternalLinkStackCard({ onCommit, onCancel, mode = 'any' }: {
 	onCommit: NonNullable<SheetsFilePickerStackCardProps['onCommitLink']>;
 	onCancel: () => void;
+	mode?: ExternalLinkMode;
 }) {
 	const [saveError, setSaveError] = useState<string | null>(null);
 	const [saving, setSaving] = useState(false);
@@ -159,8 +169,8 @@ function ExternalLinkStackCard({ onCommit, onCancel }: {
 		}
 	};
 	return (
-		<div data-slot='sheets-external-link-stack-card' className='flex flex-col gap-3 p-4'>
-			<ExternalLinkForm onSubmit={submit} disabled={saving} />
+		<div data-slot='sheets-external-link-stack-card' data-mode={mode} className='flex flex-col gap-4 px-6 py-5'>
+			<ExternalLinkForm mode={mode} onSubmit={submit} disabled={saving} />
 			{saveError && <p role='alert' className='text-destructive text-xs'>{saveError}</p>}
 			<div className='flex justify-end'>
 				<Button type='button' variant='outline' size='sm' disabled={saving} onClick={onCancel}>Cancel</Button>
@@ -169,12 +179,46 @@ function ExternalLinkStackCard({ onCommit, onCancel }: {
 	);
 }
 
-export interface OpenFilePickerCardOptions extends Omit<SheetsFilePickerStackCardProps, 'onCancel' | 'onOpenExternalLink'> {
+export interface OpenExternalLinkCardOptions {
+	/** `'video'` pre-focuses the form on Vimeo, Vimeo Pro, YouTube, and direct video URLs. Default: `'any'`. */
+	mode?: ExternalLinkMode;
+	title?: string;
+	/** Preferred width in pixels. Defaults to 440 (standard card width). */
+	width?: number;
+	onCommit: NonNullable<SheetsFilePickerStackCardProps['onCommitLink']>;
+}
+
+export interface OpenFilePickerCardOptions extends Omit<SheetsFilePickerStackCardProps, 'onCancel' | 'onOpenExternalLink' | 'onOpenVideoLink'> {
 	/** Preferred width in pixels. Defaults to 920, room for the buckets, thumbnails and details side by side. */
 	width?: number;
 }
 
+export type { ExternalLinkMode, FilePickerGridVariant };
+
 let nextId = 0;
+
+export function openExternalLinkCard(stack: CardStackApi, { mode = 'any', title, width, onCommit }: OpenExternalLinkCardOptions) {
+	const id = `sheets-external-link:${++nextId}`;
+	const close = () => stack.dismiss(id, { cascade: false });
+	return stack.push({
+		id,
+		title: title ?? (mode === 'video' ? 'Add Video Link' : 'External Link'),
+		description: mode === 'video' ? 'Paste a Vimeo, Vimeo Pro, YouTube, or direct video URL.' : 'Paste a Vimeo, YouTube, or direct file URL.',
+		icon: mode === 'video' ? <Video className='size-5' /> : <Link2 className='size-5' />,
+		headerSize: 'lg',
+		width: width ?? 440,
+		Component: ExternalLinkStackCard,
+		props: {
+			mode,
+			onCancel: close,
+			onCommit: async (link: ExternalLink) => {
+				if (await onCommit(link) === false) return false;
+				close();
+				return true;
+			},
+		},
+	});
+}
 
 export function openFilePickerCard(stack: CardStackApi, { width, onCommit, onCommitLink, ...options }: OpenFilePickerCardOptions) {
 	const id = `sheets-file-picker:${++nextId}`;
@@ -184,20 +228,26 @@ export function openFilePickerCard(stack: CardStackApi, { width, onCommit, onCom
 		closeLink();
 		stack.dismiss(id, { cascade: false });
 	};
-	const openLink = onCommitLink && (() => stack.push({
+	const pushLinkCard = (mode: ExternalLinkMode) => stack.push({
 		id: linkId,
-		title: 'External Link',
+		title: mode === 'video' ? 'Add Video Link' : 'External Link',
+		description: mode === 'video' ? 'Paste a Vimeo, Vimeo Pro, YouTube, or direct video URL.' : 'Paste a Vimeo, YouTube, or direct file URL.',
+		icon: mode === 'video' ? <Video className='size-5' /> : <Link2 className='size-5' />,
+		headerSize: 'lg',
 		width: 440,
 		Component: ExternalLinkStackCard,
 		props: {
+			mode,
 			onCancel: closeLink,
 			onCommit: async (link: ExternalLink) => {
-				if (await onCommitLink(link) === false) return false;
+				if (await onCommitLink!(link) === false) return false;
 				close();
 				return true;
 			},
 		},
-	}));
+	});
+	const openLink = onCommitLink && (() => pushLinkCard('any'));
+	const openVideoLink = onCommitLink && (() => pushLinkCard('video'));
 	const closing = <T,>(save: (value: T) => boolean | Promise<boolean> | void) => async (value: T) => {
 		const result = await save(value);
 		if (result !== false) close();
@@ -206,18 +256,31 @@ export function openFilePickerCard(stack: CardStackApi, { width, onCommit, onCom
 	return stack.push({
 		id,
 		title: options.title ?? 'File Picker',
+		description: options.description ?? 'Select a file, or drag it onto a record field or sheet cell.',
+		icon: <FolderOpen className='size-5' />,
+		headerSize: 'lg',
 		width: width ?? 920,
 		Component: SheetsFilePickerStackCard,
 		props: {
 			...options,
 			onCommit: closing(onCommit),
 			onOpenExternalLink: openLink,
+			onOpenVideoLink: openVideoLink,
 			onCancel: close,
 		},
 	});
 }
 
 type ContextualFilePickerOptions = Omit<OpenFilePickerCardOptions, 'sheetsContext' | 'queryClient'>;
+
+export function useOpenExternalLinkCard() {
+	const stack = useOptionalCardStack();
+	const open = useCallback((options: OpenExternalLinkCardOptions) => {
+		if (!stack) return;
+		return openExternalLinkCard(stack, options);
+	}, [stack]);
+	return stack ? open : null;
+}
 
 export function useOpenFilePickerCard() {
 	const stack = useOptionalCardStack();

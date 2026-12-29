@@ -12,10 +12,11 @@
 // progress" every PUT stays at half way, so the progress bar stays on screen. In "File
 // not confirmed" the server never confirms an uploaded file: close the editor while it
 // says "Processing file…" and the cell shows that state, then "Not saved" with a retry.
-import { useEffect, useMemo } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { QueryClient } from '@tanstack/react-query';
 import { CardStackProvider, CardStackViewport } from '@constructive-io/ui/stack';
+import type { FilePickerGridVariant } from '@constructive-io/ui/storage';
 
 import type { SheetsConfig } from '../context/sheets-context';
 import type { SheetsExecuteFn } from '../context/sheets-execute';
@@ -23,28 +24,45 @@ import { SheetsProvider } from '../context/sheets-provider';
 import { Sheets } from '../grid/sheets';
 import type { SheetsColumnLayout } from '../grid/view-state/view-state.types';
 import { renderCardStackRecordDrawer } from '../record/card-stack-record-drawer';
+import type { RecordMediaVariant } from '../record/record-display-options';
 import { createUploadBackends, type UploadBackends } from '../uploads/__tests__/upload-backends';
 
-function svgImage(from: string, to: string, mark: string): string {
-	const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="96" height="96" viewBox="0 0 96 96"><defs><linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${from}"/><stop offset="1" stop-color="${to}"/></linearGradient></defs><rect width="96" height="96" fill="url(#g)"/><circle cx="66" cy="30" r="12" fill="${mark}"/></svg>`;
+function scenicSvg(skyTop: string, skyBottom: string, sun: string, hillBack: string, hillFront: string, water?: string): string {
+	const waterRect = water ? `<rect x="0" y="138" width="320" height="62" fill="${water}" opacity="0.85"/>` : '';
+	const svg = [
+		'<svg xmlns="http://www.w3.org/2000/svg" width="320" height="200" viewBox="0 0 320 200">',
+		'<defs>',
+		`<linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${skyTop}"/><stop offset="1" stop-color="${skyBottom}"/></linearGradient>`,
+		'</defs>',
+		'<rect width="320" height="200" fill="url(#sky)"/>',
+		`<circle cx="235" cy="54" r="24" fill="${sun}" opacity="0.92"/>`,
+		`<path d="M0 132 Q80 76 165 112 T320 102 L320 200 L0 200 Z" fill="${hillBack}"/>`,
+		`<path d="M0 156 Q95 104 205 144 T320 132 L320 200 L0 200 Z" fill="${hillFront}"/>`,
+		waterRect,
+		'</svg>',
+	].join('');
 	return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
 }
 
-/** Mostly white: without an outline it has no edge on a light page. */
-const PALE_SKY = svgImage('#e0f2fe', '#ffffff', '#fef9c3');
-/** Mostly black: without an outline it has no edge on a dark page. */
-const NIGHT = svgImage('#020617', '#0f172a', '#e2e8f0');
-const DUSK = svgImage('#fb923c', '#7c3aed', '#fde68a');
-const FIELD = svgImage('#bbf7d0', '#15803d', '#ffffff');
+const COAST_SUNSET = scenicSvg('#f59e0b', '#fef3c7', '#fffbeb', '#475569', '#1e293b', '#0f766e');
+const NIGHT_SKY = scenicSvg('#020617', '#1e1b4b', '#e2e8f0', '#1e293b', '#0f172a');
+const DUSK_CLIFFS = scenicSvg('#fb923c', '#7c3aed', '#fde68a', '#3b0764', '#1e1b4b', '#312e81');
+const GREEN_HILLS = scenicSvg('#38bdf8', '#e0f2fe', '#fef9c3', '#15803d', '#166534');
+const ALPINE_LAKE = scenicSvg('#0284c7', '#bae6fd', '#ffffff', '#334155', '#14532d', '#0369a1');
+const MEADOW_BLOOM = scenicSvg('#60a5fa', '#fef08a', '#ffffff', '#16a34a', '#15803d');
+const FOREST_MIST = scenicSvg('#0f172a', '#334155', '#cbd5e1', '#1e293b', '#064e3b');
+const LIGHTHOUSE_DUSK = scenicSvg('#f97316', '#fde047', '#fff7ed', '#57534e', '#292524', '#1d4ed8');
+
 const storyImages = new Map([
-	['avatars/a.png', PALE_SKY],
-	['avatars/night.png', NIGHT],
-	['gallery/1.jpg', PALE_SKY],
-	['gallery/2.jpg', NIGHT],
-	['gallery/3.jpg', DUSK],
-	['gallery/4.jpg', FIELD],
-	['photos/spring-sky.png', FIELD],
-	['photos/night-sky.jpg', NIGHT],
+	['avatars/a.png', COAST_SUNSET],
+	['avatars/night.png', NIGHT_SKY],
+	['gallery/1.jpg', ALPINE_LAKE],
+	['gallery/2.jpg', NIGHT_SKY],
+	['gallery/3.jpg', DUSK_CLIFFS],
+	['gallery/4.jpg', GREEN_HILLS],
+	['photos/spring-sky.png', MEADOW_BLOOM],
+	['photos/night-sky.jpg', FOREST_MIST],
+	['photos/lighthouse.jpg', LIGHTHOUSE_DUSK],
 ]);
 
 function withStoryImages(execute: SheetsExecuteFn): SheetsExecuteFn {
@@ -66,7 +84,6 @@ const F4 = '00000000-0000-4000-8000-0000000000f9';
 const F5 = '00000000-0000-4000-8000-0000000000fa';
 const F6 = '00000000-0000-4000-8000-0000000000fb';
 const FIRST_RECORD = '00000000-0000-4000-8000-0000000000d1';
-const renderRecordDrawer = renderCardStackRecordDrawer();
 const pickerColumns: SheetsColumnLayout = {
 	order: ['avatar', 'document', 'gallery', 'attachmentLink'],
 	hidden: [],
@@ -81,6 +98,12 @@ function prepareRows(backends: UploadBackends) {
 	const first = rows.find((row) => row.id === FIRST_RECORD);
 	if (first) {
 		first.avatar = { id: F1, key: 'avatars/a.png', mime: 'image/png', size: 2048, filename: 'a.png' };
+		first.document = {
+			url: 'https://cdn.example.com/doc.pdf',
+			mime: 'application/pdf',
+			size: 18_432,
+			filename: 'doc.pdf',
+		};
 		first.gallery = [
 			{ id: F2, key: 'gallery/1.jpg', mime: 'image/jpeg', size: 4096, filename: 'sky.jpg' },
 			{ id: F3, key: 'gallery/2.jpg', mime: 'image/jpeg', size: 1_048_576, filename: 'night.jpg' },
@@ -126,6 +149,9 @@ function prepareRows(backends: UploadBackends) {
 interface FilesGridProps {
 	table: 'DomainKind' | 'AppFile';
 	stackPicker?: boolean;
+	mediaVariant?: RecordMediaVariant;
+	gridVariant?: FilePickerGridVariant;
+	showMediaVariantToggle?: boolean;
 	/**
 	 * `hang` keeps every PUT at half way, so the progress bar stays on screen.
 	 * `unconfirmed` uploads, but the server refuses the cell write until the file is
@@ -134,7 +160,20 @@ interface FilesGridProps {
 	uploads: 'complete' | 'hang' | 'unconfirmed';
 }
 
-function FilesGrid({ table, uploads, stackPicker }: FilesGridProps) {
+function FilesGrid({
+	table,
+	uploads,
+	stackPicker,
+	mediaVariant: initialMediaVariant = 'banner',
+	gridVariant: initialGridVariant = 'overlay',
+	showMediaVariantToggle = true,
+}: FilesGridProps) {
+	const [mediaVariant, setMediaVariant] = useState<RecordMediaVariant>(initialMediaVariant);
+	const [gridVariant, setGridVariant] = useState<FilePickerGridVariant>(initialGridVariant);
+
+	useEffect(() => { setMediaVariant(initialMediaVariant); }, [initialMediaVariant]);
+	useEffect(() => { setGridVariant(initialGridVariant); }, [initialGridVariant]);
+
 	const backends = useMemo(() => {
 		const created = createUploadBackends(
 			uploads === 'hang'
@@ -156,6 +195,7 @@ function FilesGrid({ table, uploads, stackPicker }: FilesGridProps) {
 					{ ...image, id: '00000000-0000-4000-8000-0000000000f6', key: 'documents/field-notes.pdf', filename: 'field-notes.pdf', mimeType: 'application/pdf', size: '18431', isPublic: true },
 					{ ...image, id: '00000000-0000-4000-8000-0000000000f7', key: 'video/launch-teaser.mp4', filename: 'launch-teaser.mp4', mimeType: 'video/mp4', size: '8388608', isPublic: true },
 					{ ...image, id: '00000000-0000-4000-8000-0000000000f8', key: 'brand/logo.svg', filename: 'logo.svg', mimeType: 'image/svg+xml', size: '2048', isPublic: true },
+					{ ...image, id: '00000000-0000-4000-8000-0000000000fc', key: 'photos/lighthouse.jpg', filename: 'lighthouse.jpg', mimeType: 'image/jpeg', size: '6144', isPublic: true },
 				);
 			}
 		}
@@ -186,8 +226,20 @@ function FilesGrid({ table, uploads, stackPicker }: FilesGridProps) {
 		[backends],
 	);
 
+	const renderRecordDrawer = useMemo(
+		() => renderCardStackRecordDrawer({
+			mediaVariant,
+			filePickerGridVariant: gridVariant,
+			showMediaVariantToggle,
+			showGridVariantToggle: true,
+			onMediaVariantChange: setMediaVariant,
+			onFilePickerGridVariantChange: setGridVariant,
+		}),
+		[gridVariant, mediaVariant, showMediaVariantToggle],
+	);
+
 	const grid = (
-		<div style={{ height: 520, width: '100%', display: 'flex', flexDirection: 'column', minHeight: 0 }}>
+		<div style={{ height: stackPicker ? '100vh' : 520, width: '100%', display: 'flex', flexDirection: 'column', minHeight: 0 }}>
 			<SheetsProvider key={`${table}:${uploads}`} config={config}>
 				<Sheets
 					tableName={table}
@@ -202,17 +254,31 @@ function FilesGrid({ table, uploads, stackPicker }: FilesGridProps) {
 			</SheetsProvider>
 		</div>
 	);
-	return stackPicker ? <CardStackProvider layoutMode="side-by-side" defaultWidth={440} defaultPeekOffset={48}>{grid}<CardStackViewport peekDepth={3} /></CardStackProvider> : grid;
+	return stackPicker ? (
+		<CardStackProvider layoutMode="side-by-side" defaultWidth={440} defaultPeekOffset={48}>
+			{grid}
+			<CardStackViewport peekDepth={3} />
+		</CardStackProvider>
+	) : grid;
 }
 
 const meta: Meta<typeof FilesGrid> = {
 	title: 'Showcase/Files',
 	component: FilesGrid,
 	parameters: { layout: 'fullscreen' },
-	args: { table: 'DomainKind', uploads: 'complete' },
+	args: {
+		table: 'DomainKind',
+		uploads: 'complete',
+		mediaVariant: 'banner',
+		gridVariant: 'overlay',
+		showMediaVariantToggle: true,
+	},
 	argTypes: {
 		table: { control: 'inline-radio', options: ['DomainKind', 'AppFile'] },
 		uploads: { control: 'inline-radio', options: ['complete', 'hang', 'unconfirmed'] },
+		mediaVariant: { control: 'inline-radio', options: ['banner', 'square', 'circle'] },
+		gridVariant: { control: 'inline-radio', options: ['overlay', 'captioned', 'masonry'] },
+		showMediaVariantToggle: { control: 'boolean' },
 	},
 };
 
@@ -232,5 +298,17 @@ export const FileNotConfirmed: Story = { args: { uploads: 'unconfirmed' } };
 /** The storage files table: each row gets a preview column with the file and a download link. */
 export const FilesTable: Story = { args: { table: 'AppFile' } };
 
-/** Pick a file, drag it to a Record field, or open the stacked External Link editor. */
-export const FilePickerCardStack: Story = { args: { stackPicker: true } };
+/** Pick a file, drag it to a Record field, toggle Banner/Square/Circle & Overlay/Captioned/Masonry layouts, or open the stacked External Link / Add Video Link card. */
+export const FilePickerCardStack: Story = {
+	args: { stackPicker: true, mediaVariant: 'banner', gridVariant: 'overlay' },
+};
+
+/** Mockup 2 preset: Square avatar thumbnail + 3-column Captioned File Picker grid. */
+export const FilePickerSquareCaptioned: Story = {
+	args: { stackPicker: true, mediaVariant: 'square', gridVariant: 'captioned' },
+};
+
+/** Mockup 3 preset: Circle avatar with camera badge + Masonry/bento File Picker grid. */
+export const FilePickerCircleMasonry: Story = {
+	args: { stackPicker: true, mediaVariant: 'circle', gridVariant: 'masonry' },
+};
