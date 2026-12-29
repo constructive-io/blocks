@@ -150,8 +150,11 @@ export function CronScheduleField({
 
 	const handleSegmentChange = (index: number, nextPart: string) => {
 		const sanitized = nextPart.replace(/\s+/g, '');
+		const next = [...parsedSegments] as [string, string, string, string, string];
 		if (sanitized === '') {
 			setDraftSegments((prev) => ({ ...prev, [index]: '' }));
+			next[index] = '*';
+			setCurrent({ ...current, expression: next.join(' ') });
 			return;
 		}
 		setDraftSegments((prev) => {
@@ -160,7 +163,6 @@ export function CronScheduleField({
 			delete copy[index];
 			return copy;
 		});
-		const next = [...parsedSegments] as [string, string, string, string, string];
 		next[index] = sanitized;
 		setCurrent({ ...current, expression: next.join(' ') });
 	};
