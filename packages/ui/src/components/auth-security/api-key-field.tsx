@@ -54,15 +54,6 @@ export function maskApiKey(raw: string, prefixLen = 8, suffixLen = 4): string {
 	return `${prefix}${'•'.repeat(12)}${suffix}`;
 }
 
-function generateRotatedKey(current: string): string {
-	const prefixMatch = /^([a-z]+_[a-z]+_)/i.exec(current);
-	const prefix = prefixMatch ? prefixMatch[1] : 'sk_live_';
-	const random = Array.from({ length: 24 }, () =>
-		Math.floor(Math.random() * 36).toString(36),
-	).join('');
-	return `${prefix}${random}`;
-}
-
 async function copySecret(text: string): Promise<void> {
 	if (typeof navigator !== 'undefined' && navigator.clipboard?.writeText) {
 		await navigator.clipboard.writeText(text);
@@ -122,10 +113,10 @@ export function ApiKeyField({
 	};
 
 	const handleRotate = async () => {
-		if (disabled || rotating) return;
+		if (!onRotate || disabled || rotating) return;
 		setRotating(true);
 		try {
-			const rotated = onRotate ? await onRotate() : generateRotatedKey(secret);
+			const rotated = await onRotate();
 			if (typeof rotated === 'string') {
 				setSecret(rotated);
 				setRevealed(true);
@@ -190,16 +181,18 @@ export function ApiKeyField({
 					{copied ? <CheckIcon className="size-4 text-success" /> : <CopyIcon className="size-4" />}
 				</Button>
 
-				<Button
-					type="button"
-					variant="outline"
-					disabled={disabled || rotating}
-					onClick={() => void handleRotate()}
-					className="h-10 shrink-0 rounded-lg border-input px-3"
-				>
-					<RefreshCwIcon className={cn('size-3.5', rotating && 'animate-spin')} />
-					<span>{rotating ? 'Rotating…' : 'Rotate'}</span>
-				</Button>
+				{onRotate ? (
+					<Button
+						type="button"
+						variant="outline"
+						disabled={disabled || rotating}
+						onClick={() => void handleRotate()}
+						className="h-10 shrink-0 rounded-lg border-input px-3"
+					>
+						<RefreshCwIcon className={cn('size-3.5', rotating && 'animate-spin')} />
+						<span>{rotating ? 'Rotating…' : 'Rotate'}</span>
+					</Button>
+				) : null}
 			</div>
 
 			{normalizedScopes.length > 0 ? (
