@@ -107,3 +107,4 @@ export {
 	TimeZoneOverlapBlock,
 	WeeklyScheduleBlock,
 } from './logic-widgets';
+export { FormLocaleProviderBlock, LocaleSwitcherBlock, TranslationsFieldBlock } from './locale-widgets';

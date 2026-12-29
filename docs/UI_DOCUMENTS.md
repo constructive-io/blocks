@@ -64,7 +64,57 @@ control), and named layout/tone tokens (`width`, `gap`, `align`, `spacing`,
 | Numbers & dates | `NumberInput`, `QuantityInput`, `CurrencyInput`, `SliderInput`, `DatePicker`, `TimePicker`, `DateTimePicker`, `DateRangePicker` |
 | Choices & relationships | `Select` (supports per-option `tone` status-dot pills), `TagInput`, `RelationPicker`, `AssigneePicker`, `TeamPicker`, `Switch`, `RadioGroup`, `Checkbox`, `CheckboxGroup`, `RatingInput`, `ColorPicker`, `SegmentedControl` |
 | Content & files | `RichTextEditor`, `FileUpload`, `ImageUpload`, `JsonEditor`, `CodeEditor`, `MarkdownEditor`, `LocationInput` |
+| Translations | `TranslationsField` (wraps one field node), with the form-level `FormLocaleProvider` container and `LocaleSwitcher` bar |
 | Shared field states | `required`, `error`, `readOnly` (lock icon + muted surface), `disabled`, `hidden` |
+
+### Translated fields
+
+`TranslationsField` edits one text per language. It wraps a single field node
+(`Input`, `Textarea`, `MarkdownEditor`, `SlugField`, ...; `Input` when it has no
+child) and points that node at the active language. The child needs no `name`,
+and text limits such as `maxLength` go on the child.
+
+```json
+{
+  "type": "FormLocaleProvider",
+  "key": "locales",
+  "props": { "locales": ["en", "es", "fr"], "defaultLocale": "en" },
+  "children": [
+    { "type": "LocaleSwitcher", "key": "switcher", "props": { "variant": "tabs" }, "children": [] },
+    {
+      "type": "TranslationsField",
+      "key": "title",
+      "props": { "name": "title", "label": "Title" },
+      "children": [{ "type": "Input", "key": "control", "props": {}, "children": [] }]
+    }
+  ]
+}
+```
+
+| Node | Props |
+|---|---|
+| `TranslationsField` | `locales`, `defaultLocale`, `fallbackLocale` (all default to the form's), `allowAdd`, `availableLocales`, `storage`, and for table storage `translationsName`, `column`, `localeKey` |
+| `FormLocaleProvider` | `locales`, `defaultLocale`, `fallbackLocale`, `fallbackChain`; these match `supported_languages`, `default_language`, and `fallback_chain` in `app_settings_i18n` |
+| `LocaleSwitcher` | `variant` (`tabs`, `dropdown`, `pills`), `label`, `allowAdd`, `availableLocales` |
+
+`storage` picks where translations live in the form values:
+
+- `inline` (default): the field value is a locale map, `{ "en": "Hello", "es": "Hola" }`,
+  for a JSONB column. `required` passes once any language has text.
+- `table`: for tables using `DataI18n`. The field value stays the base column in
+  the default language, and other languages are rows in a sibling value named by
+  `translationsName` (default `translations`), such as
+  `[{ "langCode": "es", "title": "Hola" }]`. Fields on the same table share those
+  rows. `column` defaults to the field name and `localeKey` to `langCode`, the
+  GraphQL name of `lang_code`. The host loads the rows into the initial values
+  and saves them, upserting on the base foreign key and `lang_code` and deleting
+  rows that are no longer present. Load the translation rows themselves, not
+  `localeStrings`, which has already applied fallbacks.
+
+Switching the form language switches every field; a field's own bar then changes
+that field alone until the next form-level switch. Flags load on
+demand from `@constructive-io/country-flags`; a host can replace or hide them with
+`FlagRendererProvider`. A language with no country shows only its code.
 
 ## Related code outside this repository
 

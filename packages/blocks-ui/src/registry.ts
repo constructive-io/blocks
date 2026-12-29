@@ -108,6 +108,7 @@ import {
 	TimeZoneOverlapBlock,
 	WeeklyScheduleBlock,
 } from './logic-widgets';
+import { FormLocaleProviderBlock, LocaleSwitcherBlock, TranslationsFieldBlock } from './locale-widgets';
 
 /** Every field widget in `WIDGET_NODE_TYPES`. */
 export const widgetRegistry: BlockRegistry = {
@@ -185,6 +186,7 @@ export const widgetRegistry: BlockRegistry = {
 	AddressField: AddressFieldBlock,
 	SplitDateField: SplitDateFieldBlock,
 	VatIdField: VatIdFieldBlock,
+	TranslationsField: TranslationsFieldBlock,
 };
 
 /** Every layout type in `CONTAINER_NODE_TYPES`. */
@@ -197,6 +199,7 @@ export const containerRegistry: BlockRegistry = {
 	GridColumn: GridColumnBlock,
 	Tabs: TabsBlock,
 	Tab: TabBlock,
+	FormLocaleProvider: FormLocaleProviderBlock,
 };
 
 /** The blocks that need no data source. */
@@ -205,6 +208,7 @@ export const blockRegistry: BlockRegistry = {
 	ActionBar: ActionBarBlock,
 	Markdown: MarkdownBlock,
 	StatCard: StatCardBlock,
+	LocaleSwitcher: LocaleSwitcherBlock,
 	MagicLinkCard: MagicLinkCardBlock,
 	AuthGate: AuthGateBlock,
 	SignInPrompt: SignInPromptBlock,

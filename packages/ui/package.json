@@ -1209,6 +1209,36 @@
         "types": "./dist/components/slug-field.d.cts",
         "default": "./dist/components/slug-field.cjs"
       }
+    },
+    "./form-locale": {
+      "import": {
+        "types": "./dist/components/form-locale.d.ts",
+        "default": "./dist/components/form-locale.js"
+      },
+      "require": {
+        "types": "./dist/components/form-locale.d.cts",
+        "default": "./dist/components/form-locale.cjs"
+      }
+    },
+    "./locale-switcher": {
+      "import": {
+        "types": "./dist/components/locale-switcher.d.ts",
+        "default": "./dist/components/locale-switcher.js"
+      },
+      "require": {
+        "types": "./dist/components/locale-switcher.d.cts",
+        "default": "./dist/components/locale-switcher.cjs"
+      }
+    },
+    "./translations-field": {
+      "import": {
+        "types": "./dist/components/translations-field.d.ts",
+        "default": "./dist/components/translations-field.js"
+      },
+      "require": {
+        "types": "./dist/components/translations-field.d.cts",
+        "default": "./dist/components/translations-field.cjs"
+      }
     }
   },
   "main": "./dist/index.cjs",

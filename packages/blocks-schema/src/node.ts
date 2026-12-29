@@ -102,6 +102,7 @@ export const WIDGET_NODE_TYPES = [
 	'AddressField',
 	'SplitDateField',
 	'VatIdField',
+	'TranslationsField',
 ] as const;
 
 /** Layout node types that own children. */
@@ -116,6 +117,7 @@ export const CONTAINER_NODE_TYPES = [
 	'Tab',
 	'AuthGate',
 	'SignInPrompt',
+	'FormLocaleProvider',
 ] as const;
 
 /** Document-level blocks (screens, not fields). */
@@ -131,6 +133,7 @@ export const BLOCK_NODE_TYPES = [
 	'Button',
 	'MagicLinkCard',
 	'TotpSetupCard',
+	'LocaleSwitcher',
 	'Slot',
 	'Fragment',
 	'Custom',

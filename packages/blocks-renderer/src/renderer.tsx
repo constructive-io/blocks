@@ -12,7 +12,7 @@ import {
 	type UINode,
 	type UINodeProps,
 } from 'blocks-schema';
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
 import { readPath, resolveNodeProps, type BindingScope } from './bindings';
 import { RendererProvider, useRenderer } from './context';
@@ -117,10 +117,12 @@ export function DocumentRenderer({
 	const constraints = useMemo(() => collectFieldConstraints(document.page), [document]);
 
 	const [values, setValues] = useState<Record<string, unknown>>(() => ({ ...defaults, ...initialValues }));
+	const latestValues = useRef(values);
 	const [errors, setErrors] = useState<Record<string, string>>({});
 
 	useEffect(() => {
-		setValues((previous) => ({ ...defaults, ...initialValues, ...previous }));
+		latestValues.current = { ...defaults, ...initialValues, ...latestValues.current };
+		setValues(latestValues.current);
 	}, [defaults, initialValues]);
 
 	const setError = useCallback((name: string, error: string | null) => {
@@ -135,11 +137,10 @@ export function DocumentRenderer({
 
 	const setValue = useCallback(
 		(name: string, value: unknown) => {
-			setValues((previous) => {
-				const next = { ...previous, [name]: value };
-				onChange?.(next);
-				return next;
-			});
+			const next = { ...latestValues.current, [name]: value };
+			latestValues.current = next;
+			setValues(next);
+			onChange?.(next);
 
 			const field = constraints[name];
 			if (field) {
