@@ -21,8 +21,14 @@ export interface AvatarFileChoice {
 	size: number;
 }
 
+export interface AvatarChooseFileOptions {
+	accept: string;
+	/** The field's size limit, for pickers that can also upload. */
+	maxSizeBytes?: number;
+}
+
 /** Opens the host's file picker. Resolves null when the user cancels. */
-export type AvatarChooseFileHandler = (options: { accept: string }) => Promise<AvatarFileChoice | null>;
+export type AvatarChooseFileHandler = (options: AvatarChooseFileOptions) => Promise<AvatarFileChoice | null>;
 
 /** Turns a stored value into a displayable image URL. */
 export type AvatarUrlResolver = (
@@ -291,7 +297,7 @@ export function AvatarUploadField({
 		if (!interactive || !onChooseFile) return;
 		setLocalError(null);
 		try {
-			const choice = await onChooseFile({ accept });
+			const choice = await onChooseFile({ accept, maxSizeBytes });
 			if (!choice) return;
 			const problem = describeFileProblem(choice, accept, maxSizeBytes);
 			if (problem) {

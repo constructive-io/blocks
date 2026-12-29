@@ -33,8 +33,8 @@ export function useAvatarHandlers(
 	const onChooseFile = React.useMemo<AvatarChooseFileHandler | undefined>(
 		() =>
 			adapter &&
-			(async ({ accept }) => {
-				const object = await open(accept);
+			(async (options) => {
+				const object = await open(options);
 				if (!object) return null;
 				const stored = await adapter.select(object);
 				onStored?.(stored);
