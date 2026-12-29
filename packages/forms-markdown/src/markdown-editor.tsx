@@ -261,6 +261,19 @@ export function TipTapMarkdownEditor({
 	}, [editor, editable]);
 
 	useEffect(() => {
+		if (!id || !editable || sourceMode || !editor || editor.isDestroyed) return;
+		const handleLabelClick = (event: globalThis.MouseEvent) => {
+			const target = event.target;
+			if (!(target instanceof Element)) return;
+			const label = target.closest('label');
+			if (!label || label.htmlFor !== id) return;
+			editor.commands.focus();
+		};
+		document.addEventListener('click', handleLabelClick);
+		return () => document.removeEventListener('click', handleLabelClick);
+	}, [id, editable, editor, sourceMode]);
+
+	useEffect(() => {
 		setSourceDraft(value);
 		if (!editor || editor.isDestroyed) return;
 		if (value === lastEmittedRef.current) return;
