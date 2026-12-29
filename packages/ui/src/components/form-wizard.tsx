@@ -251,13 +251,35 @@ export function FormWizard({
 	const handleProgressKeyDown = React.useCallback(
 		(event: React.KeyboardEvent<HTMLElement>) => {
 			if (!allowStepJump || busy) return;
-			if (event.key === 'ArrowRight') {
-				event.preventDefault();
-				void handleJumpToStep(Math.min(totalSteps - 1, currentIndex + 1));
-			} else if (event.key === 'ArrowLeft') {
-				event.preventDefault();
-				void handleJumpToStep(Math.max(0, currentIndex - 1));
+			if (
+				event.key !== 'ArrowRight' &&
+				event.key !== 'ArrowLeft' &&
+				event.key !== 'Home' &&
+				event.key !== 'End'
+			) {
+				return;
 			}
+			event.preventDefault();
+
+			const targetEl = event.target instanceof HTMLElement ? event.target.closest<HTMLButtonElement>('[data-step-index]') : null;
+			const focusedAttr = targetEl?.getAttribute('data-step-index');
+			const parsedFocused = focusedAttr !== null && focusedAttr !== undefined ? Number.parseInt(focusedAttr, 10) : Number.NaN;
+			const baseIndex = Number.isNaN(parsedFocused) ? currentIndex : parsedFocused;
+
+			let nextIndex = baseIndex;
+			if (event.key === 'ArrowRight') {
+				nextIndex = Math.min(totalSteps - 1, baseIndex + 1);
+			} else if (event.key === 'ArrowLeft') {
+				nextIndex = Math.max(0, baseIndex - 1);
+			} else if (event.key === 'Home') {
+				nextIndex = 0;
+			} else if (event.key === 'End') {
+				nextIndex = totalSteps - 1;
+			}
+
+			const nextButton = event.currentTarget.querySelector<HTMLButtonElement>(`[data-step-index="${nextIndex}"]`);
+			nextButton?.focus();
+			void handleJumpToStep(nextIndex);
 		},
 		[allowStepJump, busy, currentIndex, handleJumpToStep, totalSteps],
 	);
@@ -309,6 +331,7 @@ export function FormWizard({
 						)}
 						<button
 							type="button"
+							data-step-index={index}
 							disabled={!clickable}
 							aria-current={active ? 'step' : undefined}
 							aria-label={`Step ${index + 1}: ${item.title}${completed && !active ? ' (completed)' : ''}`}
@@ -381,6 +404,7 @@ export function FormWizard({
 								<button
 									key={item.id}
 									type="button"
+									data-step-index={index}
 									disabled={!clickable}
 									aria-current={active ? 'step' : undefined}
 									aria-label={`Step ${index + 1}: ${item.title}`}
@@ -420,6 +444,7 @@ export function FormWizard({
 									key={item.id}
 									type="button"
 									role="tab"
+									data-step-index={index}
 									aria-selected={active}
 									aria-current={active ? 'step' : undefined}
 									disabled={!clickable}
