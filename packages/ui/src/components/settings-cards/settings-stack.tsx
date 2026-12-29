@@ -97,7 +97,7 @@ export function SettingsStack({ initialSection = 'integrations', ...props }: Set
 				defaultPeekOffset={64}
 				defaultWidth={STANDARD_CARD_WIDTH}
 			>
-				<CardStackViewport peekDepth={3} peekGestures={{ hoverExpansion: 0 }} mobile={{ breakpoint: 810 }} />
+				<CardStackViewport peekDepth={3} peekGestures={{ hoverExpansion: 0 }} />
 			</CardStackProvider>
 		</SettingsStackContext.Provider>
 	);

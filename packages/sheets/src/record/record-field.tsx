@@ -534,7 +534,7 @@ export function RecordField(props: RecordFieldProps) {
 		const viewing = Boolean(readOnlyReason);
 		const actionLabel = `${viewing ? 'View' : 'Edit'} ${label}`;
 		control = editing ? (
-			<EditorFocusTrap onEscape={closeEditor} className='relative'>
+			<EditorFocusTrap onEscape={closeEditor} className='relative min-w-0 [&>div>*]:max-w-full! [&>div>*]:min-w-0!'>
 				<OverlayMeasureContext.Provider value={EDITOR_MEASURE}>
 					<Editor
 						value={value}

@@ -16,7 +16,7 @@ import {
 import { CardReadyProvider, useCardInjectedProps, useStackContext } from './stack-context';
 import { StackHeader } from './stack-header';
 import type { AnimationConfig, CardSpec, CardStackApi, GestureConfig, PeekGestureConfig } from './stack.types';
-import { BACK_SLIVER_WIDTH, getCardZIndex, getResponsiveCardOffset, getSideBySidePlacement, normalizeWidth, parseWidthToPixels } from './stack-utils';
+import { BACK_SLIVER_WIDTH, getCardZIndex, getResponsiveCardOffset, getSideBySidePlacement, getTabletSplitOffset, normalizeWidth, parseWidthToPixels } from './stack-utils';
 import { usePeekGestures } from './use-peek-gestures';
 import type { StackGestureBind } from './use-stack-gestures';
 
@@ -44,6 +44,10 @@ export type StackCardProps = {
 	animation?: AnimationConfig;
 	/** Whether this is a mobile viewport */
 	isMobile?: boolean;
+	/** Tablet layout: pixel width of every card in the stack; cards split the viewport and never peek */
+	tabletWidths?: number[];
+	/** Viewport width, used with tabletWidths */
+	viewportWidth?: number;
 	/** Gesture configuration for mobile */
 	gestureConfig?: GestureConfig;
 	/** Peek gesture configuration */
@@ -85,6 +89,8 @@ function StackCardInner({
 	topCardWidth,
 	animation,
 	isMobile = false,
+	tabletWidths,
+	viewportWidth = 0,
 	renderHeader,
 	peekGestureConfig,
 	compressionRatio = 1,
@@ -129,6 +135,10 @@ function StackCardInner({
 	// Calculate responsive offset (compresses as viewport shrinks)
 	const { offset: baseOffset, peekWidth } = useMemo(() => {
 		const defaultWidth = parseWidthToPixels(config.defaultWidth) ?? 480;
+		if (isMobile) return { offset: 0, peekWidth: 0 };
+		if (tabletWidths && isSideBySide) {
+			return { offset: getTabletSplitOffset(index, tabletWidths, viewportWidth), peekWidth: 0 };
+		}
 		if (isSideBySide) {
 			return getSideBySidePlacement(index, totalCards, state.cards, topCardWidth, effectivePeekOffset, compressionRatio, defaultWidth);
 		}
@@ -143,12 +153,18 @@ function StackCardInner({
 			defaultWidth,
 		);
 		return { offset, peekWidth: Math.max(32, offset) };
-	}, [index, totalCards, state.cards, isSideBySide, config.layoutMode, topCardWidth, effectivePeekOffset, compressionRatio, config.defaultWidth]);
+	}, [index, totalCards, state.cards, isSideBySide, config.layoutMode, topCardWidth, effectivePeekOffset, compressionRatio, config.defaultWidth, isMobile, tabletWidths, viewportWidth]);
 	const hasPeekZone = !isTopCard && !isMobile && !(isSideBySide && isSecondCard) && peekWidth > 0;
 	const isBackSliver = hasPeekZone && isSideBySide && peekWidth <= BACK_SLIVER_WIDTH;
 
 	// Card width
-	const cardWidth = isMobile ? '100%' : normalizeWidth(card.width, config.defaultWidth);
+	const tabletWidth = tabletWidths?.[index];
+	const cardWidth = isMobile
+		? '100%'
+		: tabletWidth !== undefined
+			? `${tabletWidth}px`
+			: normalizeWidth(card.width, config.defaultWidth);
+	const swipeable = isTopCard && (isMobile || tabletWidths !== undefined);
 
 	// Animation transitions: enter/exit tweens, offset spring after settle
 	const offsetTransition = createOffsetTransition(animation);
@@ -281,7 +297,7 @@ function StackCardInner({
 				zIndex,
 				// On mobile, allow vertical pan (scroll) but handle horizontal ourselves
 				// This prevents conflict with iOS Safari gestures while allowing content scroll
-				touchAction: isMobile ? 'pan-y pinch-zoom' : undefined,
+				touchAction: isMobile || tabletWidths ? 'pan-y pinch-zoom' : undefined,
 			}}
 			className={cn(
 				'group/stack-card flex flex-col',
@@ -291,7 +307,7 @@ function StackCardInner({
 				className,
 			)}
 			// Gesture binding for swipe-to-dismiss (from @use-gesture/react)
-			{...(isTopCard && isMobile && gestureBind ? gestureBind() : {})}
+			{...(swipeable && gestureBind ? gestureBind() : {})}
 		>
 			{/* Softens receded cards into the surface: white in light mode, black in dark mode.
 			    Back slivers are too narrow for content, so they fade to solid. */}
@@ -356,10 +372,10 @@ function StackCardInner({
 					className="flex-1 overflow-auto"
 					style={{
 						// Allow vertical scroll but let us handle horizontal
-						touchAction: isMobile ? 'pan-y pinch-zoom' : undefined,
+						touchAction: isMobile || tabletWidths ? 'pan-y pinch-zoom' : undefined,
 					}}
 					// Gesture binding also on content area (touch target is often inside here)
-					{...(isTopCard && isMobile && gestureBind ? gestureBind() : {})}
+					{...(swipeable && gestureBind ? gestureBind() : {})}
 				>
 					{cardContent}
 				</div>

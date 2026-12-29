@@ -18,6 +18,7 @@ import { useStackResponsive } from './use-stack-responsive';
 import {
 	calculateResponsiveOffset,
 	getSideBySidePeekSpace,
+	getTabletCardWidth,
 	isCardVisible,
 	parseWidthToPixels,
 	type ResponsiveOffsetResult,
@@ -60,10 +61,10 @@ export function CardStackViewport({
 	className,
 }: CardStackViewportProps) {
 	const { config, api } = useStackContext();
-	const cards = useStackCards();
+	const stackCards = useStackCards();
 
 	// Responsive behavior
-	const { isMobile, viewportWidth } = useStackResponsive(mobile);
+	const { isMobile, viewportWidth, device } = useStackResponsive(mobile);
 
 	// Peek drag state - tracks which card's peek zone is being dragged
 	const [peekDrag, setPeekDrag] = useState<PeekDragState>({ sourceIndex: -1, offset: 0 });
@@ -73,25 +74,25 @@ export function CardStackViewport({
 	const hoverEndTimeoutRef = useRef<NodeJS.Timeout | null>(null);
 
 	// Track previous card count to detect stack changes
-	const prevCardCountRef = useRef(cards.length);
+	const prevCardCountRef = useRef(stackCards.length);
 
 	// Track if exit animations have completed.
 	// Key insight: This starts true (no animations pending when empty).
 	// When cards appear, we set it to false (animations may be needed).
 	// When cards disappear, it's still false from previous render, so AnimatePresence runs exits.
 	// Only after onExitComplete fires do we set it back to true.
-	const [exitComplete, setExitComplete] = useState(cards.length === 0);
+	const [exitComplete, setExitComplete] = useState(stackCards.length === 0);
 
 	// When cards appear, mark exit as not complete (we have active content)
 	useEffect(() => {
-		if (cards.length > 0) {
+		if (stackCards.length > 0) {
 			setExitComplete(false);
 		}
-	}, [cards.length]);
+	}, [stackCards.length]);
 
 	// Clear hover state when stack changes (cards added/removed)
 	useEffect(() => {
-		if (cards.length !== prevCardCountRef.current) {
+		if (stackCards.length !== prevCardCountRef.current) {
 			// Stack changed - clear any hover state to prevent stale highlights
 			setPeekHover({ hoveredIndex: -1 });
 			// Also clear any pending hover-end timeout
@@ -99,14 +100,27 @@ export function CardStackViewport({
 				clearTimeout(hoverEndTimeoutRef.current);
 				hoverEndTimeoutRef.current = null;
 			}
-			prevCardCountRef.current = cards.length;
+			prevCardCountRef.current = stackCards.length;
 		}
-	}, [cards.length]);
+	}, [stackCards.length]);
 
 	// Callback when all exit animations complete
 	const handleExitComplete = useCallback(() => {
 		setExitComplete(true);
 	}, []);
+
+	// Tablet: regular cards take half the viewport and wide cards all of it
+	const tabletWidths = useMemo(
+		() =>
+			device === 'tablet'
+				? stackCards.map((card) => getTabletCardWidth(card.width, config.defaultWidth, viewportWidth))
+				: undefined,
+		[device, stackCards, config.defaultWidth, viewportWidth],
+	);
+	const cards = useMemo(
+		() => (tabletWidths ? stackCards.map((card, index) => ({ ...card, width: tabletWidths[index] })) : stackCards),
+		[stackCards, tabletWidths],
+	);
 
 	// Calculate card widths
 	const cardWidths = useMemo(() => {
@@ -125,7 +139,7 @@ export function CardStackViewport({
 
 	// Calculate responsive offset compression
 	const responsiveOffset = useMemo<ResponsiveOffsetResult>(() => {
-		return calculateResponsiveOffset({
+		const result = calculateResponsiveOffset({
 			viewportWidth,
 			topCardWidth: cardWidths.topCardWidth,
 			secondCardWidth: cardWidths.secondCardWidth,
@@ -136,7 +150,9 @@ export function CardStackViewport({
 				? getSideBySidePeekSpace(cards, peekDepth, config.defaultPeekOffset)
 				: 0,
 		});
-	}, [viewportWidth, cardWidths, cards, peekDepth, config.defaultPeekOffset, config.layoutMode]);
+		// A tablet never collapses to full-screen cards; cascade peeks squeeze to their minimum instead
+		return tabletWidths && result.shouldCollapse ? { ...result, shouldCollapse: false } : result;
+	}, [viewportWidth, cardWidths, cards, peekDepth, config.defaultPeekOffset, config.layoutMode, tabletWidths]);
 
 	// Determine if we should use mobile/collapsed mode
 	const useFullScreen = isMobile || responsiveOffset.shouldCollapse;
@@ -155,7 +171,7 @@ export function CardStackViewport({
 		mobile?.gestures?.autoDismissThreshold ?? Math.max(swipeThreshold, Math.round(viewportWidth * 0.8));
 
 	const { dragX, bind: gestureBind } = useStackGestures({
-		enabled: useFullScreen && cards.length > 0,
+		enabled: (useFullScreen || device === 'tablet') && cards.length > 0,
 		...mobile?.gestures,
 		swipeThreshold,
 		autoDismissThreshold,
@@ -296,12 +312,14 @@ export function CardStackViewport({
 					return (
 						<StackCard
 							key={card.id}
-							card={card}
+							card={stackCards[actualIndex]!}
 							index={actualIndex}
 							totalCards={cards.length}
 							topCardWidth={cardWidths.topCardWidth}
 							animation={animation}
 							isMobile={useFullScreen}
+							tabletWidths={tabletWidths}
+							viewportWidth={viewportWidth}
 							renderHeader={renderHeader}
 							peekGestureConfig={peekGestures}
 							// Responsive compression
