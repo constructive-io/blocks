@@ -377,14 +377,16 @@ function fileAnnotation(field: MetaField): { widget: string; props?: Record<stri
 	if (field.file?.bucketKey) fileMeta.bucketKey = field.file.bucketKey;
 	if (field.file?.isPublic != null) fileMeta.isPublic = field.file.isPublic;
 
+	const isSingleImage = kind === 'image' && !multiple;
 	const props: Record<string, unknown> = {
 		...(kind === 'image' ? { accept: 'image/*' } : {}),
 		...(multiple ? { multiple: true } : {}),
+		...(isSingleImage ? { valueFormat: 'string' } : {}),
 		...(Object.keys(fileMeta).length > 0 ? { file: fileMeta } : {}),
 	};
 
 	return {
-		widget: kind === 'image' ? 'ImageUpload' : 'FileUpload',
+		widget: isSingleImage ? 'ImageUpload' : 'FileUpload',
 		...(Object.keys(props).length > 0 ? { props } : {}),
 	};
 }

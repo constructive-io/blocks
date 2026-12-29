@@ -329,7 +329,7 @@ describe('tableToSchema', () => {
 		});
 
 		expect(byName.get('receipt')?.type).toBe('FileUpload');
-		expect(byName.get('meta_multi_photos')?.type).toBe('ImageUpload');
+		expect(byName.get('meta_multi_photos')?.type).toBe('FileUpload');
 		expect(byName.get('meta_multi_photos')?.props.multiple).toBe(true);
 	});
 

@@ -813,6 +813,7 @@ export function FileUploadBlock({ props }: BlockProps) {
 export function ImageUploadBlock({ props }: BlockProps) {
 	const field = useNodeField(props);
 	const accept = typeof props.accept === 'string' ? props.accept : 'image/*';
+	const emitString = props.valueFormat === 'string' || typeof field.value === 'string';
 
 	return (
 		<FieldShell props={props} id={field.id} error={field.error}>
@@ -820,7 +821,13 @@ export function ImageUploadBlock({ props }: BlockProps) {
 				id={field.id}
 				name={field.name}
 				value={imageValue(field.value)}
-				onChange={(next) => field.setValue(next)}
+				onChange={(next) => {
+					if (emitString) {
+						field.setValue(next ? (next.url ?? next.name) : null);
+					} else {
+						field.setValue(next);
+					}
+				}}
 				accept={accept}
 				disabled={field.disabled}
 				readOnly={field.readOnly}
