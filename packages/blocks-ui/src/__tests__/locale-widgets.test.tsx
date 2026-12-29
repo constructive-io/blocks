@@ -106,3 +106,11 @@ it('leaves the base column alone when another language is edited, even if a defa
 		],
 	});
 });
+
+it('stores nothing when a locale map holds only spaces', () => {
+	const onChange = renderFields({ title: { en: 'Hello' } }, translated('title', 'Title', 'Input', { required: true }));
+
+	fireEvent.change(screen.getByLabelText(/^Title/), { target: { value: '   ' } });
+
+	expect(onChange).toHaveBeenLastCalledWith({ title: null });
+});
