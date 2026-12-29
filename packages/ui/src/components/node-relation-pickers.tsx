@@ -1474,10 +1474,28 @@ export function HierarchyPickerField({
 		if (!open) setQuery('');
 	}, [open]);
 
-	const blockedIds = React.useMemo(
-		() => collectDescendantIds(staticOptions, currentRecordId),
-		[staticOptions, currentRecordId],
-	);
+	const remoteHierarchy = React.useMemo<HierarchyOption[]>(() => {
+		if (!onSearch && !onFetchPage) return [];
+		return results.map((opt) => {
+			const fromRaw = opt.raw?.[parentField];
+			return {
+				...opt,
+				parentId:
+					(opt as HierarchyOption).parentId ??
+					(typeof fromRaw === 'string' && fromRaw.length > 0 ? fromRaw : null),
+			};
+		});
+	}, [onSearch, onFetchPage, results, parentField]);
+
+	const blockedIds = React.useMemo(() => {
+		if (remoteHierarchy.length === 0) {
+			return collectDescendantIds(staticOptions, currentRecordId);
+		}
+		const merged = new Map<string, HierarchyOption>();
+		for (const opt of staticOptions) merged.set(opt.value, opt);
+		for (const opt of remoteHierarchy) merged.set(opt.value, opt);
+		return collectDescendantIds(Array.from(merged.values()), currentRecordId);
+	}, [staticOptions, remoteHierarchy, currentRecordId]);
 
 	const allTreeNodes = React.useMemo(
 		() => buildFlattenedTree(staticOptions, blockedIds),
@@ -1488,15 +1506,6 @@ export function HierarchyPickerField({
 		const needle = query.trim().toLowerCase();
 		if (!needle && !onSearch && !onFetchPage) return allTreeNodes;
 		if (onSearch || onFetchPage) {
-			const remoteHierarchy: HierarchyOption[] = results.map((opt) => {
-				const fromRaw = opt.raw?.[parentField];
-				return {
-					...opt,
-					parentId:
-						(opt as HierarchyOption).parentId ??
-						(typeof fromRaw === 'string' && fromRaw.length > 0 ? fromRaw : null),
-				};
-			});
 			return buildFlattenedTree(remoteHierarchy, blockedIds);
 		}
 		return allTreeNodes.filter(
