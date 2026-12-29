@@ -393,8 +393,15 @@ export function FilePickerDrawer({
 		return objects.filter((obj) => enabledTypes.some((type) => matchesTypeFilter(obj.mimeType, type)));
 	}, [allTypesEnabled, enabledTypes, objects]);
 
+	const visibleSelectedObjects = React.useMemo(() => {
+		const idSet = new Set(selectedIds);
+		return visibleObjects.filter((obj) => idSet.has(obj.id));
+	}, [selectedIds, visibleObjects]);
+
 	const inspected =
-		selectedObjects.find((obj) => obj.id === selectedIds[selectedIds.length - 1]) ?? selectedObjects[0] ?? null;
+		visibleSelectedObjects.find((obj) => obj.id === selectedIds[selectedIds.length - 1]) ??
+		visibleSelectedObjects[0] ??
+		null;
 
 	const handleToggleObject = React.useCallback(
 		(object: StorageObject) => {
@@ -549,8 +556,8 @@ export function FilePickerDrawer({
 						type="button"
 						aria-label="Download selected"
 						title="Download selected"
-						disabled={selectedObjects.length === 0 || !onDownload}
-						onClick={() => onDownload?.(selectedObjects)}
+						disabled={visibleSelectedObjects.length === 0 || !onDownload}
+						onClick={() => onDownload?.(visibleSelectedObjects)}
 						className={cn(
 							'flex size-8 cursor-pointer items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-muted/70 hover:text-foreground disabled:pointer-events-none disabled:opacity-35',
 							focusRingClass,
@@ -593,8 +600,8 @@ export function FilePickerDrawer({
 						type="button"
 						aria-label="Delete selected"
 						title="Delete selected"
-						disabled={selectedObjects.length === 0 || !onDelete}
-						onClick={() => onDelete?.(selectedObjects)}
+						disabled={visibleSelectedObjects.length === 0 || !onDelete}
+						onClick={() => onDelete?.(visibleSelectedObjects)}
 						className={cn(
 							'flex size-8 cursor-pointer items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-muted/70 hover:text-foreground disabled:pointer-events-none disabled:opacity-35',
 							focusRingClass,
