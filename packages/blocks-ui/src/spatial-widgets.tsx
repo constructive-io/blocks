@@ -48,8 +48,10 @@ export function FloorPlanFieldBlock({ props }: BlockProps) {
 				id={field.id}
 				name={field.name}
 				value={asObject<FloorPlanValue>(field.value)}
-				onChange={(next) => field.setValue(next)}
-				disabled={field.disabled}
+				onChange={(next) => {
+					if (!field.readOnly) field.setValue(next);
+				}}
+				disabled={field.disabled || field.readOnly}
 				{...(zones ? { zones } : {})}
 				{...(viewBox ? { viewBox } : {})}
 				{...(allowPin !== undefined ? { allowPin } : {})}
@@ -68,8 +70,10 @@ export function RouteFieldBlock({ props }: BlockProps) {
 				id={field.id}
 				name={field.name}
 				value={asObject<RouteValue>(field.value)}
-				onChange={(next) => field.setValue(next)}
-				disabled={field.disabled}
+				onChange={(next) => {
+					if (!field.readOnly) field.setValue(next);
+				}}
+				disabled={field.disabled || field.readOnly}
 				{...(maxWaypoints !== undefined ? { maxWaypoints } : {})}
 			/>
 		</FieldShell>
@@ -88,8 +92,10 @@ export function Rotation3DFieldBlock({ props }: BlockProps) {
 				id={field.id}
 				name={field.name}
 				value={asObject<Rotation3DValue>(field.value)}
-				onChange={(next) => field.setValue(next)}
-				disabled={field.disabled}
+				onChange={(next) => {
+					if (!field.readOnly) field.setValue(next);
+				}}
+				disabled={field.disabled || field.readOnly}
 				{...(min !== undefined ? { min } : {})}
 				{...(max !== undefined ? { max } : {})}
 				{...(step !== undefined ? { step } : {})}
@@ -107,8 +113,10 @@ export function LightDirectionFieldBlock({ props }: BlockProps) {
 				id={field.id}
 				name={field.name}
 				value={asObject<LightDirectionValue>(field.value)}
-				onChange={(next) => field.setValue(next)}
-				disabled={field.disabled}
+				onChange={(next) => {
+					if (!field.readOnly) field.setValue(next);
+				}}
+				disabled={field.disabled || field.readOnly}
 			/>
 		</FieldShell>
 	);
@@ -124,8 +132,10 @@ export function AnchorPointFieldBlock({ props }: BlockProps) {
 				id={field.id}
 				name={field.name}
 				value={value}
-				onChange={(next) => field.setValue(next)}
-				disabled={field.disabled}
+				onChange={(next) => {
+					if (!field.readOnly) field.setValue(next);
+				}}
+				disabled={field.disabled || field.readOnly}
 			/>
 		</FieldShell>
 	);
@@ -144,8 +154,10 @@ export function Dimensions3DFieldBlock({ props }: BlockProps) {
 				id={field.id}
 				name={field.name}
 				value={asObject<Dimensions3DValue>(field.value)}
-				onChange={(next) => field.setValue(next)}
-				disabled={field.disabled}
+				onChange={(next) => {
+					if (!field.readOnly) field.setValue(next);
+				}}
+				disabled={field.disabled || field.readOnly}
 				{...(unit ? { unit } : {})}
 				{...(min !== undefined ? { min } : {})}
 				{...(max !== undefined ? { max } : {})}
@@ -167,8 +179,10 @@ export function CameraAngleFieldBlock({ props }: BlockProps) {
 				id={field.id}
 				name={field.name}
 				value={asObject<CameraAngleValue>(field.value)}
-				onChange={(next) => field.setValue(next)}
-				disabled={field.disabled}
+				onChange={(next) => {
+					if (!field.readOnly) field.setValue(next);
+				}}
+				disabled={field.disabled || field.readOnly}
 				{...(minFov !== undefined ? { minFov } : {})}
 				{...(maxFov !== undefined ? { maxFov } : {})}
 				{...(allowHeading !== undefined ? { allowHeading } : {})}
@@ -189,8 +203,10 @@ export function ElevationProfileFieldBlock({ props }: BlockProps) {
 				id={field.id}
 				name={field.name}
 				value={asObject<ElevationProfileValue>(field.value)}
-				onChange={(next) => field.setValue(next)}
-				disabled={field.disabled}
+				onChange={(next) => {
+					if (!field.readOnly) field.setValue(next);
+				}}
+				disabled={field.disabled || field.readOnly}
 				{...(samples ? { samples } : {})}
 				{...(distanceUnit ? { distanceUnit } : {})}
 				{...(elevationUnit ? { elevationUnit } : {})}
