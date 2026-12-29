@@ -65,7 +65,8 @@ export function getCardOffset(
 
 /** Minimum visible peek for a card (in px) before it collapses - must be large enough to click */
 const MIN_VISIBLE_PEEK = 24;
-const BACK_SLIVER_WIDTH = 14;
+/** Side-by-side strip width once a card has three or more cards in front */
+export const BACK_SLIVER_WIDTH = 14;
 
 function getSideBySidePeekWidth(cardsAbove: number, peekOffset: number) {
 	return cardsAbove >= 3 ? BACK_SLIVER_WIDTH : Math.max(MIN_VISIBLE_PEEK, peekOffset);
