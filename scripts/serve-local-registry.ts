@@ -12,6 +12,7 @@ let listeningPort = requestedPort;
 const artifacts = join(root, '.artifacts', 'npm');
 const defaultPackageDirectories = [
   'packages/integration-icons',
+  'packages/country-flags',
   'packages/ui',
   'packages/data',
   'packages/command-palette',
