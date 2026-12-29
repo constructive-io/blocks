@@ -165,7 +165,7 @@ export function ReleaseRolloutField({
 				>
 					<input
 						type="text"
-						inputMode="numeric"
+						inputMode="decimal"
 						aria-label="Rollout percentage value"
 						value={draftPct ?? String(clampedPct)}
 						disabled={disabled}
@@ -175,14 +175,8 @@ export function ReleaseRolloutField({
 							event.currentTarget.select();
 						}}
 						onChange={(event) => {
-							const digits = event.target.value.replace(/[^\d]/g, '').slice(0, 3);
-							setDraftPct(digits);
-							if (digits !== '') {
-								const parsed = Number(digits);
-								if (Number.isFinite(parsed)) {
-									setPercentage(parsed);
-								}
-							}
+							const cleaned = event.target.value.replace(/[^\d.]/g, '');
+							setDraftPct(cleaned);
 						}}
 						onBlur={(event) => commitDraftPct(event.target.value)}
 						onKeyDown={(event) => {
