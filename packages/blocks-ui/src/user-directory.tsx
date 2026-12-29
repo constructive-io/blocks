@@ -349,7 +349,7 @@ export function UserPicker({
 		avatarField,
 	]);
 
-	const effectiveQueryParams = React.useMemo<RelationQueryParams | undefined>(() => {
+	const mergedQueryParams = React.useMemo<RelationQueryParams | undefined>(() => {
 		const base = directory?.queryParams;
 		const src = sourceConfig?.queryParams;
 		if (!base && !src && !queryParams) return undefined;
@@ -362,6 +362,16 @@ export function UserPicker({
 				: {}),
 		};
 	}, [directory?.queryParams, sourceConfig?.queryParams, queryParams]);
+
+	const queryParamsKey = mergedQueryParams ? JSON.stringify(mergedQueryParams) : '';
+	const effectiveQueryParamsRef = React.useRef<{
+		key: string;
+		value: RelationQueryParams | undefined;
+	}>({ key: queryParamsKey, value: mergedQueryParams });
+	if (effectiveQueryParamsRef.current.key !== queryParamsKey) {
+		effectiveQueryParamsRef.current = { key: queryParamsKey, value: mergedQueryParams };
+	}
+	const effectiveQueryParams = effectiveQueryParamsRef.current.value;
 
 	const hasExplicitStaticChoices =
 		(Array.isArray(options) && options.length > 0) ||
@@ -591,15 +601,18 @@ function readQueryParamsFromProps(
 
 export function UserPickerBlock({ props }: BlockProps) {
 	const field = useNodeField(props);
-	const options = readOptions(props);
-	const records = readRecords(props.records);
+	const options = React.useMemo(() => readOptions(props), [props]);
+	const records = React.useMemo(() => readRecords(props.records), [props.records]);
 	const multiple = Boolean(props.multiple);
 	const maxVisible = typeof props.maxVisible === 'number' ? props.maxVisible : 4;
 	const clearable = props.clearable !== false;
-	const relation =
-		props.relation && typeof props.relation === 'object'
-			? (props.relation as Record<string, unknown>)
-			: undefined;
+	const relation = React.useMemo(
+		() =>
+			props.relation && typeof props.relation === 'object'
+				? (props.relation as Record<string, unknown>)
+				: undefined,
+		[props.relation],
+	);
 
 	const table =
 		typeof props.userSource === 'string'
@@ -642,7 +655,10 @@ export function UserPickerBlock({ props }: BlockProps) {
 				? relation.avatarField
 				: undefined;
 
-	const queryParams = readQueryParamsFromProps(props, relation);
+	const queryParams = React.useMemo(
+		() => readQueryParamsFromProps(props, relation),
+		[props, relation],
+	);
 
 	return (
 		<FieldShell props={props} id={field.id} error={field.error}>
