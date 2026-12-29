@@ -63,6 +63,7 @@ function renderBasicMarkdown(source: string): string {
 	text = text.replace(STRONG_EM, '<strong><em>$1</em></strong>');
 	text = text.replace(STRONG, '<strong>$1</strong>');
 	text = text.replace(EM, '<em>$1</em>');
+	text = text.replace(/&lt;u&gt;([\s\S]*?)&lt;\/u&gt;/gi, '<u>$1</u>');
 	text = text.replace(/\u0001CODE(\d+)\u0001/g, (_match, index: string) => spans[Number(index)] ?? '');
 	text = text.replace(
 		/\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)/g,
