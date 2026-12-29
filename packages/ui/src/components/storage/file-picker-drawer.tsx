@@ -706,7 +706,7 @@ export function FilePickerDrawer({
 											<span className="truncate font-medium text-foreground" title={item.filename}>
 												{item.filename}
 											</span>
-											{item.status === 'uploading' && onCancelUpload ? (
+											{(item.status === 'uploading' || item.status === 'queued') && onCancelUpload ? (
 												<button
 													type="button"
 													aria-label={`Cancel ${item.filename}`}
