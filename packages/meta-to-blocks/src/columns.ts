@@ -17,12 +17,17 @@ function columnType(node: UINode, part: string | undefined, value: unknown): Pic
 			return { pgType: 'boolean' };
 		case 'NumberInput':
 		case 'QuantityInput':
-		case 'CurrencyInput':
 		case 'SliderInput':
 		case 'RatingInput':
 		case 'NumberRangeInput':
 		case 'RangeSlider':
 			return { pgType: part === undefined && (node.type === 'NumberRangeInput' || node.type === 'RangeSlider') ? 'jsonb' : 'numeric' };
+		case 'CurrencyInput':
+			if (part === 'amount') return { pgType: 'numeric' };
+			if (part === undefined) {
+				return { pgType: node.props.scalar === true || typeof value === 'number' ? 'numeric' : 'jsonb' };
+			}
+			break;
 		case 'DatePicker':
 			return { pgType: 'date' };
 		case 'DateRangePicker':

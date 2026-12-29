@@ -44,6 +44,19 @@ const fieldRegistry = createFormFieldRegistry([
 ]);
 
 describe('metadata form field plugins', () => {
+	it('infers object currency values as JSON and scalar currency values as numeric', () => {
+		const root: UINode = { type: 'Form', key: 'form', props: {}, children: [
+			{ type: 'CurrencyInput', key: 'price', props: { name: 'price' }, children: [] },
+			{ type: 'CurrencyInput', key: 'fee', props: { name: 'fee', scalar: true }, children: [] },
+			{ type: 'CurrencyInput', key: 'deposit', props: { name: 'deposit', defaultValue: 50 }, children: [] },
+		] };
+		expect(blocksToMetaColumns(root)).toEqual([
+			{ name: 'price', pgType: 'jsonb', nullable: true },
+			{ name: 'fee', pgType: 'numeric', nullable: true },
+			{ name: 'deposit', pgType: 'numeric', nullable: true, defaultValue: 50 },
+		]);
+	});
+
 	it('matches SQL column metadata, preserves form props, and gives a full-width plugin its own row', () => {
 		const document = tableToFormDocument(table, {
 			fieldRegistry,
