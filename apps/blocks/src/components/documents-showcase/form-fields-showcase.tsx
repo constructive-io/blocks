@@ -925,9 +925,20 @@ export function FormFieldsShowcase() {
 				</div>
 			</header>
 			<UserDirectoryProvider
-				table="org_members"
-				fetchUsers={demoFetchUsers}
-				resolveUsersByIds={demoResolveUsersByIds}
+				sources={{
+					org_members: {
+						table: 'org_members',
+						fetchUsers: demoFetchUsers,
+						resolveUsersByIds: demoResolveUsersByIds,
+						resolveAvatarUrl: demoResolveAvatarUrl,
+						fieldMapping: {
+							idField: 'member_id',
+							nameField: 'full_name',
+							subtitleField: 'work_email',
+							avatarField: 'photo_key',
+						},
+					},
+				}}
 				resolveAvatarUrl={demoResolveAvatarUrl}
 			>
 				<DocumentRenderer

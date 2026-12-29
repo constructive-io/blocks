@@ -363,12 +363,24 @@ export function UserPicker({
 		};
 	}, [directory?.queryParams, sourceConfig?.queryParams, queryParams]);
 
+	const hasExplicitStaticChoices =
+		(Array.isArray(options) && options.length > 0) ||
+		(Array.isArray(records) && records.length > 0);
+	const hasExplicitDirectoryBinding = Boolean(
+		source || table || fetchUsers || searchUsers || onFetchPage || onSearch,
+	);
+	const useAmbientDirectory = !hasExplicitStaticChoices || hasExplicitDirectoryBinding;
+
 	const effectiveResolveAvatarUrl =
 		resolveAvatarUrl ?? sourceConfig?.resolveAvatarUrl ?? directory?.resolveAvatarUrl;
-	const effectiveFetchUsers = fetchUsers ?? sourceConfig?.fetchUsers ?? directory?.fetchUsers;
-	const effectiveSearchUsers = searchUsers ?? sourceConfig?.searchUsers ?? directory?.searchUsers;
+	const effectiveFetchUsers =
+		fetchUsers ?? sourceConfig?.fetchUsers ?? (useAmbientDirectory ? directory?.fetchUsers : undefined);
+	const effectiveSearchUsers =
+		searchUsers ?? sourceConfig?.searchUsers ?? (useAmbientDirectory ? directory?.searchUsers : undefined);
 	const effectiveResolveByIds =
-		resolveUsersByIds ?? sourceConfig?.resolveUsersByIds ?? directory?.resolveUsersByIds;
+		resolveUsersByIds ??
+		sourceConfig?.resolveUsersByIds ??
+		(useAmbientDirectory ? directory?.resolveUsersByIds : undefined);
 
 	const baseStaticOptions = React.useMemo(() => {
 		const normalizedOptions = normalizeUserDirectoryItems(
