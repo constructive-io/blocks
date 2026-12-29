@@ -43,7 +43,8 @@ const variants: BuiltinVariantGroup[] = [
 		fields: ['DateTimePicker'],
 	},
 	{ types: ['time', 'timetz', 'time with time zone', 'time without time zone'], fields: ['TimePicker'] },
-	{ types: ['jsonb', 'json'], fields: ['JsonEditor', 'SplitDateField'] },
+	{ types: ['jsonb', 'json'], fields: ['JsonEditor'] },
+	{ types: ['split-date'], fields: ['SplitDateField'] },
 	{ types: ['geometry', 'geography', 'geojson', 'point', 'vector'], fields: ['JsonEditor'] },
 	{ types: ['image'], fields: ['ImageUpload', 'FileUpload'], arrayFields: ['FileUpload'] },
 	{ types: ['upload', 'attachment', 'bytea'], fields: ['FileUpload'], arrayFields: ['FileUpload'] },
@@ -117,6 +118,7 @@ export function getCompatibleFieldVariants(
 	const group = types.map((type) => variants.find((variant) => variant.types.includes(type))).find(Boolean);
 	const isArray = meta.isArray ?? (meta.jsonSchema?.type === 'array' || [...concrete, meta.gqlType].some(isArrayType));
 	const builtins = new Set(isArray ? group?.arrayFields : group?.fields);
+	if (!isArray && types.includes('split-date')) builtins.add('SplitDateField');
 	const compatiblePlugins = new Set(pluginRegistry?.compatibleWithColumn(meta).map(({ type }) => type));
 	return getFormBuilderPalette(pluginRegistry).fields.filter((item) =>
 		item.isPlugin ? compatiblePlugins.has(item.type) : builtins.has(item.type),

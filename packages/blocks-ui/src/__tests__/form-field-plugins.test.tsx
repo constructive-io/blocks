@@ -40,15 +40,20 @@ const fieldRegistry = createReactFormFieldRegistry([
 ]);
 
 describe('form field plugins in Blocks UI', () => {
-	it('offers split date only for JSON columns, not scalar date or geometry columns', () => {
+	it('offers split date only when column metadata explicitly describes split-date storage', () => {
 		const types = (pgType: string) => getCompatibleFieldVariants({ pgType }).map(({ type }) => type);
 		expect(types('date')).toContain('DatePicker');
 		expect(types('date')).not.toContain('SplitDateField');
-		expect(types('json')).toContain('SplitDateField');
-		expect(types('jsonb')).toContain('SplitDateField');
+		expect(types('json')).not.toContain('SplitDateField');
+		expect(types('jsonb')).toContain('JsonEditor');
+		expect(types('jsonb')).not.toContain('SplitDateField');
 		expect(types('geometry')).not.toContain('SplitDateField');
+		expect(types('split-date')).toContain('SplitDateField');
+		expect(getCompatibleFieldVariants({ pgType: 'jsonb', nodeType: 'split-date' }).map(({ type }) => type))
+			.toEqual(expect.arrayContaining(['JsonEditor', 'SplitDateField']));
+		expect(getCompatibleFieldVariants({ nodeType: 'split-date', isArray: true })).toEqual([]);
 		expect(getFormBuilderPalette().fields.find(({ type }) => type === 'SplitDateField')?.supportedColumnTypes)
-			.toEqual(['jsonb', 'json']);
+			.toEqual(['split-date']);
 	});
 
 	it('offers only array-capable plugins for array column variants', () => {
