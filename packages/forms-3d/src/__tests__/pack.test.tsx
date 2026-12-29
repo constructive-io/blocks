@@ -44,6 +44,14 @@ describe('3D scene field', () => {
 		expect(registry.matchColumn({ columnName: 'model', pgType: 'character varying(120)' })).toBeUndefined();
 	});
 
+	it.each(['application/octet-stream', 'binary/octet-stream'])('uses the filename for Storage files served as %s', (mimeType) => {
+		const registry = createThreeDFormFieldRegistry();
+		const context = { node, values: {}, required: true };
+		const file = { id: 'asset-1', filename: 'scene.glb', mimeType };
+		expect(registry.validate(node, { file }, context)).toBeNull();
+		expect(registry.validate(node, { file: { ...file, filename: 'scene.png' } }, context)).toMatch(/format/i);
+	});
+
 	it('blocks an empty required form, then submits the file and camera pose as JSON', async () => {
 		const document = createDocument({ type: 'Form', key: 'form', props: { submitLabel: 'Save scene' }, children: [node] });
 		const fieldRegistry = createThreeDFormFieldRegistry();
