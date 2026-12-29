@@ -1392,13 +1392,20 @@ export function PolymorphicRefField({
 // 3. AvatarPickerField / PeoplePickerField (searchable single & multi-select)
 // ---------------------------------------------------------------------------
 
+const EMPTY_PICKER_OPTIONS: readonly PickerOption[] = [];
+
 export interface AvatarPickerFieldProps {
 	id?: string;
 	value?: string | string[] | null;
 	onChange?: (value: string | string[]) => void;
 	multiple?: boolean;
-	options: readonly PickerOption[];
+	options?: readonly PickerOption[];
+	queryParams?: RelationQueryParams;
 	onSearch?: PickerSearchHandler;
+	/** Cursor-paginated page fetcher; automatically manages `after` / `endCursor` and `hasNextPage`. */
+	onFetchPage?: PickerFetchPageHandler;
+	/** Optional source label badge shown in the search popover header (e.g. `users`, `org_members`). */
+	sourceBadge?: string;
 	maxVisible?: number;
 	placeholder?: string;
 	searchPlaceholder?: string;
@@ -1415,8 +1422,11 @@ export function AvatarPickerField({
 	value,
 	onChange,
 	multiple = false,
-	options,
+	options = EMPTY_PICKER_OPTIONS,
+	queryParams,
 	onSearch,
+	onFetchPage,
+	sourceBadge,
 	maxVisible = 4,
 	placeholder,
 	searchPlaceholder = 'Search people…',
@@ -1432,11 +1442,13 @@ export function AvatarPickerField({
 	const [knownMap, setKnownMap] = React.useState<Map<string, PickerOption>>(() => new Map());
 	const listboxId = React.useId();
 
-	const { results, loading } = usePickerSearch({
+	const { results, loading, loadingMore, hasNextPage, totalCount, loadMore } = useCursorPaginatedPicker({
 		open,
 		query,
 		staticOptions: options,
 		onSearch,
+		onFetchPage,
+		queryParams,
 	});
 
 	React.useEffect(() => {
@@ -1576,6 +1588,11 @@ export function AvatarPickerField({
 							className="h-6 min-w-0 flex-1 bg-transparent text-sm text-foreground outline-none placeholder:text-muted-foreground"
 						/>
 						{loading && <Loader2 aria-hidden="true" className="size-3.5 shrink-0 animate-spin text-muted-foreground" />}
+						{sourceBadge && (
+							<span className="shrink-0 rounded bg-muted px-1.5 py-0.5 font-mono text-[10px] font-medium text-muted-foreground">
+								{sourceBadge}
+							</span>
+						)}
 					</div>
 					<div id={listboxId} role="listbox" aria-multiselectable={multiple || undefined} className="max-h-60 overflow-y-auto p-1">
 						{results.length === 0 ? (
@@ -1627,6 +1644,25 @@ export function AvatarPickerField({
 							})
 						)}
 					</div>
+					{hasNextPage && (
+						<div className="border-t border-border/80 p-1">
+							<button
+								type="button"
+								disabled={loadingMore}
+								onClick={loadMore}
+								className="flex w-full items-center justify-center gap-1.5 rounded-md px-2 py-1.5 text-xs font-medium text-muted-foreground transition-colors hover:bg-accent hover:text-foreground disabled:opacity-50"
+							>
+								{loadingMore && <Loader2 aria-hidden="true" className="size-3 animate-spin" />}
+								<span>
+									{loadingMore
+										? 'Loading more…'
+										: totalCount != null
+											? `Load more (${results.length} of ${totalCount})`
+											: 'Load more'}
+								</span>
+							</button>
+						</div>
+					)}
 				</PopoverContent>
 			</Popover>
 

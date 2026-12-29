@@ -18,6 +18,7 @@ import { z } from 'zod';
 import { UI_DOCUMENT_KIND } from './envelope';
 import type { UIDocument } from './envelope';
 import {
+	AVATAR_UPLOAD_SIZES,
 	FIELD_ORIENTATIONS,
 	FIELD_WIDTHS,
 	FORM_SIZES,
@@ -54,6 +55,7 @@ export const mediaAspectRatioSchema = z.enum(MEDIA_ASPECT_RATIOS);
 export const matrixModeSchema = z.enum(MATRIX_MODES);
 export const sectionSpacingSchema = z.enum(SECTION_SPACINGS);
 export const uiToneSchema = z.enum(UI_TONES);
+export const avatarUploadSizeSchema = z.enum(AVATAR_UPLOAD_SIZES);
 export const wizardProgressVariantSchema = z.enum(WIZARD_PROGRESS_VARIANTS);
 
 const primitiveOptionSchema = z.union([z.string(), z.number(), z.boolean()]);
@@ -248,11 +250,24 @@ export const uiNodePropsSchema = nodePropsSchema.extend({
 	defaultOperator: uiSpatialOperatorSchema.optional(),
 	allowedOperators: z.array(uiSpatialOperatorSchema).optional(),
 	targetTable: z.string().optional(),
+	userSource: z.string().optional(),
+	idField: z.string().optional(),
+	nameField: z.string().optional(),
 	valueField: z.string().optional(),
 	labelField: z.string().optional(),
 	subtitleField: z.string().optional(),
 	avatarField: z.string().optional(),
 	imageField: z.string().optional(),
+	avatarSize: avatarUploadSizeSchema.optional(),
+	initials: z.string().optional(),
+	fallbackName: z.string().optional(),
+	allowExternalUrl: z.boolean().optional(),
+	accept: z.string().optional(),
+	maxSizeBytes: z.number().int().positive().optional(),
+	uploadLabel: z.string().optional(),
+	replaceLabel: z.string().optional(),
+	removeLabel: z.string().optional(),
+	externalUrlLabel: z.string().optional(),
 	targets: z.array(z.union([uiPolymorphicTargetSchema, z.record(z.string(), z.unknown())])).optional(),
 	orientation: fieldOrientationSchema.optional(),
 	variant: z.string().optional(),

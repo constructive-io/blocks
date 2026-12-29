@@ -195,6 +195,13 @@ export {
 	type AutocompleteFieldProps,
 } from './components/relation-pickers';
 export {
+	AvatarUploadField,
+	type AvatarUploadFieldProps,
+	type AvatarUploadHandler,
+	type AvatarUploadResult,
+	type AvatarUploadSize,
+} from './components/avatar-upload-field';
+export {
 	FormWizard,
 	type FormWizardProgressVariant,
 	type FormWizardProps,

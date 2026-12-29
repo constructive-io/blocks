@@ -7,7 +7,6 @@
 
 import {
 	AutocompleteField,
-	AvatarPickerField,
 	HasManyPickerField,
 	HasOnePickerField,
 	HierarchyPickerField,
@@ -30,6 +29,13 @@ import {
 import { type BlockProps, useRenderer } from 'blocks-renderer';
 
 import { FieldShell, readOptionList, readOptions, textValue, useNodeField } from './field';
+import {
+	UserPicker,
+	type UserAvatarUrlResolver,
+	type UserDirectoryFetchHandler,
+	type UserDirectoryResolveByIdsHandler,
+	type UserDirectorySearchHandler,
+} from './user-directory';
 
 function stringArrayValue(value: unknown): string[] {
 	if (!Array.isArray(value)) return [];
@@ -302,27 +308,56 @@ export function PolymorphicRefBlock({ node, props }: BlockProps) {
 export function AvatarPickerBlock({ props }: BlockProps) {
 	const field = useNodeField(props);
 	const options = readOptions(props);
+	const records = readRecords(props.records);
 	const multiple = Boolean(props.multiple);
 	const maxVisible = typeof props.maxVisible === 'number' ? props.maxVisible : 4;
 	const clearable = props.clearable !== false;
+	const { targetTable, valueField, labelField, subtitleField, avatarField, queryParams } =
+		resolveRelationMapping(props);
+
+	const table = typeof props.userSource === 'string' ? props.userSource : targetTable;
+	const idField = typeof props.idField === 'string' ? props.idField : valueField;
+	const nameField = typeof props.nameField === 'string' ? props.nameField : labelField;
 
 	return (
 		<FieldShell props={props} id={field.id} error={field.error}>
-			<AvatarPickerField
+			<UserPicker
 				id={field.id}
 				multiple={multiple}
 				value={multiple ? stringArrayValue(field.value) : textValue(field.value)}
 				onChange={(next) => field.setValue(next)}
 				options={options}
+				records={records}
+				table={table}
+				source={typeof props.userSource === 'string' ? props.userSource : undefined}
+				idField={idField}
+				nameField={nameField}
+				subtitleField={subtitleField}
+				avatarField={avatarField}
+				queryParams={queryParams}
+				fetchUsers={typeof props.fetchUsers === 'function' ? (props.fetchUsers as UserDirectoryFetchHandler) : undefined}
+				searchUsers={typeof props.searchUsers === 'function' ? (props.searchUsers as UserDirectorySearchHandler) : undefined}
+				resolveUsersByIds={
+					typeof props.resolveUsersByIds === 'function'
+						? (props.resolveUsersByIds as UserDirectoryResolveByIdsHandler)
+						: undefined
+				}
+				resolveAvatarUrl={
+					typeof props.resolveAvatarUrl === 'function'
+						? (props.resolveAvatarUrl as UserAvatarUrlResolver)
+						: undefined
+				}
+				onFetchPage={readFetchPageHandler(props.onFetchPage)}
 				onSearch={readSearchHandler(props.onSearch)}
+				showSourceBadge={Boolean(props.showSourceBadge)}
 				maxVisible={maxVisible}
 				clearable={clearable}
 				disabled={field.disabled}
 				readOnly={field.readOnly}
 				invalid={Boolean(field.error)}
-				{...(field.placeholder ? { placeholder: field.placeholder } : {})}
-				{...(typeof props.searchPlaceholder === 'string' ? { searchPlaceholder: props.searchPlaceholder } : {})}
-				{...(typeof props.emptyMessage === 'string' ? { emptyMessage: props.emptyMessage } : {})}
+				placeholder={field.placeholder ?? (multiple ? 'Add people…' : 'Select person…')}
+				searchPlaceholder={typeof props.searchPlaceholder === 'string' ? props.searchPlaceholder : 'Search people…'}
+				emptyMessage={typeof props.emptyMessage === 'string' ? props.emptyMessage : 'No matching people.'}
 			/>
 		</FieldShell>
 	);

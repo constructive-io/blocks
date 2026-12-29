@@ -137,6 +137,7 @@ import {
 	MatrixFieldBlock,
 	VideoUploadFieldBlock,
 } from './media-matrix-widgets';
+import { AvatarUploadBlock, UserPickerBlock } from './user-directory';
 
 /** Every field widget in `WIDGET_NODE_TYPES`. */
 export const widgetRegistry: BlockRegistry = {
@@ -165,6 +166,8 @@ export const widgetRegistry: BlockRegistry = {
 	SpatialRelationPicker: SpatialRelationPickerBlock,
 	PolymorphicRef: PolymorphicRefBlock,
 	AvatarPicker: AvatarPickerBlock,
+	UserPicker: UserPickerBlock,
+	AvatarUpload: AvatarUploadBlock,
 	MediaOptionPicker: MediaOptionPickerBlock,
 	Autocomplete: AutocompleteBlock,
 	AssigneePicker: AssigneePickerBlock,
