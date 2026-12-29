@@ -1,7 +1,10 @@
 'use client';
 
 export {
+	BotChallengeField,
 	TurnstileField,
+	type BotChallengeFieldProps,
+	type CaptchaProvider,
 	type TurnstileFieldProps,
 	type TurnstileStatus,
 } from './turnstile-field';
@@ -20,6 +23,7 @@ export {
 	SignInPrompt,
 	buildLoginHref,
 	type AuthGateCredentials,
+	type AuthGatePhoneCredentials,
 	type AuthGateProps,
 	type AuthProviderId,
 	type AuthProviderOption,
@@ -44,3 +48,16 @@ export {
 	type ApiKeyFieldProps,
 	type ApiKeyScopeOption,
 } from './api-key-field';
+export {
+	ContactVerification,
+	type ContactVerificationChannel,
+	type ContactVerificationProps,
+	type ContactVerificationStatus,
+	type ContactVerificationValue,
+} from './contact-verification';
+export {
+	StepUpGate,
+	type StepUpGateProps,
+	type StepUpMethod,
+	type StepUpProof,
+} from './step-up-gate';
