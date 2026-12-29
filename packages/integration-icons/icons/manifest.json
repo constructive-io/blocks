@@ -1,0 +1,3739 @@
+[
+  {
+    "slug": "cert-manager",
+    "displayName": "cert-manager",
+    "group": "Core integrations",
+    "category": "Core integrations",
+    "color": "color/cert-manager.svg",
+    "mono": "mono/cert-manager.svg"
+  },
+  {
+    "slug": "cilium",
+    "displayName": "Cilium",
+    "group": "Core integrations",
+    "category": "Core integrations",
+    "color": "color/cilium.svg",
+    "mono": "mono/cilium.svg"
+  },
+  {
+    "slug": "digitalocean",
+    "displayName": "DigitalOcean",
+    "group": "Core integrations",
+    "category": "Core integrations",
+    "color": "color/digitalocean.svg",
+    "mono": "mono/digitalocean.svg"
+  },
+  {
+    "slug": "docker",
+    "displayName": "Docker",
+    "group": "Core integrations",
+    "category": "Core integrations",
+    "color": "color/docker.svg",
+    "mono": "mono/docker.svg"
+  },
+  {
+    "slug": "external-secrets",
+    "displayName": "External Secrets Operator",
+    "group": "Core integrations",
+    "category": "Core integrations",
+    "color": "color/external-secrets.svg",
+    "mono": "mono/external-secrets.svg"
+  },
+  {
+    "slug": "google-analytics",
+    "displayName": "Google Analytics",
+    "group": "Core integrations",
+    "category": "Core integrations",
+    "color": "color/google-analytics.svg",
+    "mono": "mono/google-analytics.svg"
+  },
+  {
+    "slug": "grafana",
+    "displayName": "Grafana",
+    "group": "Core integrations",
+    "category": "Core integrations",
+    "color": "color/grafana.svg",
+    "mono": "mono/grafana.svg"
+  },
+  {
+    "slug": "imagemagick",
+    "displayName": "ImageMagick",
+    "group": "Core integrations",
+    "category": "Core integrations",
+    "color": "color/imagemagick.svg",
+    "mono": "mono/imagemagick.svg"
+  },
+  {
+    "slug": "kind",
+    "displayName": "kind",
+    "group": "Core integrations",
+    "category": "Core integrations",
+    "color": "color/kind.svg",
+    "mono": "mono/kind.svg"
+  },
+  {
+    "slug": "knative",
+    "displayName": "Knative",
+    "group": "Core integrations",
+    "category": "Core integrations",
+    "color": "color/knative.svg",
+    "mono": "mono/knative.svg"
+  },
+  {
+    "slug": "kubernetes",
+    "displayName": "Kubernetes",
+    "group": "Core integrations",
+    "category": "Core integrations",
+    "color": "color/kubernetes.svg",
+    "mono": "mono/kubernetes.svg"
+  },
+  {
+    "slug": "letsencrypt",
+    "displayName": "Let's Encrypt",
+    "group": "Core integrations",
+    "category": "Core integrations",
+    "color": "color/letsencrypt.svg",
+    "mono": "mono/letsencrypt.svg"
+  },
+  {
+    "slug": "llamaindex",
+    "displayName": "LlamaIndex",
+    "group": "Core integrations",
+    "category": "Core integrations",
+    "color": "color/llamaindex.svg",
+    "mono": "mono/llamaindex.svg"
+  },
+  {
+    "slug": "mailgun",
+    "displayName": "Mailgun",
+    "group": "Core integrations",
+    "category": "Core integrations",
+    "color": "color/mailgun.svg",
+    "mono": "mono/mailgun.svg"
+  },
+  {
+    "slug": "mailpit",
+    "displayName": "Mailpit",
+    "group": "Core integrations",
+    "category": "Core integrations",
+    "color": "color/mailpit.svg",
+    "mono": "mono/mailpit.svg"
+  },
+  {
+    "slug": "minio",
+    "displayName": "MinIO",
+    "group": "Core integrations",
+    "category": "Core integrations",
+    "color": "color/minio.svg",
+    "mono": "mono/minio.svg"
+  },
+  {
+    "slug": "openstreetmap",
+    "displayName": "OpenStreetMap",
+    "group": "Core integrations",
+    "category": "Core integrations",
+    "color": "color/openstreetmap.svg",
+    "mono": "mono/openstreetmap.svg"
+  },
+  {
+    "slug": "pgadmin",
+    "displayName": "pgAdmin",
+    "group": "Core integrations",
+    "category": "Core integrations",
+    "color": "color/pgadmin.svg",
+    "mono": "mono/pgadmin.svg"
+  },
+  {
+    "slug": "postgis",
+    "displayName": "PostGIS",
+    "group": "Core integrations",
+    "category": "Core integrations",
+    "color": "color/postgis.svg",
+    "mono": "mono/postgis.svg"
+  },
+  {
+    "slug": "prometheus",
+    "displayName": "Prometheus",
+    "group": "Core integrations",
+    "category": "Core integrations",
+    "color": "color/prometheus.svg",
+    "mono": "mono/prometheus.svg"
+  },
+  {
+    "slug": "radius",
+    "displayName": "Radius",
+    "group": "Core integrations",
+    "category": "Core integrations",
+    "color": "color/radius.svg",
+    "mono": "mono/radius.svg"
+  },
+  {
+    "slug": "rustfs",
+    "displayName": "RustFS",
+    "group": "Core integrations",
+    "category": "Core integrations",
+    "color": "color/rustfs.svg",
+    "mono": "mono/rustfs.svg"
+  },
+  {
+    "slug": "sealed-secrets",
+    "displayName": "Bitnami Sealed Secrets",
+    "group": "Core integrations",
+    "category": "Core integrations",
+    "color": "color/sealed-secrets.svg",
+    "mono": "mono/sealed-secrets.svg"
+  },
+  {
+    "slug": "terraform",
+    "displayName": "Terraform",
+    "group": "Core integrations",
+    "category": "Core integrations",
+    "color": "color/terraform.svg",
+    "mono": "mono/terraform.svg"
+  },
+  {
+    "slug": "traefik",
+    "displayName": "Traefik",
+    "group": "Core integrations",
+    "category": "Core integrations",
+    "color": "color/traefik.svg",
+    "mono": "mono/traefik.svg"
+  },
+  {
+    "slug": "twilio",
+    "displayName": "Twilio",
+    "group": "Core integrations",
+    "category": "Core integrations",
+    "color": "color/twilio.svg",
+    "mono": "mono/twilio.svg"
+  },
+  {
+    "slug": "typesafe",
+    "displayName": "TypeSafe AI",
+    "group": "Core integrations",
+    "category": "Core integrations",
+    "color": "color/typesafe.svg",
+    "mono": "mono/typesafe.svg"
+  },
+  {
+    "slug": "verdaccio",
+    "displayName": "Verdaccio",
+    "group": "Core integrations",
+    "category": "Core integrations",
+    "color": "color/verdaccio.svg",
+    "mono": "mono/verdaccio.svg"
+  },
+  {
+    "slug": "constructive",
+    "displayName": "Constructive",
+    "group": "Core integrations",
+    "category": "Core integrations",
+    "color": "color/constructive.svg",
+    "mono": "mono/constructive.svg"
+  },
+  {
+    "slug": "amazon-s3",
+    "displayName": "Amazon S3",
+    "group": "Bonus: brands already in the company logo sets",
+    "category": "Bonus: brands already in the company logo sets",
+    "color": "color/amazon-s3.svg",
+    "mono": "mono/amazon-s3.svg"
+  },
+  {
+    "slug": "amazon-ses",
+    "displayName": "Amazon SES",
+    "group": "Bonus: brands already in the company logo sets",
+    "category": "Bonus: brands already in the company logo sets",
+    "color": "color/amazon-ses.svg",
+    "mono": "mono/amazon-ses.svg"
+  },
+  {
+    "slug": "anthropic",
+    "displayName": "Anthropic",
+    "group": "Bonus: brands already in the company logo sets",
+    "category": "Bonus: brands already in the company logo sets",
+    "color": "color/anthropic.svg",
+    "mono": "mono/anthropic.svg"
+  },
+  {
+    "slug": "apple",
+    "displayName": "Apple",
+    "group": "Bonus: brands already in the company logo sets",
+    "category": "Bonus: brands already in the company logo sets",
+    "color": "color/apple.svg",
+    "mono": "mono/apple.svg"
+  },
+  {
+    "slug": "aws",
+    "displayName": "AWS",
+    "group": "Bonus: brands already in the company logo sets",
+    "category": "Bonus: brands already in the company logo sets",
+    "color": "color/aws.svg",
+    "mono": "mono/aws.svg"
+  },
+  {
+    "slug": "aws-bedrock",
+    "displayName": "Amazon Bedrock",
+    "group": "Bonus: brands already in the company logo sets",
+    "category": "Bonus: brands already in the company logo sets",
+    "color": "color/aws-bedrock.svg",
+    "mono": "mono/aws-bedrock.svg"
+  },
+  {
+    "slug": "azure",
+    "displayName": "Microsoft Azure",
+    "group": "Bonus: brands already in the company logo sets",
+    "category": "Bonus: brands already in the company logo sets",
+    "color": "color/azure.svg",
+    "mono": "mono/azure.svg"
+  },
+  {
+    "slug": "claude",
+    "displayName": "Claude",
+    "group": "Bonus: brands already in the company logo sets",
+    "category": "Bonus: brands already in the company logo sets",
+    "color": "color/claude.svg",
+    "mono": "mono/claude.svg"
+  },
+  {
+    "slug": "cloudflare",
+    "displayName": "Cloudflare",
+    "group": "Bonus: brands already in the company logo sets",
+    "category": "Bonus: brands already in the company logo sets",
+    "color": "color/cloudflare.svg",
+    "mono": "mono/cloudflare.svg"
+  },
+  {
+    "slug": "cloudflare-workers",
+    "displayName": "Cloudflare Workers",
+    "group": "Bonus: brands already in the company logo sets",
+    "category": "Bonus: brands already in the company logo sets",
+    "color": "color/cloudflare-workers.svg",
+    "mono": "mono/cloudflare-workers.svg"
+  },
+  {
+    "slug": "deepseek",
+    "displayName": "DeepSeek",
+    "group": "Bonus: brands already in the company logo sets",
+    "category": "Bonus: brands already in the company logo sets",
+    "color": "color/deepseek.svg",
+    "mono": "mono/deepseek.svg"
+  },
+  {
+    "slug": "facebook",
+    "displayName": "Facebook",
+    "group": "Bonus: brands already in the company logo sets",
+    "category": "Bonus: brands already in the company logo sets",
+    "color": "color/facebook.svg",
+    "mono": "mono/facebook.svg"
+  },
+  {
+    "slug": "firebase",
+    "displayName": "Firebase",
+    "group": "Bonus: brands already in the company logo sets",
+    "category": "Bonus: brands already in the company logo sets",
+    "color": "color/firebase.svg",
+    "mono": "mono/firebase.svg"
+  },
+  {
+    "slug": "github",
+    "displayName": "GitHub",
+    "group": "Bonus: brands already in the company logo sets",
+    "category": "Bonus: brands already in the company logo sets",
+    "color": "color/github.svg",
+    "mono": "mono/github.svg"
+  },
+  {
+    "slug": "github-copilot",
+    "displayName": "GitHub Copilot",
+    "group": "Bonus: brands already in the company logo sets",
+    "category": "Bonus: brands already in the company logo sets",
+    "color": "color/github-copilot.svg",
+    "mono": "mono/github-copilot.svg"
+  },
+  {
+    "slug": "gitlab",
+    "displayName": "GitLab",
+    "group": "Bonus: brands already in the company logo sets",
+    "category": "Bonus: brands already in the company logo sets",
+    "color": "color/gitlab.svg",
+    "mono": "mono/gitlab.svg"
+  },
+  {
+    "slug": "google",
+    "displayName": "Google",
+    "group": "Bonus: brands already in the company logo sets",
+    "category": "Bonus: brands already in the company logo sets",
+    "color": "color/google.svg",
+    "mono": "mono/google.svg"
+  },
+  {
+    "slug": "google-antigravity",
+    "displayName": "Google Antigravity",
+    "group": "Bonus: brands already in the company logo sets",
+    "category": "Bonus: brands already in the company logo sets",
+    "color": "color/google-antigravity.svg",
+    "mono": "mono/google-antigravity.svg"
+  },
+  {
+    "slug": "google-cloud",
+    "displayName": "Google Cloud",
+    "group": "Bonus: brands already in the company logo sets",
+    "category": "Bonus: brands already in the company logo sets",
+    "color": "color/google-cloud.svg",
+    "mono": "mono/google-cloud.svg"
+  },
+  {
+    "slug": "google-gemini",
+    "displayName": "Google Gemini",
+    "group": "Bonus: brands already in the company logo sets",
+    "category": "Bonus: brands already in the company logo sets",
+    "color": "color/google-gemini.svg",
+    "mono": "mono/google-gemini.svg"
+  },
+  {
+    "slug": "google-vertex-ai",
+    "displayName": "Google Vertex AI",
+    "group": "Bonus: brands already in the company logo sets",
+    "category": "Bonus: brands already in the company logo sets",
+    "color": "color/google-vertex-ai.svg",
+    "mono": "mono/google-vertex-ai.svg"
+  },
+  {
+    "slug": "hugging-face",
+    "displayName": "Hugging Face",
+    "group": "Bonus: brands already in the company logo sets",
+    "category": "Bonus: brands already in the company logo sets",
+    "color": "color/hugging-face.svg",
+    "mono": "mono/hugging-face.svg"
+  },
+  {
+    "slug": "linkedin",
+    "displayName": "LinkedIn",
+    "group": "Bonus: brands already in the company logo sets",
+    "category": "Bonus: brands already in the company logo sets",
+    "color": "color/linkedin.svg",
+    "mono": "mono/linkedin.svg"
+  },
+  {
+    "slug": "microsoft",
+    "displayName": "Microsoft",
+    "group": "Bonus: brands already in the company logo sets",
+    "category": "Bonus: brands already in the company logo sets",
+    "color": "color/microsoft.svg",
+    "mono": "mono/microsoft.svg"
+  },
+  {
+    "slug": "microsoft-entra",
+    "displayName": "Microsoft Entra",
+    "group": "Bonus: brands already in the company logo sets",
+    "category": "Bonus: brands already in the company logo sets",
+    "color": "color/microsoft-entra.svg",
+    "mono": "mono/microsoft-entra.svg"
+  },
+  {
+    "slug": "npm",
+    "displayName": "npm",
+    "group": "Bonus: brands already in the company logo sets",
+    "category": "Bonus: brands already in the company logo sets",
+    "color": "color/npm.svg",
+    "mono": "mono/npm.svg"
+  },
+  {
+    "slug": "ollama",
+    "displayName": "Ollama",
+    "group": "Bonus: brands already in the company logo sets",
+    "category": "Bonus: brands already in the company logo sets",
+    "color": "color/ollama.svg",
+    "mono": "mono/ollama.svg"
+  },
+  {
+    "slug": "openai",
+    "displayName": "OpenAI",
+    "group": "Bonus: brands already in the company logo sets",
+    "category": "Bonus: brands already in the company logo sets",
+    "color": "color/openai.svg",
+    "mono": "mono/openai.svg"
+  },
+  {
+    "slug": "opencode",
+    "displayName": "OpenCode",
+    "group": "Bonus: brands already in the company logo sets",
+    "category": "Bonus: brands already in the company logo sets",
+    "color": "color/opencode.svg",
+    "mono": "mono/opencode.svg"
+  },
+  {
+    "slug": "openrouter",
+    "displayName": "OpenRouter",
+    "group": "Bonus: brands already in the company logo sets",
+    "category": "Bonus: brands already in the company logo sets",
+    "color": "color/openrouter.svg",
+    "mono": "mono/openrouter.svg"
+  },
+  {
+    "slug": "postgresql",
+    "displayName": "PostgreSQL",
+    "group": "Bonus: brands already in the company logo sets",
+    "category": "Bonus: brands already in the company logo sets",
+    "color": "color/postgresql.svg",
+    "mono": "mono/postgresql.svg"
+  },
+  {
+    "slug": "stripe",
+    "displayName": "Stripe",
+    "group": "Bonus: brands already in the company logo sets",
+    "category": "Bonus: brands already in the company logo sets",
+    "color": "color/stripe.svg",
+    "mono": "mono/stripe.svg"
+  },
+  {
+    "slug": "supabase",
+    "displayName": "Supabase",
+    "group": "Bonus: brands already in the company logo sets",
+    "category": "Bonus: brands already in the company logo sets",
+    "color": "color/supabase.svg",
+    "mono": "mono/supabase.svg"
+  },
+  {
+    "slug": "vercel",
+    "displayName": "Vercel",
+    "group": "Bonus: brands already in the company logo sets",
+    "category": "Bonus: brands already in the company logo sets",
+    "color": "color/vercel.svg",
+    "mono": "mono/vercel.svg"
+  },
+  {
+    "slug": "vimeo",
+    "displayName": "Vimeo",
+    "group": "Bonus: brands already in the company logo sets",
+    "category": "Bonus: brands already in the company logo sets",
+    "color": "color/vimeo.svg",
+    "mono": "mono/vimeo.svg"
+  },
+  {
+    "slug": "youtube",
+    "displayName": "YouTube",
+    "group": "Bonus: brands already in the company logo sets",
+    "category": "Bonus: brands already in the company logo sets",
+    "color": "color/youtube.svg",
+    "mono": "mono/youtube.svg"
+  },
+  {
+    "slug": "meta",
+    "displayName": "Meta",
+    "group": "Bonus: brands already in the company logo sets",
+    "category": "Bonus: brands already in the company logo sets",
+    "color": "color/meta.svg",
+    "mono": "mono/meta.svg"
+  },
+  {
+    "slug": "nvidia",
+    "displayName": "NVIDIA",
+    "group": "Bonus: brands already in the company logo sets",
+    "category": "Bonus: brands already in the company logo sets",
+    "color": "color/nvidia.svg",
+    "mono": "mono/nvidia.svg"
+  },
+  {
+    "slug": "pglite",
+    "displayName": "PGlite",
+    "group": "Bonus: brands already in the company logo sets",
+    "category": "Bonus: brands already in the company logo sets",
+    "color": "color/pglite.svg",
+    "mono": "mono/pglite.svg"
+  },
+  {
+    "slug": "cloudnativepg",
+    "displayName": "CloudNativePG",
+    "group": "Postgres ecosystem",
+    "category": "Postgres ecosystem",
+    "color": "color/cloudnativepg.svg",
+    "mono": "mono/cloudnativepg.svg"
+  },
+  {
+    "slug": "pgbouncer",
+    "displayName": "PgBouncer",
+    "group": "Postgres ecosystem",
+    "category": "Postgres ecosystem",
+    "color": "color/pgbouncer.svg",
+    "mono": "mono/pgbouncer.svg"
+  },
+  {
+    "slug": "pgbackrest",
+    "displayName": "pgBackRest",
+    "group": "Postgres ecosystem",
+    "category": "Postgres ecosystem",
+    "color": "color/pgbackrest.svg",
+    "mono": "mono/pgbackrest.svg"
+  },
+  {
+    "slug": "patroni",
+    "displayName": "Patroni",
+    "group": "Postgres ecosystem",
+    "category": "Postgres ecosystem",
+    "color": "color/patroni.svg",
+    "mono": "mono/patroni.svg"
+  },
+  {
+    "slug": "timescale",
+    "displayName": "Timescale",
+    "group": "Postgres ecosystem",
+    "category": "Postgres ecosystem",
+    "color": "color/timescale.svg",
+    "mono": "mono/timescale.svg"
+  },
+  {
+    "slug": "citus",
+    "displayName": "Citus",
+    "group": "Postgres ecosystem",
+    "category": "Postgres ecosystem",
+    "color": "color/citus.svg",
+    "mono": "mono/citus.svg"
+  },
+  {
+    "slug": "pg-cron",
+    "displayName": "pg_cron",
+    "group": "Postgres ecosystem",
+    "category": "Postgres ecosystem",
+    "color": "color/pg-cron.svg",
+    "mono": "mono/pg-cron.svg"
+  },
+  {
+    "slug": "postgraphile",
+    "displayName": "PostGraphile",
+    "group": "Postgres ecosystem",
+    "category": "Postgres ecosystem",
+    "color": "color/postgraphile.svg",
+    "mono": "mono/postgraphile.svg"
+  },
+  {
+    "slug": "okta",
+    "displayName": "Okta",
+    "group": "Identity",
+    "category": "Identity",
+    "color": "color/okta.svg",
+    "mono": "mono/okta.svg"
+  },
+  {
+    "slug": "auth0",
+    "displayName": "Auth0",
+    "group": "Identity",
+    "category": "Identity",
+    "color": "color/auth0.svg",
+    "mono": "mono/auth0.svg"
+  },
+  {
+    "slug": "clerk",
+    "displayName": "Clerk",
+    "group": "Identity",
+    "category": "Identity",
+    "color": "color/clerk.svg",
+    "mono": "mono/clerk.svg"
+  },
+  {
+    "slug": "authentik",
+    "displayName": "Authentik",
+    "group": "Identity",
+    "category": "Identity",
+    "color": "color/authentik.svg",
+    "mono": "mono/authentik.svg"
+  },
+  {
+    "slug": "keycloak",
+    "displayName": "Keycloak",
+    "group": "Identity",
+    "category": "Identity",
+    "color": "color/keycloak.svg",
+    "mono": "mono/keycloak.svg"
+  },
+  {
+    "slug": "workos",
+    "displayName": "WorkOS",
+    "group": "Identity",
+    "category": "Identity",
+    "color": "color/workos.svg",
+    "mono": "mono/workos.svg"
+  },
+  {
+    "slug": "zitadel",
+    "displayName": "Zitadel",
+    "group": "Identity",
+    "category": "Identity",
+    "color": "color/zitadel.svg",
+    "mono": "mono/zitadel.svg"
+  },
+  {
+    "slug": "resend",
+    "displayName": "Resend",
+    "group": "Email and SMS",
+    "category": "Email and SMS",
+    "color": "color/resend.svg",
+    "mono": "mono/resend.svg"
+  },
+  {
+    "slug": "postmark",
+    "displayName": "Postmark",
+    "group": "Email and SMS",
+    "category": "Email and SMS",
+    "color": "color/postmark.svg",
+    "mono": "mono/postmark.svg"
+  },
+  {
+    "slug": "sendgrid",
+    "displayName": "SendGrid",
+    "group": "Email and SMS",
+    "category": "Email and SMS",
+    "color": "color/sendgrid.svg",
+    "mono": "mono/sendgrid.svg"
+  },
+  {
+    "slug": "vonage",
+    "displayName": "Vonage",
+    "group": "Email and SMS",
+    "category": "Email and SMS",
+    "color": "color/vonage.svg",
+    "mono": "mono/vonage.svg"
+  },
+  {
+    "slug": "opentelemetry",
+    "displayName": "OpenTelemetry",
+    "group": "Observability",
+    "category": "Observability",
+    "color": "color/opentelemetry.svg",
+    "mono": "mono/opentelemetry.svg"
+  },
+  {
+    "slug": "sentry",
+    "displayName": "Sentry",
+    "group": "Observability",
+    "category": "Observability",
+    "color": "color/sentry.svg",
+    "mono": "mono/sentry.svg"
+  },
+  {
+    "slug": "grafana-loki",
+    "displayName": "Grafana Loki",
+    "group": "Observability",
+    "category": "Observability",
+    "color": "color/grafana-loki.svg",
+    "mono": "mono/grafana-loki.svg"
+  },
+  {
+    "slug": "jaeger",
+    "displayName": "Jaeger",
+    "group": "Observability",
+    "category": "Observability",
+    "color": "color/jaeger.svg",
+    "mono": "mono/jaeger.svg"
+  },
+  {
+    "slug": "datadog",
+    "displayName": "Datadog",
+    "group": "Observability",
+    "category": "Observability",
+    "color": "color/datadog.svg",
+    "mono": "mono/datadog.svg"
+  },
+  {
+    "slug": "elastic",
+    "displayName": "Elastic",
+    "group": "Observability",
+    "category": "Observability",
+    "color": "color/elastic.svg",
+    "mono": "mono/elastic.svg"
+  },
+  {
+    "slug": "honeycomb",
+    "displayName": "Honeycomb",
+    "group": "Observability",
+    "category": "Observability",
+    "color": "color/honeycomb.svg",
+    "mono": "mono/honeycomb.svg"
+  },
+  {
+    "slug": "helm",
+    "displayName": "Helm",
+    "group": "Deploy and CI",
+    "category": "Deploy and CI",
+    "color": "color/helm.svg",
+    "mono": "mono/helm.svg"
+  },
+  {
+    "slug": "argocd",
+    "displayName": "Argo CD",
+    "group": "Deploy and CI",
+    "category": "Deploy and CI",
+    "color": "color/argocd.svg",
+    "mono": "mono/argocd.svg"
+  },
+  {
+    "slug": "github-actions",
+    "displayName": "GitHub Actions",
+    "group": "Deploy and CI",
+    "category": "Deploy and CI",
+    "color": "color/github-actions.svg",
+    "mono": "mono/github-actions.svg"
+  },
+  {
+    "slug": "hetzner",
+    "displayName": "Hetzner",
+    "group": "Deploy and CI",
+    "category": "Deploy and CI",
+    "color": "color/hetzner.svg",
+    "mono": "mono/hetzner.svg"
+  },
+  {
+    "slug": "fly-io",
+    "displayName": "Fly.io",
+    "group": "Deploy and CI",
+    "category": "Deploy and CI",
+    "color": "color/fly-io.svg",
+    "mono": "mono/fly-io.svg"
+  },
+  {
+    "slug": "cloudflare-r2",
+    "displayName": "Cloudflare R2",
+    "group": "Deploy and CI",
+    "category": "Deploy and CI",
+    "color": "color/cloudflare-r2.svg",
+    "mono": "mono/cloudflare-r2.svg"
+  },
+  {
+    "slug": "mcp",
+    "displayName": "MCP",
+    "group": "AI",
+    "category": "AI",
+    "color": "color/mcp.svg",
+    "mono": "mono/mcp.svg"
+  },
+  {
+    "slug": "xai-grok",
+    "displayName": "xAI Grok",
+    "group": "AI",
+    "category": "AI",
+    "color": "color/xai-grok.svg",
+    "mono": "mono/xai-grok.svg"
+  },
+  {
+    "slug": "mistral-ai",
+    "displayName": "Mistral AI",
+    "group": "AI",
+    "category": "AI",
+    "color": "color/mistral-ai.svg",
+    "mono": "mono/mistral-ai.svg"
+  },
+  {
+    "slug": "groq",
+    "displayName": "Groq",
+    "group": "AI",
+    "category": "AI",
+    "color": "color/groq.svg",
+    "mono": "mono/groq.svg"
+  },
+  {
+    "slug": "langchain",
+    "displayName": "LangChain",
+    "group": "AI",
+    "category": "AI",
+    "color": "color/langchain.svg",
+    "mono": "mono/langchain.svg"
+  },
+  {
+    "slug": "cognition",
+    "displayName": "Cognition",
+    "group": "AI",
+    "category": "AI",
+    "color": "color/cognition.svg",
+    "mono": "mono/cognition.svg"
+  },
+  {
+    "slug": "codex",
+    "displayName": "Codex",
+    "group": "AI",
+    "category": "AI",
+    "color": "color/codex.svg",
+    "mono": "mono/codex.svg"
+  },
+  {
+    "slug": "ant-ling",
+    "displayName": "Ant Ling",
+    "group": "AI",
+    "category": "AI",
+    "color": "color/ant-ling.svg",
+    "mono": "mono/ant-ling.svg"
+  },
+  {
+    "slug": "baseten",
+    "displayName": "Baseten",
+    "group": "AI",
+    "category": "AI",
+    "color": "color/baseten.svg",
+    "mono": "mono/baseten.svg"
+  },
+  {
+    "slug": "cerebras",
+    "displayName": "Cerebras",
+    "group": "AI",
+    "category": "AI",
+    "color": "color/cerebras.svg",
+    "mono": "mono/cerebras.svg"
+  },
+  {
+    "slug": "fireworks-ai",
+    "displayName": "Fireworks AI",
+    "group": "AI",
+    "category": "AI",
+    "color": "color/fireworks-ai.svg",
+    "mono": "mono/fireworks-ai.svg"
+  },
+  {
+    "slug": "moonshot-ai",
+    "displayName": "Moonshot AI",
+    "group": "AI",
+    "category": "AI",
+    "color": "color/moonshot-ai.svg",
+    "mono": "mono/moonshot-ai.svg"
+  },
+  {
+    "slug": "kimi",
+    "displayName": "Kimi",
+    "group": "AI",
+    "category": "AI",
+    "color": "color/kimi.svg",
+    "mono": "mono/kimi.svg"
+  },
+  {
+    "slug": "minimax",
+    "displayName": "MiniMax",
+    "group": "AI",
+    "category": "AI",
+    "color": "color/minimax.svg",
+    "mono": "mono/minimax.svg"
+  },
+  {
+    "slug": "qwen",
+    "displayName": "Qwen",
+    "group": "AI",
+    "category": "AI",
+    "color": "color/qwen.svg",
+    "mono": "mono/qwen.svg"
+  },
+  {
+    "slug": "together-ai",
+    "displayName": "Together AI",
+    "group": "AI",
+    "category": "AI",
+    "color": "color/together-ai.svg",
+    "mono": "mono/together-ai.svg"
+  },
+  {
+    "slug": "xiaomi-mimo",
+    "displayName": "Xiaomi MiMo",
+    "group": "AI",
+    "category": "AI",
+    "color": "color/xiaomi-mimo.svg",
+    "mono": "mono/xiaomi-mimo.svg"
+  },
+  {
+    "slug": "z-ai",
+    "displayName": "Z.ai",
+    "group": "AI",
+    "category": "AI",
+    "color": "color/z-ai.svg",
+    "mono": "mono/z-ai.svg"
+  },
+  {
+    "slug": "graphql",
+    "displayName": "GraphQL",
+    "group": "Standards and protocols",
+    "category": "Standards and protocols",
+    "color": "color/graphql.svg",
+    "mono": "mono/graphql.svg"
+  },
+  {
+    "slug": "oauth",
+    "displayName": "OAuth",
+    "group": "Standards and protocols",
+    "category": "Standards and protocols",
+    "color": "color/oauth.svg",
+    "mono": "mono/oauth.svg"
+  },
+  {
+    "slug": "openid-connect",
+    "displayName": "OpenID Connect",
+    "group": "Standards and protocols",
+    "category": "Standards and protocols",
+    "color": "color/openid-connect.svg",
+    "mono": "mono/openid-connect.svg"
+  },
+  {
+    "slug": "saml",
+    "displayName": "SAML",
+    "group": "Standards and protocols",
+    "category": "Standards and protocols",
+    "color": "color/saml.svg",
+    "mono": "mono/saml.svg"
+  },
+  {
+    "slug": "scim",
+    "displayName": "SCIM",
+    "group": "Standards and protocols",
+    "category": "Standards and protocols",
+    "color": "color/scim.svg",
+    "mono": "mono/scim.svg"
+  },
+  {
+    "slug": "webauthn",
+    "displayName": "WebAuthn",
+    "group": "Standards and protocols",
+    "category": "Standards and protocols",
+    "color": "color/webauthn.svg",
+    "mono": "mono/webauthn.svg"
+  },
+  {
+    "slug": "json-schema",
+    "displayName": "JSON Schema",
+    "group": "Standards and protocols",
+    "category": "Standards and protocols",
+    "color": "color/json-schema.svg",
+    "mono": "mono/json-schema.svg"
+  },
+  {
+    "slug": "typescript",
+    "displayName": "TypeScript",
+    "group": "Languages & runtimes",
+    "category": "Languages & runtimes",
+    "color": "color/typescript.svg",
+    "mono": "mono/typescript.svg"
+  },
+  {
+    "slug": "nodedotjs",
+    "displayName": "Node.js",
+    "group": "Languages & runtimes",
+    "category": "Languages & runtimes",
+    "color": "color/nodedotjs.svg",
+    "mono": "mono/nodedotjs.svg"
+  },
+  {
+    "slug": "bun",
+    "displayName": "Bun",
+    "group": "Languages & runtimes",
+    "category": "Languages & runtimes",
+    "color": "color/bun.svg",
+    "mono": "mono/bun.svg"
+  },
+  {
+    "slug": "deno",
+    "displayName": "Deno",
+    "group": "Languages & runtimes",
+    "category": "Languages & runtimes",
+    "color": "color/deno.svg",
+    "mono": "mono/deno.svg"
+  },
+  {
+    "slug": "rust",
+    "displayName": "Rust",
+    "group": "Languages & runtimes",
+    "category": "Languages & runtimes",
+    "color": "color/rust.svg",
+    "mono": "mono/rust.svg"
+  },
+  {
+    "slug": "go",
+    "displayName": "Go",
+    "group": "Languages & runtimes",
+    "category": "Languages & runtimes",
+    "color": "color/go.svg",
+    "mono": "mono/go.svg"
+  },
+  {
+    "slug": "python",
+    "displayName": "Python",
+    "group": "Languages & runtimes",
+    "category": "Languages & runtimes",
+    "color": "color/python.svg",
+    "mono": "mono/python.svg"
+  },
+  {
+    "slug": "java",
+    "displayName": "Java",
+    "group": "Languages & runtimes",
+    "category": "Languages & runtimes",
+    "color": "color/java.svg",
+    "mono": "mono/java.svg"
+  },
+  {
+    "slug": "nextdotjs",
+    "displayName": "Next.js",
+    "group": "Frameworks",
+    "category": "Frameworks",
+    "color": "color/nextdotjs.svg",
+    "mono": "mono/nextdotjs.svg"
+  },
+  {
+    "slug": "react",
+    "displayName": "React",
+    "group": "Frameworks",
+    "category": "Frameworks",
+    "color": "color/react.svg",
+    "mono": "mono/react.svg"
+  },
+  {
+    "slug": "expo",
+    "displayName": "Expo",
+    "group": "Frameworks",
+    "category": "Frameworks",
+    "color": "color/expo.svg",
+    "mono": "mono/expo.svg"
+  },
+  {
+    "slug": "vite",
+    "displayName": "Vite",
+    "group": "Frameworks",
+    "category": "Frameworks",
+    "color": "color/vite.svg",
+    "mono": "mono/vite.svg"
+  },
+  {
+    "slug": "pgvector",
+    "displayName": "pgvector",
+    "group": "Fallback monograms",
+    "category": "Fallback monograms",
+    "color": "color/pgvector.svg",
+    "mono": "mono/pgvector.svg"
+  },
+  {
+    "slug": "pg-textsearch",
+    "displayName": "pg_textsearch",
+    "group": "Fallback monograms",
+    "category": "Fallback monograms",
+    "color": "color/pg-textsearch.svg",
+    "mono": "mono/pg-textsearch.svg"
+  },
+  {
+    "slug": "devsms",
+    "displayName": "DevSMS",
+    "group": "Fallback monograms",
+    "category": "Fallback monograms",
+    "color": "color/devsms.svg",
+    "mono": "mono/devsms.svg"
+  },
+  {
+    "slug": "k3k",
+    "displayName": "k3k",
+    "group": "Fallback monograms",
+    "category": "Fallback monograms",
+    "color": "color/k3k.svg",
+    "mono": "mono/k3k.svg"
+  },
+  {
+    "slug": "salesforce",
+    "displayName": "Salesforce",
+    "group": "Business apps",
+    "category": "Business apps",
+    "color": "color/salesforce.svg",
+    "mono": "mono/salesforce.svg"
+  },
+  {
+    "slug": "bitbucket",
+    "displayName": "Bitbucket",
+    "group": "Source control",
+    "category": "Source control",
+    "color": "color/bitbucket.svg",
+    "mono": "mono/bitbucket.svg"
+  },
+  {
+    "slug": "forgejo",
+    "displayName": "Forgejo",
+    "group": "Source control",
+    "category": "Source control",
+    "color": "color/forgejo.svg",
+    "mono": "mono/forgejo.svg"
+  },
+  {
+    "slug": "gitea",
+    "displayName": "Gitea",
+    "group": "Source control",
+    "category": "Source control",
+    "color": "color/gitea.svg",
+    "mono": "mono/gitea.svg"
+  },
+  {
+    "slug": "buildkite",
+    "displayName": "Buildkite",
+    "group": "CI/CD",
+    "category": "CI/CD",
+    "color": "color/buildkite.svg",
+    "mono": "mono/buildkite.svg"
+  },
+  {
+    "slug": "circleci",
+    "displayName": "CircleCI",
+    "group": "CI/CD",
+    "category": "CI/CD",
+    "color": "color/circleci.svg",
+    "mono": "mono/circleci.svg"
+  },
+  {
+    "slug": "drone",
+    "displayName": "Drone",
+    "group": "CI/CD",
+    "category": "CI/CD",
+    "color": "color/drone.svg",
+    "mono": "mono/drone.svg"
+  },
+  {
+    "slug": "jenkins",
+    "displayName": "Jenkins",
+    "group": "CI/CD",
+    "category": "CI/CD",
+    "color": "color/jenkins.svg",
+    "mono": "mono/jenkins.svg"
+  },
+  {
+    "slug": "tekton",
+    "displayName": "Tekton",
+    "group": "CI/CD",
+    "category": "CI/CD",
+    "color": "color/tekton.svg",
+    "mono": "mono/tekton.svg"
+  },
+  {
+    "slug": "containerd",
+    "displayName": "containerd",
+    "group": "Containers",
+    "category": "Containers",
+    "color": "color/containerd.svg",
+    "mono": "mono/containerd.svg"
+  },
+  {
+    "slug": "harbor",
+    "displayName": "Harbor",
+    "group": "Containers",
+    "category": "Containers",
+    "color": "color/harbor.svg",
+    "mono": "mono/harbor.svg"
+  },
+  {
+    "slug": "podman",
+    "displayName": "Podman",
+    "group": "Containers",
+    "category": "Containers",
+    "color": "color/podman.svg",
+    "mono": "mono/podman.svg"
+  },
+  {
+    "slug": "ansible",
+    "displayName": "Ansible",
+    "group": "Infrastructure",
+    "category": "Infrastructure",
+    "color": "color/ansible.svg",
+    "mono": "mono/ansible.svg"
+  },
+  {
+    "slug": "crossplane",
+    "displayName": "Crossplane",
+    "group": "Infrastructure",
+    "category": "Infrastructure",
+    "color": "color/crossplane.svg",
+    "mono": "mono/crossplane.svg"
+  },
+  {
+    "slug": "opentofu",
+    "displayName": "OpenTofu",
+    "group": "Infrastructure",
+    "category": "Infrastructure",
+    "color": "color/opentofu.svg",
+    "mono": "mono/opentofu.svg"
+  },
+  {
+    "slug": "packer",
+    "displayName": "Packer",
+    "group": "Infrastructure",
+    "category": "Infrastructure",
+    "color": "color/packer.svg",
+    "mono": "mono/packer.svg"
+  },
+  {
+    "slug": "pulumi",
+    "displayName": "Pulumi",
+    "group": "Infrastructure",
+    "category": "Infrastructure",
+    "color": "color/pulumi.svg",
+    "mono": "mono/pulumi.svg"
+  },
+  {
+    "slug": "linode",
+    "displayName": "Linode",
+    "group": "Cloud providers",
+    "category": "Cloud providers",
+    "color": "color/linode.svg",
+    "mono": "mono/linode.svg"
+  },
+  {
+    "slug": "ovh",
+    "displayName": "OVH",
+    "group": "Cloud providers",
+    "category": "Cloud providers",
+    "color": "color/ovh.svg",
+    "mono": "mono/ovh.svg"
+  },
+  {
+    "slug": "vultr",
+    "displayName": "Vultr",
+    "group": "Cloud providers",
+    "category": "Cloud providers",
+    "color": "color/vultr.svg",
+    "mono": "mono/vultr.svg"
+  },
+  {
+    "slug": "coolify",
+    "displayName": "Coolify",
+    "group": "Deployment",
+    "category": "Deployment",
+    "color": "color/coolify.svg",
+    "mono": "mono/coolify.svg"
+  },
+  {
+    "slug": "heroku",
+    "displayName": "Heroku",
+    "group": "Deployment",
+    "category": "Deployment",
+    "color": "color/heroku.svg",
+    "mono": "mono/heroku.svg"
+  },
+  {
+    "slug": "netlify",
+    "displayName": "Netlify",
+    "group": "Deployment",
+    "category": "Deployment",
+    "color": "color/netlify.svg",
+    "mono": "mono/netlify.svg"
+  },
+  {
+    "slug": "railway",
+    "displayName": "Railway",
+    "group": "Deployment",
+    "category": "Deployment",
+    "color": "color/railway.svg",
+    "mono": "mono/railway.svg"
+  },
+  {
+    "slug": "render",
+    "displayName": "Render",
+    "group": "Deployment",
+    "category": "Deployment",
+    "color": "color/render.svg",
+    "mono": "mono/render.svg"
+  },
+  {
+    "slug": "caddy",
+    "displayName": "Caddy",
+    "group": "Networking",
+    "category": "Networking",
+    "color": "color/caddy.svg",
+    "mono": "mono/caddy.svg"
+  },
+  {
+    "slug": "envoy",
+    "displayName": "Envoy",
+    "group": "Networking",
+    "category": "Networking",
+    "color": "color/envoy.svg",
+    "mono": "mono/envoy.svg"
+  },
+  {
+    "slug": "nginx",
+    "displayName": "NGINX",
+    "group": "Networking",
+    "category": "Networking",
+    "color": "color/nginx.svg",
+    "mono": "mono/nginx.svg"
+  },
+  {
+    "slug": "ngrok",
+    "displayName": "ngrok",
+    "group": "Networking",
+    "category": "Networking",
+    "color": "color/ngrok.svg",
+    "mono": "mono/ngrok.svg"
+  },
+  {
+    "slug": "tailscale",
+    "displayName": "Tailscale",
+    "group": "Networking",
+    "category": "Networking",
+    "color": "color/tailscale.svg",
+    "mono": "mono/tailscale.svg"
+  },
+  {
+    "slug": "crates-io",
+    "displayName": "crates.io",
+    "group": "Package registries",
+    "category": "Package registries",
+    "color": "color/crates-io.svg",
+    "mono": "mono/crates-io.svg"
+  },
+  {
+    "slug": "github-packages",
+    "displayName": "GitHub Packages",
+    "group": "Package registries",
+    "category": "Package registries",
+    "color": "color/github-packages.svg",
+    "mono": "mono/github-packages.svg"
+  },
+  {
+    "slug": "maven",
+    "displayName": "Maven",
+    "group": "Package registries",
+    "category": "Package registries",
+    "color": "color/maven.svg",
+    "mono": "mono/maven.svg"
+  },
+  {
+    "slug": "nuget",
+    "displayName": "NuGet",
+    "group": "Package registries",
+    "category": "Package registries",
+    "color": "color/nuget.svg",
+    "mono": "mono/nuget.svg"
+  },
+  {
+    "slug": "pypi",
+    "displayName": "PyPI",
+    "group": "Package registries",
+    "category": "Package registries",
+    "color": "color/pypi.svg",
+    "mono": "mono/pypi.svg"
+  },
+  {
+    "slug": "rubygems",
+    "displayName": "RubyGems",
+    "group": "Package registries",
+    "category": "Package registries",
+    "color": "color/rubygems.svg",
+    "mono": "mono/rubygems.svg"
+  },
+  {
+    "slug": "clickhouse",
+    "displayName": "ClickHouse",
+    "group": "SQL databases",
+    "category": "SQL databases",
+    "color": "color/clickhouse.svg",
+    "mono": "mono/clickhouse.svg"
+  },
+  {
+    "slug": "cockroachdb",
+    "displayName": "CockroachDB",
+    "group": "SQL databases",
+    "category": "SQL databases",
+    "color": "color/cockroachdb.svg",
+    "mono": "mono/cockroachdb.svg"
+  },
+  {
+    "slug": "duckdb",
+    "displayName": "DuckDB",
+    "group": "SQL databases",
+    "category": "SQL databases",
+    "color": "color/duckdb.svg",
+    "mono": "mono/duckdb.svg"
+  },
+  {
+    "slug": "mariadb",
+    "displayName": "MariaDB",
+    "group": "SQL databases",
+    "category": "SQL databases",
+    "color": "color/mariadb.svg",
+    "mono": "mono/mariadb.svg"
+  },
+  {
+    "slug": "mysql",
+    "displayName": "MySQL",
+    "group": "SQL databases",
+    "category": "SQL databases",
+    "color": "color/mysql.svg",
+    "mono": "mono/mysql.svg"
+  },
+  {
+    "slug": "sqlite",
+    "displayName": "SQLite",
+    "group": "SQL databases",
+    "category": "SQL databases",
+    "color": "color/sqlite.svg",
+    "mono": "mono/sqlite.svg"
+  },
+  {
+    "slug": "neon",
+    "displayName": "Neon",
+    "group": "Database platforms",
+    "category": "Database platforms",
+    "color": "color/neon.svg",
+    "mono": "mono/neon.svg"
+  },
+  {
+    "slug": "planetscale",
+    "displayName": "PlanetScale",
+    "group": "Database platforms",
+    "category": "Database platforms",
+    "color": "color/planetscale.svg",
+    "mono": "mono/planetscale.svg"
+  },
+  {
+    "slug": "turso",
+    "displayName": "Turso",
+    "group": "Database platforms",
+    "category": "Database platforms",
+    "color": "color/turso.svg",
+    "mono": "mono/turso.svg"
+  },
+  {
+    "slug": "cassandra",
+    "displayName": "Cassandra",
+    "group": "NoSQL & caching",
+    "category": "NoSQL & caching",
+    "color": "color/cassandra.svg",
+    "mono": "mono/cassandra.svg"
+  },
+  {
+    "slug": "couchdb",
+    "displayName": "CouchDB",
+    "group": "NoSQL & caching",
+    "category": "NoSQL & caching",
+    "color": "color/couchdb.svg",
+    "mono": "mono/couchdb.svg"
+  },
+  {
+    "slug": "dynamodb",
+    "displayName": "DynamoDB",
+    "group": "NoSQL & caching",
+    "category": "NoSQL & caching",
+    "color": "color/dynamodb.svg",
+    "mono": "mono/dynamodb.svg"
+  },
+  {
+    "slug": "mongodb",
+    "displayName": "MongoDB",
+    "group": "NoSQL & caching",
+    "category": "NoSQL & caching",
+    "color": "color/mongodb.svg",
+    "mono": "mono/mongodb.svg"
+  },
+  {
+    "slug": "redis",
+    "displayName": "Redis",
+    "group": "NoSQL & caching",
+    "category": "NoSQL & caching",
+    "color": "color/redis.svg",
+    "mono": "mono/redis.svg"
+  },
+  {
+    "slug": "upstash",
+    "displayName": "Upstash",
+    "group": "NoSQL & caching",
+    "category": "NoSQL & caching",
+    "color": "color/upstash.svg",
+    "mono": "mono/upstash.svg"
+  },
+  {
+    "slug": "valkey",
+    "displayName": "Valkey",
+    "group": "NoSQL & caching",
+    "category": "NoSQL & caching",
+    "color": "color/valkey.svg",
+    "mono": "mono/valkey.svg"
+  },
+  {
+    "slug": "chroma",
+    "displayName": "Chroma",
+    "group": "Vector databases",
+    "category": "Vector databases",
+    "color": "color/chroma.svg",
+    "mono": "mono/chroma.svg"
+  },
+  {
+    "slug": "milvus",
+    "displayName": "Milvus",
+    "group": "Vector databases",
+    "category": "Vector databases",
+    "color": "color/milvus.svg",
+    "mono": "mono/milvus.svg"
+  },
+  {
+    "slug": "pinecone",
+    "displayName": "Pinecone",
+    "group": "Vector databases",
+    "category": "Vector databases",
+    "color": "color/pinecone.svg",
+    "mono": "mono/pinecone.svg"
+  },
+  {
+    "slug": "qdrant",
+    "displayName": "Qdrant",
+    "group": "Vector databases",
+    "category": "Vector databases",
+    "color": "color/qdrant.svg",
+    "mono": "mono/qdrant.svg"
+  },
+  {
+    "slug": "weaviate",
+    "displayName": "Weaviate",
+    "group": "Vector databases",
+    "category": "Vector databases",
+    "color": "color/weaviate.svg",
+    "mono": "mono/weaviate.svg"
+  },
+  {
+    "slug": "backblaze-b2",
+    "displayName": "Backblaze B2",
+    "group": "Object storage",
+    "category": "Media & file APIs",
+    "color": "color/backblaze-b2.svg",
+    "mono": "mono/backblaze-b2.svg"
+  },
+  {
+    "slug": "google-cloud-storage",
+    "displayName": "Google Cloud Storage",
+    "group": "Object storage",
+    "category": "Media & file APIs",
+    "color": "color/google-cloud-storage.svg",
+    "mono": "mono/google-cloud-storage.svg"
+  },
+  {
+    "slug": "wasabi",
+    "displayName": "Wasabi",
+    "group": "Object storage",
+    "category": "Media & file APIs",
+    "color": "color/wasabi.svg",
+    "mono": "mono/wasabi.svg"
+  },
+  {
+    "slug": "amazon-sqs",
+    "displayName": "Amazon SQS",
+    "group": "Messaging & queues",
+    "category": "Messaging & queues",
+    "color": "color/amazon-sqs.svg",
+    "mono": "mono/amazon-sqs.svg"
+  },
+  {
+    "slug": "inngest",
+    "displayName": "Inngest",
+    "group": "Messaging & queues",
+    "category": "Messaging & queues",
+    "color": "color/inngest.svg",
+    "mono": "mono/inngest.svg"
+  },
+  {
+    "slug": "kafka",
+    "displayName": "Kafka",
+    "group": "Messaging & queues",
+    "category": "Messaging & queues",
+    "color": "color/kafka.svg",
+    "mono": "mono/kafka.svg"
+  },
+  {
+    "slug": "nats",
+    "displayName": "NATS",
+    "group": "Messaging & queues",
+    "category": "Messaging & queues",
+    "color": "color/nats.svg",
+    "mono": "mono/nats.svg"
+  },
+  {
+    "slug": "rabbitmq",
+    "displayName": "RabbitMQ",
+    "group": "Messaging & queues",
+    "category": "Messaging & queues",
+    "color": "color/rabbitmq.svg",
+    "mono": "mono/rabbitmq.svg"
+  },
+  {
+    "slug": "temporal",
+    "displayName": "Temporal",
+    "group": "Messaging & queues",
+    "category": "Messaging & queues",
+    "color": "color/temporal.svg",
+    "mono": "mono/temporal.svg"
+  },
+  {
+    "slug": "apollo",
+    "displayName": "Apollo",
+    "group": "API & GraphQL",
+    "category": "API & GraphQL",
+    "color": "color/apollo.svg",
+    "mono": "mono/apollo.svg"
+  },
+  {
+    "slug": "hasura",
+    "displayName": "Hasura",
+    "group": "API & GraphQL",
+    "category": "API & GraphQL",
+    "color": "color/hasura.svg",
+    "mono": "mono/hasura.svg"
+  },
+  {
+    "slug": "kong",
+    "displayName": "Kong",
+    "group": "API & GraphQL",
+    "category": "API & GraphQL",
+    "color": "color/kong.svg",
+    "mono": "mono/kong.svg"
+  },
+  {
+    "slug": "postman",
+    "displayName": "Postman",
+    "group": "API & GraphQL",
+    "category": "API & GraphQL",
+    "color": "color/postman.svg",
+    "mono": "mono/postman.svg"
+  },
+  {
+    "slug": "swagger",
+    "displayName": "Swagger",
+    "group": "API & GraphQL",
+    "category": "API & GraphQL",
+    "color": "color/swagger.svg",
+    "mono": "mono/swagger.svg"
+  },
+  {
+    "slug": "1password",
+    "displayName": "1Password",
+    "group": "Secrets & KMS",
+    "category": "Secrets & KMS",
+    "color": "color/1password.svg",
+    "mono": "mono/1password.svg"
+  },
+  {
+    "slug": "aws-kms",
+    "displayName": "AWS KMS",
+    "group": "Secrets & KMS",
+    "category": "Secrets & KMS",
+    "color": "color/aws-kms.svg",
+    "mono": "mono/aws-kms.svg"
+  },
+  {
+    "slug": "azure-key-vault",
+    "displayName": "Azure Key Vault",
+    "group": "Secrets & KMS",
+    "category": "Secrets & KMS",
+    "color": "color/azure-key-vault.svg",
+    "mono": "mono/azure-key-vault.svg"
+  },
+  {
+    "slug": "bitwarden",
+    "displayName": "Bitwarden",
+    "group": "Secrets & KMS",
+    "category": "Secrets & KMS",
+    "color": "color/bitwarden.svg",
+    "mono": "mono/bitwarden.svg"
+  },
+  {
+    "slug": "doppler",
+    "displayName": "Doppler",
+    "group": "Secrets & KMS",
+    "category": "Secrets & KMS",
+    "color": "color/doppler.svg",
+    "mono": "mono/doppler.svg"
+  },
+  {
+    "slug": "google-cloud-kms",
+    "displayName": "Google Cloud KMS",
+    "group": "Secrets & KMS",
+    "category": "Secrets & KMS",
+    "color": "color/google-cloud-kms.svg",
+    "mono": "mono/google-cloud-kms.svg"
+  },
+  {
+    "slug": "hashicorp-vault",
+    "displayName": "HashiCorp Vault",
+    "group": "Secrets & KMS",
+    "category": "Secrets & KMS",
+    "color": "color/hashicorp-vault.svg",
+    "mono": "mono/hashicorp-vault.svg"
+  },
+  {
+    "slug": "infisical",
+    "displayName": "Infisical",
+    "group": "Secrets & KMS",
+    "category": "Secrets & KMS",
+    "color": "color/infisical.svg",
+    "mono": "mono/infisical.svg"
+  },
+  {
+    "slug": "openbao",
+    "displayName": "OpenBao",
+    "group": "Secrets & KMS",
+    "category": "Secrets & KMS",
+    "color": "color/openbao.svg",
+    "mono": "mono/openbao.svg"
+  },
+  {
+    "slug": "modal",
+    "displayName": "Modal",
+    "group": "AI infrastructure",
+    "category": "AI infrastructure",
+    "color": "color/modal.svg",
+    "mono": "mono/modal.svg"
+  },
+  {
+    "slug": "replicate",
+    "displayName": "Replicate",
+    "group": "AI infrastructure",
+    "category": "AI infrastructure",
+    "color": "color/replicate.svg",
+    "mono": "mono/replicate.svg"
+  },
+  {
+    "slug": "runpod",
+    "displayName": "RunPod",
+    "group": "AI infrastructure",
+    "category": "AI infrastructure",
+    "color": "color/runpod.svg",
+    "mono": "mono/runpod.svg"
+  },
+  {
+    "slug": "vllm",
+    "displayName": "vLLM",
+    "group": "AI infrastructure",
+    "category": "AI infrastructure",
+    "color": "color/vllm.svg",
+    "mono": "mono/vllm.svg"
+  },
+  {
+    "slug": "claude-code",
+    "displayName": "Claude Code",
+    "group": "Developer tools",
+    "category": "Developer tools",
+    "color": "color/claude-code.svg",
+    "mono": "mono/claude-code.svg"
+  },
+  {
+    "slug": "cursor",
+    "displayName": "Cursor",
+    "group": "Developer tools",
+    "category": "Developer tools",
+    "color": "color/cursor.svg",
+    "mono": "mono/cursor.svg"
+  },
+  {
+    "slug": "jetbrains",
+    "displayName": "JetBrains",
+    "group": "Developer tools",
+    "category": "Developer tools",
+    "color": "color/jetbrains.svg",
+    "mono": "mono/jetbrains.svg"
+  },
+  {
+    "slug": "linear",
+    "displayName": "Linear",
+    "group": "Developer tools",
+    "category": "Developer tools",
+    "color": "color/linear.svg",
+    "mono": "mono/linear.svg"
+  },
+  {
+    "slug": "snyk",
+    "displayName": "Snyk",
+    "group": "Developer tools",
+    "category": "Developer tools",
+    "color": "color/snyk.svg",
+    "mono": "mono/snyk.svg"
+  },
+  {
+    "slug": "sonarqube",
+    "displayName": "SonarQube",
+    "group": "Developer tools",
+    "category": "Developer tools",
+    "color": "color/sonarqube.svg",
+    "mono": "mono/sonarqube.svg"
+  },
+  {
+    "slug": "vscode",
+    "displayName": "VS Code",
+    "group": "Developer tools",
+    "category": "Developer tools",
+    "color": "color/vscode.svg",
+    "mono": "mono/vscode.svg"
+  },
+  {
+    "slug": "browserstack",
+    "displayName": "BrowserStack",
+    "group": "Testing",
+    "category": "Testing",
+    "color": "color/browserstack.svg",
+    "mono": "mono/browserstack.svg"
+  },
+  {
+    "slug": "codecov",
+    "displayName": "Codecov",
+    "group": "Testing",
+    "category": "Testing",
+    "color": "color/codecov.svg",
+    "mono": "mono/codecov.svg"
+  },
+  {
+    "slug": "cypress",
+    "displayName": "Cypress",
+    "group": "Testing",
+    "category": "Testing",
+    "color": "color/cypress.svg",
+    "mono": "mono/cypress.svg"
+  },
+  {
+    "slug": "playwright",
+    "displayName": "Playwright",
+    "group": "Testing",
+    "category": "Testing",
+    "color": "color/playwright.svg",
+    "mono": "mono/playwright.svg"
+  },
+  {
+    "slug": "sauce-labs",
+    "displayName": "Sauce Labs",
+    "group": "Testing",
+    "category": "Testing",
+    "color": "color/sauce-labs.svg",
+    "mono": "mono/sauce-labs.svg"
+  },
+  {
+    "slug": "cred-ssh",
+    "displayName": "SSH",
+    "group": "Credentials and protocols",
+    "category": "Credentials and protocols",
+    "color": "color/cred-ssh.svg",
+    "mono": "mono/cred-ssh.svg",
+    "envVar": "SSH_PRIVATE_KEY"
+  },
+  {
+    "slug": "cred-gpg",
+    "displayName": "GPG",
+    "group": "Credentials and protocols",
+    "category": "Credentials and protocols",
+    "color": "color/cred-gpg.svg",
+    "mono": "mono/cred-gpg.svg",
+    "envVar": "GPG_SIGNING_KEY"
+  },
+  {
+    "slug": "cred-tls",
+    "displayName": "TLS",
+    "group": "Credentials and protocols",
+    "category": "Credentials and protocols",
+    "color": "color/cred-tls.svg",
+    "mono": "mono/cred-tls.svg",
+    "envVar": "TLS_CERTIFICATE"
+  },
+  {
+    "slug": "cred-jwt",
+    "displayName": "JWT",
+    "group": "Credentials and protocols",
+    "category": "Credentials and protocols",
+    "color": "color/cred-jwt.svg",
+    "mono": "mono/cred-jwt.svg",
+    "envVar": "JWT_SIGNING_SECRET"
+  },
+  {
+    "slug": "cred-oauth",
+    "displayName": "OAuth 2.0",
+    "group": "Credentials and protocols",
+    "category": "Credentials and protocols",
+    "color": "color/cred-oauth.svg",
+    "mono": "mono/cred-oauth.svg",
+    "envVar": "OAUTH_CLIENT_SECRET"
+  },
+  {
+    "slug": "cred-openid-connect",
+    "displayName": "OpenID Connect",
+    "group": "Credentials and protocols",
+    "category": "Credentials and protocols",
+    "color": "color/cred-openid-connect.svg",
+    "mono": "mono/cred-openid-connect.svg",
+    "envVar": "OIDC_CLIENT_SECRET"
+  },
+  {
+    "slug": "cred-saml",
+    "displayName": "SAML",
+    "group": "Credentials and protocols",
+    "category": "Credentials and protocols",
+    "color": "color/cred-saml.svg",
+    "mono": "mono/cred-saml.svg",
+    "envVar": "SAML_SIGNING_CERT"
+  },
+  {
+    "slug": "cred-smtp",
+    "displayName": "SMTP",
+    "group": "Credentials and protocols",
+    "category": "Credentials and protocols",
+    "color": "color/cred-smtp.svg",
+    "mono": "mono/cred-smtp.svg",
+    "envVar": "SMTP_PASSWORD"
+  },
+  {
+    "slug": "cred-webhook",
+    "displayName": "Webhook",
+    "group": "Credentials and protocols",
+    "category": "Credentials and protocols",
+    "color": "color/cred-webhook.svg",
+    "mono": "mono/cred-webhook.svg",
+    "envVar": "WEBHOOK_SIGNING_SECRET"
+  },
+  {
+    "slug": "cred-database",
+    "displayName": "Database",
+    "group": "Credentials and protocols",
+    "category": "Credentials and protocols",
+    "color": "color/cred-database.svg",
+    "mono": "mono/cred-database.svg",
+    "envVar": "DATABASE_URL"
+  },
+  {
+    "slug": "cred-docker",
+    "displayName": "Docker",
+    "group": "Credentials and protocols",
+    "category": "Credentials and protocols",
+    "color": "color/cred-docker.svg",
+    "mono": "mono/cred-docker.svg",
+    "envVar": "DOCKER_AUTH_CONFIG"
+  },
+  {
+    "slug": "cred-kubernetes",
+    "displayName": "Kubernetes",
+    "group": "Credentials and protocols",
+    "category": "Credentials and protocols",
+    "color": "color/cred-kubernetes.svg",
+    "mono": "mono/cred-kubernetes.svg",
+    "envVar": "KUBECONFIG"
+  },
+  {
+    "slug": "cred-service-account",
+    "displayName": "Service account",
+    "group": "Credentials and protocols",
+    "category": "Credentials and protocols",
+    "color": "color/cred-service-account.svg",
+    "mono": "mono/cred-service-account.svg",
+    "envVar": "SERVICE_ACCOUNT_JSON"
+  },
+  {
+    "slug": "cred-env-file",
+    "displayName": "Environment file",
+    "group": "Credentials and protocols",
+    "category": "Credentials and protocols",
+    "color": "color/cred-env-file.svg",
+    "mono": "mono/cred-env-file.svg",
+    "envVar": ".env.production"
+  },
+  {
+    "slug": "cred-signing-key",
+    "displayName": "Signing key",
+    "group": "Credentials and protocols",
+    "category": "Credentials and protocols",
+    "color": "color/cred-signing-key.svg",
+    "mono": "mono/cred-signing-key.svg",
+    "envVar": "CODE_SIGNING_KEY"
+  },
+  {
+    "slug": "cred-encryption-key",
+    "displayName": "Encryption key",
+    "group": "Credentials and protocols",
+    "category": "Credentials and protocols",
+    "color": "color/cred-encryption-key.svg",
+    "mono": "mono/cred-encryption-key.svg",
+    "envVar": "ENCRYPTION_KEY"
+  },
+  {
+    "slug": "cred-hmac",
+    "displayName": "HMAC",
+    "group": "Credentials and protocols",
+    "category": "Credentials and protocols",
+    "color": "color/cred-hmac.svg",
+    "mono": "mono/cred-hmac.svg",
+    "envVar": "HMAC_SECRET"
+  },
+  {
+    "slug": "cred-mtls",
+    "displayName": "mTLS",
+    "group": "Credentials and protocols",
+    "category": "Credentials and protocols",
+    "color": "color/cred-mtls.svg",
+    "mono": "mono/cred-mtls.svg",
+    "envVar": "MTLS_CLIENT_KEY"
+  },
+  {
+    "slug": "cred-wireguard",
+    "displayName": "WireGuard",
+    "group": "Credentials and protocols",
+    "category": "Credentials and protocols",
+    "color": "color/cred-wireguard.svg",
+    "mono": "mono/cred-wireguard.svg",
+    "envVar": "WIREGUARD_PRIVATE_KEY"
+  },
+  {
+    "slug": "cred-mcp",
+    "displayName": "MCP",
+    "group": "Credentials and protocols",
+    "category": "Credentials and protocols",
+    "color": "color/cred-mcp.svg",
+    "mono": "mono/cred-mcp.svg",
+    "envVar": "MCP_AUTH_TOKEN"
+  },
+  {
+    "slug": "brevo",
+    "displayName": "Brevo",
+    "group": "Transactional email",
+    "category": "Email & communications",
+    "color": "color/brevo.svg",
+    "mono": "mono/brevo.svg"
+  },
+  {
+    "slug": "mailersend",
+    "displayName": "MailerSend",
+    "group": "Transactional email",
+    "category": "Email & communications",
+    "color": "color/mailersend.svg",
+    "mono": "mono/mailersend.svg"
+  },
+  {
+    "slug": "sparkpost",
+    "displayName": "SparkPost",
+    "group": "Transactional email",
+    "category": "Email & communications",
+    "color": "color/sparkpost.svg",
+    "mono": "mono/sparkpost.svg"
+  },
+  {
+    "slug": "smtp2go",
+    "displayName": "SMTP2GO",
+    "group": "Transactional email",
+    "category": "Email & communications",
+    "color": "color/smtp2go.svg",
+    "mono": "mono/smtp2go.svg"
+  },
+  {
+    "slug": "mailtrap",
+    "displayName": "Mailtrap",
+    "group": "Email testing",
+    "category": "Email & communications",
+    "color": "color/mailtrap.svg",
+    "mono": "mono/mailtrap.svg"
+  },
+  {
+    "slug": "ethereal",
+    "displayName": "Ethereal",
+    "group": "Email testing",
+    "category": "Email & communications",
+    "color": "color/ethereal.svg",
+    "mono": "mono/ethereal.svg"
+  },
+  {
+    "slug": "zerobounce",
+    "displayName": "ZeroBounce",
+    "group": "Email verification",
+    "category": "Email & communications",
+    "color": "color/zerobounce.svg",
+    "mono": "mono/zerobounce.svg"
+  },
+  {
+    "slug": "neverbounce",
+    "displayName": "NeverBounce",
+    "group": "Email verification",
+    "category": "Email & communications",
+    "color": "color/neverbounce.svg",
+    "mono": "mono/neverbounce.svg"
+  },
+  {
+    "slug": "hunter",
+    "displayName": "Hunter",
+    "group": "Email verification",
+    "category": "Email & communications",
+    "color": "color/hunter.svg",
+    "mono": "mono/hunter.svg"
+  },
+  {
+    "slug": "kickbox",
+    "displayName": "Kickbox",
+    "group": "Email verification",
+    "category": "Email & communications",
+    "color": "color/kickbox.svg",
+    "mono": "mono/kickbox.svg"
+  },
+  {
+    "slug": "telnyx",
+    "displayName": "Telnyx",
+    "group": "SMS & phone",
+    "category": "Email & communications",
+    "color": "color/telnyx.svg",
+    "mono": "mono/telnyx.svg"
+  },
+  {
+    "slug": "plivo",
+    "displayName": "Plivo",
+    "group": "SMS & phone",
+    "category": "Email & communications",
+    "color": "color/plivo.svg",
+    "mono": "mono/plivo.svg"
+  },
+  {
+    "slug": "sinch",
+    "displayName": "Sinch",
+    "group": "SMS & phone",
+    "category": "Email & communications",
+    "color": "color/sinch.svg",
+    "mono": "mono/sinch.svg"
+  },
+  {
+    "slug": "messagebird",
+    "displayName": "MessageBird",
+    "group": "SMS & phone",
+    "category": "Email & communications",
+    "color": "color/messagebird.svg",
+    "mono": "mono/messagebird.svg"
+  },
+  {
+    "slug": "bandwidth",
+    "displayName": "Bandwidth",
+    "group": "SMS & phone",
+    "category": "Email & communications",
+    "color": "color/bandwidth.svg",
+    "mono": "mono/bandwidth.svg"
+  },
+  {
+    "slug": "elevenlabs",
+    "displayName": "ElevenLabs",
+    "group": "Voice AI",
+    "category": "Email & communications",
+    "color": "color/elevenlabs.svg",
+    "mono": "mono/elevenlabs.svg"
+  },
+  {
+    "slug": "deepgram",
+    "displayName": "Deepgram",
+    "group": "Voice AI",
+    "category": "Email & communications",
+    "color": "color/deepgram.svg",
+    "mono": "mono/deepgram.svg"
+  },
+  {
+    "slug": "assemblyai",
+    "displayName": "AssemblyAI",
+    "group": "Voice AI",
+    "category": "Email & communications",
+    "color": "color/assemblyai.svg",
+    "mono": "mono/assemblyai.svg"
+  },
+  {
+    "slug": "vapi",
+    "displayName": "Vapi",
+    "group": "Voice AI",
+    "category": "Email & communications",
+    "color": "color/vapi.svg",
+    "mono": "mono/vapi.svg"
+  },
+  {
+    "slug": "retell-ai",
+    "displayName": "Retell AI",
+    "group": "Voice AI",
+    "category": "Email & communications",
+    "color": "color/retell-ai.svg",
+    "mono": "mono/retell-ai.svg"
+  },
+  {
+    "slug": "livekit",
+    "displayName": "LiveKit",
+    "group": "Video & WebRTC",
+    "category": "Email & communications",
+    "color": "color/livekit.svg",
+    "mono": "mono/livekit.svg"
+  },
+  {
+    "slug": "daily",
+    "displayName": "Daily",
+    "group": "Video & WebRTC",
+    "category": "Email & communications",
+    "color": "color/daily.svg",
+    "mono": "mono/daily.svg"
+  },
+  {
+    "slug": "agora",
+    "displayName": "Agora",
+    "group": "Video & WebRTC",
+    "category": "Email & communications",
+    "color": "color/agora.svg",
+    "mono": "mono/agora.svg"
+  },
+  {
+    "slug": "zoom",
+    "displayName": "Zoom",
+    "group": "Video & WebRTC",
+    "category": "Email & communications",
+    "color": "color/zoom.svg",
+    "mono": "mono/zoom.svg"
+  },
+  {
+    "slug": "onesignal",
+    "displayName": "OneSignal",
+    "group": "Push notifications",
+    "category": "Email & communications",
+    "color": "color/onesignal.svg",
+    "mono": "mono/onesignal.svg"
+  },
+  {
+    "slug": "apple-apns",
+    "displayName": "Apple APNs",
+    "group": "Push notifications",
+    "category": "Email & communications",
+    "color": "color/apple-apns.svg",
+    "mono": "mono/apple-apns.svg"
+  },
+  {
+    "slug": "pusher",
+    "displayName": "Pusher",
+    "group": "Push notifications",
+    "category": "Email & communications",
+    "color": "color/pusher.svg",
+    "mono": "mono/pusher.svg"
+  },
+  {
+    "slug": "knock",
+    "displayName": "Knock",
+    "group": "Notification infrastructure",
+    "category": "Email & communications",
+    "color": "color/knock.svg",
+    "mono": "mono/knock.svg"
+  },
+  {
+    "slug": "novu",
+    "displayName": "Novu",
+    "group": "Notification infrastructure",
+    "category": "Email & communications",
+    "color": "color/novu.svg",
+    "mono": "mono/novu.svg"
+  },
+  {
+    "slug": "courier",
+    "displayName": "Courier",
+    "group": "Notification infrastructure",
+    "category": "Email & communications",
+    "color": "color/courier.svg",
+    "mono": "mono/courier.svg"
+  },
+  {
+    "slug": "slack",
+    "displayName": "Slack",
+    "group": "Messaging",
+    "category": "Email & communications",
+    "color": "color/slack.svg",
+    "mono": "mono/slack.svg"
+  },
+  {
+    "slug": "discord",
+    "displayName": "Discord",
+    "group": "Messaging",
+    "category": "Email & communications",
+    "color": "color/discord.svg",
+    "mono": "mono/discord.svg"
+  },
+  {
+    "slug": "telegram",
+    "displayName": "Telegram",
+    "group": "Messaging",
+    "category": "Email & communications",
+    "color": "color/telegram.svg",
+    "mono": "mono/telegram.svg"
+  },
+  {
+    "slug": "whatsapp",
+    "displayName": "WhatsApp",
+    "group": "Messaging",
+    "category": "Email & communications",
+    "color": "color/whatsapp.svg",
+    "mono": "mono/whatsapp.svg"
+  },
+  {
+    "slug": "microsoft-teams",
+    "displayName": "Microsoft Teams",
+    "group": "Messaging",
+    "category": "Email & communications",
+    "color": "color/microsoft-teams.svg",
+    "mono": "mono/microsoft-teams.svg"
+  },
+  {
+    "slug": "cloudflare-api",
+    "displayName": "Cloudflare API",
+    "group": "Cloudflare ecosystem",
+    "category": "Cloudflare ecosystem",
+    "color": "color/cloudflare-api.svg",
+    "mono": "mono/cloudflare-api.svg",
+    "envVar": "CLOUDFLARE_API_TOKEN"
+  },
+  {
+    "slug": "cloudflare-dns",
+    "displayName": "Cloudflare DNS",
+    "group": "Cloudflare ecosystem",
+    "category": "Cloudflare ecosystem",
+    "color": "color/cloudflare-dns.svg",
+    "mono": "mono/cloudflare-dns.svg",
+    "envVar": "CLOUDFLARE_ZONE_ID"
+  },
+  {
+    "slug": "cloudflare-kv",
+    "displayName": "Cloudflare KV",
+    "group": "Cloudflare ecosystem",
+    "category": "Cloudflare ecosystem",
+    "color": "color/cloudflare-kv.svg",
+    "mono": "mono/cloudflare-kv.svg",
+    "envVar": "CLOUDFLARE_KV_NAMESPACE_ID"
+  },
+  {
+    "slug": "cloudflare-d1",
+    "displayName": "Cloudflare D1",
+    "group": "Cloudflare ecosystem",
+    "category": "Cloudflare ecosystem",
+    "color": "color/cloudflare-d1.svg",
+    "mono": "mono/cloudflare-d1.svg",
+    "envVar": "CLOUDFLARE_D1_DATABASE_ID"
+  },
+  {
+    "slug": "cloudflare-turnstile",
+    "displayName": "Cloudflare Turnstile",
+    "group": "Cloudflare ecosystem",
+    "category": "Cloudflare ecosystem",
+    "color": "color/cloudflare-turnstile.svg",
+    "mono": "mono/cloudflare-turnstile.svg",
+    "envVar": "TURNSTILE_SECRET_KEY"
+  },
+  {
+    "slug": "cloudflare-images",
+    "displayName": "Cloudflare Images",
+    "group": "Cloudflare ecosystem",
+    "category": "Cloudflare ecosystem",
+    "color": "color/cloudflare-images.svg",
+    "mono": "mono/cloudflare-images.svg",
+    "envVar": "CLOUDFLARE_IMAGES_TOKEN"
+  },
+  {
+    "slug": "cloudflare-stream",
+    "displayName": "Cloudflare Stream",
+    "group": "Cloudflare ecosystem",
+    "category": "Cloudflare ecosystem",
+    "color": "color/cloudflare-stream.svg",
+    "mono": "mono/cloudflare-stream.svg",
+    "envVar": "CLOUDFLARE_STREAM_TOKEN"
+  },
+  {
+    "slug": "cloudflare-zero-trust",
+    "displayName": "Cloudflare Zero Trust",
+    "group": "Cloudflare ecosystem",
+    "category": "Cloudflare ecosystem",
+    "color": "color/cloudflare-zero-trust.svg",
+    "mono": "mono/cloudflare-zero-trust.svg",
+    "envVar": "CF_ACCESS_CLIENT_SECRET"
+  },
+  {
+    "slug": "cloudflare-tunnel",
+    "displayName": "Cloudflare Tunnel",
+    "group": "Cloudflare ecosystem",
+    "category": "Cloudflare ecosystem",
+    "color": "color/cloudflare-tunnel.svg",
+    "mono": "mono/cloudflare-tunnel.svg",
+    "envVar": "TUNNEL_TOKEN"
+  },
+  {
+    "slug": "cloudflare-queues",
+    "displayName": "Cloudflare Queues",
+    "group": "Cloudflare ecosystem",
+    "category": "Cloudflare ecosystem",
+    "color": "color/cloudflare-queues.svg",
+    "mono": "mono/cloudflare-queues.svg",
+    "envVar": "CLOUDFLARE_QUEUE_ID"
+  },
+  {
+    "slug": "cloudflare-ai-gateway",
+    "displayName": "Cloudflare AI Gateway",
+    "group": "Cloudflare ecosystem",
+    "category": "Cloudflare ecosystem",
+    "color": "color/cloudflare-ai-gateway.svg",
+    "mono": "mono/cloudflare-ai-gateway.svg",
+    "envVar": "CLOUDFLARE_AI_GATEWAY_TOKEN"
+  },
+  {
+    "slug": "cloudflare-workers-ai",
+    "displayName": "Cloudflare Workers AI",
+    "group": "Cloudflare ecosystem",
+    "category": "Cloudflare ecosystem",
+    "color": "color/cloudflare-workers-ai.svg",
+    "mono": "mono/cloudflare-workers-ai.svg",
+    "envVar": "CLOUDFLARE_AI_TOKEN"
+  },
+  {
+    "slug": "cloudflare-vectorize",
+    "displayName": "Cloudflare Vectorize",
+    "group": "Cloudflare ecosystem",
+    "category": "Cloudflare ecosystem",
+    "color": "color/cloudflare-vectorize.svg",
+    "mono": "mono/cloudflare-vectorize.svg",
+    "envVar": "CLOUDFLARE_VECTORIZE_INDEX"
+  },
+  {
+    "slug": "amazon-route-53",
+    "displayName": "Route 53",
+    "group": "DNS",
+    "category": "Networking, DNS & security",
+    "color": "color/amazon-route-53.svg",
+    "mono": "mono/amazon-route-53.svg"
+  },
+  {
+    "slug": "dnsimple",
+    "displayName": "DNSimple",
+    "group": "DNS",
+    "category": "Networking, DNS & security",
+    "color": "color/dnsimple.svg",
+    "mono": "mono/dnsimple.svg"
+  },
+  {
+    "slug": "namecheap",
+    "displayName": "Namecheap",
+    "group": "DNS",
+    "category": "Networking, DNS & security",
+    "color": "color/namecheap.svg",
+    "mono": "mono/namecheap.svg"
+  },
+  {
+    "slug": "godaddy",
+    "displayName": "GoDaddy",
+    "group": "DNS",
+    "category": "Networking, DNS & security",
+    "color": "color/godaddy.svg",
+    "mono": "mono/godaddy.svg"
+  },
+  {
+    "slug": "porkbun",
+    "displayName": "Porkbun",
+    "group": "DNS",
+    "category": "Networking, DNS & security",
+    "color": "color/porkbun.svg",
+    "mono": "mono/porkbun.svg"
+  },
+  {
+    "slug": "gandi",
+    "displayName": "Gandi",
+    "group": "DNS",
+    "category": "Networking, DNS & security",
+    "color": "color/gandi.svg",
+    "mono": "mono/gandi.svg"
+  },
+  {
+    "slug": "amazon-cloudfront",
+    "displayName": "CloudFront",
+    "group": "CDN",
+    "category": "Networking, DNS & security",
+    "color": "color/amazon-cloudfront.svg",
+    "mono": "mono/amazon-cloudfront.svg"
+  },
+  {
+    "slug": "fastly",
+    "displayName": "Fastly",
+    "group": "CDN",
+    "category": "Networking, DNS & security",
+    "color": "color/fastly.svg",
+    "mono": "mono/fastly.svg"
+  },
+  {
+    "slug": "bunny-net",
+    "displayName": "Bunny.net",
+    "group": "CDN",
+    "category": "Networking, DNS & security",
+    "color": "color/bunny-net.svg",
+    "mono": "mono/bunny-net.svg"
+  },
+  {
+    "slug": "akamai",
+    "displayName": "Akamai",
+    "group": "CDN",
+    "category": "Networking, DNS & security",
+    "color": "color/akamai.svg",
+    "mono": "mono/akamai.svg"
+  },
+  {
+    "slug": "recaptcha",
+    "displayName": "reCAPTCHA",
+    "group": "CAPTCHA",
+    "category": "Networking, DNS & security",
+    "color": "color/recaptcha.svg",
+    "mono": "mono/recaptcha.svg"
+  },
+  {
+    "slug": "hcaptcha",
+    "displayName": "hCaptcha",
+    "group": "CAPTCHA",
+    "category": "Networking, DNS & security",
+    "color": "color/hcaptcha.svg",
+    "mono": "mono/hcaptcha.svg"
+  },
+  {
+    "slug": "friendly-captcha",
+    "displayName": "Friendly Captcha",
+    "group": "CAPTCHA",
+    "category": "Networking, DNS & security",
+    "color": "color/friendly-captcha.svg",
+    "mono": "mono/friendly-captcha.svg"
+  },
+  {
+    "slug": "fingerprint",
+    "displayName": "Fingerprint",
+    "group": "Fraud detection",
+    "category": "Networking, DNS & security",
+    "color": "color/fingerprint.svg",
+    "mono": "mono/fingerprint.svg"
+  },
+  {
+    "slug": "sift",
+    "displayName": "Sift",
+    "group": "Fraud detection",
+    "category": "Networking, DNS & security",
+    "color": "color/sift.svg",
+    "mono": "mono/sift.svg"
+  },
+  {
+    "slug": "maxmind",
+    "displayName": "MaxMind",
+    "group": "Fraud detection",
+    "category": "Networking, DNS & security",
+    "color": "color/maxmind.svg",
+    "mono": "mono/maxmind.svg"
+  },
+  {
+    "slug": "castle",
+    "displayName": "Castle",
+    "group": "Fraud detection",
+    "category": "Networking, DNS & security",
+    "color": "color/castle.svg",
+    "mono": "mono/castle.svg"
+  },
+  {
+    "slug": "arkose-labs",
+    "displayName": "Arkose Labs",
+    "group": "Fraud detection",
+    "category": "Networking, DNS & security",
+    "color": "color/arkose-labs.svg",
+    "mono": "mono/arkose-labs.svg"
+  },
+  {
+    "slug": "ipinfo",
+    "displayName": "IPinfo",
+    "group": "IP intelligence",
+    "category": "Networking, DNS & security",
+    "color": "color/ipinfo.svg",
+    "mono": "mono/ipinfo.svg"
+  },
+  {
+    "slug": "ipstack",
+    "displayName": "ipstack",
+    "group": "IP intelligence",
+    "category": "Networking, DNS & security",
+    "color": "color/ipstack.svg",
+    "mono": "mono/ipstack.svg"
+  },
+  {
+    "slug": "abstract-api",
+    "displayName": "Abstract API",
+    "group": "IP intelligence",
+    "category": "Networking, DNS & security",
+    "color": "color/abstract-api.svg",
+    "mono": "mono/abstract-api.svg"
+  },
+  {
+    "slug": "digicert",
+    "displayName": "DigiCert",
+    "group": "Certificates",
+    "category": "Networking, DNS & security",
+    "color": "color/digicert.svg",
+    "mono": "mono/digicert.svg"
+  },
+  {
+    "slug": "zerossl",
+    "displayName": "ZeroSSL",
+    "group": "Certificates",
+    "category": "Networking, DNS & security",
+    "color": "color/zerossl.svg",
+    "mono": "mono/zerossl.svg"
+  },
+  {
+    "slug": "sectigo",
+    "displayName": "Sectigo",
+    "group": "Certificates",
+    "category": "Networking, DNS & security",
+    "color": "color/sectigo.svg",
+    "mono": "mono/sectigo.svg"
+  },
+  {
+    "slug": "tyk",
+    "displayName": "Tyk",
+    "group": "API gateways",
+    "category": "Networking, DNS & security",
+    "color": "color/tyk.svg",
+    "mono": "mono/tyk.svg"
+  },
+  {
+    "slug": "apigee",
+    "displayName": "Apigee",
+    "group": "API gateways",
+    "category": "Networking, DNS & security",
+    "color": "color/apigee.svg",
+    "mono": "mono/apigee.svg"
+  },
+  {
+    "slug": "aws-api-gateway",
+    "displayName": "AWS API Gateway",
+    "group": "API gateways",
+    "category": "Networking, DNS & security",
+    "color": "color/aws-api-gateway.svg",
+    "mono": "mono/aws-api-gateway.svg"
+  },
+  {
+    "slug": "paypal",
+    "displayName": "PayPal",
+    "group": "Payments",
+    "category": "Common application APIs",
+    "color": "color/paypal.svg",
+    "mono": "mono/paypal.svg"
+  },
+  {
+    "slug": "square",
+    "displayName": "Square",
+    "group": "Payments",
+    "category": "Common application APIs",
+    "color": "color/square.svg",
+    "mono": "mono/square.svg"
+  },
+  {
+    "slug": "adyen",
+    "displayName": "Adyen",
+    "group": "Payments",
+    "category": "Common application APIs",
+    "color": "color/adyen.svg",
+    "mono": "mono/adyen.svg"
+  },
+  {
+    "slug": "paddle",
+    "displayName": "Paddle",
+    "group": "Payments",
+    "category": "Common application APIs",
+    "color": "color/paddle.svg",
+    "mono": "mono/paddle.svg"
+  },
+  {
+    "slug": "lemon-squeezy",
+    "displayName": "Lemon Squeezy",
+    "group": "Payments",
+    "category": "Common application APIs",
+    "color": "color/lemon-squeezy.svg",
+    "mono": "mono/lemon-squeezy.svg"
+  },
+  {
+    "slug": "braintree",
+    "displayName": "Braintree",
+    "group": "Payments",
+    "category": "Common application APIs",
+    "color": "color/braintree.svg",
+    "mono": "mono/braintree.svg"
+  },
+  {
+    "slug": "bolt",
+    "displayName": "Bolt",
+    "group": "Payments",
+    "category": "Common application APIs",
+    "color": "color/bolt.svg",
+    "mono": "mono/bolt.svg"
+  },
+  {
+    "slug": "plaid",
+    "displayName": "Plaid",
+    "group": "Banking",
+    "category": "Common application APIs",
+    "color": "color/plaid.svg",
+    "mono": "mono/plaid.svg"
+  },
+  {
+    "slug": "mercury",
+    "displayName": "Mercury",
+    "group": "Banking",
+    "category": "Common application APIs",
+    "color": "color/mercury.svg",
+    "mono": "mono/mercury.svg"
+  },
+  {
+    "slug": "wise",
+    "displayName": "Wise",
+    "group": "Banking",
+    "category": "Common application APIs",
+    "color": "color/wise.svg",
+    "mono": "mono/wise.svg"
+  },
+  {
+    "slug": "modern-treasury",
+    "displayName": "Modern Treasury",
+    "group": "Banking",
+    "category": "Common application APIs",
+    "color": "color/modern-treasury.svg",
+    "mono": "mono/modern-treasury.svg"
+  },
+  {
+    "slug": "teller",
+    "displayName": "Teller",
+    "group": "Banking",
+    "category": "Common application APIs",
+    "color": "color/teller.svg",
+    "mono": "mono/teller.svg"
+  },
+  {
+    "slug": "persona",
+    "displayName": "Persona",
+    "group": "Identity verification",
+    "category": "Common application APIs",
+    "color": "color/persona.svg",
+    "mono": "mono/persona.svg"
+  },
+  {
+    "slug": "stripe-identity",
+    "displayName": "Stripe Identity",
+    "group": "Identity verification",
+    "category": "Common application APIs",
+    "color": "color/stripe-identity.svg",
+    "mono": "mono/stripe-identity.svg"
+  },
+  {
+    "slug": "veriff",
+    "displayName": "Veriff",
+    "group": "Identity verification",
+    "category": "Common application APIs",
+    "color": "color/veriff.svg",
+    "mono": "mono/veriff.svg"
+  },
+  {
+    "slug": "sumsub",
+    "displayName": "Sumsub",
+    "group": "Identity verification",
+    "category": "Common application APIs",
+    "color": "color/sumsub.svg",
+    "mono": "mono/sumsub.svg"
+  },
+  {
+    "slug": "onfido",
+    "displayName": "Onfido",
+    "group": "Identity verification",
+    "category": "Common application APIs",
+    "color": "color/onfido.svg",
+    "mono": "mono/onfido.svg"
+  },
+  {
+    "slug": "google-maps",
+    "displayName": "Google Maps",
+    "group": "Maps & geocoding",
+    "category": "Common application APIs",
+    "color": "color/google-maps.svg",
+    "mono": "mono/google-maps.svg"
+  },
+  {
+    "slug": "mapbox",
+    "displayName": "Mapbox",
+    "group": "Maps & geocoding",
+    "category": "Common application APIs",
+    "color": "color/mapbox.svg",
+    "mono": "mono/mapbox.svg"
+  },
+  {
+    "slug": "here",
+    "displayName": "HERE",
+    "group": "Maps & geocoding",
+    "category": "Common application APIs",
+    "color": "color/here.svg",
+    "mono": "mono/here.svg"
+  },
+  {
+    "slug": "geoapify",
+    "displayName": "Geoapify",
+    "group": "Maps & geocoding",
+    "category": "Common application APIs",
+    "color": "color/geoapify.svg",
+    "mono": "mono/geoapify.svg"
+  },
+  {
+    "slug": "tomtom",
+    "displayName": "TomTom",
+    "group": "Maps & geocoding",
+    "category": "Common application APIs",
+    "color": "color/tomtom.svg",
+    "mono": "mono/tomtom.svg"
+  },
+  {
+    "slug": "radar",
+    "displayName": "Radar",
+    "group": "Maps & geocoding",
+    "category": "Common application APIs",
+    "color": "color/radar.svg",
+    "mono": "mono/radar.svg"
+  },
+  {
+    "slug": "smarty",
+    "displayName": "Smarty",
+    "group": "Address validation",
+    "category": "Common application APIs",
+    "color": "color/smarty.svg",
+    "mono": "mono/smarty.svg"
+  },
+  {
+    "slug": "lob",
+    "displayName": "Lob",
+    "group": "Address validation",
+    "category": "Common application APIs",
+    "color": "color/lob.svg",
+    "mono": "mono/lob.svg"
+  },
+  {
+    "slug": "usps",
+    "displayName": "USPS",
+    "group": "Address validation",
+    "category": "Common application APIs",
+    "color": "color/usps.svg",
+    "mono": "mono/usps.svg"
+  },
+  {
+    "slug": "easypost",
+    "displayName": "EasyPost",
+    "group": "Address validation",
+    "category": "Common application APIs",
+    "color": "color/easypost.svg",
+    "mono": "mono/easypost.svg"
+  },
+  {
+    "slug": "shippo",
+    "displayName": "Shippo",
+    "group": "Shipping",
+    "category": "Common application APIs",
+    "color": "color/shippo.svg",
+    "mono": "mono/shippo.svg"
+  },
+  {
+    "slug": "fedex",
+    "displayName": "FedEx",
+    "group": "Shipping",
+    "category": "Common application APIs",
+    "color": "color/fedex.svg",
+    "mono": "mono/fedex.svg"
+  },
+  {
+    "slug": "ups",
+    "displayName": "UPS",
+    "group": "Shipping",
+    "category": "Common application APIs",
+    "color": "color/ups.svg",
+    "mono": "mono/ups.svg"
+  },
+  {
+    "slug": "dhl",
+    "displayName": "DHL",
+    "group": "Shipping",
+    "category": "Common application APIs",
+    "color": "color/dhl.svg",
+    "mono": "mono/dhl.svg"
+  },
+  {
+    "slug": "algolia",
+    "displayName": "Algolia",
+    "group": "Search",
+    "category": "Common application APIs",
+    "color": "color/algolia.svg",
+    "mono": "mono/algolia.svg"
+  },
+  {
+    "slug": "meilisearch",
+    "displayName": "Meilisearch",
+    "group": "Search",
+    "category": "Common application APIs",
+    "color": "color/meilisearch.svg",
+    "mono": "mono/meilisearch.svg"
+  },
+  {
+    "slug": "typesense",
+    "displayName": "Typesense",
+    "group": "Search",
+    "category": "Common application APIs",
+    "color": "color/typesense.svg",
+    "mono": "mono/typesense.svg"
+  },
+  {
+    "slug": "elasticsearch",
+    "displayName": "Elasticsearch",
+    "group": "Search",
+    "category": "Common application APIs",
+    "color": "color/elasticsearch.svg",
+    "mono": "mono/elasticsearch.svg"
+  },
+  {
+    "slug": "brave-search",
+    "displayName": "Brave Search",
+    "group": "Web search",
+    "category": "Common application APIs",
+    "color": "color/brave-search.svg",
+    "mono": "mono/brave-search.svg"
+  },
+  {
+    "slug": "tavily",
+    "displayName": "Tavily",
+    "group": "Web search",
+    "category": "Common application APIs",
+    "color": "color/tavily.svg",
+    "mono": "mono/tavily.svg"
+  },
+  {
+    "slug": "exa",
+    "displayName": "Exa",
+    "group": "Web search",
+    "category": "Common application APIs",
+    "color": "color/exa.svg",
+    "mono": "mono/exa.svg"
+  },
+  {
+    "slug": "serpapi",
+    "displayName": "SerpApi",
+    "group": "Web search",
+    "category": "Common application APIs",
+    "color": "color/serpapi.svg",
+    "mono": "mono/serpapi.svg"
+  },
+  {
+    "slug": "perplexity",
+    "displayName": "Perplexity",
+    "group": "Web search",
+    "category": "Common application APIs",
+    "color": "color/perplexity.svg",
+    "mono": "mono/perplexity.svg"
+  },
+  {
+    "slug": "firecrawl",
+    "displayName": "Firecrawl",
+    "group": "Web scraping",
+    "category": "Common application APIs",
+    "color": "color/firecrawl.svg",
+    "mono": "mono/firecrawl.svg"
+  },
+  {
+    "slug": "apify",
+    "displayName": "Apify",
+    "group": "Web scraping",
+    "category": "Common application APIs",
+    "color": "color/apify.svg",
+    "mono": "mono/apify.svg"
+  },
+  {
+    "slug": "browserbase",
+    "displayName": "Browserbase",
+    "group": "Web scraping",
+    "category": "Common application APIs",
+    "color": "color/browserbase.svg",
+    "mono": "mono/browserbase.svg"
+  },
+  {
+    "slug": "scrapingbee",
+    "displayName": "ScrapingBee",
+    "group": "Web scraping",
+    "category": "Common application APIs",
+    "color": "color/scrapingbee.svg",
+    "mono": "mono/scrapingbee.svg"
+  },
+  {
+    "slug": "bright-data",
+    "displayName": "Bright Data",
+    "group": "Web scraping",
+    "category": "Common application APIs",
+    "color": "color/bright-data.svg",
+    "mono": "mono/bright-data.svg"
+  },
+  {
+    "slug": "browserless",
+    "displayName": "Browserless",
+    "group": "Browser automation",
+    "category": "Common application APIs",
+    "color": "color/browserless.svg",
+    "mono": "mono/browserless.svg"
+  },
+  {
+    "slug": "steel",
+    "displayName": "Steel",
+    "group": "Browser automation",
+    "category": "Common application APIs",
+    "color": "color/steel.svg",
+    "mono": "mono/steel.svg"
+  },
+  {
+    "slug": "openweather",
+    "displayName": "OpenWeather",
+    "group": "Weather",
+    "category": "Common application APIs",
+    "color": "color/openweather.svg",
+    "mono": "mono/openweather.svg"
+  },
+  {
+    "slug": "weatherapi",
+    "displayName": "WeatherAPI",
+    "group": "Weather",
+    "category": "Common application APIs",
+    "color": "color/weatherapi.svg",
+    "mono": "mono/weatherapi.svg"
+  },
+  {
+    "slug": "tomorrow-io",
+    "displayName": "Tomorrow.io",
+    "group": "Weather",
+    "category": "Common application APIs",
+    "color": "color/tomorrow-io.svg",
+    "mono": "mono/tomorrow-io.svg"
+  },
+  {
+    "slug": "deepl",
+    "displayName": "DeepL",
+    "group": "Translation",
+    "category": "Common application APIs",
+    "color": "color/deepl.svg",
+    "mono": "mono/deepl.svg"
+  },
+  {
+    "slug": "google-translate",
+    "displayName": "Google Translate",
+    "group": "Translation",
+    "category": "Common application APIs",
+    "color": "color/google-translate.svg",
+    "mono": "mono/google-translate.svg"
+  },
+  {
+    "slug": "azure-translator",
+    "displayName": "Azure Translator",
+    "group": "Translation",
+    "category": "Common application APIs",
+    "color": "color/azure-translator.svg",
+    "mono": "mono/azure-translator.svg"
+  },
+  {
+    "slug": "pdfshift",
+    "displayName": "PDFShift",
+    "group": "PDF generation",
+    "category": "Common application APIs",
+    "color": "color/pdfshift.svg",
+    "mono": "mono/pdfshift.svg"
+  },
+  {
+    "slug": "docraptor",
+    "displayName": "DocRaptor",
+    "group": "PDF generation",
+    "category": "Common application APIs",
+    "color": "color/docraptor.svg",
+    "mono": "mono/docraptor.svg"
+  },
+  {
+    "slug": "pdf-co",
+    "displayName": "PDF.co",
+    "group": "PDF generation",
+    "category": "Common application APIs",
+    "color": "color/pdf-co.svg",
+    "mono": "mono/pdf-co.svg"
+  },
+  {
+    "slug": "docusign",
+    "displayName": "DocuSign",
+    "group": "Electronic signatures",
+    "category": "Common application APIs",
+    "color": "color/docusign.svg",
+    "mono": "mono/docusign.svg"
+  },
+  {
+    "slug": "dropbox-sign",
+    "displayName": "Dropbox Sign",
+    "group": "Electronic signatures",
+    "category": "Common application APIs",
+    "color": "color/dropbox-sign.svg",
+    "mono": "mono/dropbox-sign.svg"
+  },
+  {
+    "slug": "pandadoc",
+    "displayName": "PandaDoc",
+    "group": "Electronic signatures",
+    "category": "Common application APIs",
+    "color": "color/pandadoc.svg",
+    "mono": "mono/pandadoc.svg"
+  },
+  {
+    "slug": "documenso",
+    "displayName": "Documenso",
+    "group": "Electronic signatures",
+    "category": "Common application APIs",
+    "color": "color/documenso.svg",
+    "mono": "mono/documenso.svg"
+  },
+  {
+    "slug": "calendly",
+    "displayName": "Calendly",
+    "group": "Scheduling",
+    "category": "Common application APIs",
+    "color": "color/calendly.svg",
+    "mono": "mono/calendly.svg"
+  },
+  {
+    "slug": "cal-com",
+    "displayName": "Cal.com",
+    "group": "Scheduling",
+    "category": "Common application APIs",
+    "color": "color/cal-com.svg",
+    "mono": "mono/cal-com.svg"
+  },
+  {
+    "slug": "nylas",
+    "displayName": "Nylas",
+    "group": "Scheduling",
+    "category": "Common application APIs",
+    "color": "color/nylas.svg",
+    "mono": "mono/nylas.svg"
+  },
+  {
+    "slug": "cronofy",
+    "displayName": "Cronofy",
+    "group": "Scheduling",
+    "category": "Common application APIs",
+    "color": "color/cronofy.svg",
+    "mono": "mono/cronofy.svg"
+  },
+  {
+    "slug": "launchdarkly",
+    "displayName": "LaunchDarkly",
+    "group": "Feature flags",
+    "category": "Common application APIs",
+    "color": "color/launchdarkly.svg",
+    "mono": "mono/launchdarkly.svg"
+  },
+  {
+    "slug": "unleash",
+    "displayName": "Unleash",
+    "group": "Feature flags",
+    "category": "Common application APIs",
+    "color": "color/unleash.svg",
+    "mono": "mono/unleash.svg"
+  },
+  {
+    "slug": "flagsmith",
+    "displayName": "Flagsmith",
+    "group": "Feature flags",
+    "category": "Common application APIs",
+    "color": "color/flagsmith.svg",
+    "mono": "mono/flagsmith.svg"
+  },
+  {
+    "slug": "growthbook",
+    "displayName": "GrowthBook",
+    "group": "Feature flags",
+    "category": "Common application APIs",
+    "color": "color/growthbook.svg",
+    "mono": "mono/growthbook.svg"
+  },
+  {
+    "slug": "statsig",
+    "displayName": "Statsig",
+    "group": "Feature flags",
+    "category": "Common application APIs",
+    "color": "color/statsig.svg",
+    "mono": "mono/statsig.svg"
+  },
+  {
+    "slug": "trigger-dev",
+    "displayName": "Trigger.dev",
+    "group": "Background jobs",
+    "category": "Common application APIs",
+    "color": "color/trigger-dev.svg",
+    "mono": "mono/trigger-dev.svg"
+  },
+  {
+    "slug": "svix",
+    "displayName": "Svix",
+    "group": "Webhooks",
+    "category": "Common application APIs",
+    "color": "color/svix.svg",
+    "mono": "mono/svix.svg"
+  },
+  {
+    "slug": "hookdeck",
+    "displayName": "Hookdeck",
+    "group": "Webhooks",
+    "category": "Common application APIs",
+    "color": "color/hookdeck.svg",
+    "mono": "mono/hookdeck.svg"
+  },
+  {
+    "slug": "convoy",
+    "displayName": "Convoy",
+    "group": "Webhooks",
+    "category": "Common application APIs",
+    "color": "color/convoy.svg",
+    "mono": "mono/convoy.svg"
+  },
+  {
+    "slug": "cloudinary",
+    "displayName": "Cloudinary",
+    "group": "Image processing",
+    "category": "Media & file APIs",
+    "color": "color/cloudinary.svg",
+    "mono": "mono/cloudinary.svg"
+  },
+  {
+    "slug": "imgix",
+    "displayName": "Imgix",
+    "group": "Image processing",
+    "category": "Media & file APIs",
+    "color": "color/imgix.svg",
+    "mono": "mono/imgix.svg"
+  },
+  {
+    "slug": "imagekit",
+    "displayName": "ImageKit",
+    "group": "Image processing",
+    "category": "Media & file APIs",
+    "color": "color/imagekit.svg",
+    "mono": "mono/imagekit.svg"
+  },
+  {
+    "slug": "uploadcare",
+    "displayName": "Uploadcare",
+    "group": "Image processing",
+    "category": "Media & file APIs",
+    "color": "color/uploadcare.svg",
+    "mono": "mono/uploadcare.svg"
+  },
+  {
+    "slug": "uploadthing",
+    "displayName": "UploadThing",
+    "group": "File uploads",
+    "category": "Media & file APIs",
+    "color": "color/uploadthing.svg",
+    "mono": "mono/uploadthing.svg"
+  },
+  {
+    "slug": "filestack",
+    "displayName": "Filestack",
+    "group": "File uploads",
+    "category": "Media & file APIs",
+    "color": "color/filestack.svg",
+    "mono": "mono/filestack.svg"
+  },
+  {
+    "slug": "transloadit",
+    "displayName": "Transloadit",
+    "group": "File uploads",
+    "category": "Media & file APIs",
+    "color": "color/transloadit.svg",
+    "mono": "mono/transloadit.svg"
+  },
+  {
+    "slug": "mux",
+    "displayName": "Mux",
+    "group": "Video",
+    "category": "Media & file APIs",
+    "color": "color/mux.svg",
+    "mono": "mono/mux.svg"
+  },
+  {
+    "slug": "bunny-stream",
+    "displayName": "Bunny Stream",
+    "group": "Video",
+    "category": "Media & file APIs",
+    "color": "color/bunny-stream.svg",
+    "mono": "mono/bunny-stream.svg"
+  },
+  {
+    "slug": "fal-ai",
+    "displayName": "fal.ai",
+    "group": "AI image & video",
+    "category": "Media & file APIs",
+    "color": "color/fal-ai.svg",
+    "mono": "mono/fal-ai.svg"
+  },
+  {
+    "slug": "runway",
+    "displayName": "Runway",
+    "group": "AI image & video",
+    "category": "Media & file APIs",
+    "color": "color/runway.svg",
+    "mono": "mono/runway.svg"
+  },
+  {
+    "slug": "stability-ai",
+    "displayName": "Stability AI",
+    "group": "AI image & video",
+    "category": "Media & file APIs",
+    "color": "color/stability-ai.svg",
+    "mono": "mono/stability-ai.svg"
+  },
+  {
+    "slug": "black-forest-labs",
+    "displayName": "Black Forest Labs",
+    "group": "AI image & video",
+    "category": "Media & file APIs",
+    "color": "color/black-forest-labs.svg",
+    "mono": "mono/black-forest-labs.svg"
+  },
+  {
+    "slug": "dropbox",
+    "displayName": "Dropbox",
+    "group": "File storage",
+    "category": "Media & file APIs",
+    "color": "color/dropbox.svg",
+    "mono": "mono/dropbox.svg"
+  },
+  {
+    "slug": "google-drive",
+    "displayName": "Google Drive",
+    "group": "File storage",
+    "category": "Media & file APIs",
+    "color": "color/google-drive.svg",
+    "mono": "mono/google-drive.svg"
+  },
+  {
+    "slug": "onedrive",
+    "displayName": "OneDrive",
+    "group": "File storage",
+    "category": "Media & file APIs",
+    "color": "color/onedrive.svg",
+    "mono": "mono/onedrive.svg"
+  },
+  {
+    "slug": "box",
+    "displayName": "Box",
+    "group": "File storage",
+    "category": "Media & file APIs",
+    "color": "color/box.svg",
+    "mono": "mono/box.svg"
+  },
+  {
+    "slug": "hubspot",
+    "displayName": "HubSpot",
+    "group": "CRM",
+    "category": "Business & productivity",
+    "color": "color/hubspot.svg",
+    "mono": "mono/hubspot.svg"
+  },
+  {
+    "slug": "pipedrive",
+    "displayName": "Pipedrive",
+    "group": "CRM",
+    "category": "Business & productivity",
+    "color": "color/pipedrive.svg",
+    "mono": "mono/pipedrive.svg"
+  },
+  {
+    "slug": "attio",
+    "displayName": "Attio",
+    "group": "CRM",
+    "category": "Business & productivity",
+    "color": "color/attio.svg",
+    "mono": "mono/attio.svg"
+  },
+  {
+    "slug": "close",
+    "displayName": "Close",
+    "group": "CRM",
+    "category": "Business & productivity",
+    "color": "color/close.svg",
+    "mono": "mono/close.svg"
+  },
+  {
+    "slug": "zendesk",
+    "displayName": "Zendesk",
+    "group": "Customer support",
+    "category": "Business & productivity",
+    "color": "color/zendesk.svg",
+    "mono": "mono/zendesk.svg"
+  },
+  {
+    "slug": "intercom",
+    "displayName": "Intercom",
+    "group": "Customer support",
+    "category": "Business & productivity",
+    "color": "color/intercom.svg",
+    "mono": "mono/intercom.svg"
+  },
+  {
+    "slug": "crisp",
+    "displayName": "Crisp",
+    "group": "Customer support",
+    "category": "Business & productivity",
+    "color": "color/crisp.svg",
+    "mono": "mono/crisp.svg"
+  },
+  {
+    "slug": "freshdesk",
+    "displayName": "Freshdesk",
+    "group": "Customer support",
+    "category": "Business & productivity",
+    "color": "color/freshdesk.svg",
+    "mono": "mono/freshdesk.svg"
+  },
+  {
+    "slug": "help-scout",
+    "displayName": "Help Scout",
+    "group": "Customer support",
+    "category": "Business & productivity",
+    "color": "color/help-scout.svg",
+    "mono": "mono/help-scout.svg"
+  },
+  {
+    "slug": "mailchimp",
+    "displayName": "Mailchimp",
+    "group": "Marketing",
+    "category": "Business & productivity",
+    "color": "color/mailchimp.svg",
+    "mono": "mono/mailchimp.svg"
+  },
+  {
+    "slug": "customer-io",
+    "displayName": "Customer.io",
+    "group": "Marketing",
+    "category": "Business & productivity",
+    "color": "color/customer-io.svg",
+    "mono": "mono/customer-io.svg"
+  },
+  {
+    "slug": "loops",
+    "displayName": "Loops",
+    "group": "Marketing",
+    "category": "Business & productivity",
+    "color": "color/loops.svg",
+    "mono": "mono/loops.svg"
+  },
+  {
+    "slug": "kit",
+    "displayName": "ConvertKit (Kit)",
+    "group": "Marketing",
+    "category": "Business & productivity",
+    "color": "color/kit.svg",
+    "mono": "mono/kit.svg"
+  },
+  {
+    "slug": "klaviyo",
+    "displayName": "Klaviyo",
+    "group": "Marketing",
+    "category": "Business & productivity",
+    "color": "color/klaviyo.svg",
+    "mono": "mono/klaviyo.svg"
+  },
+  {
+    "slug": "posthog",
+    "displayName": "PostHog",
+    "group": "Analytics",
+    "category": "Business & productivity",
+    "color": "color/posthog.svg",
+    "mono": "mono/posthog.svg"
+  },
+  {
+    "slug": "mixpanel",
+    "displayName": "Mixpanel",
+    "group": "Analytics",
+    "category": "Business & productivity",
+    "color": "color/mixpanel.svg",
+    "mono": "mono/mixpanel.svg"
+  },
+  {
+    "slug": "amplitude",
+    "displayName": "Amplitude",
+    "group": "Analytics",
+    "category": "Business & productivity",
+    "color": "color/amplitude.svg",
+    "mono": "mono/amplitude.svg"
+  },
+  {
+    "slug": "segment",
+    "displayName": "Segment",
+    "group": "Analytics",
+    "category": "Business & productivity",
+    "color": "color/segment.svg",
+    "mono": "mono/segment.svg"
+  },
+  {
+    "slug": "plausible",
+    "displayName": "Plausible",
+    "group": "Analytics",
+    "category": "Business & productivity",
+    "color": "color/plausible.svg",
+    "mono": "mono/plausible.svg"
+  },
+  {
+    "slug": "quickbooks",
+    "displayName": "QuickBooks",
+    "group": "Accounting",
+    "category": "Business & productivity",
+    "color": "color/quickbooks.svg",
+    "mono": "mono/quickbooks.svg"
+  },
+  {
+    "slug": "xero",
+    "displayName": "Xero",
+    "group": "Accounting",
+    "category": "Business & productivity",
+    "color": "color/xero.svg",
+    "mono": "mono/xero.svg"
+  },
+  {
+    "slug": "stripe-tax",
+    "displayName": "Stripe Tax",
+    "group": "Accounting",
+    "category": "Business & productivity",
+    "color": "color/stripe-tax.svg",
+    "mono": "mono/stripe-tax.svg"
+  },
+  {
+    "slug": "avalara",
+    "displayName": "Avalara",
+    "group": "Accounting",
+    "category": "Business & productivity",
+    "color": "color/avalara.svg",
+    "mono": "mono/avalara.svg"
+  },
+  {
+    "slug": "shopify",
+    "displayName": "Shopify",
+    "group": "E-commerce",
+    "category": "Business & productivity",
+    "color": "color/shopify.svg",
+    "mono": "mono/shopify.svg"
+  },
+  {
+    "slug": "woocommerce",
+    "displayName": "WooCommerce",
+    "group": "E-commerce",
+    "category": "Business & productivity",
+    "color": "color/woocommerce.svg",
+    "mono": "mono/woocommerce.svg"
+  },
+  {
+    "slug": "bigcommerce",
+    "displayName": "BigCommerce",
+    "group": "E-commerce",
+    "category": "Business & productivity",
+    "color": "color/bigcommerce.svg",
+    "mono": "mono/bigcommerce.svg"
+  },
+  {
+    "slug": "notion",
+    "displayName": "Notion",
+    "group": "Productivity",
+    "category": "Business & productivity",
+    "color": "color/notion.svg",
+    "mono": "mono/notion.svg"
+  },
+  {
+    "slug": "airtable",
+    "displayName": "Airtable",
+    "group": "Productivity",
+    "category": "Business & productivity",
+    "color": "color/airtable.svg",
+    "mono": "mono/airtable.svg"
+  },
+  {
+    "slug": "jira",
+    "displayName": "Jira",
+    "group": "Productivity",
+    "category": "Business & productivity",
+    "color": "color/jira.svg",
+    "mono": "mono/jira.svg"
+  },
+  {
+    "slug": "asana",
+    "displayName": "Asana",
+    "group": "Productivity",
+    "category": "Business & productivity",
+    "color": "color/asana.svg",
+    "mono": "mono/asana.svg"
+  },
+  {
+    "slug": "monday",
+    "displayName": "Monday",
+    "group": "Productivity",
+    "category": "Business & productivity",
+    "color": "color/monday.svg",
+    "mono": "mono/monday.svg"
+  },
+  {
+    "slug": "zapier",
+    "displayName": "Zapier",
+    "group": "Automation",
+    "category": "Business & productivity",
+    "color": "color/zapier.svg",
+    "mono": "mono/zapier.svg"
+  },
+  {
+    "slug": "n8n",
+    "displayName": "n8n",
+    "group": "Automation",
+    "category": "Business & productivity",
+    "color": "color/n8n.svg",
+    "mono": "mono/n8n.svg"
+  },
+  {
+    "slug": "make",
+    "displayName": "Make",
+    "group": "Automation",
+    "category": "Business & productivity",
+    "color": "color/make.svg",
+    "mono": "mono/make.svg"
+  },
+  {
+    "slug": "pipedream",
+    "displayName": "Pipedream",
+    "group": "Automation",
+    "category": "Business & productivity",
+    "color": "color/pipedream.svg",
+    "mono": "mono/pipedream.svg"
+  },
+  {
+    "slug": "instagram",
+    "displayName": "Instagram",
+    "group": "OAuth & social",
+    "category": "OAuth & social",
+    "color": "color/instagram.svg",
+    "mono": "mono/instagram.svg"
+  },
+  {
+    "slug": "x",
+    "displayName": "X",
+    "group": "OAuth & social",
+    "category": "OAuth & social",
+    "color": "color/x.svg",
+    "mono": "mono/x.svg"
+  },
+  {
+    "slug": "reddit",
+    "displayName": "Reddit",
+    "group": "OAuth & social",
+    "category": "OAuth & social",
+    "color": "color/reddit.svg",
+    "mono": "mono/reddit.svg"
+  },
+  {
+    "slug": "tiktok",
+    "displayName": "TikTok",
+    "group": "OAuth & social",
+    "category": "OAuth & social",
+    "color": "color/tiktok.svg",
+    "mono": "mono/tiktok.svg"
+  },
+  {
+    "slug": "twitch",
+    "displayName": "Twitch",
+    "group": "OAuth & social",
+    "category": "OAuth & social",
+    "color": "color/twitch.svg",
+    "mono": "mono/twitch.svg"
+  },
+  {
+    "slug": "spotify",
+    "displayName": "Spotify",
+    "group": "OAuth & social",
+    "category": "OAuth & social",
+    "color": "color/spotify.svg",
+    "mono": "mono/spotify.svg"
+  }
+]
