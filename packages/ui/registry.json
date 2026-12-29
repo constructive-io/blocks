@@ -2929,6 +2929,30 @@
       ]
     },
     {
+      "name": "node-relation-pickers",
+      "type": "registry:ui",
+      "title": "Node Type Relation Pickers",
+      "description": "Relational pickers for every constructive-db node-type-registry pattern: HasOne (1:1), HasMany (1:N), ManyToMany (M:N with junction metadata), self-referencing Hierarchy (tree with cycle prevention), and PostGIS SpatialRelation.",
+      "categories": [
+        "form"
+      ],
+      "docs": "Import: `import { HasOnePickerField, HasManyPickerField, ManyToManyPickerField, HierarchyPickerField, SpatialRelationPickerField } from '@/components/ui/node-relation-pickers'`",
+      "dependencies": [
+        "lucide-react"
+      ],
+      "registryDependencies": [
+        "cn",
+        "popover",
+        "relation-pickers"
+      ],
+      "files": [
+        {
+          "path": "registry/constructive/ui/node-relation-pickers.tsx",
+          "type": "registry:ui"
+        }
+      ]
+    },
+    {
       "name": "input-group",
       "type": "registry:ui",
       "title": "Input Group",
@@ -5401,6 +5425,61 @@
         },
         {
           "path": "registry/constructive/blocks/developer-fields/release-rollout-field.tsx",
+          "type": "registry:component"
+        }
+      ]
+    },
+    {
+      "name": "form-field-variants",
+      "type": "registry:block",
+      "title": "Essential Form Field Variants",
+      "description": "Zero-dependency form field variants for text adornments, masked input, credit card input (Visa/Mastercard/Amex/Discover/Diners/JCB/UnionPay), password strength, search, URL, email, auto-grow textarea, number stepper, formatted number, numeric range, card/pill radio & checkbox groups, tri-state checkbox, and searchable multi-select.",
+      "categories": [
+        "form",
+        "block"
+      ],
+      "docs": "Import: `import { EnhancedTextField, MaskedInputField, CreditCardInputField, CreditCardBrandBadge, PasswordStrengthField, SearchInputField, UrlInputField, EmailInputField, AutoGrowTextareaField, NumberStepperField, FormattedNumberField, NumericRangeField, RadioGroupField, TriStateCheckbox, CheckboxGroupField, MultiSelectField } from '@/components/ui/form-field-variants'`",
+      "dependencies": [
+        "lucide-react"
+      ],
+      "registryDependencies": [
+        "checkbox",
+        "popover",
+        "radio-group",
+        "slider",
+        "use-controllable-state"
+      ],
+      "files": [
+        {
+          "path": "registry/constructive/blocks/form-field-variants/index.ts",
+          "type": "registry:component"
+        },
+        {
+          "path": "registry/constructive/blocks/form-field-variants/shared.ts",
+          "type": "registry:component"
+        },
+        {
+          "path": "registry/constructive/blocks/form-field-variants/text-fields.tsx",
+          "type": "registry:component"
+        },
+        {
+          "path": "registry/constructive/blocks/form-field-variants/textarea-fields.tsx",
+          "type": "registry:component"
+        },
+        {
+          "path": "registry/constructive/blocks/form-field-variants/number-fields.tsx",
+          "type": "registry:component"
+        },
+        {
+          "path": "registry/constructive/blocks/form-field-variants/credit-card-field.tsx",
+          "type": "registry:component"
+        },
+        {
+          "path": "registry/constructive/blocks/form-field-variants/delivery-fields.tsx",
+          "type": "registry:component"
+        },
+        {
+          "path": "registry/constructive/blocks/form-field-variants/choice-fields.tsx",
           "type": "registry:component"
         }
       ]

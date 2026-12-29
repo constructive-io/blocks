@@ -10,6 +10,7 @@
  * submissions.
  */
 
+import { useState } from 'react';
 import {
 	AvailabilitySlots,
 	ConditionBuilder,
@@ -209,16 +210,80 @@ export function PermissionsMatrixBlock({ props }: BlockProps) {
 	);
 }
 
+function isPlainObject(value: unknown): value is Record<string, unknown> {
+	return Boolean(value && typeof value === 'object' && !Array.isArray(value));
+}
+
+function serializeJsonValue(value: unknown): string {
+	if (value == null) return '';
+	return typeof value === 'string' ? value : JSON.stringify(value);
+}
+
+function recordToKeyValuePairs(record: Record<string, unknown>): KeyValuePair[] {
+	return Object.entries(record).map(([key, value], index) => ({
+		id: `kv-${index}-${key}`,
+		key,
+		value: serializeJsonValue(value),
+	}));
+}
+
+function keyValuePairsToRecord(
+	pairs: KeyValuePair[],
+	previous?: Record<string, unknown>,
+): Record<string, unknown> {
+	const out: Record<string, unknown> = {};
+	for (const pair of pairs) {
+		const k = pair.key.trim();
+		if (k.length > 0) {
+			if (previous && Object.prototype.hasOwnProperty.call(previous, k) && serializeJsonValue(previous[k]) === pair.value) {
+				out[k] = previous[k];
+			} else {
+				out[k] = pair.value;
+			}
+		}
+	}
+	return out;
+}
+
+function findDuplicateKey(pairs: KeyValuePair[]): string | undefined {
+	const seen = new Set<string>();
+	for (const pair of pairs) {
+		const k = pair.key.trim();
+		if (!k) continue;
+		if (seen.has(k)) return k;
+		seen.add(k);
+	}
+	return undefined;
+}
+
 export function KeyValuePairsBlock({ props }: BlockProps) {
 	const field = useNodeField(props);
-	const val = Array.isArray(field.value) ? (field.value as KeyValuePair[]) : [];
+	const objectMode = props.objectMode === true || isPlainObject(field.value);
+	const [draftPairs, setDraftPairs] = useState<KeyValuePair[] | null>(null);
+
+	const val: KeyValuePair[] = objectMode
+		? draftPairs ?? (isPlainObject(field.value) ? recordToKeyValuePairs(field.value) : [])
+		: Array.isArray(field.value)
+			? (field.value as KeyValuePair[])
+			: [];
+
+	const duplicateKey = objectMode ? findDuplicateKey(val) : undefined;
+	const error = field.error ?? (duplicateKey ? `Duplicate key "${duplicateKey}"` : undefined);
 
 	return (
-		<FieldShell props={props} id={field.id} error={field.error}>
+		<FieldShell props={props} id={field.id} error={error}>
 			<KeyValuePairs
 				id={field.id}
 				value={val}
-				onChange={(next) => field.setValue(next)}
+				onChange={(next) => {
+					if (objectMode) {
+						setDraftPairs(next);
+						const prev = isPlainObject(field.value) ? field.value : undefined;
+						field.setValue(keyValuePairsToRecord(next, prev));
+					} else {
+						field.setValue(next);
+					}
+				}}
 				keyPlaceholder={typeof props.keyPlaceholder === 'string' ? props.keyPlaceholder : undefined}
 				valuePlaceholder={typeof props.valuePlaceholder === 'string' ? props.valuePlaceholder : undefined}
 				disabled={field.disabled}

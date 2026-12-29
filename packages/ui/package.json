@@ -310,6 +310,16 @@
         "default": "./dist/components/form-wizard.cjs"
       }
     },
+    "./node-relation-pickers": {
+      "import": {
+        "types": "./dist/components/node-relation-pickers.d.ts",
+        "default": "./dist/components/node-relation-pickers.js"
+      },
+      "require": {
+        "types": "./dist/components/node-relation-pickers.d.cts",
+        "default": "./dist/components/node-relation-pickers.cjs"
+      }
+    },
     "./input-group": {
       "import": {
         "types": "./dist/components/input-group.d.ts",
@@ -788,6 +798,16 @@
       "require": {
         "types": "./dist/components/developer-fields/index.d.cts",
         "default": "./dist/components/developer-fields/index.cjs"
+      }
+    },
+    "./form-field-variants": {
+      "import": {
+        "types": "./dist/components/form-field-variants/index.d.ts",
+        "default": "./dist/components/form-field-variants/index.js"
+      },
+      "require": {
+        "types": "./dist/components/form-field-variants/index.d.cts",
+        "default": "./dist/components/form-field-variants/index.cjs"
       }
     },
     "./storage": {

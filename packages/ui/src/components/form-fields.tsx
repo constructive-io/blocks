@@ -1196,12 +1196,24 @@ export function TagFieldInput({
 	className,
 }: TagFieldInputProps) {
 	const [open, setOpen] = React.useState(false);
+	const [draft, setDraft] = React.useState('');
 	const optionMap = React.useMemo(() => new Map(options.map((o) => [o.value, o])), [options]);
+	const allowFreeform = options.length === 0;
 
 	const toggle = (tagValue: string) => {
 		if (disabled || readOnly) return;
 		const exists = value.includes(tagValue);
 		onChange?.(exists ? value.filter((v) => v !== tagValue) : [...value, tagValue]);
+	};
+
+	const commitDraft = () => {
+		if (disabled || readOnly) return;
+		const trimmed = draft.trim();
+		if (!trimmed) return;
+		if (!value.includes(trimmed)) {
+			onChange?.([...value, trimmed]);
+		}
+		setDraft('');
 	};
 
 	return (
@@ -1249,7 +1261,33 @@ export function TagFieldInput({
 					<ChevronDown aria-hidden="true" className="me-1 size-4 shrink-0 text-muted-foreground" />
 				</div>
 			</PopoverTrigger>
-			<PopoverContent align="start" className="w-56 p-1">
+			<PopoverContent align="start" className="w-60 p-1.5">
+				{allowFreeform && (
+					<div className="flex items-center gap-1 p-1">
+						<input
+							type="text"
+							value={draft}
+							onChange={(event) => setDraft(event.target.value)}
+							onKeyDown={(event) => {
+								if (event.key === 'Enter' && !event.nativeEvent.isComposing) {
+									event.preventDefault();
+									commitDraft();
+								}
+							}}
+							placeholder="Type a tag and press Enter…"
+							aria-label="Add tag"
+							className="h-8 min-w-0 flex-1 rounded-md border border-input bg-background px-2 text-sm text-foreground outline-none focus-visible:border-ring"
+						/>
+						<button
+							type="button"
+							disabled={!draft.trim()}
+							onClick={commitDraft}
+							className="inline-flex h-8 shrink-0 items-center rounded-md bg-primary px-2.5 text-xs font-medium text-primary-foreground hover:bg-primary/90 disabled:opacity-50"
+						>
+							Add
+						</button>
+					</div>
+				)}
 				{options.map((option) => {
 					const selected = value.includes(option.value);
 					return (

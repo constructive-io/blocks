@@ -335,7 +335,6 @@ describe('zod schemas', () => {
 			}),
 		).toThrow();
 	});
-
 	it('recognizes logic and scheduling widget node types with structured default values', () => {
 		const logicTypes = [
 			'WeeklySchedule',
@@ -562,6 +561,93 @@ describe('zod schemas', () => {
 				props: { className: 'p-4' },
 			}),
 		).toThrow();
+	});
+
+	it('accepts essential form field variant widgets and rich option metadata', () => {
+		const doc = createDocument(
+			node({
+				type: 'Form',
+				key: 'variants-form',
+				children: [
+					node({
+						type: 'MaskedInput',
+						key: 'license',
+						props: { name: 'license', preset: 'license-key' },
+					}),
+					node({
+						type: 'CreditCardInput',
+						key: 'card',
+						props: { name: 'card', showAcceptedBrands: true },
+					}),
+					node({
+						type: 'PasswordStrengthInput',
+						key: 'secret',
+						props: { name: 'secret', showRequirements: true },
+					}),
+					node({
+						type: 'NumberRangeInput',
+						key: 'budget',
+						props: { name: 'budget', min: 0, max: 500, unit: 'USD' },
+					}),
+					node({
+						type: 'MultiSelect',
+						key: 'regions',
+						props: {
+							name: 'regions',
+							maxSelected: 3,
+							options: [
+								{ value: 'us-east', label: 'US East', group: 'Americas', badge: 'Primary' },
+								{ value: 'eu-west', label: 'EU West', group: 'Europe', description: 'Dublin' },
+							],
+						},
+					}),
+					node({
+						type: 'RadioGroup',
+						key: 'plan',
+						props: {
+							name: 'plan',
+							variant: 'card',
+							options: [
+								{ value: 'pro', label: 'Pro', description: 'Unlimited projects', badge: 'Popular' },
+							],
+						},
+					}),
+					node({
+						type: 'DeliveryMethod',
+						key: 'shipping',
+						props: {
+							name: 'shipping',
+							options: [
+								{ value: 'dhl', label: 'DHL Standard', carrier: 'dhl', eta: '2-5 working days', price: '4.95 USD' },
+							],
+						},
+					}),
+					node({
+						type: 'ConsentCheckbox',
+						key: 'terms',
+						props: {
+							name: 'terms',
+							label: 'I agree to the',
+							links: [{ label: 'terms and conditions', href: 'https://example.com/terms' }],
+							required: true,
+						},
+					}),
+				],
+			}),
+			{ id: 'essential-form-variants' },
+		);
+
+		const parsed = parseDocument(doc);
+		expect(collectFieldNames(parsed.page)).toEqual([
+			'license',
+			'card',
+			'secret',
+			'budget',
+			'regions',
+			'plan',
+			'shipping',
+			'terms',
+		]);
 	});
 });
 

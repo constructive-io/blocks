@@ -53,6 +53,16 @@ import type { UINodeConstraints, UINodeProps } from 'blocks-schema';
 import type { ReactNode } from 'react';
 
 import { FieldShell, readOptions, textValue, useNodeField } from './field';
+import {
+	EnhancedCheckboxGroupVariantBlock,
+	EnhancedInputVariantBlock,
+	EnhancedNumberVariantBlock,
+	EnhancedRadioGroupVariantBlock,
+	EnhancedTextareaVariantBlock,
+	hasEnhancedInputProps,
+	hasEnhancedNumberProps,
+	hasEnhancedTextareaProps,
+} from './form-field-variants';
 
 /** Native validation attributes the document already declares. */
 function inputConstraints(props: UINodeProps) {
@@ -180,11 +190,18 @@ function TextInput({ props, type }: { props: UINodeProps; type?: string }) {
 	);
 }
 
-export function InputBlock({ props }: BlockProps) {
-	return <TextInput props={props} />;
+export function InputBlock(blockProps: BlockProps) {
+	if (hasEnhancedInputProps(blockProps.props)) {
+		return <EnhancedInputVariantBlock {...blockProps} />;
+	}
+	return <TextInput props={blockProps.props} />;
 }
 
-export function TextareaBlock({ props }: BlockProps) {
+export function TextareaBlock(blockProps: BlockProps) {
+	if (hasEnhancedTextareaProps(blockProps.props)) {
+		return <EnhancedTextareaVariantBlock {...blockProps} />;
+	}
+	const { props } = blockProps;
 	const field = useNodeField(props);
 
 	return (
@@ -302,7 +319,11 @@ export function RichTextEditorBlock({ props }: BlockProps) {
 	);
 }
 
-export function NumberInputBlock({ props }: BlockProps) {
+export function NumberInputBlock(blockProps: BlockProps) {
+	if (hasEnhancedNumberProps(blockProps.props)) {
+		return <EnhancedNumberVariantBlock {...blockProps} />;
+	}
+	const { props } = blockProps;
 	const field = useNodeField(props);
 
 	return (
@@ -353,6 +374,10 @@ export function CurrencyInputBlock({ props }: BlockProps) {
 	const fallbackCurrency = typeof props.currency === 'string' ? props.currency : currencies[0]?.code ?? 'USD';
 	const [selectedCurrency, setSelectedCurrency] = useState(fallbackCurrency);
 	const resolved = currencyValue(field.value, selectedCurrency);
+	const emitScalar = props.scalar === true || typeof field.value === 'number';
+	const effectiveCurrencies = emitScalar
+		? [currencies.find((c) => c.code === fallbackCurrency) ?? currencies[0] ?? { code: fallbackCurrency, symbol: '$' }]
+		: currencies;
 
 	return (
 		<FieldShell props={props} id={field.id} error={field.error}>
@@ -362,9 +387,13 @@ export function CurrencyInputBlock({ props }: BlockProps) {
 				value={resolved}
 				onChange={(next) => {
 					setSelectedCurrency(next.currency);
-					field.setValue(next.amount === null ? null : next);
+					if (emitScalar) {
+						field.setValue(next.amount);
+					} else {
+						field.setValue(next.amount === null ? null : next);
+					}
 				}}
-				currencies={currencies}
+				currencies={effectiveCurrencies}
 				disabled={field.disabled}
 				readOnly={field.readOnly}
 				required={field.required}
@@ -450,9 +479,18 @@ export function SelectBlock({ props }: BlockProps) {
 	);
 }
 
-export function RadioGroupBlock({ props }: BlockProps) {
-	const field = useNodeField(props);
+export function RadioGroupBlock(blockProps: BlockProps) {
+	const { props } = blockProps;
 	const options = readOptions(props);
+	const useEnhanced =
+		props.variant === 'card' ||
+		props.variant === 'pill' ||
+		options.some((opt) => Boolean(opt.description || opt.badge));
+	if (useEnhanced) {
+		return <EnhancedRadioGroupVariantBlock {...blockProps} />;
+	}
+
+	const field = useNodeField(props);
 	const horizontal = props.orientation === 'horizontal';
 
 	return (
@@ -474,9 +512,19 @@ export function RadioGroupBlock({ props }: BlockProps) {
 	);
 }
 
-export function CheckboxGroupBlock({ props }: BlockProps) {
-	const field = useNodeField(props);
+export function CheckboxGroupBlock(blockProps: BlockProps) {
+	const { props } = blockProps;
 	const options = readOptions(props);
+	const useEnhanced =
+		props.variant === 'card' ||
+		props.variant === 'pill' ||
+		Boolean(props.showSelectAll) ||
+		options.some((opt) => Boolean(opt.description || opt.badge));
+	if (useEnhanced) {
+		return <EnhancedCheckboxGroupVariantBlock {...blockProps} />;
+	}
+
+	const field = useNodeField(props);
 	const selected = stringArrayValue(field.value);
 	const horizontal = props.orientation !== 'vertical';
 
@@ -551,7 +599,20 @@ function BooleanField({
 }
 
 export function CheckboxBlock({ props }: BlockProps) {
-	return <BooleanField props={props} control={(args) => <Checkbox {...args} />} />;
+	const field = useNodeField(props);
+	const indeterminate = field.value === 'indeterminate' || Boolean(props.indeterminate);
+	return (
+		<BooleanField
+			props={props}
+			control={(args) => (
+				<Checkbox
+					{...args}
+					checked={indeterminate ? false : args.checked}
+					indeterminate={indeterminate}
+				/>
+			)}
+		/>
+	);
 }
 
 export function SwitchBlock({ props }: BlockProps) {
@@ -598,10 +659,15 @@ export function TagInputBlock({ props }: BlockProps) {
 export {
 	AutocompleteBlock,
 	AvatarPickerBlock,
+	HasManyPickerBlock,
+	HasOnePickerBlock,
+	HierarchyPickerBlock,
+	ManyToManyPickerBlock,
 	MediaOptionPickerBlock,
 	PeoplePickerBlock,
 	PolymorphicRefBlock,
 	RelationPickerBlock,
+	SpatialRelationPickerBlock,
 } from './relation-widgets';
 
 export function AssigneePickerBlock({ props }: BlockProps) {
@@ -808,6 +874,7 @@ export function FileUploadBlock({ props }: BlockProps) {
 export function ImageUploadBlock({ props }: BlockProps) {
 	const field = useNodeField(props);
 	const accept = typeof props.accept === 'string' ? props.accept : 'image/*';
+	const emitString = props.valueFormat === 'string' || typeof field.value === 'string';
 
 	return (
 		<FieldShell props={props} id={field.id} error={field.error}>
@@ -815,7 +882,13 @@ export function ImageUploadBlock({ props }: BlockProps) {
 				id={field.id}
 				name={field.name}
 				value={imageValue(field.value)}
-				onChange={(next) => field.setValue(next)}
+				onChange={(next) => {
+					if (emitString) {
+						field.setValue(next ? (next.url ?? next.name) : null);
+					} else {
+						field.setValue(next);
+					}
+				}}
 				accept={accept}
 				disabled={field.disabled}
 				readOnly={field.readOnly}

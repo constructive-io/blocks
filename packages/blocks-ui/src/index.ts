@@ -48,10 +48,14 @@ export {
 	DateRangePickerBlock,
 	DateTimePickerBlock,
 	FileUploadBlock,
+	HasManyPickerBlock,
+	HasOnePickerBlock,
+	HierarchyPickerBlock,
 	ImageUploadBlock,
 	InputBlock,
 	JsonEditorBlock,
 	LocationInputBlock,
+	ManyToManyPickerBlock,
 	MarkdownEditorBlock,
 	MediaOptionPickerBlock,
 	NumberInputBlock,
@@ -66,6 +70,7 @@ export {
 	SegmentedControlBlock,
 	SelectBlock,
 	SliderInputBlock,
+	SpatialRelationPickerBlock,
 	SwitchBlock,
 	TagInputBlock,
 	TeamPickerBlock,
@@ -109,3 +114,12 @@ export {
 } from './logic-widgets';
 export { FormLocaleProviderBlock, LocaleSwitcherBlock, TranslationsFieldBlock } from './locale-widgets';
 export { ColorPickerBlock, ColorTokenFieldBlock } from './color-widgets';
+export {
+	ConsentCheckboxBlock,
+	CreditCardInputBlock,
+	DeliveryMethodBlock,
+	MaskedInputBlock,
+	MultiSelectBlock,
+	NumberRangeInputBlock,
+	PasswordStrengthInputBlock,
+} from './form-field-variants';

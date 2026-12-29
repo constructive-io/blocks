@@ -80,7 +80,9 @@ export interface WidgetOption {
 	label: string;
 	value: string;
 	subtitle?: string;
+	description?: string;
 	badge?: string;
+	group?: string;
 	tone?: UITone;
 	icon?: string;
 	avatarUrl?: string;
@@ -103,7 +105,9 @@ export function readOptionList(options: unknown): WidgetOption[] {
 				label: String(entry.label ?? value),
 				value,
 				...(typeof entry.subtitle === 'string' ? { subtitle: entry.subtitle } : {}),
+				...(typeof entry.description === 'string' ? { description: entry.description } : {}),
 				...(typeof entry.badge === 'string' ? { badge: entry.badge } : {}),
+				...(typeof entry.group === 'string' ? { group: entry.group } : {}),
 				...(tone ? { tone } : {}),
 				...(typeof entry.icon === 'string' ? { icon: entry.icon } : {}),
 				...(typeof entry.avatarUrl === 'string' ? { avatarUrl: entry.avatarUrl } : {}),

@@ -176,9 +176,15 @@ export {
 	PeoplePickerField,
 	MediaOptionPickerField,
 	AutocompleteField,
+	useCursorPaginatedPicker,
 	type PickerOption,
 	type PickerFieldMapping,
 	type PickerSearchHandler,
+	type PickerFetchPageHandler,
+	type PickerFetchParams,
+	type PickerPageInfo,
+	type PickerPageResult,
+	type RelationQueryParams,
 	type PolymorphicRefValue,
 	type PolymorphicTarget,
 	type RelationPickerFieldProps,
@@ -197,6 +203,25 @@ export {
 	type FormWizardSummaryField,
 	type FormWizardSummaryGroup,
 } from './components/form-wizard';
+export {
+	HasOnePickerField,
+	HasManyPickerField,
+	ManyToManyPickerField,
+	HierarchyPickerField,
+	SpatialRelationPickerField,
+	collectDescendantIds,
+	SPATIAL_OPERATORS,
+	type HasOnePickerFieldProps,
+	type HasManyPickerFieldProps,
+	type ManyToManyPickerFieldProps,
+	type ManyToManyLinkItem,
+	type JunctionFieldDef,
+	type HierarchyPickerFieldProps,
+	type HierarchyOption,
+	type SpatialRelationPickerFieldProps,
+	type SpatialRelationValue,
+	type SpatialOperator,
+} from './components/node-relation-pickers';
 export {
 	InputGroup,
 	InputGroupAddon,
@@ -532,6 +557,7 @@ export * from './components/stack';
 export * from './components/settings-cards';
 export * from './components/spatial-inputs';
 export * from './components/developer-fields';
+export * from './components/form-field-variants';
 export * from './components/toast';
 
 // AI / agentic surfaces
