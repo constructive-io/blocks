@@ -700,6 +700,16 @@
         "default": "./dist/components/settings-cards/index.cjs"
       }
     },
+    "./spatial-inputs": {
+      "import": {
+        "types": "./dist/components/spatial-inputs/index.d.ts",
+        "default": "./dist/components/spatial-inputs/index.js"
+      },
+      "require": {
+        "types": "./dist/components/spatial-inputs/index.d.cts",
+        "default": "./dist/components/spatial-inputs/index.cjs"
+      }
+    },
     "./storage": {
       "import": {
         "types": "./dist/components/storage/index.d.ts",

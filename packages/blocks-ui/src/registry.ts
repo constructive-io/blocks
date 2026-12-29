@@ -19,6 +19,16 @@ import {
 	TabsBlock,
 } from './containers';
 import {
+	AnchorPointFieldBlock,
+	CameraAngleFieldBlock,
+	Dimensions3DFieldBlock,
+	ElevationProfileFieldBlock,
+	FloorPlanFieldBlock,
+	LightDirectionFieldBlock,
+	Rotation3DFieldBlock,
+	RouteFieldBlock,
+} from './spatial-widgets';
+import {
 	CheckboxBlock,
 	CodeBlock,
 	DatePickerBlock,
@@ -51,6 +61,14 @@ export const widgetRegistry: BlockRegistry = {
 	MarkdownEditor: CodeBlock,
 	JsonEditor: CodeBlock,
 	FileUpload: FileUploadBlock,
+	FloorPlanField: FloorPlanFieldBlock,
+	RouteField: RouteFieldBlock,
+	Rotation3DField: Rotation3DFieldBlock,
+	LightDirectionField: LightDirectionFieldBlock,
+	AnchorPointField: AnchorPointFieldBlock,
+	Dimensions3DField: Dimensions3DFieldBlock,
+	CameraAngleField: CameraAngleFieldBlock,
+	ElevationProfileField: ElevationProfileFieldBlock,
 };
 
 /** Every layout type in `CONTAINER_NODE_TYPES`. */

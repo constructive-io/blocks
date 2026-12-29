@@ -129,6 +129,44 @@ describe('zod schemas', () => {
 		expect(() => parseNode({ type: 'Input', key: 's', props: { style: { width: '160px' } } })).toThrow();
 		expect(() => parseNode({ type: 'Input', key: 'c', props: { className: 'w-40' } })).toThrow();
 	});
+
+	it('recognizes all 8 spatial widget node types with structured defaultValue', () => {
+		const spatialDoc = createDocument(
+			node({
+				type: 'Form',
+				key: 'spatial-form',
+				children: [
+					node({ type: 'FloorPlanField', key: 'fp', props: { name: 'floor_plan', defaultValue: { zoneId: 'office' } } }),
+					node({ type: 'RouteField', key: 'rt', props: { name: 'route', defaultValue: { type: 'LineString', coordinates: [[0, 0], [10, 10]] } } }),
+					node({ type: 'Rotation3DField', key: 'rot', props: { name: 'rotation', defaultValue: { x: 25, y: -30, z: 45 } } }),
+					node({ type: 'LightDirectionField', key: 'ld', props: { name: 'light', defaultValue: { angle: 132, elevation: 66 } } }),
+					node({ type: 'AnchorPointField', key: 'ap', props: { name: 'anchor', defaultValue: 'top-right' } }),
+					node({ type: 'Dimensions3DField', key: 'dim', props: { name: 'dimensions', defaultValue: { length: 40, width: 30, height: 20, unit: 'cm' } } }),
+					node({ type: 'CameraAngleField', key: 'cam', props: { name: 'camera', defaultValue: { fov: 65, heading: 0 } } }),
+					node({ type: 'ElevationProfileField', key: 'el', props: { name: 'elevation', defaultValue: { distance: 6.2, elevation: 840 } } }),
+				],
+			}),
+			{ id: 'spatial-doc' },
+		);
+
+		const parsed = parseDocument(spatialDoc);
+		expect(collectFieldNames(parsed.page)).toEqual([
+			'floor_plan',
+			'route',
+			'rotation',
+			'light',
+			'anchor',
+			'dimensions',
+			'camera',
+			'elevation',
+		]);
+		expect(collectDefaultValues(parsed.page)).toMatchObject({
+			anchor: 'top-right',
+			rotation: { x: 25, y: -30, z: 45 },
+		});
+		expect(isKnownNodeType('FloorPlanField')).toBe(true);
+		expect(isKnownNodeType('ElevationProfileField')).toBe(true);
+	});
 });
 
 describe('validateField', () => {

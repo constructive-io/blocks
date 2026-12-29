@@ -43,6 +43,14 @@ export const WIDGET_NODE_TYPES = [
 	'MarkdownEditor',
 	'JsonEditor',
 	'FileUpload',
+	'FloorPlanField',
+	'RouteField',
+	'Rotation3DField',
+	'LightDirectionField',
+	'AnchorPointField',
+	'Dimensions3DField',
+	'CameraAngleField',
+	'ElevationProfileField',
 ] as const;
 
 /** Layout node types that own children. */
@@ -117,7 +125,7 @@ export interface UINodePropsBase {
 	required?: boolean;
 	hidden?: boolean;
 	disabled?: boolean;
-	defaultValue?: string | number | boolean | null;
+	defaultValue?: string | number | boolean | null | Record<string, unknown> | unknown[];
 	constraints?: UINodeConstraints;
 	width?: FieldWidth;
 	gap?: RowGap;

@@ -43,7 +43,16 @@ export const uiNodePropsSchema = nodePropsSchema.extend({
 	required: z.boolean().optional(),
 	hidden: z.boolean().optional(),
 	disabled: z.boolean().optional(),
-	defaultValue: z.union([z.string(), z.number(), z.boolean(), z.null()]).optional(),
+	defaultValue: z
+		.union([
+			z.string(),
+			z.number(),
+			z.boolean(),
+			z.null(),
+			z.record(z.string(), z.unknown()),
+			z.array(z.unknown()),
+		])
+		.optional(),
 	constraints: uiNodeConstraintsSchema.optional(),
 	width: fieldWidthSchema.optional(),
 	gap: rowGapSchema.optional(),
