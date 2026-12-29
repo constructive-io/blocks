@@ -116,6 +116,7 @@ const nonComponentSubpaths = new Set([
 	'./theme-presets',
 	'./theme-dials-config',
 	'./connected',
+	'./connected/integrations',
 ]);
 // Subpaths whose runtime statically imports an optional peer (or a peer subpath newer than the declared range)
 // stay out of the root barrel, so importing `@constructive-io/ui` never requires it. They still ship a subpath,

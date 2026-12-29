@@ -1190,6 +1190,16 @@
         "default": "./dist/connected/index.cjs"
       }
     },
+    "./connected/integrations": {
+      "import": {
+        "types": "./dist/connected/constructive-integrations.d.ts",
+        "default": "./dist/connected/constructive-integrations.js"
+      },
+      "require": {
+        "types": "./dist/connected/constructive-integrations.d.cts",
+        "default": "./dist/connected/constructive-integrations.cjs"
+      }
+    },
     "./weekly-schedule": {
       "import": {
         "types": "./dist/components/weekly-schedule.d.ts",

@@ -7,7 +7,7 @@ import {
 	ConstructiveIntegrationsCatalog,
 	type IntegrationContainerAdapter,
 	type IntegrationConnectionsResult,
-} from '../src/connected';
+} from '../src/connected/constructive-integrations';
 import { DEFAULT_INTEGRATIONS, type IntegrationProvider } from '../src/components/settings-cards';
 
 globalThis.IS_REACT_ACT_ENVIRONMENT = true;

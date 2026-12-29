@@ -209,7 +209,8 @@ import { META_CONTRACT_VERSION, selectConsoleDataTables } from '@constructive-io
 import { Sheets, SheetsProvider } from '@constructive-io/sheets';
 import { SchemaBuilder, DEFAULT_SCHEMA_BUILDER_PREFERENCES } from '@constructive-io/schema-builder';
 import { ConstructiveSchemaBuilder, createConstructiveSchemaBuilderAdapter } from '@constructive-io/schema-builder/connected';
-import { ConstructiveBillingConsole, ConstructiveIntegrationConfig, ConstructiveIntegrationsCatalog, ConstructiveOrgMembers, ConstructiveStorageBrowser } from '@constructive-io/ui/connected';
+import { ConstructiveBillingConsole, ConstructiveOrgMembers, ConstructiveStorageBrowser } from '@constructive-io/ui/connected';
+import { ConstructiveIntegrationConfig, ConstructiveIntegrationsCatalog } from '@constructive-io/ui/connected/integrations';
 import * as Core from '@constructive-io/schema-builder/core';
 import * as Fields from '@constructive-io/schema-builder/fields';
 import * as Relationships from '@constructive-io/schema-builder/relationships';

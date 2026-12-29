@@ -48,7 +48,8 @@ Install these optional peers only for the subpaths you use:
 | `/settings-cards` | `@constructive-io/integration-icons` |
 | `/coding-agent/cards` (CSV import cards) | `@constructive-io/tabular-import` |
 | `/storage` | `@constructive-io/data` |
-| `/connected` | `@constructive-io/data`, `@constructive-io/integration-icons`, `@constructive-io/react`, `@tanstack/react-query` |
+| `/connected` | `@constructive-io/data`, `@constructive-io/react`, `@tanstack/react-query` |
+| `/connected/integrations` | `@constructive-io/integration-icons` |
 
 `JsonInput` lazily loads the optional `react-ace` and `ace-builds` peers; install
 those two only when using the JSON editor.
@@ -59,7 +60,7 @@ Use `IntegrationsCatalogCard` and `IntegrationConfigCard` from
 `@constructive-io/ui/settings-cards` when you already have presentation props.
 For a host-backed flow, pass an `IntegrationContainerAdapter` to
 `ConstructiveIntegrationsCatalog` and `ConstructiveIntegrationConfig` from
-`@constructive-io/ui/connected`. In a standalone catalog, use `onConfigure`
+`@constructive-io/ui/connected/integrations`. In a standalone catalog, use `onConfigure`
 to choose the provider for the config container.
 
 The adapter's `useConnections` hook returns a loading, error, or ready state.
