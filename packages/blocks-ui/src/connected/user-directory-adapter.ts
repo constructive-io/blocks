@@ -733,7 +733,8 @@ export function createConstructiveUserDirectoryAdapter({
 				const pages = await Promise.all(
 					(batched ? [keys] : keys.map((key) => [key])).map((batch) =>
 						list(baseModel, {
-							first: batch.length,
+							// Base-table primary-key lookups return at most one row per key; nested relation IDs (e.g. `user.id` on memberships) can match multiple base rows per user.
+							first: idFilterPath.length === 0 ? batch.length : undefined,
 							columns: selection.columns,
 							relations: selection.relations,
 							where: wrapFilterPath(idFilterPath, { [filter.field]: batched ? { in: batch } : { equalTo: batch[0] } }),
@@ -742,7 +743,14 @@ export function createConstructiveUserDirectoryAdapter({
 						}),
 					),
 				);
-				return toOptions(pages.flatMap((page) => page.rows), fields, context.table);
+				const options = await toOptions(pages.flatMap((page) => page.rows), fields, context.table);
+				if (idFilterPath.length === 0) return options;
+				const seen = new Set<string>();
+				return options.filter((option) => {
+					if (seen.has(option.value)) return false;
+					seen.add(option.value);
+					return true;
+				});
 			}),
 	};
 }
