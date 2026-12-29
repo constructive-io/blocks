@@ -91,13 +91,13 @@ it('keeps section navigation available and applies catalog, membership, and publ
 		expect(document.body.textContent).toContain('No matching integrations');
 		await fill('Search integrations', 'films');
 		await click(button('Add Vimeo'));
-		expect(document.body.textContent).toContain('Connect Vimeo');
+		expect(Array.from(document.querySelectorAll('h2')).some((heading) => heading.textContent === 'Vimeo')).toBe(true);
 		await click(button('Cancel'));
 		await fill('Search integrations', 'developer');
 		expect(document.querySelector('button[aria-label="Add Vimeo"]')).toBeNull();
 		await click(button('Add GitHub'));
 		const githubConfig = Array.from(document.querySelectorAll('h2'))
-			.find((heading) => heading.textContent === 'Connect GitHub')?.closest('[data-slot="stack-card"]');
+			.find((heading) => heading.textContent === 'GitHub')?.closest('[data-slot="stack-card"]');
 		expect(githubConfig).toBeTruthy();
 		await click(button('Connect', githubConfig!));
 		expect(githubConfig?.querySelector('[role="alert"]')?.textContent).toBe('Connection refused');
