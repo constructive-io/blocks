@@ -1,0 +1,15 @@
+{
+  "$schema": "https://ui.shadcn.com/schema/registry-item.json",
+  "name": "page-context",
+  "title": "Page Context",
+  "description": "Attribute helpers for emitting page context pointers.",
+  "files": [
+    {
+      "path": "registry/constructive/lib/page-context.ts",
+      "content": "type PageContextKind = 'view' | 'collection' | 'record' | 'field' | 'action';\nexport type PageContextState = 'selected' | 'active' | 'editing' | 'open';\n\ntype AttributeName =\n\t| 'view' | 'entity' | 'count' | 'query'\n\t| 'id' | 'label' | 'field' | 'ref' | 'state' | 'action' | `x-${string}`;\n\ntype PageContextAttributes<K extends PageContextKind> = {\n\t'data-page-context': K;\n} & Partial<Record<`data-page-context-${AttributeName}`, string>>;\n\ntype NodeOptions = {\n\tstate?: readonly PageContextState[];\n\textra?: Readonly<Record<string, string | number | boolean>>;\n};\n\nfunction toAttributes<K extends PageContextKind>(\n\tkind: K,\n\toptions: NodeOptions,\n\tvalues: Partial<Record<AttributeName, string | number>>,\n): PageContextAttributes<K> {\n\tconst attributes: PageContextAttributes<K> = { 'data-page-context': kind };\n\tfor (const [name, value] of Object.entries(values)) {\n\t\tif (value !== undefined) attributes[`data-page-context-${name as AttributeName}`] = String(value);\n\t}\n\tif (options.state?.length) attributes['data-page-context-state'] = options.state.join(' ');\n\tfor (const [name, value] of Object.entries(options.extra ?? {})) {\n\t\tif (/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(name)) attributes[`data-page-context-x-${name}`] = String(value);\n\t}\n\treturn attributes;\n}\n\nexport const pageContext = {\n\tview(options: { view: string; label?: string } & NodeOptions) {\n\t\treturn toAttributes('view', options, { view: options.view, label: options.label });\n\t},\n\tcollection(options: { entity: string; count?: number; query?: unknown } & NodeOptions) {\n\t\treturn toAttributes('collection', options, {\n\t\t\tentity: options.entity, count: options.count, query: JSON.stringify(options.query),\n\t\t});\n\t},\n\trecord(options: { id: string | number | Record<string, unknown>; entity?: string; label?: string } & NodeOptions) {\n\t\treturn toAttributes('record', options, {\n\t\t\tid: typeof options.id === 'object' ? JSON.stringify(options.id) : options.id,\n\t\t\tentity: options.entity, label: options.label,\n\t\t});\n\t},\n\tfield(options: { field: string; ref?: string } & NodeOptions) {\n\t\treturn toAttributes('field', options, { field: options.field, ref: options.ref });\n\t},\n\taction(options: { action: string } & NodeOptions) {\n\t\treturn toAttributes('action', options, { action: options.action });\n\t},\n};\n",
+      "type": "registry:lib",
+      "target": "@lib/page-context.ts"
+    }
+  ],
+  "type": "registry:lib"
+}
