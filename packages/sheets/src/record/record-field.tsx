@@ -8,7 +8,7 @@
 // field. A field that cannot be changed shows why.
 
 import { useContext, useEffect, useId, useMemo, useRef, useState, type DragEvent } from 'react';
-import { Check, Copy, Eye, FolderOpen, Lock, Maximize2, Pencil } from 'lucide-react';
+import { Check, Circle, Copy, Eye, FolderOpen, Lock, Maximize2, Pencil, RectangleHorizontal, Square } from 'lucide-react';
 
 import type { ColumnModel, TableModel } from '@constructive-io/data';
 import { pageContext } from '@constructive-io/data/page-context';
@@ -32,6 +32,7 @@ import { useFileCellWriter, useResolveColumnUpload } from '../hooks/use-sheets-u
 import type { SheetsRowIdentifier } from '../row-identity';
 import { appendFileElements, CONSTRUCTIVE_STORAGE_OBJECT_MIME, readStorageObject, storedFileElements } from '../uploads/storage-object';
 import { cn } from '../utils/cn';
+import { isImageFile, storedFilesOf } from '../utils/file.utils';
 import { filePickerTransport, useOpenExternalLinkCard, useOpenFilePickerCard } from './card-stack-file-picker-card';
 import { externalLinkElement } from '../uploads/external-link-value';
 import { useOpenGeometryMapCard } from './card-stack-map-card';
@@ -42,6 +43,11 @@ import { RecordMediaField } from './record-media-field';
 const EDITOR_MAX_HEIGHT = 420;
 const EDITOR_MEASURE = { maxHeight: EDITOR_MAX_HEIGHT, shouldFlip: false };
 const noop = () => {};
+const MEDIA_VARIANT_ITEMS: { value: RecordMediaVariant; label: string; Icon: typeof RectangleHorizontal }[] = [
+	{ value: 'banner', label: 'Banner', Icon: RectangleHorizontal },
+	{ value: 'square', label: 'Square', Icon: Square },
+	{ value: 'circle', label: 'Circle', Icon: Circle },
+];
 
 export interface RecordFieldProps {
 	/** Field name. */
@@ -437,6 +443,11 @@ export function RecordField(props: RecordFieldProps) {
 	const multipleFiles = column.value.isArray || Boolean(column.value.file?.multiple);
 	const showMedia = cell.kind === 'image' && !cell.styleHint?.unreadable && column.value.kind === 'file'
 		&& column.value.file?.kind !== 'attachment';
+	const fileKind = column.value.file?.kind ?? 'upload';
+	const isSingleImageMedia = showMedia && !multipleFiles
+		&& (fileKind === 'image' || storedFilesOf(value).some((file) => isImageFile(file, fileKind)));
+	const showMediaVariantHoverToggle = isSingleImageMedia
+		&& Boolean(displayOptions.showMediaVariantToggle && displayOptions.onMediaVariantChange);
 	const nativePoint = column.value.kind === 'point' && !column.value.isArray;
 	const mapCardButton = (cell.kind === 'geometry' || nativePoint) && openMapCard ? (
 		<Button
@@ -591,7 +602,7 @@ export function RecordField(props: RecordFieldProps) {
 			data-slot='record-field'
 			data-field={name}
 			{...(props.rowIdentifier !== null && pageContext.field({ field: name }))}
-			className={cn('flex flex-col gap-1.5', fileActions && dropTarget && 'rounded-lg ring-2 ring-foreground/40 ring-offset-2')}
+			className={cn('group/field flex flex-col gap-1.5', fileActions && dropTarget && 'rounded-lg ring-2 ring-foreground/40 ring-offset-2')}
 			data-drop-target={fileActions && dropTarget ? 'true' : undefined}
 			onDragEnter={fileActions ? hoverDrop : undefined}
 			onDragOver={fileActions ? hoverDrop : undefined}
@@ -607,11 +618,44 @@ export function RecordField(props: RecordFieldProps) {
 				void fileActions.drop(event.dataTransfer.getData(CONSTRUCTIVE_STORAGE_OBJECT_MIME)).finally(() => { dropping.current = false; });
 			} : undefined}
 		>
-			<label htmlFor={intent.mode === 'inline-edit' ? inputId : undefined} className='text-muted-foreground flex items-center gap-1 text-xs font-medium'>
-				{label}
-				{required ? <span aria-hidden>*</span> : null}
-				{saving ? <span className='text-muted-foreground ms-auto font-normal'>Saving…</span> : null}
-			</label>
+			<div className='flex min-h-5 items-center justify-between gap-2'>
+				<label htmlFor={intent.mode === 'inline-edit' ? inputId : undefined} className='text-muted-foreground flex items-center gap-1 text-xs font-medium'>
+					{label}
+					{required ? <span aria-hidden>*</span> : null}
+				</label>
+				{saving ? (
+					<span className='text-muted-foreground text-xs font-normal'>Saving…</span>
+				) : showMediaVariantHoverToggle ? (
+					<div
+						role='group'
+						aria-label={`${label} display style`}
+						data-slot='record-media-variant-toggle'
+						className='border-border/70 bg-background/95 pointer-events-none inline-flex items-center gap-0.5 rounded-md border p-0.5 opacity-0 shadow-xs backdrop-blur-xs transition-opacity duration-150 group-hover/field:pointer-events-auto group-hover/field:opacity-100 focus-within:pointer-events-auto focus-within:opacity-100'
+					>
+						{MEDIA_VARIANT_ITEMS.map(({ value: variantValue, label: variantLabel, Icon }) => {
+							const active = mediaVariant === variantValue;
+							return (
+								<button
+									key={variantValue}
+									type='button'
+									aria-label={`${variantLabel} layout`}
+									aria-pressed={active}
+									title={`${variantLabel} layout`}
+									onClick={() => displayOptions.onMediaVariantChange?.(variantValue)}
+									className={cn(
+										'flex size-5 items-center justify-center rounded-sm transition-colors',
+										active
+											? 'bg-foreground text-background'
+											: 'text-muted-foreground hover:bg-muted hover:text-foreground',
+									)}
+								>
+									<Icon className='size-3' aria-hidden='true' />
+								</button>
+							);
+						})}
+					</div>
+				) : null}
+			</div>
 			{control}
 			<div id={noteId} className='flex flex-col gap-0.5'>
 				{description ? <p className='text-muted-foreground text-xs'>{description}</p> : null}
