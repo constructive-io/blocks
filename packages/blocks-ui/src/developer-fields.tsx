@@ -160,9 +160,22 @@ function readSecretRefValue(value: unknown): SecretRefValue | undefined {
 	};
 }
 
+function readSecretOptions(value: unknown): SecretVaultOption[] | undefined {
+	if (!Array.isArray(value)) return undefined;
+	const parsed: SecretVaultOption[] = [];
+	for (const item of value) {
+		if (!isRecord(item) || !Array.isArray(item.path)) continue;
+		const path = item.path.filter((part): part is string => typeof part === 'string');
+		if (path.length === 0) continue;
+		const versions = readStringArray(item.versions);
+		parsed.push(versions ? { path, versions } : { path });
+	}
+	return parsed;
+}
+
 export function SecretRefFieldBlock({ props }: BlockProps) {
 	const field = useNodeField(props);
-	const options = Array.isArray(props.options) ? (props.options as SecretVaultOption[]) : undefined;
+	const options = readSecretOptions(props.options);
 	const versions = readStringArray(props.versions);
 
 	return (
