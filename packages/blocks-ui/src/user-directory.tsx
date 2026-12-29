@@ -14,9 +14,11 @@ import * as React from 'react';
 import {
 	AvatarPickerField,
 	AvatarUploadField,
+	type AvatarChooseFileHandler,
 	type AvatarPickerFieldProps,
 	type AvatarUploadHandler,
 	type AvatarUploadSize,
+	type AvatarUrlResolver,
 	type PickerFetchPageHandler,
 	type PickerFetchParams,
 	type PickerOption,
@@ -100,6 +102,10 @@ export interface UserDirectoryContextValue extends UserDirectorySourceConfig {
 	sources?: Record<string, UserDirectorySourceConfig>;
 	/** Optional Storage API upload hook used by `AvatarUploadBlock` when no field-level `onUpload` is passed. */
 	uploadAvatar?: AvatarUploadHandler;
+	/** Optional file picker for `AvatarUploadBlock`; shows its `Choose from Files` action. */
+	chooseAvatar?: AvatarChooseFileHandler;
+	/** Optional resolver for the value an `AvatarUploadBlock` stores. Falls back to `resolveAvatarUrl`. */
+	resolveUploadedAvatar?: AvatarUrlResolver;
 }
 
 const UserDirectoryContext = React.createContext<UserDirectoryContextValue | null>(null);
@@ -118,6 +124,8 @@ export function UserDirectoryProvider({
 	resolveAvatarUrl,
 	sources,
 	uploadAvatar,
+	chooseAvatar,
+	resolveUploadedAvatar,
 	children,
 }: UserDirectoryProviderProps) {
 	const value = React.useMemo<UserDirectoryContextValue>(
@@ -131,6 +139,8 @@ export function UserDirectoryProvider({
 			resolveAvatarUrl,
 			sources,
 			uploadAvatar,
+			chooseAvatar,
+			resolveUploadedAvatar,
 		}),
 		[
 			table,
@@ -142,6 +152,8 @@ export function UserDirectoryProvider({
 			resolveAvatarUrl,
 			sources,
 			uploadAvatar,
+			chooseAvatar,
+			resolveUploadedAvatar,
 		],
 	);
 
@@ -614,9 +626,11 @@ export function UserPickerBlock({ props }: BlockProps) {
 		[props.relation],
 	);
 
+	// `userSource` may name an entry of `sources`, so it is passed as the source and never as a table.
+	const source = typeof props.userSource === 'string' ? props.userSource : undefined;
 	const table =
-		typeof props.userSource === 'string'
-			? props.userSource
+		source !== undefined
+			? undefined
 			: typeof props.targetTable === 'string'
 				? props.targetTable
 				: typeof relation?.table === 'string'
@@ -670,7 +684,7 @@ export function UserPickerBlock({ props }: BlockProps) {
 				options={options}
 				records={records}
 				table={table}
-				source={typeof props.userSource === 'string' ? props.userSource : undefined}
+				source={source}
 				idField={idField}
 				nameField={nameField}
 				subtitleField={subtitleField}
@@ -716,12 +730,17 @@ export function AvatarUploadBlock({ props }: BlockProps) {
 		typeof props.onUpload === 'function'
 			? (props.onUpload as AvatarUploadHandler)
 			: directory?.uploadAvatar;
-	const resolveUrl =
-		typeof props.resolveUrl === 'function'
-			? (props.resolveUrl as (value: string) => string | undefined)
-			: directory?.resolveAvatarUrl
-				? (val: string) => directory.resolveAvatarUrl?.(val)
-				: undefined;
+	const resolveProp = typeof props.resolveUrl === 'function' ? (props.resolveUrl as AvatarUrlResolver) : undefined;
+	const resolveUploadedAvatar = directory?.resolveUploadedAvatar;
+	const resolveAvatarUrl = directory?.resolveAvatarUrl;
+	const resolveUrl = React.useMemo<AvatarUrlResolver | undefined>(
+		() => resolveProp ?? resolveUploadedAvatar ?? (resolveAvatarUrl ? (val) => resolveAvatarUrl(val) : undefined),
+		[resolveProp, resolveUploadedAvatar, resolveAvatarUrl],
+	);
+	const onChooseFile =
+		typeof props.onChooseFile === 'function'
+			? (props.onChooseFile as AvatarChooseFileHandler)
+			: directory?.chooseAvatar;
 
 	return (
 		<FieldShell props={props} id={field.id} error={field.error}>
@@ -732,6 +751,7 @@ export function AvatarUploadBlock({ props }: BlockProps) {
 				onChange={(next) => field.setValue(next)}
 				onUpload={onUpload}
 				resolveUrl={resolveUrl}
+				onChooseFile={onChooseFile}
 				size={readAvatarSize(props.avatarSize)}
 				initials={typeof props.initials === 'string' ? props.initials : undefined}
 				fallbackName={typeof props.fallbackName === 'string' ? props.fallbackName : undefined}

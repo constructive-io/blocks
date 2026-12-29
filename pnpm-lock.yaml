@@ -289,6 +289,9 @@ importers:
       '@base-ui/react':
         specifier: ^1.0.0
         version: 1.6.0(@types/react@19.3.0)(react-dom@19.3.0(react@19.3.0))(react@19.3.0)
+      '@constructive-io/data':
+        specifier: workspace:*
+        version: link:../data
       '@constructive-io/ui':
         specifier: workspace:*
         version: link:../ui
@@ -307,6 +310,9 @@ importers:
       blocks-schema:
         specifier: workspace:^
         version: link:../blocks-schema/dist
+      graphql:
+        specifier: ^16.9.0
+        version: 16.13.0
       jsdom:
         specifier: ^26.1.0
         version: 26.1.0

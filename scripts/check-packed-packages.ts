@@ -568,6 +568,8 @@ async function checkPackedDocumentPackages(): Promise<void> {
           'meta-to-blocks': `file:${metaTarball}`,
           'flow-to-blocks': `file:${flowTarball}`,
           '@constructive-io/blocks-ui': `file:${blocksUiTarball}`,
+          // Optional peer of the subpath-only @constructive-io/blocks-ui/connected.
+          '@constructive-io/data': `file:${dataTarball}`,
           '@constructive-io/ui': `file:${uiTarball}`,
           react: '^19.0.0',
           'react-dom': '^19.0.0'
@@ -741,6 +743,19 @@ const formMarkup = renderToStaticMarkup(
 assert.match(formMarkup, /<input/);
 assert.match(formMarkup, /Email/);
 assert.doesNotMatch(formMarkup, /Unknown node/i);
+
+// The opt-in connected entry must provide the same context the root entry reads, in both formats.
+const esmPair = [await import('@constructive-io/blocks-ui'), await import('@constructive-io/blocks-ui/connected')] as const;
+const cjsPair = [require('@constructive-io/blocks-ui'), require('@constructive-io/blocks-ui/connected')] as const;
+for (const [root, connected] of [esmPair, cjsPair]) {
+  const Probe = () => root.useUserDirectory()?.table ?? 'no directory';
+  assert.equal(
+    renderToStaticMarkup(
+      createElement(connected.ConstructiveUserDirectoryProvider, { table: 'org_members', children: createElement(Probe) })
+    ),
+    'org_members'
+  );
+}
 console.log('Packed document packages resolved from root entry points and deep imports.');
 `
   );

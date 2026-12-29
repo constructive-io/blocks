@@ -106,6 +106,7 @@ export {
 	putResponseOf,
 	abortError,
 	isAbortError,
+	isSignedStorageUrl,
 	createStorageUploadSender,
 	putStorageFile,
 	transferStorageFile,
@@ -131,6 +132,7 @@ export type {
 	ListStorageBucketsInput,
 	ListStorageObjectsInput,
 	UploadStorageObjectInput,
+	StorageImageUrlOptions,
 	StorageTransport,
 } from './storage-transport';
 export type { PlatformTableCategory, TableRole, TableRoles } from './system-tables';
