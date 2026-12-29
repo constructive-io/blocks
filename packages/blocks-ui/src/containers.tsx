@@ -102,9 +102,10 @@ export function PageBlock({ props, children }: BlockProps) {
  * never inspects values itself.
  */
 export function FormBlock({ node, props, children }: BlockProps) {
-	const { onAction } = useRenderer();
+	const { onAction, errors } = useRenderer();
 	const submitLabel = text(props, 'submitLabel') ?? (props.mode === 'update' ? 'Save' : 'Submit');
 	const hideSubmit = props.hideSubmit === true;
+	const formError = errors._form;
 
 	return (
 		<form
@@ -112,10 +113,16 @@ export function FormBlock({ node, props, children }: BlockProps) {
 			noValidate
 			onSubmit={(event) => {
 				event.preventDefault();
+				if (props.disabled) return;
 				onAction?.(node.actions?.submit ?? { type: 'handler', handler: 'submit' }, 'submit');
 			}}
 		>
 			{children}
+			{formError && (
+				<p role="alert" className="text-xs font-medium text-destructive">
+					{formError}
+				</p>
+			)}
 			{!hideSubmit && (
 				<div className="flex gap-2">
 					<Button
