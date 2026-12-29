@@ -24,6 +24,7 @@ function useColorFieldProps(props: UINodeProps) {
 	const channels = getFieldBindings(props) !== undefined;
 	return {
 		field,
+		channels,
 		shared: {
 			id: field.id,
 			name: field.name,
@@ -56,14 +57,16 @@ export function ColorPickerBlock({ props }: BlockProps) {
 }
 
 export function ColorTokenFieldBlock({ props }: BlockProps) {
-	const { field, shared } = useColorFieldProps(props);
+	const { field, channels, shared } = useColorFieldProps(props);
+	const variant = readOneOf(props.variant, ['tokens', 'input', 'swatches']) ?? 'tokens';
 	const tones = Array.isArray(props.tones) ? props.tones.filter(isColorTone) : [];
 
 	return (
 		<FieldShell props={props} id={field.id} error={field.error}>
 			<ColorTokenField
 				{...shared}
-				variant={readOneOf(props.variant, ['tokens', 'input', 'swatches']) ?? 'tokens'}
+				// A token is a name with no channels to store.
+				variant={channels && variant === 'tokens' ? 'input' : variant}
 				{...(tones.length > 0 ? { tones } : {})}
 			/>
 		</FieldShell>

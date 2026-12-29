@@ -218,7 +218,7 @@ missing from the new value is written as `null`.
 
 | Node | Parts |
 |---|---|
-| `ColorPicker`, `ColorTokenField` | `r`, `g`, `b` (0-255) and optional `a` (0-1), stored as numbers instead of hex |
+| `ColorPicker`, `ColorTokenField` | `r`, `g`, `b` (0-255) and optional `a` (0-1), stored as numbers instead of hex. A bound `ColorTokenField` shows the `input` variant in place of `tokens`, since a token name has no channels |
 | `TermsOfServiceField` | `accepted`, `acceptedAt`, `version` |
 | `ColorThemePickerField` | `preset`, `mode`, `primary`, `accent`, `neutral`, `radius` |
 | `FullNameField` | `prefix`, `firstName`, `middleName`, `lastName` |
