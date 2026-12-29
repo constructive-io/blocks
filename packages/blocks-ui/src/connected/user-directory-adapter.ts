@@ -85,6 +85,7 @@ function findColumn(model: TableModel, name: string): ColumnModel | undefined {
 	const readable = model.columns.filter((column) => column.readable);
 	return (
 		readable.find((column) => column.name === name) ??
+		readable.find((column) => column.columnName === name) ??
 		readable.find((column) => column.name === pgFieldToCamelCase(name))
 	);
 }

@@ -191,6 +191,7 @@ function buildColumn(field: MetaschemaField, ctx: ColumnsContext, sorts: ReturnT
 	const encoding = field.type.encoding;
 	return {
 		name: field.name,
+		...(field.columnName ? { columnName: field.columnName } : {}),
 		description: field.description ?? null,
 		value: {
 			kind,
