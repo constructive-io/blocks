@@ -5,7 +5,7 @@ import { Check } from 'lucide-react';
 
 import { useControllableState } from '../../lib/use-controllable-state';
 import { cn } from '../../lib/utils';
-import { ColorPickerField } from '../color-fields';
+import { ColorPickerField } from '../color-fields/color-picker-field';
 import { SegmentedControl } from '../form-fields';
 import {
 	completeFormTheme,
