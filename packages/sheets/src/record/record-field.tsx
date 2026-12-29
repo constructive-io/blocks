@@ -449,6 +449,7 @@ export function RecordField(props: RecordFieldProps) {
 				actionRef={editButtonRef}
 				describedBy={notes}
 				onOpen={openEditor}
+				pickerAction={cardButton}
 				onRemove={async (next) => {
 					if (await props.onSave(next, false)) props.onInvalidate();
 				}}

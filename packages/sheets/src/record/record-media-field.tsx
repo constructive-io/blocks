@@ -13,7 +13,7 @@ import { pendingWriteKey, usePendingFileWrite } from '../uploads/pending-file-wr
 import { fileLabel, formatFileSize, storedFilesOf, type StoredFile } from '../utils/file.utils';
 
 export function RecordMediaField({
-	column, table, recordId, label, value, multiple, readOnly, saving, emptyText, actionRef, describedBy, onOpen, onRemove,
+	column, table, recordId, label, value, multiple, readOnly, saving, emptyText, actionRef, describedBy, onOpen, pickerAction, onRemove,
 }: {
 	column: ColumnModel;
 	table: TableModel;
@@ -27,6 +27,7 @@ export function RecordMediaField({
 	actionRef: React.Ref<HTMLButtonElement>;
 	describedBy?: string;
 	onOpen: () => void;
+	pickerAction?: React.ReactNode;
 	onRemove: (next: unknown) => void;
 }) {
 	const media = useColumnMediaResolver(table, column);
@@ -99,6 +100,7 @@ export function RecordMediaField({
 				) : <p className='text-muted-foreground flex-1 text-sm'>{emptyText}</p>}
 				<div className='flex shrink-0 items-center gap-1'>
 					{action}
+					{pickerAction}
 					{entry ? removeButton(entry.file, entry.index) : null}
 				</div>
 			</div>
@@ -123,6 +125,7 @@ export function RecordMediaField({
 						</>
 					) : null}
 					{action}
+					{pickerAction}
 				</div>
 			</div>
 			{entries.length ? (
