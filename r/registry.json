@@ -7840,6 +7840,11 @@
           "type": "registry:component"
         },
         {
+          "path": "registry/constructive/blocks/sheets/record/record-display-options.tsx",
+          "target": "@ui/sheets/record/record-display-options.tsx",
+          "type": "registry:component"
+        },
+        {
           "path": "registry/constructive/blocks/sheets/record/record-field.tsx",
           "target": "@ui/sheets/record/record-field.tsx",
           "type": "registry:component"
