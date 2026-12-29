@@ -21,6 +21,7 @@ const packages = [
   'flow-to-blocks',
   '@constructive-io/blocks-ui',
   '@constructive-io/forms-markdown',
+  '@constructive-io/forms-postgis',
   '@constructive-io/latex'
 ];
 

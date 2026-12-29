@@ -250,6 +250,21 @@ export default function DocumentsPage() {
       </DocSection>
 
       <DocSection
+        description="Edit PostGIS geometry and geography columns or bound coordinates, and preview GeoJSON files in cell, card, and full slots."
+        id="postgis"
+        title="PostGIS and GeoJSON"
+      >
+        <ApplicationBlockShowcasePreview
+          block={{
+            title: 'PostGIS and GeoJSON',
+            previewHeight: 960,
+            previewDescription: '',
+          }}
+          previewPath={withBase('/blocks/documents/postgis/')}
+        />
+      </DocSection>
+
+      <DocSection
         description="Four packages, each replaceable: the document format, a JSON Schema converter, the renderer, and the default widget registry."
         id="installation"
         title="Installation"
