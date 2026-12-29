@@ -193,6 +193,81 @@ describe('Sheets renderRecordDrawer with CardStackProvider', () => {
 		expect(onRecordOpenChange).toHaveBeenLastCalledWith(null);
 	});
 
+	it('edits only the selected polygon part and persists the overview draft on its own Save', async () => {
+		const first = [[[0, 0], [1, 0], [1, 1], [0, 0]]];
+		const second = [[[2, 2], [3, 2], [3, 3], [2, 2]]];
+		const third = [[[4, 4], [5, 4], [5, 5], [4, 4]]];
+		const edited = [[[2, 2], [3, 2], [3, 4], [2, 2]]];
+		const original = { type: 'MultiPolygon', coordinates: [first, second, third] };
+		const row = backend.rows.StructuredKind[0]!;
+		row.anyShape = { __typename: 'GeometryMultiPolygon', geojson: original, srid: 4326 };
+		const config: SheetsConfig = {
+			endpoint: 'http://test.local/graphql',
+			execute: backend.execute,
+			auth: { mode: 'embedded', getToken: () => 'test-token' },
+			map: { tiles: 'off' },
+		};
+		const handleRef = createRef<SheetsHandle>();
+		await act(async () => root.render(
+			<CardStackProvider>
+				<SheetsProvider config={config}>
+					<Sheets ref={handleRef} tableName='StructuredKind' renderRecordDrawer={renderCardStackRecordDrawer()} />
+				</SheetsProvider>
+				<CardStackViewport />
+			</CardStackProvider>,
+		));
+
+		const cards = () => Array.from(document.querySelectorAll<HTMLElement>('[data-slot="sheets-map-stack-card"]'));
+		const button = (card: HTMLElement, name: string) => Array.from(card.querySelectorAll('button'))
+			.find((element) => (element.getAttribute('aria-label') ?? element.textContent?.trim()) === name)!;
+		const replaceText = async (card: HTMLElement, value: string) => act(async () => {
+			const input = card.querySelector<HTMLTextAreaElement>('textarea[aria-label="GeoJSON"]')!;
+			Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value')!.set!.call(input, value);
+			input.dispatchEvent(new Event('input', { bubbles: true }));
+		});
+		const readText = (card: HTMLElement) => JSON.parse(card.querySelector<HTMLTextAreaElement>('textarea[aria-label="GeoJSON"]')!.value);
+
+		await waitUntil(() => container.querySelector('[role="grid"]'), 'grid render');
+		await act(async () => handleRef.current?.openRecord(row.id as SheetsRowIdentifier));
+		const expand = await waitUntil(
+			() => document.querySelector<HTMLButtonElement>('button[aria-label="Open Any shape in map card"]'),
+			'geometry card button',
+		);
+		const record = expand.closest('[data-slot="sheets-record-stack-card"]');
+		await act(async () => expand.click());
+		const overview = await waitUntil(() => cards()[0], 'overview card');
+		expect(overview.textContent).toContain('3 vertices · 1 ring');
+		await act(async () => button(overview, 'Part 2').click());
+		const part = await waitUntil(() => cards()[1], 'part card');
+		expect(record?.isConnected).toBe(true);
+		expect(overview.isConnected).toBe(true);
+		expect(readText(part)).toEqual({ type: 'Polygon', coordinates: second });
+
+		await replaceText(part, '{"type":"Point","coordinates":[2,2]}');
+		expect(part.querySelector('[role="alert"]')?.textContent).toContain('expects Polygon');
+		expect(button(part, 'Save').getAttribute('aria-disabled')).toBe('true');
+		await replaceText(part, JSON.stringify({ type: 'Polygon', coordinates: edited }));
+		await act(async () => button(part, 'Save').click());
+		await waitUntil(() => !part.isConnected, 'part card dismissed');
+		expect(readText(overview)).toEqual({ type: 'MultiPolygon', coordinates: [first, edited, third] });
+		expect(row.anyShape).toMatchObject({ geojson: original });
+
+		await act(async () => button(overview, 'Add part').click());
+		const added = await waitUntil(() => cards()[1], 'new part card');
+		expect(button(added, 'Save').getAttribute('aria-disabled')).toBe('true');
+		await act(async () => button(added, 'Cancel').click());
+		await waitUntil(() => !added.isConnected, 'new part canceled');
+		expect(readText(overview)).toEqual({ type: 'MultiPolygon', coordinates: [first, edited, third] });
+
+		await act(async () => button(overview, 'Remove Part 1').click());
+		const expected = { type: 'MultiPolygon', coordinates: [edited, third] };
+		expect(readText(overview)).toEqual(expected);
+		await act(async () => button(overview, 'Save').click());
+		await waitUntil(() => !overview.isConnected, 'overview saved');
+		expect(backend.rows.StructuredKind[0]!.anyShape).toMatchObject({ geojson: expected });
+		expect(record?.isConnected).toBe(true);
+	});
+
 	it('opens a native point in a second card and saves it back to the same record', async () => {
 		const config: SheetsConfig = {
 			endpoint: 'http://test.local/graphql',

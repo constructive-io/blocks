@@ -1,5 +1,5 @@
-import React, { useCallback, useContext, useLayoutEffect, useRef, useState } from 'react';
-import { AlertCircle, FileText, Map, Maximize2 } from 'lucide-react';
+import React, { useCallback, useContext, useId, useLayoutEffect, useRef, useState } from 'react';
+import { AlertCircle, ChevronRight, FileText, Map, Maximize2, Plus, Trash2 } from 'lucide-react';
 
 import { Button } from '@constructive-io/ui/button';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@constructive-io/ui/tabs';
@@ -15,6 +15,7 @@ import {
 	parseGeometryValue,
 	prettyGeoJson,
 	wktToGeojson,
+	type GeoJSONGeometry,
 	type GeometryValue,
 } from '../../utils/geometry-format';
 import { MapPicker } from '../../utils/map-picker';
@@ -48,11 +49,41 @@ interface GeometryEditorProps {
 	readOnly?: boolean;
 	initialTextDraft?: GeometryTextDraft;
 	onExpandToCard?: (draftValue: unknown, textDraft?: GeometryTextDraft) => void;
+	onEditPart?: (part: GeometryPartEditor) => void;
+	requireGeometry?: boolean;
 }
 
 type TextFormat = 'json' | 'wkt';
 type GeometryTab = 'map' | TextFormat;
 export type GeometryTextDraft = { format: TextFormat; text: string };
+
+export interface GeometryPartEditor {
+	index: number;
+	value?: GeometryValue;
+	expectedType?: 'Polygon' | 'LineString';
+	srid: number;
+	commit: (value: GeoJSONGeometry) => boolean;
+}
+
+function multipartGeometry(geometry: GeoJSONGeometry | undefined, expectedType?: string) {
+	if (geometry) {
+		if (geometry.type === 'MultiPolygon' || geometry.type === 'GeometryCollection') return geometry;
+		if (geometry.type === 'MultiLineString') return { type: geometry.type, coordinates: geometry.coordinates } as const;
+		return undefined;
+	}
+	if (expectedType === 'MultiPolygon' || expectedType === 'MultiLineString') return { type: expectedType, coordinates: [] } as const;
+	if (expectedType === 'GeometryCollection') return { type: expectedType, geometries: [] } as const;
+}
+
+function describePart(part: GeoJSONGeometry, collection: boolean) {
+	if (collection) return shapeKindName(part.type);
+	const count = (n: number, singular: string, plural: string) => `${n} ${n === 1 ? singular : plural}`;
+	if (part.type === 'LineString') return count(part.coordinates.length, 'vertex', 'vertices');
+	if (part.type === 'Polygon') {
+		const vertices = part.coordinates.reduce((total, ring) => total + Math.max(0, ring.length - 1), 0);
+		return `${count(vertices, 'vertex', 'vertices')} · ${count(part.coordinates.length, 'ring', 'rings')}`;
+	}
+}
 
 const SWITCH_TRACK = 'h-7 p-0.5';
 const SWITCH_TAB =
@@ -96,8 +127,11 @@ export function GeometryEditor({
 	readOnly = false,
 	initialTextDraft,
 	onExpandToCard,
+	onEditPart,
+	requireGeometry,
 }: GeometryEditorProps) {
 	const inCard = variant === 'card';
+	const editorId = useId();
 	const mapSettings = useMapSettings();
 	const [geometry, setGeometry] = useState(() => parseGeometryValue(value) ?? undefined);
 	const [srid, setSrid] = useState(() => geometry?.srid ?? defaultSrid);
@@ -114,6 +148,81 @@ export function GeometryEditor({
 	const activeTab = tab === 'map' && !showMap ? 'json' : tab;
 	const [mapVisited, setMapVisited] = useState(activeTab === 'map');
 	const [mapVersion, setMapVersion] = useState(0);
+	const [highlightedPart, setHighlightedPart] = useState<number>();
+	const overview = inCard && onEditPart ? multipartGeometry(geometry?.geojson, expectedType) : undefined;
+	const parts: readonly GeoJSONGeometry[] = overview?.type === 'GeometryCollection' ? overview.geometries
+		: overview?.type === 'MultiPolygon' ? overview.coordinates.map((coordinates) => ({ type: 'Polygon', coordinates }))
+		: overview?.type === 'MultiLineString' ? overview.coordinates.map((coordinates) => ({ type: 'LineString', coordinates }))
+		: [];
+
+	function writeParts(next: GeoJSONGeometry[]) {
+		if (!overview || readOnly) return false;
+		let geojson: GeoJSONGeometry;
+		if (overview.type === 'GeometryCollection') {
+			geojson = { type: overview.type, geometries: next };
+		} else if (overview.type === 'MultiPolygon') {
+			geojson = { type: overview.type, coordinates: next.flatMap((part) => part.type === 'Polygon' ? [part.coordinates] : []) };
+		} else {
+			geojson = { type: overview.type, coordinates: next.flatMap((part) => part.type === 'LineString' ? [part.coordinates] : []) };
+		}
+		onDraftChange?.();
+		setGeometry({ geojson, srid });
+		setTextDraft(null);
+		setMapError(null);
+		setHighlightedPart(undefined);
+		return true;
+	}
+
+	function editPart(index: number) {
+		if (!overview || !onEditPart) return;
+		const part = parts[index];
+		const kind = overview.type === 'MultiPolygon' ? 'Polygon' : overview.type === 'MultiLineString' ? 'LineString' : undefined;
+		onEditPart({
+			index,
+			value: part ? { geojson: part, srid } : undefined,
+			expectedType: kind,
+			srid,
+			commit: (value) => {
+				if (kind && kind !== value.type) return false;
+				const next = parts.slice();
+				next[index] = value;
+				return writeParts(next);
+			},
+		});
+	}
+
+	function partsList() {
+		if (!overview) return null;
+		return (
+			<section aria-label='Geometry parts' className='shrink-0 rounded-lg border'>
+				<div className='flex items-center justify-between gap-2 px-2.5 py-1.5'>
+					<h3 className='text-sm font-medium'>Parts <span className='text-muted-foreground font-normal'>{parts.length}</span></h3>
+					{!readOnly && <Button type='button' size='xs' variant='outline' onClick={() => editPart(parts.length)}>
+						<Plus aria-hidden /> Add part
+					</Button>}
+				</div>
+				{parts.length === 0 ? <p className='text-muted-foreground border-t px-2.5 py-2 text-xs'>No parts yet.</p> : (
+					<ol className='max-h-40 overflow-y-auto border-t'>
+						{parts.map((part, index) => (
+							<li key={index} className={cn('flex items-center gap-1 border-b px-1 last:border-b-0', highlightedPart === index && 'bg-accent')}
+								onMouseEnter={() => setHighlightedPart(index)} onMouseLeave={() => setHighlightedPart(undefined)}>
+								<Button type='button' size='xs' variant='ghost' aria-label={`Part ${index + 1}`} className='flex h-9 min-w-0 flex-1 justify-start gap-3'
+									onFocus={() => setHighlightedPart(index)} onBlur={() => setHighlightedPart(undefined)} onClick={() => editPart(index)}>
+									<span className='shrink-0'>Part {index + 1}</span>
+									<span className='text-muted-foreground truncate font-normal'>{describePart(part, overview.type === 'GeometryCollection')}</span>
+									<ChevronRight aria-hidden className='text-muted-foreground ms-auto' />
+								</Button>
+								{!readOnly && <Button type='button' size='icon-xs' variant='ghost' aria-label={`Remove Part ${index + 1}`}
+									onClick={() => writeParts(parts.filter((_, partIndex) => index !== partIndex))}>
+									<Trash2 aria-hidden />
+								</Button>}
+							</li>
+						))}
+					</ol>
+				)}
+			</section>
+		);
+	}
 
 	const handleMapUnavailable = useCallback((error: unknown) => {
 		sheetsLogger().warn('The map editor could not load; editing the shape as GeoJSON.', error);
@@ -144,14 +253,17 @@ export function GeometryEditor({
 	const typeError = expectedType && actualType && actualType !== expectedType
 		? `Column expects ${expectedType} but got ${actualType}.`
 		: undefined;
-	const validationError = textDraft?.error ?? mapError ?? typeError;
+	const partSridError = requireGeometry && srid !== defaultSrid ? `This part must use SRID ${defaultSrid}.` : undefined;
+	const validationError = textDraft?.error ?? mapError ?? typeError ?? partSridError;
+	const missingPart = requireGeometry && (!geometry || (expectedType && 'coordinates' in geometry.geojson && !geometry.geojson.coordinates.length));
+	const saveBlockedReason = validationError ?? (missingPart ? 'Draw or enter a geometry for this part.' : undefined);
 
 	function serializeDraft(includeDefaultSrid = false) {
 		return geometry ? JSON.stringify(geojsonInput({ ...geometry, srid }, includeDefaultSrid)) : '';
 	}
 
 	function save() {
-		if (!readOnly && !validationError) onFinishedEditing(serializeDraft());
+		if (!readOnly && !saveBlockedReason) onFinishedEditing(serializeDraft());
 	}
 
 	function handleEditorKeyDown(event: React.KeyboardEvent) {
@@ -188,7 +300,7 @@ export function GeometryEditor({
 					</p>
 				)}
 				<Textarea
-					id={`geometry-${format}`}
+					id={inCard ? `${editorId}-${format}` : `geometry-${format}`}
 					aria-label={isJson ? 'GeoJSON' : 'WKT'}
 					value={textDraft?.format === format ? textDraft.text : preview}
 					onChange={(event) => changeText(event.target.value, format)}
@@ -236,6 +348,7 @@ export function GeometryEditor({
 						</div>
 					</EditorHeader>
 					<div ref={contentRef} className={cn('min-h-0 flex-1 overflow-y-auto border-t', inCard && 'flex flex-col')} style={{ maxHeight: inCard ? undefined : scrollBudget }}>
+						{!showMap && overview && <div className='px-3 pt-3'>{partsList()}</div>}
 						{showMap && mapVisited && mapSettings.tiles && (
 							<TabsContent value='map' keepMounted className={cn('mt-0 p-3', inCard && activeTab === 'map' && 'flex min-h-0 flex-col')}>
 								<MapLoadBoundary onUnavailable={handleMapUnavailable}>
@@ -258,8 +371,10 @@ export function GeometryEditor({
 										placeholder='Search for a location or click on the map...'
 										tiles={mapSettings.tiles}
 										placeSearch={mapSettings.placeSearch}
+										overview={overview ? { highlightedPart, onHighlightPart: setHighlightedPart, onEditPart: editPart } : undefined}
 									/>
 								</MapLoadBoundary>
+								{overview && <div className='mt-3'>{partsList()}</div>}
 							</TabsContent>
 						)}
 						{textPanel('json')}
@@ -276,8 +391,8 @@ export function GeometryEditor({
 						onSave={readOnly ? undefined : save}
 						onCancel={inCard ? () => onFinishedEditing() : undefined}
 						saveShortcut={`${modifierKeyLabel()} Enter`}
-						saveBlockedReason={validationError}
-						clear={readOnly ? undefined : editorClear(nullable, () => onFinishedEditing(null))}
+						saveBlockedReason={saveBlockedReason}
+						clear={readOnly || requireGeometry ? undefined : editorClear(nullable, () => onFinishedEditing(null))}
 					/>
 				</Tabs>
 			</div>
