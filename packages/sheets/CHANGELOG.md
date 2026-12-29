@@ -3,6 +3,21 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+# [0.21.0](https://github.com/constructive-io/blocks/compare/@constructive-io/sheets@0.20.0...@constructive-io/sheets@0.21.0) (2026-12-29)
+
+
+### Features
+
+* **sheets,ui:** add external link, media grid/inspector, and side-by-side peeking to File Picker ([#137](https://github.com/constructive-io/blocks/issues/137)) ([c017d48](https://github.com/constructive-io/blocks/commit/c017d4895918d7e62e0f444891f1abb88f3e57ee))
+* **sheets,ui:** standardize 440px record cards, add drag-drop previews, and stack external link card ([#140](https://github.com/constructive-io/blocks/issues/140)) ([dbbb7dc](https://github.com/constructive-io/blocks/commit/dbbb7dc5524aea161cd1e6f0e6ea3a47566f7b44))
+* **sheets:** add CardStack File Picker card and cell drag-drop ([#134](https://github.com/constructive-io/blocks/issues/134)) ([9bd4f40](https://github.com/constructive-io/blocks/commit/9bd4f4088124381ffd435c8092c3cc4cf5e5145f))
+* **sheets:** add images array gallery and typed array editing ([#135](https://github.com/constructive-io/blocks/issues/135)) ([dbfd664](https://github.com/constructive-io/blocks/commit/dbfd664fafd52b8f621be2f62afd14e2548948ca))
+* **sheets:** add MultiPolygon part drill-down stacked cards ([#133](https://github.com/constructive-io/blocks/issues/133)) ([58ebafa](https://github.com/constructive-io/blocks/commit/58ebafa0420842b98f39cbc43ad45a1f6e1d7c11))
+
+
+
+
+
 # [0.20.0](https://github.com/constructive-io/blocks/compare/@constructive-io/sheets@0.19.0...@constructive-io/sheets@0.20.0) (2026-12-28)
 
 

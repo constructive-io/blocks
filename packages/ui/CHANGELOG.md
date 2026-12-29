@@ -3,6 +3,25 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+# [0.24.0](https://github.com/constructive-io/blocks/compare/@constructive-io/ui@0.23.0...@constructive-io/ui@0.24.0) (2026-12-29)
+
+
+### Bug Fixes
+
+* **ui:** increase default and small button heights ([#136](https://github.com/constructive-io/blocks/issues/136)) ([8835a17](https://github.com/constructive-io/blocks/commit/8835a17e3542c5497318ea1e5070bea5ddd820d3))
+
+
+### Features
+
+* **sheets,ui:** add external link, media grid/inspector, and side-by-side peeking to File Picker ([#137](https://github.com/constructive-io/blocks/issues/137)) ([c017d48](https://github.com/constructive-io/blocks/commit/c017d4895918d7e62e0f444891f1abb88f3e57ee))
+* **sheets,ui:** standardize 440px record cards, add drag-drop previews, and stack external link card ([#140](https://github.com/constructive-io/blocks/issues/140)) ([dbbb7dc](https://github.com/constructive-io/blocks/commit/dbbb7dc5524aea161cd1e6f0e6ea3a47566f7b44))
+* **sheets:** add CardStack File Picker card and cell drag-drop ([#134](https://github.com/constructive-io/blocks/issues/134)) ([9bd4f40](https://github.com/constructive-io/blocks/commit/9bd4f4088124381ffd435c8092c3cc4cf5e5145f))
+* **ui:** add side-by-side Options and Integrations CardStack components ([#138](https://github.com/constructive-io/blocks/issues/138)) ([8f2a321](https://github.com/constructive-io/blocks/commit/8f2a321ac0a19fa5412e515f290faa74130c904b))
+
+
+
+
+
 # [0.23.0](https://github.com/constructive-io/blocks/compare/@constructive-io/ui@0.22.0...@constructive-io/ui@0.23.0) (2026-12-28)
 
 

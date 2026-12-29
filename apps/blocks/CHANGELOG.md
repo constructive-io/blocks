@@ -3,6 +3,17 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+## [0.11.4](https://github.com/constructive-io/blocks/compare/blocks@0.11.3...blocks@0.11.4) (2026-12-29)
+
+
+### Bug Fixes
+
+* **ui:** increase default and small button heights ([#136](https://github.com/constructive-io/blocks/issues/136)) ([8835a17](https://github.com/constructive-io/blocks/commit/8835a17e3542c5497318ea1e5070bea5ddd820d3))
+
+
+
+
+
 ## [0.11.3](https://github.com/constructive-io/blocks/compare/blocks@0.11.2...blocks@0.11.3) (2026-12-28)
 
 **Note:** Version bump only for package blocks
