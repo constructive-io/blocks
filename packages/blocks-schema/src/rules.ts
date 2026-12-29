@@ -966,25 +966,35 @@ function matchesChangedPath(dep: string, changedSet: Set<string>): boolean {
 	return false;
 }
 
-/** Bring the `computed` fields of every repeater item up to date with the item and the form around it. */
-function computeRepeaterItems(
-	root: UINode,
+/** Update every repeater item with `update`; returns the names of the repeaters that changed. */
+function updateRepeaterItems(
+	repeaters: UINode[],
 	values: Record<string, unknown>,
-	fallbackScope?: Record<string, unknown>,
-): void {
-	for (const node of walkFieldNodes(root)) {
-		const { name } = node.props;
-		if (node.type !== 'RepeaterGroup' || typeof name !== 'string' || !Array.isArray(values[name])) continue;
+	scope: () => Record<string, unknown> | undefined,
+	update: (itemRoot: UINode, item: Record<string, unknown>, itemScope: FallbackScope) => Record<string, unknown>,
+): string[] {
+	const changed: string[] = [];
+	for (const node of repeaters) {
+		const name = node.props.name as string;
+		if (!Array.isArray(values[name])) continue;
 		const itemRoot = repeaterItemRoot(node);
-		let changed = false;
+		let moved = false;
 		const rows = readRepeaterRows(values[name]).map((row, index) => {
-			const next = computeInitialValues(itemRoot, row, (item) => repeaterItemScope(node, values, item, index, fallbackScope));
-			if (Object.keys(next).every((key) => valuesEqual(next[key], row[key]))) return row;
-			changed = true;
+			const next = update(itemRoot, row, (item) => repeaterItemScope(node, values, item, index, scope()));
+			const keys = new Set([...Object.keys(row), ...Object.keys(next)]);
+			if ([...keys].every((key) => valuesEqual(next[key], row[key]))) return row;
+			moved = true;
 			return next;
 		});
-		if (changed) values[name] = rows;
+		if (!moved) continue;
+		values[name] = rows;
+		changed.push(name);
 	}
+	return changed;
+}
+
+function repeaterNodes(root: UINode): UINode[] {
+	return [...walkFieldNodes(root)].filter((node) => node.type === 'RepeaterGroup' && typeof node.props.name === 'string');
 }
 
 /**
@@ -997,10 +1007,19 @@ export function computeInitialValues(
 ): Record<string, unknown> {
 	const next: Record<string, unknown> = { ...baseValues };
 	const scope = () => (typeof fallbackScope === 'function' ? fallbackScope(next) : fallbackScope);
-	runComputedPass(orderedComputedNodes(root), next, scope);
-	computeRepeaterItems(root, next, scope());
+	const computedNodes = orderedComputedNodes(root);
+	const repeaters = repeaterNodes(root);
+	runComputedPass(computedNodes, next, scope);
+	// Items read the form and the form can read items, so go around until both settle.
+	for (let pass = 0; pass < MAX_PASSES; pass++) {
+		if (updateRepeaterItems(repeaters, next, scope, computeInitialValues).length === 0) break;
+		if (runComputedPass(computedNodes, next, scope).length === 0) break;
+	}
 	return next;
 }
+
+/** Bounds rule propagation, so cyclic rules still end. */
+const MAX_PASSES = 8;
 
 /** What rules can read besides the form's own keys. A function gets the values as they change during one edit. */
 export type FallbackScope =
@@ -1038,7 +1057,7 @@ export function applyReactiveChanges(
 	changes: Record<string, unknown>,
 	options: ApplyReactiveRulesOptions = {},
 ): Record<string, unknown> {
-	const { fallbackScope, maxIterations = 8 } = options;
+	const { fallbackScope, maxIterations = MAX_PASSES } = options;
 	const next: Record<string, unknown> = { ...previousValues, ...changes };
 	const scope = () => (typeof fallbackScope === 'function' ? fallbackScope(next) : fallbackScope);
 
@@ -1049,6 +1068,8 @@ export function applyReactiveChanges(
 		}
 	}
 	const computedNodes = orderedComputedNodes(root);
+	const repeaters = repeaterNodes(root);
+	const derivedNames = [...computedNodes, ...repeaters].map((node) => node.props.name as string);
 
 	// A bound field writes all its keys, so most of them usually hold what they did before.
 	const changedSet = new Set<string>(
@@ -1106,26 +1127,25 @@ export function applyReactiveChanges(
 		}
 
 		// 2. Recompute derived fields to convergence; propagate any computed field that moved to a new value differing from previousValues.
-		if (computedNodes.length === 0) break;
+		if (derivedNames.length === 0) break;
 
 		const beforeWave = new Map<string, unknown>(
-			computedNodes.map((node) => {
-				const name = node.props.name as string;
-				return [name, next[name]];
-			}),
+			derivedNames.map((name) => [name, next[name]]),
 		);
 
 		let computedMoved = false;
 		for (let compPass = 0; compPass < maxIterations; compPass++) {
 			const computedChanged = runComputedPass(computedNodes, next, scope);
-			if (computedChanged.length === 0) break;
+			const itemsChanged = updateRepeaterItems(repeaters, next, scope, (itemRoot, item, itemScope) =>
+				applyReactiveChanges(itemRoot, item, {}, { fallbackScope: itemScope, maxIterations }),
+			);
+			if (computedChanged.length === 0 && itemsChanged.length === 0) break;
 			computedMoved = true;
 		}
 		if (!computedMoved) break;
 
 		let addedComputedChange = false;
-		for (const node of computedNodes) {
-			const name = node.props.name as string;
+		for (const name of derivedNames) {
 			if (!valuesEqual(beforeWave.get(name), next[name]) && !valuesEqual(previousValues[name], next[name])) {
 				changedSet.add(name);
 				addedComputedChange = true;
@@ -1134,7 +1154,6 @@ export function applyReactiveChanges(
 		if (!addedComputedChange) break;
 	}
 
-	computeRepeaterItems(root, next, scope());
 	return next;
 }
 

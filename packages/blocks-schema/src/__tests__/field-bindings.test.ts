@@ -7,6 +7,7 @@ import {
 	collectDefaultValues,
 	collectFieldConstraints,
 	collectFieldNames,
+	computeInitialValues,
 	parseNode,
 	readFieldValue,
 	writeFieldValue,
@@ -160,5 +161,20 @@ describe('rules on bound and repeated fields', () => {
 		]);
 		const items = [{ id: 1, sku: 'A', secret: 'x' }];
 		expect(buildSubmissionValues(page, { items }, { omitWhenHidden: true })).toEqual({ items: [{ id: 1, sku: 'A' }] });
+	});
+
+	it('settles form totals and item resets together when a form field changes item totals', () => {
+		const page = node('Page', {}, [
+			node('NumberInput', { name: 'rate' }),
+			node('NumberInput', { name: 'due', computed: { op: 'add', args: [{ fieldRef: 'items.0.total' }, 1] } }),
+			node('RepeaterGroup', { name: 'items' }, [
+				node('NumberInput', { name: 'qty' }),
+				node('NumberInput', { name: 'total', computed: { op: 'mul', args: [{ fieldRef: 'qty' }, { fieldRef: 'rate' }] } }),
+				node('Input', { name: 'approval', dependsOn: ['total'] }),
+			]),
+		]);
+		const loaded = computeInitialValues(page, { rate: 2, items: [{ qty: 3, approval: 'ok' }] });
+		expect(loaded).toEqual({ rate: 2, due: 7, items: [{ qty: 3, total: 6, approval: 'ok' }] });
+		expect(applyReactiveChanges(page, loaded, { rate: 5 })).toEqual({ rate: 5, due: 16, items: [{ qty: 3, total: 15 }] });
 	});
 });
