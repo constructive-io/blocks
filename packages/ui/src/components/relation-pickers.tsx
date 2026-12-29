@@ -361,16 +361,19 @@ export function useCursorPaginatedPicker({
 		[staticOptions, query],
 	);
 
+	const hasExplicitLocalLimit = queryParams?.first != null && queryParams.first > 0;
+
 	const results = React.useMemo(() => {
+		const staticSlice = hasExplicitLocalLimit ? filteredStatic.slice(0, localLimit) : filteredStatic;
 		if (onFetchPage || onSearch) {
-			return remoteItems ?? filteredStatic.slice(0, localLimit);
+			return remoteItems ?? staticSlice;
 		}
-		return filteredStatic.slice(0, localLimit);
-	}, [onFetchPage, onSearch, remoteItems, filteredStatic, localLimit]);
+		return staticSlice;
+	}, [onFetchPage, onSearch, remoteItems, filteredStatic, localLimit, hasExplicitLocalLimit]);
 
 	const hasNextPage = onFetchPage
 		? Boolean(pageInfo.hasNextPage)
-		: !onSearch && filteredStatic.length > localLimit;
+		: !onSearch && hasExplicitLocalLimit && filteredStatic.length > localLimit;
 
 	const totalCount = onFetchPage
 		? pageInfo.totalCount
