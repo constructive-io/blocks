@@ -136,7 +136,7 @@ function clearInlineFormatting(textarea: HTMLTextAreaElement, onChange: (v: stri
 		.replace(/\*\*(?=[^\s*])([^*]*?[^\s*])\*\*/g, '$1')
 		.replace(/(?<!\*)\*(?=[^\s*])([^*]*?[^\s*])\*(?!\*)/g, '$1')
 		.replace(/~~(?=[^\s~])([^~]*?[^\s~])~~/g, '$1')
-		.replace(/`([^`]+)`/g, '$1');
+		.replace(/(?<!`)`([^`]+)`(?!`)/g, '$1');
 
 	if (cleaned === target) return;
 	const next = text.substring(0, rangeStart) + cleaned + text.substring(rangeEnd);
