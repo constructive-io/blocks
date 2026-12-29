@@ -72,7 +72,7 @@ function IntegrationList({
 		} else if (card) {
 			card.push({
 				id: `integration-${provider.id}`,
-				title: `${connected.has(provider.id) ? 'Manage' : 'Connect'} ${provider.name}`,
+				title: provider.name,
 				description: provider.category ?? (connected.has(provider.id) ? 'Connected service' : 'Connect integration'),
 				icon: <IntegrationIconBadge provider={provider} bare />,
 				headerSize: 'lg',
@@ -114,7 +114,7 @@ function IntegrationList({
 					{Array.from(groups, ([category, group], index) => (
 						<div key={category}>
 							<h4 className="mb-1.5 text-xs font-medium text-muted-foreground" id={`${headingId}-${index}`}>{category}</h4>
-							<ul aria-labelledby={`${headingId}-${index}`} className="divide-y rounded-xl border">
+							<ul aria-labelledby={`${headingId}-${index}`} className="divide-y overflow-hidden rounded-xl border">
 								{group.map((provider) => {
 									const isConnected = connected.has(provider.id);
 									return (
@@ -122,7 +122,7 @@ function IntegrationList({
 											<Button
 												variant="ghost"
 												static
-												className="h-auto w-full min-w-0 justify-start gap-3 px-1 py-2.5 text-start first:rounded-xl"
+												className="h-auto w-full min-w-0 justify-start gap-3 rounded-none border-0 px-2.5 py-2.5 text-start before:rounded-none"
 												aria-label={`${isConnected ? 'Manage' : 'Add'} ${provider.name}`}
 												disabled={!card && !onConfigure}
 												onClick={() => configure(provider)}

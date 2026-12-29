@@ -102,7 +102,7 @@ export function UsersSettingsCard({
 			<section className="grid gap-2">
 				<h3 className="text-xs font-semibold tracking-wider text-muted-foreground uppercase">Members · {members.length}</h3>
 				{members.length > 0 ? (
-					<ul className="divide-y rounded-xl border">
+					<ul className="divide-y overflow-hidden rounded-xl border">
 						{members.map((member) => <MemberRow key={member.id} member={member} onRoleChange={onRoleChange} />)}
 					</ul>
 				) : <p className="rounded-xl border border-dashed p-4 text-sm text-muted-foreground">No members yet.</p>}
