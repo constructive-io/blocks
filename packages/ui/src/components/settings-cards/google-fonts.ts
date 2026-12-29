@@ -270,6 +270,93 @@ function extractCandidateUrls(snippet: string): string[] {
 	return urls;
 }
 
+function extractStaticWeightTuples(spec: string): { ital: 0 | 1; weight: number }[] | null {
+	const colonIndex = spec.indexOf(':');
+	if (colonIndex === -1) {
+		return [{ ital: 0, weight: 400 }];
+	}
+	const rawAxes = spec.slice(colonIndex + 1).trim();
+	const atIndex = rawAxes.indexOf('@');
+	if (atIndex === -1) return null;
+	const axes = rawAxes.slice(0, atIndex).trim();
+	const tuplesPart = rawAxes.slice(atIndex + 1).trim();
+	if (!tuplesPart || tuplesPart.includes('..')) return null;
+
+	if (axes === 'wght') {
+		const tuples: { ital: 0 | 1; weight: number }[] = [];
+		for (const entry of tuplesPart.split(';')) {
+			const weight = Number(entry.trim());
+			if (!Number.isInteger(weight) || weight < 1 || weight > 1000) return null;
+			tuples.push({ ital: 0, weight });
+		}
+		return tuples;
+	}
+
+	if (axes === 'ital,wght') {
+		const tuples: { ital: 0 | 1; weight: number }[] = [];
+		for (const entry of tuplesPart.split(';')) {
+			const parts = entry.split(',').map((part) => part.trim());
+			if (parts.length !== 2) return null;
+			const ital = Number(parts[0]);
+			const weight = Number(parts[1]);
+			if ((ital !== 0 && ital !== 1) || !Number.isInteger(weight) || weight < 1 || weight > 1000) return null;
+			tuples.push({ ital: ital as 0 | 1, weight });
+		}
+		return tuples;
+	}
+
+	return null;
+}
+
+function mergeFontSpec(
+	family: string,
+	current: Pick<ParsedGoogleFont, 'spec' | 'stylesCount'>,
+	next: Pick<ParsedGoogleFont, 'spec' | 'stylesCount'>,
+): Pick<ParsedGoogleFont, 'spec' | 'stylesCount'> {
+	if (current.spec === next.spec) {
+		return { spec: current.spec, stylesCount: Math.max(current.stylesCount, next.stylesCount) };
+	}
+
+	const currentTuples = extractStaticWeightTuples(current.spec);
+	const nextTuples = extractStaticWeightTuples(next.spec);
+	if (currentTuples && nextTuples) {
+		const seen = new Set<string>();
+		const merged = [...currentTuples, ...nextTuples]
+			.filter((entry) => {
+				const key = `${entry.ital},${entry.weight}`;
+				if (seen.has(key)) return false;
+				seen.add(key);
+				return true;
+			})
+			.sort((a, b) => (a.ital - b.ital) || (a.weight - b.weight));
+
+		if (
+			merged.length === 1 &&
+			merged[0].ital === 0 &&
+			merged[0].weight === 400 &&
+			!current.spec.includes(':') &&
+			!next.spec.includes(':')
+		) {
+			return { spec: encodeFamilyName(family), stylesCount: 1 };
+		}
+
+		const hasItalic = merged.some((entry) => entry.ital === 1);
+		const axisSpec = hasItalic
+			? `ital,wght@${merged.map((entry) => `${entry.ital},${entry.weight}`).join(';')}`
+			: `wght@${merged.map((entry) => String(entry.weight)).join(';')}`;
+
+		return {
+			spec: `${encodeFamilyName(family)}:${axisSpec}`,
+			stylesCount: merged.length,
+		};
+	}
+
+	if (next.stylesCount >= current.stylesCount || (next.spec.includes(':') && !current.spec.includes(':'))) {
+		return { spec: next.spec, stylesCount: next.stylesCount };
+	}
+	return { spec: current.spec, stylesCount: current.stylesCount };
+}
+
 function dedupeParsedFonts(fonts: readonly ParsedGoogleFont[]): ParsedGoogleFont[] {
 	const byKey = new Map<string, ParsedGoogleFont>();
 	for (const font of fonts) {
@@ -277,8 +364,13 @@ function dedupeParsedFonts(fonts: readonly ParsedGoogleFont[]): ParsedGoogleFont
 		const existing = byKey.get(key);
 		if (!existing) {
 			byKey.set(key, font);
-		} else if (font.stylesCount > existing.stylesCount || (font.spec.includes(':') && !existing.spec.includes(':'))) {
-			byKey.set(key, font);
+		} else {
+			const merged = mergeFontSpec(existing.family, existing, font);
+			byKey.set(key, {
+				family: existing.family,
+				spec: merged.spec,
+				stylesCount: merged.stylesCount,
+			});
 		}
 	}
 	return Array.from(byKey.values());
@@ -353,13 +445,12 @@ export function mergeGoogleFonts(
 			});
 		} else {
 			const current = result[existingIndex];
-			if (next.stylesCount > current.stylesCount || (next.spec.includes(':') && !current.spec.includes(':'))) {
-				result[existingIndex] = {
-					...current,
-					spec: next.spec,
-					stylesCount: next.stylesCount,
-				};
-			}
+			const merged = mergeFontSpec(current.family, current, next);
+			result[existingIndex] = {
+				...current,
+				spec: merged.spec,
+				stylesCount: merged.stylesCount,
+			};
 		}
 	}
 

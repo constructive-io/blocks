@@ -113,6 +113,25 @@ describe('mergeGoogleFonts & buildGoogleFontsStylesheetUrl', () => {
 			'https://fonts.googleapis.com/css2?family=Crimson+Text:wght@400;600&family=Vollkorn&display=swap',
 		);
 	});
+
+	it('merges additional weights and italic styles into an already-installed font', () => {
+		const existing = [
+			{ family: 'Roboto', spec: 'Roboto:wght@400', stylesCount: 1, enabled: true },
+		];
+		const withBold = mergeGoogleFonts(existing, [
+			{ family: 'Roboto', spec: 'Roboto:wght@700', stylesCount: 1 },
+		]);
+		expect(withBold).toEqual([
+			{ family: 'Roboto', spec: 'Roboto:wght@400;700', stylesCount: 2, enabled: true },
+		]);
+
+		const withItalic = mergeGoogleFonts(withBold, [
+			{ family: 'Roboto', spec: 'Roboto:ital,wght@1,400', stylesCount: 1 },
+		]);
+		expect(withItalic).toEqual([
+			{ family: 'Roboto', spec: 'Roboto:ital,wght@0,400;0,700;1,400', stylesCount: 3, enabled: true },
+		]);
+	});
 });
 
 describe('GoogleFontsIntegrationCard', () => {
