@@ -67,9 +67,10 @@ import {
 /** Native validation attributes the document already declares. */
 function inputConstraints(props: UINodeProps) {
 	const constraints = (props.constraints ?? {}) as UINodeConstraints;
+	const maxLength = typeof props.maxLength === 'number' ? props.maxLength : constraints.maxLength;
 	return {
 		...(constraints.minLength != null ? { minLength: constraints.minLength } : {}),
-		...(constraints.maxLength != null ? { maxLength: constraints.maxLength } : {}),
+		...(maxLength != null ? { maxLength } : {}),
 		...(constraints.pattern ? { pattern: constraints.pattern } : {}),
 	};
 }
