@@ -72,6 +72,7 @@ export interface MetaHasRelation {
 	isUnique?: boolean | null;
 	referencedBy?: MetaTableRef | null;
 	keys?: readonly (MetaField | null)[] | null;
+	remoteKeys?: readonly (MetaField | null)[] | null;
 }
 
 export interface MetaManyToManyRelation {

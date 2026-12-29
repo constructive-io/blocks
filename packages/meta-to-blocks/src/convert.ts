@@ -270,6 +270,7 @@ export function tableToDetailDocument(table: MetaTable, options: DetailOptions =
 		for (const relation of table.relations?.hasOne ?? []) {
 			const related = relation?.referencedBy?.name;
 			if (!related) continue;
+			const fkKeys = relation.remoteKeys?.length ? relation.remoteKeys : relation.keys;
 			children.push({
 				type: 'RelationList',
 				key: `${table.name}.${relation.fieldName ?? related}`,
@@ -277,8 +278,8 @@ export function tableToDetailDocument(table: MetaTable, options: DetailOptions =
 					label: titleize(relation.fieldName ?? related),
 					table: related,
 					relation: 'hasOne',
-					...(relation.keys?.length
-						? { foreignKey: relation.keys.map((key) => key?.name).filter(Boolean) }
+					...(fkKeys?.length
+						? { foreignKey: fkKeys.map((key) => key?.name).filter(Boolean) }
 						: {}),
 				},
 				children: [],
@@ -289,6 +290,7 @@ export function tableToDetailDocument(table: MetaTable, options: DetailOptions =
 		for (const relation of hasMany) {
 			const related = relation?.referencedBy?.name;
 			if (!related) continue;
+			const fkKeys = relation.remoteKeys?.length ? relation.remoteKeys : relation.keys;
 			children.push({
 				type: 'RelationList',
 				key: `${table.name}.${relation.fieldName ?? related}`,
@@ -296,8 +298,8 @@ export function tableToDetailDocument(table: MetaTable, options: DetailOptions =
 					label: titleize(relation.fieldName ?? related),
 					table: related,
 					relation: 'hasMany',
-					...(relation.keys?.length
-						? { foreignKey: relation.keys.map((key) => key?.name).filter(Boolean) }
+					...(fkKeys?.length
+						? { foreignKey: fkKeys.map((key) => key?.name).filter(Boolean) }
 						: {}),
 				},
 				children: [],
