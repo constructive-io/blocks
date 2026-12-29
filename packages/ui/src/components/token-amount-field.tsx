@@ -568,12 +568,14 @@ export function SwapPairField({
 	};
 
 	const handleFromSymbol = (symbol: string) => {
+		if (symbol === current.fromSymbol) return;
 		const nextFromToken = tokens.find((t) => t.symbol === symbol) ?? { symbol };
 		const nextTo = convert(current.fromAmount, nextFromToken, toToken);
 		setCurrent({ ...current, fromSymbol: symbol, toAmount: nextTo });
 	};
 
 	const handleToSymbol = (symbol: string) => {
+		if (symbol === current.toSymbol) return;
 		const nextToToken = tokens.find((t) => t.symbol === symbol) ?? { symbol };
 		const nextTo = convert(current.fromAmount, fromToken, nextToToken);
 		setCurrent({ ...current, toSymbol: symbol, toAmount: nextTo });
