@@ -287,6 +287,65 @@ export function getResponsiveCardOffset(
 }
 
 // =============================================================================
+// Device Layout
+// =============================================================================
+
+export type StackDevice = 'phone' | 'tablet' | 'desktop';
+
+/** Touch viewports up to this width (iPad Pro 12.9" landscape) lay out as a tablet */
+const TABLET_MAX_WIDTH = 1366;
+/** Below this width every viewport lays out as a tablet, whatever the pointer */
+const TABLET_BREAKPOINT = 1024;
+/** A touch viewport whose shorter side is below this is a phone; an iPad mini is 744 */
+const PHONE_MAX_SHORT_SIDE = 600;
+/** A card this many times wider than the default is a wide card (Files, File Picker) */
+const WIDE_CARD_RATIO = 1.5;
+
+export function getStackDevice({
+	width,
+	height,
+	coarsePointer,
+	breakpoint,
+}: {
+	width: number;
+	height: number;
+	coarsePointer: boolean;
+	breakpoint: number;
+}): StackDevice {
+	if (coarsePointer) {
+		if (Math.min(width, height) < PHONE_MAX_SHORT_SIDE) return 'phone';
+		if (width <= TABLET_MAX_WIDTH) return 'tablet';
+	}
+	if (width < breakpoint) return 'phone';
+	if (width < Math.max(breakpoint, TABLET_BREAKPOINT)) return 'tablet';
+	return 'desktop';
+}
+
+/**
+ * Tablet card width: regular cards take half the viewport, wide cards take all of it.
+ */
+export function getTabletCardWidth(
+	width: string | number | undefined,
+	defaultWidth: string | number,
+	viewportWidth: number,
+): number {
+	const base = parseWidthToPixels(defaultWidth) ?? 480;
+	const pixels = parseWidthToPixels(width ?? defaultWidth);
+	const isWide = pixels === undefined ? width !== undefined : pixels > base * WIDE_CARD_RATIO;
+	return isWide ? viewportWidth : Math.floor(viewportWidth / 2);
+}
+
+/**
+ * Tablet side-by-side offset: the top two cards sit next to each other when both fit,
+ * everything else stays under the top card.
+ */
+export function getTabletSplitOffset(cardIndex: number, widths: number[], viewportWidth: number): number {
+	const top = widths.length - 1;
+	if (cardIndex !== top - 1) return 0;
+	return widths[top]! + widths[cardIndex]! <= viewportWidth ? widths[top]! : 0;
+}
+
+// =============================================================================
 // Width Utilities
 // =============================================================================
 

@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from 'react';
 
 import type { MobileConfig } from './stack.types';
+import { getStackDevice, type StackDevice } from './stack-utils';
 
 // =============================================================================
 // Constants
@@ -21,6 +22,8 @@ export type UseStackResponsiveResult = {
 	isMobile: boolean;
 	/** Current viewport width */
 	viewportWidth: number;
+	/** Phone snaps cards to the viewport; tablet splits it in half; desktop keeps card widths */
+	device: StackDevice;
 	/** The breakpoint being used */
 	breakpoint: number;
 };
@@ -33,41 +36,44 @@ export function useStackResponsive(
 ): UseStackResponsiveResult {
 	const { breakpoint = DEFAULT_MOBILE_BREAKPOINT } = options;
 
-	// Initialize with SSR-safe defaults
-	const [state, setState] = useState<{ isMobile: boolean; viewportWidth: number }>(() => {
-		// During SSR, assume desktop
-		if (typeof window === 'undefined') {
-			return { isMobile: false, viewportWidth: 1024 };
-		}
+	const read = useCallback((): Omit<UseStackResponsiveResult, 'breakpoint'> => {
 		const width = window.innerWidth;
-		return { isMobile: width < breakpoint, viewportWidth: width };
-	});
+		const device = getStackDevice({
+			width,
+			height: window.innerHeight,
+			coarsePointer: window.matchMedia?.('(pointer: coarse)').matches ?? false,
+			breakpoint,
+		});
+		return { isMobile: device === 'phone', viewportWidth: width, device };
+	}, [breakpoint]);
+
+	// During SSR, assume desktop
+	const [state, setState] = useState(() =>
+		typeof window === 'undefined'
+			? { isMobile: false, viewportWidth: 1024, device: 'desktop' as StackDevice }
+			: read(),
+	);
 
 	const updateState = useCallback(() => {
-		const width = window.innerWidth;
-		setState((prev) => {
-			const isMobile = width < breakpoint;
-			if (prev.isMobile === isMobile && prev.viewportWidth === width) {
-				return prev;
-			}
-			return { isMobile, viewportWidth: width };
-		});
-	}, [breakpoint]);
+		const next = read();
+		setState((prev) =>
+			prev.viewportWidth === next.viewportWidth && prev.device === next.device ? prev : next,
+		);
+	}, [read]);
 
 	useEffect(() => {
 		// Update on mount (in case SSR assumption was wrong)
 		updateState();
 
-		// Listen for resize
 		window.addEventListener('resize', updateState);
-		return () => window.removeEventListener('resize', updateState);
+		window.addEventListener('orientationchange', updateState);
+		return () => {
+			window.removeEventListener('resize', updateState);
+			window.removeEventListener('orientationchange', updateState);
+		};
 	}, [updateState]);
 
-	return {
-		isMobile: state.isMobile,
-		viewportWidth: state.viewportWidth,
-		breakpoint,
-	};
+	return { ...state, breakpoint };
 }
 
 /**

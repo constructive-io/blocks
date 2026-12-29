@@ -442,7 +442,7 @@ export function MapPicker({
 	}, []);
 
 	return (
-		<div className={cn('relative w-full', height === 'full' && 'flex min-h-0 flex-1 flex-col', className)}>
+		<div className={cn('relative w-full', height === 'full' && 'flex flex-1 flex-col', className)}>
 			{showSearch ? (
 				<div className='relative mb-2'>
 					<InputGroup>

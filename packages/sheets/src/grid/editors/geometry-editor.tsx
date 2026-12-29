@@ -351,7 +351,7 @@ export function GeometryEditor({
 					<div ref={contentRef} className={cn('min-h-0 flex-1 overflow-y-auto border-t', inCard && 'flex flex-col')} style={{ maxHeight: inCard ? undefined : scrollBudget }}>
 						{!showMap && overview && <div className='px-3 pt-3'>{partsList()}</div>}
 						{showMap && mapVisited && mapSettings.tiles && (
-							<TabsContent value='map' keepMounted className={cn('mt-0 p-3', inCard && activeTab === 'map' && 'flex min-h-0 flex-col')}>
+							<TabsContent value='map' keepMounted className={cn('mt-0 p-3', inCard && activeTab === 'map' && 'flex flex-col')}>
 								<MapLoadBoundary onUnavailable={handleMapUnavailable}>
 									<MapPicker
 										key={mapVersion}

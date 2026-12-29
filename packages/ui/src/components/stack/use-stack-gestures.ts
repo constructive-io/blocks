@@ -59,6 +59,14 @@ export type UseStackGesturesResult = {
  * - Auto-dismisses near the end of the drag (configurable)
  * - 1:1 finger tracking for responsive feel
  */
+function ownsHorizontalPan(target: EventTarget | null, card: EventTarget | null): boolean {
+	for (let el = target instanceof Element ? target : null; el && el !== card; el = el.parentElement) {
+		if (el.classList.contains('leaflet-container')) return true;
+		if (el.scrollWidth > el.clientWidth && /auto|scroll/.test(getComputedStyle(el).overflowX)) return true;
+	}
+	return false;
+}
+
 export function useStackGestures(options: UseStackGesturesOptions): UseStackGesturesResult {
 	const {
 		enabled = true,
@@ -84,9 +92,15 @@ export function useStackGestures(options: UseStackGesturesOptions): UseStackGest
 	const velocityMinDistance = Math.max(MIN_VELOCITY_DISTANCE, swipeThreshold * 0.25);
 
 	const bind = useDrag(
-		({ active, movement: [mx], velocity: [vx], direction: [dx], initial: [initialX], xy: [currentX], cancel, first }) => {
+		({ active, movement: [mx], velocity: [vx], direction: [dx], initial: [initialX], xy: [currentX], cancel, first, event }) => {
 			// On first event, check if touch started near left edge
 			if (first && initialX < EDGE_IGNORE_ZONE) {
+				cancel();
+				return;
+			}
+
+			// A drag that starts on something that pans sideways itself (a map, a scrolling strip) is not a swipe
+			if (first && ownsHorizontalPan(event.target, event.currentTarget)) {
 				cancel();
 				return;
 			}
