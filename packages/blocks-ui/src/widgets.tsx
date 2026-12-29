@@ -201,10 +201,19 @@ function TextInput({ props, type }: { props: UINodeProps; type?: string }) {
 }
 
 export function InputBlock(blockProps: BlockProps) {
-	if (hasEnhancedInputProps(blockProps.props)) {
+	const p = blockProps.props;
+	const hasEnhancedOnly =
+		typeof p.variant === 'string' ||
+		typeof p.prefix === 'string' ||
+		typeof p.shortcut === 'string' ||
+		Boolean(p.loading) ||
+		typeof p.mask === 'string' ||
+		typeof p.maskPreset === 'string' ||
+		Boolean(p.showCharCount);
+	if (hasEnhancedInputProps(p) && (hasEnhancedOnly || !p.appearance && !p.showCount)) {
 		return <EnhancedInputVariantBlock {...blockProps} />;
 	}
-	return <TextInput props={blockProps.props} />;
+	return <TextInput props={p} />;
 }
 
 export function TextareaBlock(blockProps: BlockProps) {
