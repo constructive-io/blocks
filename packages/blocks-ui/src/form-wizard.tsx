@@ -245,8 +245,14 @@ export function FormWizardBlock({ node, props }: BlockProps) {
 	);
 
 	const handleSubmit = useCallback(() => {
+		for (let i = 0; i < steps.length; i++) {
+			if (!validateStep(i)) {
+				setActiveStepId(steps[i]?.id ?? null);
+				return;
+			}
+		}
 		onAction?.(node.actions?.submit ?? { type: 'handler', handler: 'submit' }, 'submit');
-	}, [node.actions?.submit, onAction]);
+	}, [node.actions?.submit, onAction, steps, validateStep]);
 
 	if (steps.length === 0) return null;
 
