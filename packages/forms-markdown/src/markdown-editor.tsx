@@ -62,7 +62,7 @@ function cx(...parts: Array<string | false | null | undefined>): string {
 
 function normalizeMarkdownOutput(raw: string, isEmpty: boolean): string {
 	if (isEmpty) return '';
-	const cleaned = raw.replace(/\u00a0/g, ' ').replace(/&nbsp;/g, '').trimEnd();
+	const cleaned = raw.trimEnd();
 	return cleaned.trim().length === 0 ? '' : cleaned;
 }
 
