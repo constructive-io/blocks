@@ -87,7 +87,7 @@ export function ReleaseRolloutField({
 
 	const commitDraftPct = (raw: string) => {
 		setDraftPct(null);
-		const trimmed = raw.trim();
+		const trimmed = raw.trim().replace(',', '.');
 		if (trimmed === '') return;
 		const parsed = Number(trimmed);
 		if (Number.isFinite(parsed)) {
@@ -175,7 +175,7 @@ export function ReleaseRolloutField({
 							event.currentTarget.select();
 						}}
 						onChange={(event) => {
-							const cleaned = event.target.value.replace(/[^\d.]/g, '');
+							const cleaned = event.target.value.replace(/[^\d.,]/g, '');
 							setDraftPct(cleaned);
 						}}
 						onBlur={(event) => commitDraftPct(event.target.value)}
