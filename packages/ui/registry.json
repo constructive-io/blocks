@@ -6048,6 +6048,313 @@
           "type": "registry:ui"
         }
       ]
+    },
+    {
+      "name": "weekly-schedule",
+      "type": "registry:ui",
+      "title": "Weekly Schedule",
+      "description": "Day-of-week toggles paired with start and end time pickers.",
+      "categories": [
+        "form",
+        "scheduling"
+      ],
+      "docs": "Import: `import { WeeklySchedule } from '@/components/ui/weekly-schedule'`",
+      "dependencies": [
+        "lucide-react"
+      ],
+      "registryDependencies": [
+        "cn",
+        "use-controllable-state"
+      ],
+      "files": [
+        {
+          "path": "registry/constructive/ui/weekly-schedule.tsx",
+          "type": "registry:ui"
+        }
+      ]
+    },
+    {
+      "name": "time-zone-overlap",
+      "type": "registry:ui",
+      "title": "Time Zone Overlap",
+      "description": "Interactive multi-timezone timeline bars highlighting overlapping working hours.",
+      "categories": [
+        "form",
+        "scheduling"
+      ],
+      "docs": "Import: `import { TimeZoneOverlap } from '@/components/ui/time-zone-overlap'`",
+      "registryDependencies": [
+        "cn",
+        "use-controllable-state"
+      ],
+      "files": [
+        {
+          "path": "registry/constructive/ui/time-zone-overlap.tsx",
+          "type": "registry:ui"
+        }
+      ]
+    },
+    {
+      "name": "availability-slots",
+      "type": "registry:ui",
+      "title": "Availability Slots",
+      "description": "Selectable time slot chips with available, selected, and unavailable states.",
+      "categories": [
+        "form",
+        "scheduling"
+      ],
+      "docs": "Import: `import { AvailabilitySlots } from '@/components/ui/availability-slots'`",
+      "dependencies": [
+        "lucide-react"
+      ],
+      "registryDependencies": [
+        "cn",
+        "use-controllable-state"
+      ],
+      "files": [
+        {
+          "path": "registry/constructive/ui/availability-slots.tsx",
+          "type": "registry:ui"
+        }
+      ]
+    },
+    {
+      "name": "duration-picker",
+      "type": "registry:ui",
+      "title": "Duration Picker",
+      "description": "Hours, minutes, and seconds wheel stepper for picking durations.",
+      "categories": [
+        "form",
+        "scheduling"
+      ],
+      "docs": "Import: `import { DurationPicker } from '@/components/ui/duration-picker'`",
+      "dependencies": [
+        "lucide-react"
+      ],
+      "registryDependencies": [
+        "cn",
+        "use-controllable-state"
+      ],
+      "files": [
+        {
+          "path": "registry/constructive/ui/duration-picker.tsx",
+          "type": "registry:ui"
+        }
+      ]
+    },
+    {
+      "name": "condition-builder",
+      "type": "registry:ui",
+      "title": "Condition Builder",
+      "description": "AND/OR rule group editor with field, operator, and value controls.",
+      "categories": [
+        "form",
+        "logic"
+      ],
+      "docs": "Import: `import { ConditionBuilder } from '@/components/ui/condition-builder'`",
+      "dependencies": [
+        "lucide-react"
+      ],
+      "registryDependencies": [
+        "cn",
+        "use-controllable-state"
+      ],
+      "files": [
+        {
+          "path": "registry/constructive/ui/condition-builder.tsx",
+          "type": "registry:ui"
+        }
+      ]
+    },
+    {
+      "name": "formula-field",
+      "type": "registry:ui",
+      "title": "Formula Field",
+      "description": "Tokenized fx formula bar with field pills, operators, and live evaluated preview.",
+      "categories": [
+        "form",
+        "logic"
+      ],
+      "docs": "Import: `import { FormulaField } from '@/components/ui/formula-field'`",
+      "dependencies": [
+        "lucide-react"
+      ],
+      "registryDependencies": [
+        "cn",
+        "use-controllable-state"
+      ],
+      "files": [
+        {
+          "path": "registry/constructive/ui/formula-field.tsx",
+          "type": "registry:ui"
+        }
+      ]
+    },
+    {
+      "name": "field-mapping",
+      "type": "registry:ui",
+      "title": "Field Mapping",
+      "description": "Interactive source-to-target wire mapper with curved connectors.",
+      "categories": [
+        "form",
+        "logic"
+      ],
+      "docs": "Import: `import { FieldMapping } from '@/components/ui/field-mapping'`",
+      "dependencies": [
+        "lucide-react"
+      ],
+      "registryDependencies": [
+        "cn",
+        "use-controllable-state"
+      ],
+      "files": [
+        {
+          "path": "registry/constructive/ui/field-mapping.tsx",
+          "type": "registry:ui"
+        }
+      ]
+    },
+    {
+      "name": "permissions-matrix",
+      "type": "registry:ui",
+      "title": "Permissions Matrix",
+      "description": "Role-by-permission checkbox grid for access control rules.",
+      "categories": [
+        "form",
+        "logic"
+      ],
+      "docs": "Import: `import { PermissionsMatrix } from '@/components/ui/permissions-matrix'`",
+      "dependencies": [
+        "lucide-react"
+      ],
+      "registryDependencies": [
+        "cn",
+        "use-controllable-state",
+        "checkbox"
+      ],
+      "files": [
+        {
+          "path": "registry/constructive/ui/permissions-matrix.tsx",
+          "type": "registry:ui"
+        }
+      ]
+    },
+    {
+      "name": "key-value-pairs",
+      "type": "registry:ui",
+      "title": "Key-Value Pairs",
+      "description": "Reorderable key/value input rows with add and remove actions.",
+      "categories": [
+        "form",
+        "logic"
+      ],
+      "docs": "Import: `import { KeyValuePairs } from '@/components/ui/key-value-pairs'`",
+      "dependencies": [
+        "lucide-react"
+      ],
+      "registryDependencies": [
+        "cn",
+        "use-controllable-state"
+      ],
+      "files": [
+        {
+          "path": "registry/constructive/ui/key-value-pairs.tsx",
+          "type": "registry:ui"
+        }
+      ]
+    },
+    {
+      "name": "record-tree",
+      "type": "registry:ui",
+      "title": "Record Tree",
+      "description": "Collapsible folder and record hierarchy with selectable checkboxes.",
+      "categories": [
+        "form",
+        "logic"
+      ],
+      "docs": "Import: `import { RecordTree } from '@/components/ui/record-tree'`",
+      "dependencies": [
+        "lucide-react"
+      ],
+      "registryDependencies": [
+        "cn",
+        "use-controllable-state",
+        "checkbox"
+      ],
+      "files": [
+        {
+          "path": "registry/constructive/ui/record-tree.tsx",
+          "type": "registry:ui"
+        }
+      ]
+    },
+    {
+      "name": "range-slider",
+      "type": "registry:ui",
+      "title": "Range Slider",
+      "description": "Dual-thumb numeric range slider with synchronized min/max inputs.",
+      "categories": [
+        "form"
+      ],
+      "docs": "Import: `import { RangeSlider } from '@/components/ui/range-slider'`",
+      "registryDependencies": [
+        "cn",
+        "use-controllable-state",
+        "slider"
+      ],
+      "files": [
+        {
+          "path": "registry/constructive/ui/range-slider.tsx",
+          "type": "registry:ui"
+        }
+      ]
+    },
+    {
+      "name": "signature-pad",
+      "type": "registry:ui",
+      "title": "Signature Pad",
+      "description": "Draw (SVG path), Type (handwriting styles), or Image upload signature capture field with structured JSONB output.",
+      "categories": [
+        "form"
+      ],
+      "docs": "Import: `import { SignaturePad } from '@/components/ui/signature-pad'`",
+      "dependencies": [
+        "lucide-react"
+      ],
+      "registryDependencies": [
+        "cn",
+        "use-controllable-state",
+        "checkbox"
+      ],
+      "files": [
+        {
+          "path": "registry/constructive/ui/signature-pad.tsx",
+          "type": "registry:ui"
+        }
+      ]
+    },
+    {
+      "name": "slug-field",
+      "type": "registry:ui",
+      "title": "Slug Field",
+      "description": "Auto-slugified URL input with prefix, regeneration, and live URL preview.",
+      "categories": [
+        "form"
+      ],
+      "docs": "Import: `import { SlugField } from '@/components/ui/slug-field'`",
+      "dependencies": [
+        "lucide-react"
+      ],
+      "registryDependencies": [
+        "cn",
+        "use-controllable-state"
+      ],
+      "files": [
+        {
+          "path": "registry/constructive/ui/slug-field.tsx",
+          "type": "registry:ui"
+        }
+      ]
     }
   ]
 }

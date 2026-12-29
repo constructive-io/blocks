@@ -78,6 +78,19 @@ export const WIDGET_NODE_TYPES = [
 	'SecretRefField',
 	'RetryPolicyField',
 	'ReleaseRolloutField',
+	'WeeklySchedule',
+	'TimeZoneOverlap',
+	'AvailabilitySlots',
+	'DurationPicker',
+	'ConditionBuilder',
+	'FormulaField',
+	'FieldMapping',
+	'PermissionsMatrix',
+	'KeyValuePairs',
+	'RecordTree',
+	'RangeSlider',
+	'SignaturePad',
+	'SlugField',
 ] as const;
 
 /** Layout node types that own children. */

@@ -79,6 +79,21 @@ import {
 	TextareaBlock,
 	TimePickerBlock,
 } from './widgets';
+import {
+	AvailabilitySlotsBlock,
+	ConditionBuilderBlock,
+	DurationPickerBlock,
+	FieldMappingBlock,
+	FormulaFieldBlock,
+	KeyValuePairsBlock,
+	PermissionsMatrixBlock,
+	RangeSliderBlock,
+	RecordTreeBlock,
+	SignaturePadBlock,
+	SlugFieldBlock,
+	TimeZoneOverlapBlock,
+	WeeklyScheduleBlock,
+} from './logic-widgets';
 
 /** Every field widget in `WIDGET_NODE_TYPES`. */
 export const widgetRegistry: BlockRegistry = {
@@ -132,6 +147,19 @@ export const widgetRegistry: BlockRegistry = {
 	SecretRefField: SecretRefFieldBlock,
 	RetryPolicyField: RetryPolicyFieldBlock,
 	ReleaseRolloutField: ReleaseRolloutFieldBlock,
+	WeeklySchedule: WeeklyScheduleBlock,
+	TimeZoneOverlap: TimeZoneOverlapBlock,
+	AvailabilitySlots: AvailabilitySlotsBlock,
+	DurationPicker: DurationPickerBlock,
+	ConditionBuilder: ConditionBuilderBlock,
+	FormulaField: FormulaFieldBlock,
+	FieldMapping: FieldMappingBlock,
+	PermissionsMatrix: PermissionsMatrixBlock,
+	KeyValuePairs: KeyValuePairsBlock,
+	RecordTree: RecordTreeBlock,
+	RangeSlider: RangeSliderBlock,
+	SignaturePad: SignaturePadBlock,
+	SlugField: SlugFieldBlock,
 };
 
 /** Every layout type in `CONTAINER_NODE_TYPES`. */

@@ -490,3 +490,87 @@ export * from './components/markdown-editor';
 export * from './components/refresh-button';
 export * from './components/shimmer';
 export * from './components/upgrade-button';
+
+// Logic & scheduling field components
+export {
+	WeeklySchedule,
+	type WeeklyScheduleDay,
+	type WeeklyScheduleValue,
+	type WeeklyScheduleProps,
+} from './components/weekly-schedule';
+export {
+	TimeZoneOverlap,
+	computeTimeZoneOverlap,
+	type TimeZoneWindow,
+	type TimeZoneOverlapProps,
+} from './components/time-zone-overlap';
+export {
+	AvailabilitySlots,
+	type AvailabilitySlot,
+	type AvailabilitySlotsProps,
+} from './components/availability-slots';
+export {
+	DurationPicker,
+	type DurationValue,
+	type DurationPickerProps,
+} from './components/duration-picker';
+export {
+	ConditionBuilder,
+	type ConditionCombinator,
+	type ConditionRule,
+	type ConditionGroupValue,
+	type ConditionFieldOption,
+	type ConditionOperatorOption,
+	type ConditionBuilderProps,
+} from './components/condition-builder';
+export {
+	FormulaField,
+	evaluateFormulaTokens,
+	type FormulaTone,
+	type FormulaOperator,
+	type FormulaToken,
+	type FormulaVariable,
+	type FormulaFieldProps,
+} from './components/formula-field';
+export {
+	FieldMapping,
+	type FieldMappingIcon,
+	type FieldMappingNode,
+	type FieldMappingEdge,
+	type FieldMappingProps,
+} from './components/field-mapping';
+export {
+	PermissionsMatrix,
+	type PermissionRoleIcon,
+	type PermissionRole,
+	type PermissionAction,
+	type PermissionsMatrixValue,
+	type PermissionsMatrixProps,
+} from './components/permissions-matrix';
+export {
+	KeyValuePairs,
+	type KeyValuePair,
+	type KeyValuePairsProps,
+} from './components/key-value-pairs';
+export {
+	RecordTree,
+	type RecordTreeNode,
+	type RecordTreeProps,
+} from './components/record-tree';
+export {
+	RangeSlider,
+	type RangeSliderValue,
+	type RangeSliderProps,
+} from './components/range-slider';
+export {
+	SignaturePad,
+	type SignatureFontStyle,
+	type SignatureMode,
+	type SignaturePadProps,
+	type SignatureValue,
+} from './components/signature-pad';
+export {
+	SlugField,
+	slugify,
+	type SlugFieldProps,
+} from './components/slug-field';

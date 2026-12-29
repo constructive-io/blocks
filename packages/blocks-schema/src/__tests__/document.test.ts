@@ -334,6 +334,61 @@ describe('zod schemas', () => {
 			}),
 		).toThrow();
 	});
+
+	it('recognizes logic and scheduling widget node types with structured default values', () => {
+		const logicTypes = [
+			'WeeklySchedule',
+			'TimeZoneOverlap',
+			'AvailabilitySlots',
+			'DurationPicker',
+			'ConditionBuilder',
+			'FormulaField',
+			'FieldMapping',
+			'PermissionsMatrix',
+			'KeyValuePairs',
+			'RecordTree',
+			'RangeSlider',
+			'SignaturePad',
+			'SlugField',
+		] as const;
+
+		for (const type of logicTypes) {
+			expect(isKnownNodeType(type)).toBe(true);
+		}
+
+		const doc = createDocument(
+			node({
+				type: 'Form',
+				key: 'logic-form',
+				children: [
+					node({
+						type: 'WeeklySchedule',
+						key: 'schedule',
+						props: { name: 'schedule', defaultValue: { days: ['mon', 'wed', 'fri'], startTime: '09:00', endTime: '17:00' } },
+					}),
+					node({
+						type: 'RangeSlider',
+						key: 'budget',
+						props: { name: 'budget', defaultValue: [20, 80] },
+					}),
+					node({
+						type: 'SlugField',
+						key: 'slug',
+						props: { name: 'slug', defaultValue: 'launch-plan' },
+					}),
+				],
+			}),
+			{ id: 'logic-doc' },
+		);
+
+		const parsed = parseDocument(doc);
+		expect(collectFieldNames(parsed.page)).toEqual(['schedule', 'budget', 'slug']);
+		expect(collectDefaultValues(parsed.page)).toEqual({
+			schedule: { days: ['mon', 'wed', 'fri'], startTime: '09:00', endTime: '17:00' },
+			budget: [20, 80],
+			slug: 'launch-plan',
+		});
+	});
 });
 
 describe('validateField', () => {

@@ -77,3 +77,18 @@ export {
 	SecretRefFieldBlock,
 	WebhookFieldBlock,
 } from './developer-fields';
+export {
+	AvailabilitySlotsBlock,
+	ConditionBuilderBlock,
+	DurationPickerBlock,
+	FieldMappingBlock,
+	FormulaFieldBlock,
+	KeyValuePairsBlock,
+	PermissionsMatrixBlock,
+	RangeSliderBlock,
+	RecordTreeBlock,
+	SignaturePadBlock,
+	SlugFieldBlock,
+	TimeZoneOverlapBlock,
+	WeeklyScheduleBlock,
+} from './logic-widgets';
