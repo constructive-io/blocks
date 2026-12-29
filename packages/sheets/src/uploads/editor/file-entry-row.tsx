@@ -5,10 +5,11 @@
 import { AlertCircleIcon, ArrowDownIcon, ArrowUpIcon, ExternalLinkIcon, FileIcon, LinkIcon, XIcon } from 'lucide-react';
 
 import type { ColumnFileModel } from '@constructive-io/data';
+import { MediaPreview } from '@constructive-io/ui/storage';
 
 import { useSheetsMediaUrl, type MediaUrlResolver } from '../../hooks/use-sheets-media-url';
 import { cn } from '../../utils/cn';
-import { fileDetails, fileLabel, fileTypeLabel, formatFileSize, isImageFile } from '../../utils/file.utils';
+import { fileDetails, fileLabel, fileTypeLabel, formatFileSize, isImageFile, isVideoLink } from '../../utils/file.utils';
 import type { FileEntry } from './use-file-editor';
 
 interface FileEntryRowProps {
@@ -63,7 +64,9 @@ export function FileEntryRow({ entry, kind, resolver, reorder, disabled, readOnl
 		>
 			{/* The preview sits 5px inside the row (4px padding and the border), so its corner is the row's 8px less 5px. */}
 			<div className="relative flex size-10 shrink-0 items-center justify-center overflow-hidden rounded-[3px] bg-muted" aria-hidden="true">
-				{previewUrl ? (
+				{stored && kind !== 'attachment' && isVideoLink(stored) ? (
+					<MediaPreview compact mimeType={stored.mime} url={stored.url} className="size-full" />
+				) : previewUrl ? (
 					<img
 						src={previewUrl}
 						alt=""

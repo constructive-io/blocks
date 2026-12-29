@@ -22,13 +22,14 @@ import { AlertCircleIcon, FileIcon, LinkIcon, Loader2, LockIcon, RotateCcwIcon, 
 import type React from 'react';
 
 import type { ColumnFileModel } from '@constructive-io/data';
+import { MediaPreview } from '@constructive-io/ui/storage';
 
 import { useSheetsContext } from '../../context/sheets-context';
 import { useSheetsMediaUrl } from '../../hooks/use-sheets-media-url';
 import { useColumnMediaResolver, useFileUploadState, type ColumnMediaResolver } from '../../hooks/use-sheets-upload';
 import { pendingWriteKey, usePendingFileWrite, type PendingFileWrite } from '../../uploads/pending-file-writes';
 import { cn } from '../../utils/cn';
-import { fileDetails, fileLabel, isImageFile, storedFilesOf, type StoredFile } from '../../utils/file.utils';
+import { fileDetails, fileLabel, isImageFile, isVideoLink, storedFilesOf, type StoredFile } from '../../utils/file.utils';
 import type { CellProps } from '../cell-props';
 import { fileCellMetaOf } from '../factories/image';
 import { warmImage } from '../image-cache';
@@ -93,16 +94,21 @@ function Thumbnail({ preview, className, alt = '' }: { preview: ReturnType<typeo
 	);
 }
 
+function VideoThumbnail({ file, className }: { file: StoredFile; className?: string }) {
+	return <MediaPreview compact mimeType={file.mime} url={file.url} className={cn('aspect-square h-full max-h-full shrink-0 rounded-sm', className)} />;
+}
+
 function SingleFile({ file, kind, media, reason }: { file: StoredFile; kind: FileKind; media: ColumnMediaResolver; reason?: string }) {
 	const preview = usePreview(file, kind, media);
-	if (!preview.previewImage || (!preview.url && !preview.isLoading)) return <FileChip file={file} kind={kind} reason={reason} />;
+	const video = kind !== 'attachment' && isVideoLink(file);
+	if (!video && (!preview.previewImage || (!preview.url && !preview.isLoading))) return <FileChip file={file} kind={kind} reason={reason} />;
 	return (
 		<div
 			data-slot="image-cell"
 			title={reason ? `${fileDetails(file)}\n${reason}` : fileDetails(file)}
 			className="flex h-full w-full items-center overflow-hidden px-3 py-1"
 		>
-			<Thumbnail preview={preview} />
+			{video ? <VideoThumbnail file={file} /> : <Thumbnail preview={preview} />}
 		</div>
 	);
 }
@@ -115,6 +121,7 @@ export function FileThumbnail({ file, kind, media, className, alt }: {
 	alt?: string;
 }) {
 	const preview = usePreview(file, kind, media);
+	if (kind !== 'attachment' && isVideoLink(file)) return <VideoThumbnail file={file} className={className} />;
 	if (preview.previewImage && (preview.url || preview.isLoading)) return <Thumbnail preview={preview} className={className} alt={alt} />;
 	const Icon = kind === 'attachment' ? LinkIcon : FileIcon;
 	return (

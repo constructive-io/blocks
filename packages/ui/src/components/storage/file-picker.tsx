@@ -5,7 +5,7 @@ import {
 	type StorageObjectSummary,
 	type StorageTransport,
 } from '@constructive-io/data';
-import { FolderOpenIcon, SearchIcon, UploadIcon } from 'lucide-react';
+import { FolderOpenIcon, LayoutGridIcon, Link2Icon, ListIcon, SearchIcon, UploadIcon } from 'lucide-react';
 import * as React from 'react';
 
 import { cn } from '../../lib/utils';
@@ -14,15 +14,29 @@ import {
 	Dialog,
 	DialogContent,
 	DialogDescription,
-	DialogFooter,
 	DialogHeader,
 	DialogTitle,
 } from '../dialog';
 import { Input } from '../input';
 import { BucketRail } from './bucket-rail';
+import type { ExternalLink } from './external-link';
+import { ExternalLinkForm } from './external-link-form';
+import { ObjectGrid, type ResolveObjectUrl } from './object-grid';
+import { ObjectInspector } from './object-inspector';
 import { ObjectTable } from './object-table';
+import { ObjectSortMenu } from './object-toolbar';
 import type { ObjectSort, StorageBucket, StorageObject, UploadItem } from './types';
 import { UploadDropzone } from './upload-dropzone';
+import { matchesTypeFilter, type FileTypeFilter } from './utils';
+
+export type FilePickerView = 'grid' | 'list';
+
+const TYPE_FILTERS: { value: FileTypeFilter; label: string }[] = [
+	{ value: 'image', label: 'Images' },
+	{ value: 'vector', label: 'Vector' },
+	{ value: 'document', label: 'Documents' },
+	{ value: 'video', label: 'Video' },
+];
 
 export interface FilePickerProps {
 	/** Available buckets to browse. */
@@ -35,7 +49,16 @@ export interface FilePickerProps {
 	/** Selected object ids. */
 	selectedIds: string[];
 	onSelectionChange: (selectedIds: string[]) => void;
-	onObjectDragStart?: (object: StorageObject, event: React.DragEvent<HTMLTableRowElement>) => void;
+	onObjectDragStart?: (object: StorageObject, event: React.DragEvent<HTMLElement>) => void;
+	/**
+	 * Offers "Use external link": a Vimeo, YouTube or direct file URL used instead of a stored file.
+	 * Return false to refuse the link.
+	 */
+	onSelectLink?: (link: ExternalLink) => boolean | void;
+	/** Preview URL for an image or video object that carries no `downloadUrl`. */
+	resolveObjectUrl?: ResolveObjectUrl;
+	/** The view the picker opens in. Default: `list`. */
+	defaultView?: FilePickerView;
 	/** Current object sort. */
 	sort: ObjectSort;
 	onSortChange: (sort: ObjectSort) => void;
@@ -86,6 +109,9 @@ export function FilePicker({
 	selectedIds,
 	onSelectionChange,
 	onObjectDragStart,
+	onSelectLink,
+	resolveObjectUrl,
+	defaultView = 'list',
 	sort,
 	onSortChange,
 	query,
@@ -109,7 +135,9 @@ export function FilePicker({
 	confirmLabel,
 	className,
 }: FilePickerProps) {
-	const [showUpload, setShowUpload] = React.useState(false);
+	const [panel, setPanel] = React.useState<'upload' | 'link' | null>(null);
+	const [view, setView] = React.useState<FilePickerView>(defaultView);
+	const [types, setTypes] = React.useState<FileTypeFilter[]>([]);
 
 	const activeBucket = React.useMemo(
 		() => buckets.find((bucket) => bucket.id === selectedBucketId) ?? null,
@@ -120,6 +148,12 @@ export function FilePicker({
 		const idSet = new Set(selectedIds);
 		return objects.filter((obj) => idSet.has(obj.id));
 	}, [objects, selectedIds]);
+
+	const visibleObjects = React.useMemo(
+		() => (types.length === 0 ? objects : objects.filter((obj) => types.some((type) => matchesTypeFilter(obj.mimeType, type)))),
+		[objects, types],
+	);
+	const inspected = selectedObjects.find((obj) => obj.id === selectedIds[selectedIds.length - 1]) ?? selectedObjects[0] ?? null;
 
 	const handleSelectionChange = React.useCallback(
 		(nextIds: string[]) => {
@@ -158,8 +192,21 @@ export function FilePicker({
 				? 'Select file'
 				: 'Select');
 
+	const emptyLabel = activeBucket
+		? query.trim() || types.length > 0
+			? 'No files match this filter.'
+			: 'This bucket has no files yet. Upload a new file above.'
+		: 'Select a bucket to browse files.';
+
+	const cancel = inline
+		? onCancel
+		: () => {
+				onCancel?.();
+				onOpenChange?.(false);
+			};
+
 	const body = (
-		<div className={cn('flex min-h-0 flex-1 flex-col gap-3', className)} data-slot="file-picker">
+		<div className={cn('@container/picker flex min-h-0 flex-1 flex-col gap-3', className)} data-slot="file-picker">
 			{error ? (
 				<div
 					role="alert"
@@ -169,8 +216,9 @@ export function FilePicker({
 				</div>
 			) : null}
 
-			<div className="flex min-h-[340px] flex-1 flex-col overflow-hidden rounded-xl border border-border bg-card sm:flex-row">
-				<aside className="w-full shrink-0 border-b border-border bg-muted/20 p-2 sm:w-52 sm:border-r sm:border-b-0">
+			{/* Stacked, the whole box scrolls and the details stay pinned at the bottom. */}
+			<div className="flex min-h-0 flex-1 flex-col overflow-y-auto rounded-xl border border-border bg-card @min-[38rem]/picker:min-h-[340px] @min-[38rem]/picker:flex-row @min-[38rem]/picker:overflow-hidden">
+				<aside className="w-full shrink-0 border-b border-border bg-muted/20 p-2 @min-[38rem]/picker:w-40 @min-[38rem]/picker:border-r @min-[38rem]/picker:border-b-0 @4xl/picker:w-48">
 					{buckets.length === 0 && !isLoading ? (
 						<div className="flex h-full flex-col items-center justify-center gap-1.5 px-3 py-6 text-center text-xs text-muted-foreground">
 							<FolderOpenIcon className="size-4 opacity-60" aria-hidden="true" />
@@ -186,36 +234,90 @@ export function FilePicker({
 					)}
 				</aside>
 
-				<div className="flex min-h-0 min-w-0 flex-1 flex-col">
-					<div className="flex flex-wrap items-center justify-between gap-2 border-b border-border px-3 py-2">
-						<div className="relative min-w-[160px] flex-1">
-							<SearchIcon
-								aria-hidden="true"
-								className="pointer-events-none absolute top-1/2 left-2.5 size-3.5 -translate-y-1/2 text-muted-foreground"
-							/>
-							<Input
-								value={query}
-								onChange={(event) => onQueryChange(event.target.value)}
-								placeholder={activeBucket ? `Filter files in ${activeBucket.key}…` : 'Filter files…'}
-								className="h-8 pl-8 text-xs"
-								aria-label="Filter storage files"
-							/>
+				<div className="flex min-w-0 flex-none flex-col @min-[38rem]/picker:min-h-0 @min-[38rem]/picker:flex-1">
+					<div className="flex flex-col gap-2 border-b border-border px-3 py-2">
+						<div className="flex flex-wrap items-center gap-2">
+							<div className="relative min-w-[140px] flex-1">
+								<SearchIcon
+									aria-hidden="true"
+									className="pointer-events-none absolute top-1/2 left-2.5 size-3.5 -translate-y-1/2 text-muted-foreground"
+								/>
+								<Input
+									value={query}
+									onChange={(event) => onQueryChange(event.target.value)}
+									placeholder={activeBucket ? `Filter files in ${activeBucket.key}…` : 'Filter files…'}
+									className="h-8 pl-8 text-xs"
+									aria-label="Filter storage files"
+								/>
+							</div>
+							<ObjectSortMenu sort={sort} onSortChange={onSortChange} />
+							<div className="flex items-center gap-0.5 rounded-md border border-border p-0.5" role="group" aria-label="View">
+								{([['grid', 'Grid view', LayoutGridIcon], ['list', 'List view', ListIcon]] as const).map(([value, label, Icon]) => (
+									<Button
+										key={value}
+										type="button"
+										size="icon-xs"
+										variant={view === value ? 'secondary' : 'ghost'}
+										aria-label={label}
+										title={label}
+										aria-pressed={view === value}
+										onClick={() => setView(value)}
+									>
+										<Icon aria-hidden="true" className="size-3.5" />
+									</Button>
+								))}
+							</div>
 						</div>
-						{onUploadFiles && activeBucket ? (
-							<Button
-								type="button"
-								size="sm"
-								variant={showUpload ? 'secondary' : 'outline'}
-								onClick={() => setShowUpload((prev) => !prev)}
-								className="h-8 gap-1.5 text-xs"
-							>
-								<UploadIcon className="size-3.5" aria-hidden="true" />
-								{showUpload ? 'Hide upload' : 'Upload new'}
-							</Button>
-						) : null}
+						<div className="flex flex-wrap items-center justify-between gap-2">
+							<div className="flex flex-wrap gap-1" role="group" aria-label="File types">
+								{TYPE_FILTERS.map(({ value, label }) => {
+									const on = types.includes(value);
+									return (
+										<Button
+											key={value}
+											type="button"
+											size="xs"
+											variant={on ? 'secondary' : 'ghost'}
+											aria-pressed={on}
+											className={cn('rounded-full border border-border px-2.5 text-xs', on && 'border-foreground/30')}
+											onClick={() => setTypes((prev) => (on ? prev.filter((item) => item !== value) : [...prev, value]))}
+										>
+											{label}
+										</Button>
+									);
+								})}
+							</div>
+							<div className="flex flex-wrap gap-1.5">
+								{onUploadFiles && activeBucket ? (
+									<Button
+										type="button"
+										size="sm"
+										variant={panel === 'upload' ? 'secondary' : 'outline'}
+										onClick={() => setPanel((prev) => (prev === 'upload' ? null : 'upload'))}
+										className="h-8 gap-1.5 text-xs"
+									>
+										<UploadIcon className="size-3.5" aria-hidden="true" />
+										{panel === 'upload' ? 'Hide upload' : 'Upload new'}
+									</Button>
+								) : null}
+								{onSelectLink ? (
+									<Button
+										type="button"
+										size="sm"
+										variant={panel === 'link' ? 'secondary' : 'outline'}
+										aria-expanded={panel === 'link'}
+										onClick={() => setPanel((prev) => (prev === 'link' ? null : 'link'))}
+										className="h-8 gap-1.5 text-xs"
+									>
+										<Link2Icon className="size-3.5" aria-hidden="true" />
+										Use external link
+									</Button>
+								) : null}
+							</div>
+						</div>
 					</div>
 
-					{showUpload && onUploadFiles && activeBucket ? (
+					{panel === 'upload' && onUploadFiles && activeBucket ? (
 						<div className="border-b border-border bg-muted/20 p-3">
 							<UploadDropzone
 								onFiles={onUploadFiles}
@@ -227,50 +329,69 @@ export function FilePicker({
 							/>
 						</div>
 					) : null}
+					{panel === 'link' && onSelectLink ? (
+						<div className="border-b border-border bg-muted/20 p-3">
+							<ExternalLinkForm onSubmit={onSelectLink} />
+						</div>
+					) : null}
 
 					<div className="min-h-0 flex-1 overflow-auto p-2">
-						<ObjectTable
-							objects={objects}
-							selectedIds={selectedIds}
-							onSelectionChange={handleSelectionChange}
-							onObjectDragStart={onObjectDragStart}
-							sort={sort}
-							onSortChange={onSortChange}
-							onOpenObject={handleOpenObject}
-							isLoading={isLoading}
-							emptyLabel={
-								activeBucket
-									? query.trim()
-										? 'No files match this filter.'
-										: 'This bucket has no files yet. Upload a new file above.'
-									: 'Select a bucket to browse files.'
-							}
-						/>
+						{view === 'grid' ? (
+							<ObjectGrid
+								objects={visibleObjects}
+								selectedIds={selectedIds}
+								onToggle={handleOpenObject}
+								onObjectDragStart={onObjectDragStart}
+								resolveUrl={resolveObjectUrl}
+								isLoading={isLoading}
+								emptyLabel={emptyLabel}
+							/>
+						) : (
+							<ObjectTable
+								objects={visibleObjects}
+								selectedIds={selectedIds}
+								onSelectionChange={handleSelectionChange}
+								onObjectDragStart={onObjectDragStart}
+								sort={sort}
+								onSortChange={onSortChange}
+								onOpenObject={handleOpenObject}
+								isLoading={isLoading}
+								emptyLabel={emptyLabel}
+							/>
+						)}
 					</div>
 				</div>
-			</div>
 
-			{inline ? (
-				<div className="flex items-center justify-between gap-2 pt-1">
-					<span className="text-xs text-muted-foreground">
-						{selectedObjects.length === 0
-							? multiple
-								? 'Select one or more files'
-								: 'Select a file'
-							: `${selectedObjects.length} ${selectedObjects.length === 1 ? 'file' : 'files'} selected`}
-					</span>
-					<div className="flex items-center gap-2">
-						{onCancel ? (
-							<Button type="button" size="sm" variant="ghost" onClick={onCancel}>
-								Cancel
-							</Button>
-						) : null}
+				<section
+					aria-label="File details"
+					className="sticky bottom-0 z-10 flex shrink-0 flex-col border-t border-border bg-card @min-[38rem]/picker:static @min-[38rem]/picker:w-52 @min-[38rem]/picker:border-t-0 @min-[38rem]/picker:border-l @min-[38rem]/picker:bg-muted/20 @4xl/picker:w-64"
+				>
+					<div className={cn('max-h-28 min-h-0 flex-1 overflow-auto p-3 @min-[38rem]/picker:max-h-none', !inspected && 'hidden @min-[38rem]/picker:block')}>
+						{inspected ? (
+							<ObjectInspector object={inspected} resolveUrl={resolveObjectUrl} />
+						) : (
+							<p className="py-10 text-center text-xs text-muted-foreground">Select a file to see its details.</p>
+						)}
+					</div>
+					<div className="flex flex-wrap items-center gap-2 border-t border-border p-3 @min-[38rem]/picker:flex-col @min-[38rem]/picker:items-stretch">
+						<span className="mr-auto text-xs text-muted-foreground @min-[38rem]/picker:mr-0">
+							{selectedObjects.length === 0
+								? multiple
+									? 'Select one or more files'
+									: 'Select a file'
+								: `${selectedObjects.length} ${selectedObjects.length === 1 ? 'file' : 'files'} selected`}
+						</span>
 						<Button type="button" size="sm" disabled={selectedObjects.length === 0} onClick={handleConfirm}>
 							{resolvedConfirmLabel}
 						</Button>
+						{cancel ? (
+							<Button type="button" size="sm" variant="ghost" onClick={cancel}>
+								Cancel
+							</Button>
+						) : null}
 					</div>
-				</div>
-			) : null}
+				</section>
+			</div>
 		</div>
 	);
 
@@ -278,37 +399,12 @@ export function FilePicker({
 
 	return (
 		<Dialog open={open} onOpenChange={onOpenChange}>
-			<DialogContent className="flex max-h-[85vh] flex-col gap-3 sm:max-w-3xl">
+			<DialogContent className="flex max-h-[85vh] flex-col gap-3 overflow-y-auto sm:max-w-5xl">
 				<DialogHeader>
 					<DialogTitle>{title}</DialogTitle>
 					<DialogDescription>{description}</DialogDescription>
 				</DialogHeader>
 				{body}
-				<DialogFooter className="flex items-center justify-between gap-2 sm:justify-between">
-					<span className="text-xs text-muted-foreground">
-						{selectedObjects.length === 0
-							? multiple
-								? 'Select one or more files'
-								: 'Select a file'
-							: `${selectedObjects.length} ${selectedObjects.length === 1 ? 'file' : 'files'} selected`}
-					</span>
-					<div className="flex items-center gap-2">
-						<Button
-							type="button"
-							size="sm"
-							variant="ghost"
-							onClick={() => {
-								onCancel?.();
-								onOpenChange?.(false);
-							}}
-						>
-							Cancel
-						</Button>
-						<Button type="button" size="sm" disabled={selectedObjects.length === 0} onClick={handleConfirm}>
-							{resolvedConfirmLabel}
-						</Button>
-					</div>
-				</DialogFooter>
 			</DialogContent>
 		</Dialog>
 	);
@@ -333,6 +429,9 @@ export interface StorageFilePickerProps {
 	/** Called with the chosen storage objects (existing or newly uploaded). */
 	onSelect: (objects: StorageObject[]) => void;
 	onObjectDragStart?: FilePickerProps['onObjectDragStart'];
+	/** Offers "Use external link"; the dialog closes on use unless `keepSelectionOnConfirm`. */
+	onSelectLink?: FilePickerProps['onSelectLink'];
+	defaultView?: FilePickerView;
 	/** Cancel an inline picker. */
 	onCancel?: () => void;
 	/** Keep the selection when the host owns dismissal (e.g. while saving). */
@@ -400,6 +499,8 @@ export function StorageFilePicker({
 	onOpenChange,
 	onSelect,
 	onObjectDragStart,
+	onSelectLink,
+	defaultView,
 	onCancel,
 	keepSelectionOnConfirm = false,
 	onError,
@@ -603,6 +704,29 @@ export function StorageFilePicker({
 		[accept, activeBucket, databaseId, multiple, onError, transport],
 	);
 
+	const resolveObjectUrl = React.useMemo(() => {
+		const cache = new Map<string, Promise<string | null>>();
+		return (object: StorageObject) => {
+			let url = cache.get(object.id);
+			if (!url) {
+				url = Promise.resolve(transport.getDownloadUrl(object.id));
+				cache.set(object.id, url);
+				// Only a real URL is kept: an unconfirmed upload has none yet.
+				const forget = () => cache.delete(object.id);
+				url.then((value) => value || forget(), forget);
+			}
+			return url;
+		};
+	}, [transport]);
+
+	const handleSelectLink = React.useCallback(
+		(link: ExternalLink) => {
+			if (onSelectLink?.(link) === false) return;
+			if (!keepSelectionOnConfirm) onOpenChange?.(false);
+		},
+		[onSelectLink, onOpenChange, keepSelectionOnConfirm],
+	);
+
 	const handleSelectBucket = React.useCallback((bucketId: string) => {
 		setSelectedBucketId(bucketId);
 		setSelectedIds([]);
@@ -628,6 +752,9 @@ export function StorageFilePicker({
 			selectedIds={selectedIds}
 			onSelectionChange={setSelectedIds}
 			onObjectDragStart={onObjectDragStart}
+			onSelectLink={onSelectLink ? handleSelectLink : undefined}
+			resolveObjectUrl={resolveObjectUrl}
+			defaultView={defaultView}
 			sort={sort}
 			onSortChange={setSort}
 			query={query}

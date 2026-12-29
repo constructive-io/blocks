@@ -15,6 +15,7 @@ import type { SheetsHandle } from '../../grid/sheets.types';
 import { createUploadBackends } from '../../uploads/__tests__/upload-backends';
 import { CONSTRUCTIVE_STORAGE_OBJECT_MIME, openFilePickerCard } from '../card-stack-file-picker-card';
 import { renderCardStackRecordDrawer } from '../card-stack-record-drawer';
+import { parseExternalLink } from '@constructive-io/ui/storage';
 
 vi.mock('@constructive-io/ui/toast', () => ({
 	toast: { error: vi.fn(), success: vi.fn(), info: vi.fn(), warning: vi.fn() },
@@ -109,6 +110,7 @@ it('keeps the parent and selection when saving is refused, then pops just the pi
 	const card = await waitFor(pickerCard);
 	const confirm = await waitFor(() => button('Select file', card));
 	expect(confirm.disabled).toBe(true);
+	await click(card.querySelector<HTMLElement>('[aria-label="List view"]')!);
 	const source = await waitFor(() => Array.from(card.querySelectorAll('tr')).find((row) => row.textContent?.includes('sunset.png')));
 	const setData = vi.fn();
 	await drag(source, 'dragstart', { setData });
@@ -246,6 +248,17 @@ it('retries a file write to the row already created by a draft picker', async ()
 	expect(backends.data.rows.DomainKind!.at(-1)?.avatar).toMatchObject({ id: object.id, key: object.key });
 });
 
+it('keeps a new row unsaved when its image column refuses the link', async () => {
+	const { backends, cell } = await mountGrid();
+	const initialCount = backends.data.rows.DomainKind!.length;
+	await click(await waitFor(() => button('Add row')));
+	await click(await waitFor(() => cell('avatar', initialCount)?.querySelector<HTMLButtonElement>('[aria-label="Choose file"]')));
+	const card = await waitFor(pickerCard);
+	await pasteLink(card, 'https://example.com/report.pdf');
+	await waitFor(() => card.querySelector('[role="alert"]')?.textContent?.includes('This column takes images.'));
+	expect(backends.data.rows.DomainKind).toHaveLength(initialCount);
+});
+
 it('opens the picker from a grid cell and accepts local and stored drops without writing malformed data', async () => {
 	const { backends, cell, object, row } = await mountGrid();
 	const avatar = cell('avatar')!;
@@ -288,4 +301,121 @@ it('opens the picker from a grid cell and accepts local and stored drops without
 	expect(toast.error).toHaveBeenCalledWith({ message: 'The dropped storage file could not be read.' });
 	expect(row.gallery).toEqual(saved);
 	expect(backends.puts).toHaveLength(1);
+});
+
+const VIMEO = 'https://vimeo.com/76979871';
+
+async function pasteLink(within: ParentNode, url: string) {
+	if (!within.querySelector('[aria-label="External link URL"]')) await click(await waitFor(() => button('Use external link', within)));
+	const input = await waitFor(() => within.querySelector<HTMLInputElement>('[aria-label="External link URL"]'));
+	await act(async () => {
+		Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!.call(input, url);
+		input.dispatchEvent(new Event('input', { bubbles: true }));
+	});
+	await click(await waitFor(() => button('Use link', within)));
+}
+
+async function openRecordPicker(grid: Awaited<ReturnType<typeof mountGrid>>, field: string) {
+	await act(async () => { grid.handle.current!.openRecord(String(grid.row.id)); });
+	const record = await waitFor(() => document.querySelector<HTMLElement>('[data-slot="sheets-record-stack-card"]'));
+	await click(await waitFor(() => record.querySelector<HTMLElement>(`[data-field="${field}"] [data-slot="record-field-open-file-picker-card"]`)));
+	return waitFor(pickerCard);
+}
+
+it.each([
+	['document', { url: VIMEO, provider: 'vimeo', mime: 'video/vimeo' }],
+	['attachmentLink', VIMEO],
+])('writes an external link to the %s column', async (field, stored) => {
+	const grid = await mountGrid();
+	const card = await openRecordPicker(grid, field);
+	await pasteLink(card, VIMEO);
+	await waitFor(() => !pickerCard());
+	expect(grid.row[field]).toEqual(stored);
+});
+
+it('appends an external link to a list and leaves the files already there', async () => {
+	const grid = await mountGrid();
+	const before = (grid.row.gallery as unknown[] | null) ?? [];
+	const card = await openRecordPicker(grid, 'gallery');
+	await pasteLink(card, 'https://youtu.be/dQw4w9WgXcQ');
+	await waitFor(() => !pickerCard());
+	expect(grid.row.gallery).toEqual([...before, { url: 'https://youtu.be/dQw4w9WgXcQ', provider: 'youtube', mime: 'video/youtube' }]);
+});
+
+it('refuses a document link on an image column and accepts an image link', async () => {
+	const grid = await mountGrid();
+	const before = grid.row.avatar;
+	const card = await openRecordPicker(grid, 'avatar');
+	await pasteLink(card, 'https://example.com/report.pdf');
+	await waitFor(() => card.querySelector('[role="alert"]'));
+	expect(grid.row.avatar).toEqual(before);
+	await pasteLink(card, 'https://example.com/photo.png');
+	await waitFor(() => !pickerCard());
+	expect(grid.row.avatar).toEqual({ url: 'https://example.com/photo.png', provider: 'external', mime: 'image/png' });
+});
+
+it('saves an external link from the grid cell editor', async () => {
+	const grid = await mountGrid();
+	await act(async () => { grid.cell('document')!.dispatchEvent(new MouseEvent('dblclick', { bubbles: true })); });
+	const overlay = await waitFor(() => document.querySelector<HTMLElement>('[data-slot="sheets-editor-overlay"]'));
+	await pasteLink(overlay, VIMEO);
+	await click(await waitFor(() => button('Save', overlay)));
+	await waitFor(() => (grid.row.document as { provider?: string } | null)?.provider === 'vimeo');
+	expect(grid.row.document).toEqual({ url: VIMEO, provider: 'vimeo', mime: 'video/vimeo' });
+});
+
+it('keeps the cell editor picker open on a refused link, and closes it on an accepted one', async () => {
+	const { cell } = await mountGrid();
+	await act(async () => { cell('avatar')!.dispatchEvent(new MouseEvent('dblclick', { bubbles: true })); });
+	const overlay = await waitFor(() => document.querySelector<HTMLElement>('[data-slot="sheets-editor-overlay"]'));
+	await click(await waitFor(() => button('Choose from storage', overlay)));
+	const modal = await waitFor(() => Array.from(document.querySelectorAll<HTMLElement>('[role="dialog"]')).find((dialog) =>
+		!overlay.contains(dialog) && dialog.textContent?.includes('Choose file from storage')));
+	await pasteLink(modal, 'https://example.com/report.pdf');
+	expect(toast.error).toHaveBeenCalledWith({ message: 'This column takes images. Enter an image, Vimeo or YouTube link.' });
+	expect(modal.isConnected).toBe(true);
+	expect(modal.querySelector<HTMLInputElement>('[aria-label="External link URL"]')?.value).toBe('https://example.com/report.pdf');
+	await pasteLink(modal, 'https://example.com/photo.png');
+	await waitFor(() => !modal.isConnected);
+	expect(overlay.textContent).toContain('photo.png');
+});
+
+it('browses thumbnails, filters by type, shows details and submits the chosen file', async () => {
+	const pdf = { ...OBJECT, id: '00000000-0000-4000-8000-0000000000fc', key: 'docs/notes.pdf', filename: 'notes.pdf', mimeType: 'application/pdf' };
+	const image = { ...OBJECT, downloadUrl: 'https://cdn.example.com/sunset.png' };
+	const save = vi.fn();
+	function Launch() {
+		const stack = useCardStack();
+		return <button onClick={() => openFilePickerCard(stack, { transport: { ...transport, listObjects: async () => [image, pdf] }, onCommit: save })}>Open</button>;
+	}
+	await act(async () => root.render(<CardStackProvider><Launch /><CardStackViewport /></CardStackProvider>));
+	await click(button('Open')!);
+	const card = await waitFor(pickerCard);
+	const tile = (name: string) => card.querySelector<HTMLElement>(`[aria-label="Select ${name}"]`);
+	await waitFor(() => tile('notes.pdf'));
+	expect(card.querySelector(`img[src="${image.downloadUrl}"]`)).not.toBeNull();
+	await click(button('Images', card)!);
+	expect(tile('notes.pdf')).toBeNull();
+	await click(tile('sunset.png')!);
+	const details = card.querySelector<HTMLElement>('[aria-label="File details"]')!;
+	expect(details.textContent).toContain('sunset.png');
+	expect(details.textContent).toContain('16 B');
+	await click(button('Select file', details)!);
+	await waitFor(() => save.mock.calls.length > 0);
+	expect(save).toHaveBeenCalledWith([expect.objectContaining({ id: image.id })]);
+});
+
+it.each([
+	['https://www.youtube.com/watch?v=dQw4w9WgXcQ&t=3', 'youtube', 'dQw4w9WgXcQ'],
+	['https://youtube.com/shorts/dQw4w9WgXcQ', 'youtube', 'dQw4w9WgXcQ'],
+	['https://player.vimeo.com/video/76979871?h=abc', 'vimeo', '76979871'],
+	['https://vimeo.com/channels/staffpicks/76979871', 'vimeo', '76979871'],
+	['https://notyoutube.com/watch?v=dQw4w9WgXcQ', 'external', undefined],
+	['https://example.com/vimeo.com/76979871', 'external', undefined],
+])('reads the provider of %s', (url, provider, videoId) => {
+	expect(parseExternalLink(url)).toMatchObject({ provider, ...(videoId ? { videoId } : {}) });
+});
+
+it.each(['javascript:alert(1)', 'ftp://example.com/a.png', 'vimeo.com/76979871', 'https://exa mple.com', ''])('rejects %j, which the column domains refuse', (url) => {
+	expect(parseExternalLink(url)).toBeNull();
 });
