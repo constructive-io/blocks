@@ -27,6 +27,10 @@ const SYSTEM_COLUMNS = new Set([
 	'updatedBy',
 	'deleted_by',
 	'deletedBy',
+]);
+
+/** Ownership / entity columns skipped unless explicitly required with no DB default. */
+const INTERNAL_OWNERSHIP_COLUMNS = new Set([
 	'owner_id',
 	'ownerId',
 	'entity_id',
@@ -302,6 +306,9 @@ function foreignKeyAnnotation(table: MetaTable, field: MetaField): Record<string
 export function isSystemField(field: MetaField): boolean {
 	if (field.isPrimaryKey) return true;
 	if (SYSTEM_COLUMNS.has(field.name)) return true;
+	if (INTERNAL_OWNERSHIP_COLUMNS.has(field.name)) {
+		return !(field.isNotNull && !field.hasDefault);
+	}
 	return false;
 }
 
