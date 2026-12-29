@@ -16,7 +16,7 @@ import {
 import { CardReadyProvider, useCardInjectedProps, useStackContext } from './stack-context';
 import { StackHeader } from './stack-header';
 import type { AnimationConfig, CardSpec, CardStackApi, GestureConfig, PeekGestureConfig } from './stack.types';
-import { getCardZIndex, getResponsiveCardOffset, getSideBySidePlacement, normalizeWidth, parseWidthToPixels } from './stack-utils';
+import { BACK_SLIVER_WIDTH, getCardZIndex, getResponsiveCardOffset, getSideBySidePlacement, normalizeWidth, parseWidthToPixels } from './stack-utils';
 import { usePeekGestures } from './use-peek-gestures';
 import type { StackGestureBind } from './use-stack-gestures';
 
@@ -145,6 +145,7 @@ function StackCardInner({
 		return { offset, peekWidth: Math.max(32, offset) };
 	}, [index, totalCards, state.cards, isSideBySide, config.layoutMode, topCardWidth, effectivePeekOffset, compressionRatio, config.defaultWidth]);
 	const hasPeekZone = !isTopCard && !isMobile && !(isSideBySide && isSecondCard) && peekWidth > 0;
+	const isBackSliver = hasPeekZone && isSideBySide && peekWidth <= BACK_SLIVER_WIDTH;
 
 	// Card width
 	const cardWidth = isMobile ? '100%' : normalizeWidth(card.width, config.defaultWidth);
@@ -292,17 +293,21 @@ function StackCardInner({
 			// Gesture binding for swipe-to-dismiss (from @use-gesture/react)
 			{...(isTopCard && isMobile && gestureBind ? gestureBind() : {})}
 		>
-			{/* Softens receded cards into the surface: white in light mode, black in dark mode */}
+			{/* Softens receded cards into the surface: white in light mode, black in dark mode.
+			    Back slivers are too narrow for content, so they fade to solid. */}
 			<div
 				aria-hidden="true"
 				data-slot="peek-veil"
 				className={cn(
-					'pointer-events-none absolute inset-0 bg-white transition-opacity duration-200 motion-reduce:transition-none dark:bg-black',
+					'pointer-events-none absolute inset-0 bg-white transition-opacity motion-reduce:transition-none dark:bg-black',
+					isBackSliver ? 'duration-120' : 'duration-200',
 					!hasPeekZone
 						? 'opacity-0'
-						: isPeekHovered || peekGestures.isDragging
+						: peekGestures.isDragging || (isPeekHovered && !isBackSliver)
 							? 'opacity-20'
-							: getPeekVeilOpacity(totalCards - index - 1),
+							: isBackSliver
+								? 'opacity-100'
+								: getPeekVeilOpacity(totalCards - index - 1),
 				)}
 				style={{ zIndex }}
 			/>
@@ -316,6 +321,7 @@ function StackCardInner({
 					className={cn(
 						'absolute inset-y-0',
 						'cursor-pointer transition-colors focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring',
+						isBackSliver && isPeekHovered && 'bg-foreground/10',
 						peekGestures.isDragging && 'bg-primary/10',
 					)}
 					style={{

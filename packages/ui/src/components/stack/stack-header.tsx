@@ -59,7 +59,7 @@ export function StackHeader({ card, onClose, className, renderTitle }: StackHead
     <div
       data-slot="stack-header"
       className={cn(
-        'flex shrink-0 items-center justify-between',
+        'flex shrink-0 items-center justify-between gap-3',
         'border-b border-border',
         size === 'lg' ? 'px-6' : 'px-4',
         hasDescription ? styles.heightWithDesc : styles.height,
@@ -100,8 +100,8 @@ export function StackHeader({ card, onClose, className, renderTitle }: StackHead
           type="button"
           onClick={onClose}
           className={cn(
-            'flex h-8 w-8 items-center justify-center',
-            'rounded-md',
+            'flex size-8 shrink-0 items-center justify-center',
+            'rounded-lg border border-border',
             'text-muted-foreground hover:text-foreground',
             'hover:bg-muted/50',
             'transition-[color,background-color,border-color,text-decoration-color,fill,stroke,box-shadow]',
@@ -109,7 +109,7 @@ export function StackHeader({ card, onClose, className, renderTitle }: StackHead
           )}
           aria-label="Close"
         >
-          <ChevronRight className="h-5 w-5" />
+          <ChevronRight className="size-4.5" />
         </button>
       )}
     </div>
