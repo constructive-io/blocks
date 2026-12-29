@@ -24,6 +24,7 @@ import {
 	ROW_GAPS,
 	SECTION_SPACINGS,
 	UI_TONES,
+	WIZARD_PROGRESS_VARIANTS,
 	type UINode,
 } from './node';
 
@@ -35,6 +36,7 @@ export const rowGapSchema = z.enum(ROW_GAPS);
 export const rowAlignSchema = z.enum(ROW_ALIGNS);
 export const sectionSpacingSchema = z.enum(SECTION_SPACINGS);
 export const uiToneSchema = z.enum(UI_TONES);
+export const wizardProgressVariantSchema = z.enum(WIZARD_PROGRESS_VARIANTS);
 
 const primitiveOptionSchema = z.union([z.string(), z.number(), z.boolean()]);
 
@@ -78,12 +80,16 @@ export const uiPolymorphicTargetSchema = z.object({
 });
 
 export const uiNodePropsSchema = nodePropsSchema.extend({
+	id: z.string().optional(),
 	fieldId: z.string().optional(),
 	name: z.string().optional(),
+	title: z.string().optional(),
+	subtitle: z.string().optional(),
 	label: z.string().optional(),
 	description: z.string().optional(),
 	placeholder: z.string().optional(),
 	required: z.boolean().optional(),
+	optional: z.boolean().optional(),
 	hidden: z.boolean().optional(),
 	disabled: z.boolean().optional(),
 	readOnly: z.boolean().optional(),
@@ -121,6 +127,14 @@ export const uiNodePropsSchema = nodePropsSchema.extend({
 	align: rowAlignSchema.optional(),
 	spacing: sectionSpacingSchema.optional(),
 	tone: uiToneSchema.optional(),
+	progressVariant: wizardProgressVariantSchema.optional(),
+	allowStepJump: z.boolean().optional(),
+	submitLabel: z.string().optional(),
+	continueLabel: z.string().optional(),
+	backLabel: z.string().optional(),
+	showReview: z.boolean().optional(),
+	reviewTitle: z.string().optional(),
+	reviewDescription: z.string().optional(),
 	style: z.never({ error: 'Raw style objects are not allowed in UI documents; use named layout and tone props.' }).optional(),
 	className: z.never({ error: 'Raw className strings are not allowed in UI documents; use named layout and tone props.' }).optional(),
 });
