@@ -237,6 +237,16 @@ describe('Sheets renderRecordDrawer with CardStackProvider', () => {
 		await act(async () => expand.click());
 		const overview = await waitUntil(() => cards()[0], 'overview card');
 		expect(overview.textContent).toContain('3 vertices · 1 ring');
+		const invalidText = '{"type":"MultiPolygon",';
+		await replaceText(overview, invalidText);
+		expect(overview.querySelector('[role="alert"]')?.textContent).toContain('Invalid JSON');
+		for (const name of ['Part 2', 'Add part', 'Remove Part 1']) {
+			expect(button(overview, name).disabled).toBe(true);
+			await act(async () => button(overview, name).click());
+		}
+		expect(cards()).toEqual([overview]);
+		expect(overview.querySelector<HTMLTextAreaElement>('textarea[aria-label="GeoJSON"]')!.value).toBe(invalidText);
+		await replaceText(overview, JSON.stringify(original));
 		await act(async () => button(overview, 'Part 2').click());
 		const part = await waitUntil(() => cards()[1], 'part card');
 		expect(record?.isConnected).toBe(true);

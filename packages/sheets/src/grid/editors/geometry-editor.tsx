@@ -150,13 +150,14 @@ export function GeometryEditor({
 	const [mapVersion, setMapVersion] = useState(0);
 	const [highlightedPart, setHighlightedPart] = useState<number>();
 	const overview = inCard && onEditPart ? multipartGeometry(geometry?.geojson, expectedType) : undefined;
+	const partsBlocked = Boolean(textDraft?.error);
 	const parts: readonly GeoJSONGeometry[] = overview?.type === 'GeometryCollection' ? overview.geometries
 		: overview?.type === 'MultiPolygon' ? overview.coordinates.map((coordinates) => ({ type: 'Polygon', coordinates }))
 		: overview?.type === 'MultiLineString' ? overview.coordinates.map((coordinates) => ({ type: 'LineString', coordinates }))
 		: [];
 
 	function writeParts(next: GeoJSONGeometry[]) {
-		if (!overview || readOnly) return false;
+		if (!overview || readOnly || partsBlocked) return false;
 		let geojson: GeoJSONGeometry;
 		if (overview.type === 'GeometryCollection') {
 			geojson = { type: overview.type, geometries: next };
@@ -174,7 +175,7 @@ export function GeometryEditor({
 	}
 
 	function editPart(index: number) {
-		if (!overview || !onEditPart) return;
+		if (!overview || !onEditPart || partsBlocked) return;
 		const part = parts[index];
 		const kind = overview.type === 'MultiPolygon' ? 'Polygon' : overview.type === 'MultiLineString' ? 'LineString' : undefined;
 		onEditPart({
@@ -197,7 +198,7 @@ export function GeometryEditor({
 			<section aria-label='Geometry parts' className='shrink-0 rounded-lg border'>
 				<div className='flex items-center justify-between gap-2 px-2.5 py-1.5'>
 					<h3 className='text-sm font-medium'>Parts <span className='text-muted-foreground font-normal'>{parts.length}</span></h3>
-					{!readOnly && <Button type='button' size='xs' variant='outline' onClick={() => editPart(parts.length)}>
+					{!readOnly && <Button type='button' size='xs' variant='outline' disabled={partsBlocked} onClick={() => editPart(parts.length)}>
 						<Plus aria-hidden /> Add part
 					</Button>}
 				</div>
@@ -207,12 +208,12 @@ export function GeometryEditor({
 							<li key={index} className={cn('flex items-center gap-1 border-b px-1 last:border-b-0', highlightedPart === index && 'bg-accent')}
 								onMouseEnter={() => setHighlightedPart(index)} onMouseLeave={() => setHighlightedPart(undefined)}>
 								<Button type='button' size='xs' variant='ghost' aria-label={`Part ${index + 1}`} className='flex h-9 min-w-0 flex-1 justify-start gap-3'
-									onFocus={() => setHighlightedPart(index)} onBlur={() => setHighlightedPart(undefined)} onClick={() => editPart(index)}>
+									disabled={partsBlocked} onFocus={() => setHighlightedPart(index)} onBlur={() => setHighlightedPart(undefined)} onClick={() => editPart(index)}>
 									<span className='shrink-0'>Part {index + 1}</span>
 									<span className='text-muted-foreground truncate font-normal'>{describePart(part, overview.type === 'GeometryCollection')}</span>
 									<ChevronRight aria-hidden className='text-muted-foreground ms-auto' />
 								</Button>
-								{!readOnly && <Button type='button' size='icon-xs' variant='ghost' aria-label={`Remove Part ${index + 1}`}
+								{!readOnly && <Button type='button' size='icon-xs' variant='ghost' aria-label={`Remove Part ${index + 1}`} disabled={partsBlocked}
 									onClick={() => writeParts(parts.filter((_, partIndex) => index !== partIndex))}>
 									<Trash2 aria-hidden />
 								</Button>}
