@@ -436,4 +436,68 @@ describe('defaultBlockRegistry', () => {
 		expect(screen.getByText('Enter a valid email address')).toBeDefined();
 		expect((screen.getByLabelText(/Read only/) as HTMLInputElement).readOnly).toBe(true);
 	});
+
+	it('renders all logic and scheduling widget types and writes updates to renderer form state', () => {
+		const onChange = vi.fn();
+		const document = form(
+			field('WeeklySchedule', { name: 'schedule', label: 'Weekly schedule' }),
+			field('TimeZoneOverlap', { name: 'zones', label: 'Time zones' }),
+			field('AvailabilitySlots', { name: 'slots', label: 'Availability' }),
+			field('DurationPicker', { name: 'duration', label: 'Duration' }),
+			field('ConditionBuilder', { name: 'conditions', label: 'Condition builder' }),
+			field('FormulaField', { name: 'formula', label: 'Formula' }),
+			field('FieldMapping', { name: 'mapping', label: 'Field mapping' }),
+			field('PermissionsMatrix', { name: 'permissions', label: 'Permissions' }),
+			field('KeyValuePairs', { name: 'pairs', label: 'Key-value pairs' }),
+			field('RecordTree', { name: 'tree', label: 'Record tree' }),
+			field('RangeSlider', { name: 'range', label: 'Range slider' }),
+			field('SignaturePad', { name: 'signature', label: 'Signature' }),
+			field('SlugField', { name: 'slug', label: 'Slug' }),
+		);
+
+		const used = [...walkNodes(document.page)].map((n) => n.type);
+		expect(missingTypes(defaultBlockRegistry, used)).toEqual([]);
+
+		render(<DocumentRenderer document={document} registry={defaultBlockRegistry} onChange={onChange} />);
+
+		// Toggle Tuesday in WeeklySchedule (starts empty when no defaultValue is set)
+		fireEvent.click(screen.getByRole('button', { name: 'Tuesday' }));
+		expect(onChange).toHaveBeenLastCalledWith(
+			expect.objectContaining({
+				schedule: expect.objectContaining({ days: ['tue'] }),
+			}),
+		);
+
+		// Add two rules in ConditionBuilder, then toggle combinator AND -> OR
+		fireEvent.click(screen.getByRole('button', { name: 'Add rule' }));
+		fireEvent.click(screen.getByRole('button', { name: 'Add rule' }));
+		fireEvent.click(screen.getByRole('button', { name: /Combinator AND/i }));
+		expect(onChange).toHaveBeenLastCalledWith(
+			expect.objectContaining({
+				conditions: expect.objectContaining({ combinator: 'OR' }),
+			}),
+		);
+
+		// Edit slug and verify word separators are preserved while typing and trimmed on blur
+		const slugInput = screen.getByLabelText('URL slug');
+		fireEvent.change(slugInput, { target: { value: 'hello-' } });
+		expect(onChange).toHaveBeenLastCalledWith(expect.objectContaining({ slug: 'hello-' }));
+		fireEvent.change(slugInput, { target: { value: 'Q1/Q2 Budget!' } });
+		expect(onChange).toHaveBeenLastCalledWith(expect.objectContaining({ slug: 'q1-q2-budget-' }));
+		fireEvent.blur(slugInput);
+		expect(onChange).toHaveBeenLastCalledWith(expect.objectContaining({ slug: 'q1-q2-budget' }));
+
+		// Switch SignaturePad to Type mode and verify structured JSONB output
+		fireEvent.click(screen.getByRole('tab', { name: 'Type' }));
+		fireEvent.change(screen.getByLabelText('Typed signature'), { target: { value: 'Jane Doe' } });
+		expect(onChange).toHaveBeenLastCalledWith(
+			expect.objectContaining({
+				signature: expect.objectContaining({
+					mode: 'type',
+					text: 'Jane Doe',
+					fontStyle: 'classic',
+				}),
+			}),
+		);
+	});
 });

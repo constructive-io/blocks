@@ -1059,6 +1059,136 @@
         "types": "./dist/connected/index.d.cts",
         "default": "./dist/connected/index.cjs"
       }
+    },
+    "./weekly-schedule": {
+      "import": {
+        "types": "./dist/components/weekly-schedule.d.ts",
+        "default": "./dist/components/weekly-schedule.js"
+      },
+      "require": {
+        "types": "./dist/components/weekly-schedule.d.cts",
+        "default": "./dist/components/weekly-schedule.cjs"
+      }
+    },
+    "./time-zone-overlap": {
+      "import": {
+        "types": "./dist/components/time-zone-overlap.d.ts",
+        "default": "./dist/components/time-zone-overlap.js"
+      },
+      "require": {
+        "types": "./dist/components/time-zone-overlap.d.cts",
+        "default": "./dist/components/time-zone-overlap.cjs"
+      }
+    },
+    "./availability-slots": {
+      "import": {
+        "types": "./dist/components/availability-slots.d.ts",
+        "default": "./dist/components/availability-slots.js"
+      },
+      "require": {
+        "types": "./dist/components/availability-slots.d.cts",
+        "default": "./dist/components/availability-slots.cjs"
+      }
+    },
+    "./duration-picker": {
+      "import": {
+        "types": "./dist/components/duration-picker.d.ts",
+        "default": "./dist/components/duration-picker.js"
+      },
+      "require": {
+        "types": "./dist/components/duration-picker.d.cts",
+        "default": "./dist/components/duration-picker.cjs"
+      }
+    },
+    "./condition-builder": {
+      "import": {
+        "types": "./dist/components/condition-builder.d.ts",
+        "default": "./dist/components/condition-builder.js"
+      },
+      "require": {
+        "types": "./dist/components/condition-builder.d.cts",
+        "default": "./dist/components/condition-builder.cjs"
+      }
+    },
+    "./formula-field": {
+      "import": {
+        "types": "./dist/components/formula-field.d.ts",
+        "default": "./dist/components/formula-field.js"
+      },
+      "require": {
+        "types": "./dist/components/formula-field.d.cts",
+        "default": "./dist/components/formula-field.cjs"
+      }
+    },
+    "./field-mapping": {
+      "import": {
+        "types": "./dist/components/field-mapping.d.ts",
+        "default": "./dist/components/field-mapping.js"
+      },
+      "require": {
+        "types": "./dist/components/field-mapping.d.cts",
+        "default": "./dist/components/field-mapping.cjs"
+      }
+    },
+    "./permissions-matrix": {
+      "import": {
+        "types": "./dist/components/permissions-matrix.d.ts",
+        "default": "./dist/components/permissions-matrix.js"
+      },
+      "require": {
+        "types": "./dist/components/permissions-matrix.d.cts",
+        "default": "./dist/components/permissions-matrix.cjs"
+      }
+    },
+    "./key-value-pairs": {
+      "import": {
+        "types": "./dist/components/key-value-pairs.d.ts",
+        "default": "./dist/components/key-value-pairs.js"
+      },
+      "require": {
+        "types": "./dist/components/key-value-pairs.d.cts",
+        "default": "./dist/components/key-value-pairs.cjs"
+      }
+    },
+    "./record-tree": {
+      "import": {
+        "types": "./dist/components/record-tree.d.ts",
+        "default": "./dist/components/record-tree.js"
+      },
+      "require": {
+        "types": "./dist/components/record-tree.d.cts",
+        "default": "./dist/components/record-tree.cjs"
+      }
+    },
+    "./range-slider": {
+      "import": {
+        "types": "./dist/components/range-slider.d.ts",
+        "default": "./dist/components/range-slider.js"
+      },
+      "require": {
+        "types": "./dist/components/range-slider.d.cts",
+        "default": "./dist/components/range-slider.cjs"
+      }
+    },
+    "./signature-pad": {
+      "import": {
+        "types": "./dist/components/signature-pad.d.ts",
+        "default": "./dist/components/signature-pad.js"
+      },
+      "require": {
+        "types": "./dist/components/signature-pad.d.cts",
+        "default": "./dist/components/signature-pad.cjs"
+      }
+    },
+    "./slug-field": {
+      "import": {
+        "types": "./dist/components/slug-field.d.ts",
+        "default": "./dist/components/slug-field.js"
+      },
+      "require": {
+        "types": "./dist/components/slug-field.d.cts",
+        "default": "./dist/components/slug-field.cjs"
+      }
     }
   },
   "main": "./dist/index.cjs",
