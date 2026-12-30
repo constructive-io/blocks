@@ -77,6 +77,7 @@
     "@constructive-forms/country-flags": "workspace:^",
     "@constructive-io/data": ">=0.13.0",
     "@constructive-io/ui": ">=0.27.0",
+    "@tanstack/react-query": "^5.0.0",
     "blocks-renderer": ">=0.5.0",
     "blocks-schema": ">=0.5.0",
     "meta-to-blocks": ">=0.4.0",
@@ -84,6 +85,9 @@
   },
   "peerDependenciesMeta": {
     "@constructive-io/data": {
+      "optional": true
+    },
+    "@tanstack/react-query": {
       "optional": true
     },
     "meta-to-blocks": {
@@ -95,6 +99,7 @@
     "@constructive-forms/country-flags": "workspace:^",
     "@constructive-io/data": "workspace:*",
     "@constructive-io/ui": "workspace:*",
+    "@tanstack/react-query": "^5.90.16",
     "@testing-library/react": "^16.3.1",
     "@types/react": "^19.3.0",
     "@types/react-dom": "^19.2.3",

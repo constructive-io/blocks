@@ -134,6 +134,9 @@ export type {
 	ListStorageObjectsInput,
 	UploadStorageObjectInput,
 	StorageImageUrlOptions,
+	StorageImageVariant,
+	StorageImageVariantsOptions,
+	StorageResolvedImage,
 	StorageTransport,
 } from './storage-transport';
 export type { PlatformTableCategory, TableRole, TableRoles } from './system-tables';

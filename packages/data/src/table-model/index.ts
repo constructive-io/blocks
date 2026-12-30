@@ -78,7 +78,16 @@ export type {
 	SchemaTypeLoader,
 } from './schema-introspection';
 
-export { TableModelError, findMetaTable, metaTablesOf, tableKeyForName, tableKeyOf } from './table-key';
+export {
+	TableModelError,
+	findColumnByName,
+	findMetaTable,
+	findTableByRef,
+	metaTablesOf,
+	requireColumnByName,
+	tableKeyForName,
+	tableKeyOf,
+} from './table-key';
 export type { TableModelErrorCode } from './table-key';
 
 export { buildTableModel } from './build-table-model';
@@ -87,7 +96,48 @@ export type { BuildTableModelInput, TableModelBuild } from './build-table-model'
 export { createTableModelResolver } from './resolver';
 export type { ResolveTableModelOptions, TableModelResolver } from './resolver';
 
-export { resolveDisplayFields } from './display-fields';
+export { createMetaSession, getMetaSession } from './meta-session';
+export type { CreateMetaSessionOptions, MetaSession } from './meta-session';
+
+export {
+	DEFAULT_SEARCH_OPERATORS,
+	buildKeyFilter,
+	buildScopeWhere,
+	buildSearchWhere,
+	coerceKeyForFilter,
+	combineWhere,
+	createBaseRelationStep,
+	createChildRelationStep,
+	createFieldPath,
+	dedupeFieldPaths,
+	findMetaByKeys,
+	findMetaRecord,
+	findToOneRelation,
+	listMetaPage,
+	readFieldPath,
+	readNonEmptyText,
+	resolveFieldPath,
+	resolveFieldPaths,
+	selectionForFieldPaths,
+	singleObjectRelations,
+	sortSpecsFrom,
+	wrapFilterPath,
+} from './query-recipes';
+export type {
+	BuildSearchWhereOptions,
+	MetaFieldPath,
+	MetaFieldSelection,
+	MetaFindByKeysOptions,
+	MetaFindByKeysResult,
+	MetaFindRecordResult,
+	MetaKeyFilterPlan,
+	MetaListPageOptions,
+	MetaListPageResult,
+	MetaRelationStep,
+} from './query-recipes';
+
+export { resolveDisplayFields, resolveDisplayRoles } from './display-fields';
+export type { DisplayRolePreset, DisplayRolesModel, ResolveDisplayRolesOptions } from './display-fields';
 
 export {
 	CELL_ERRORS_KEY,

@@ -30,3 +30,58 @@ it('reads thumbnails for several files in one request, falling back to the sourc
 	expect(request).toContain('96');
 	expect(request).toMatch(/uploadUrl\(width: ?\$?\w+/);
 });
+
+it('reads adaptive image variants via uploadVersions in one batched request with downloadUrl fallback', async () => {
+	const fetch = vi.fn<typeof globalThis.fetch>(async () =>
+		Response.json({
+			data: {
+				files: {
+					nodes: [
+						{
+							id: 'img-1',
+							filename: 'hero.webp',
+							mimeType: 'image/webp',
+							downloadUrl: 'https://s.test/hero-orig.webp',
+							uploadVersions: [
+								{ url: 'https://s.test/hero-960.webp', width: 960, height: 540, format: 'webp', name: 'lg', size: 84000 },
+								{ url: 'https://s.test/hero-320.webp', width: 320, height: 180, format: 'webp', name: 'sm', size: 18000 },
+							],
+						},
+						{
+							id: 'img-2',
+							filename: 'raw.png',
+							mimeType: 'image/png',
+							downloadUrl: 'https://s.test/raw.png',
+							uploadVersions: [],
+						},
+					],
+					totalCount: 2,
+					pageInfo: { hasNextPage: false, hasPreviousPage: false, startCursor: null, endCursor: null },
+				},
+			},
+		}),
+	);
+	const client = storageSdk.createClient({ endpoint: 'https://storage.test/graphql', fetch });
+	const transport = createSdkStorageTransport({ client });
+
+	const resolved = await transport.getImageVariants!(['img-1', 'img-2', 'img-1']);
+
+	expect(fetch).toHaveBeenCalledTimes(1);
+	expect(String(fetch.mock.calls[0]![1]!.body)).toContain('uploadVersions');
+	expect(resolved.get('img-1')).toEqual({
+		src: 'https://s.test/hero-orig.webp',
+		filename: 'hero.webp',
+		mimeType: 'image/webp',
+		width: 960,
+		height: 540,
+		variants: [
+			{ url: 'https://s.test/hero-320.webp', width: 320, height: 180, format: 'webp', name: 'sm', size: 18000 },
+			{ url: 'https://s.test/hero-960.webp', width: 960, height: 540, format: 'webp', name: 'lg', size: 84000 },
+		],
+	});
+	expect(resolved.get('img-2')).toEqual({
+		src: 'https://s.test/raw.png',
+		filename: 'raw.png',
+		mimeType: 'image/png',
+	});
+});

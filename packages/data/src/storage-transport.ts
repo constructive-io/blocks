@@ -512,6 +512,31 @@ export interface StorageImageUrlOptions {
 	signal?: AbortSignal;
 }
 
+/** One rendered image variant returned by the Storage API (`uploadVersions`). */
+export interface StorageImageVariant {
+	url: string;
+	width?: number;
+	height?: number;
+	format?: string;
+	mimeType?: string;
+	size?: number;
+	name?: string;
+}
+
+/** Resolved display URL and adaptive variants for a Storage image file. */
+export interface StorageResolvedImage {
+	src: string;
+	variants?: StorageImageVariant[];
+	width?: number;
+	height?: number;
+	filename?: string;
+	mimeType?: string;
+}
+
+export interface StorageImageVariantsOptions {
+	signal?: AbortSignal;
+}
+
 /** True for a URL that carries a storage signature: it expires, so it must not be stored. */
 export function isSignedStorageUrl(url: string): boolean {
 	try {
@@ -538,5 +563,10 @@ export interface StorageTransport {
 	 * pixels wide, else the source file. Files the reader cannot fetch are left out.
 	 */
 	getImageUrls?(fileIds: readonly string[], options?: StorageImageUrlOptions): Promise<Map<string, string>>;
+	/**
+	 * Adaptive image variants and fallback source URLs by file id (from Storage
+	 * `uploadVersions` + `downloadUrl`) for responsive `srcset` rendering.
+	 */
+	getImageVariants?(fileIds: readonly string[], options?: StorageImageVariantsOptions): Promise<Map<string, StorageResolvedImage>>;
 	deleteObject(fileId: string, signal?: AbortSignal): Promise<void>;
 }
