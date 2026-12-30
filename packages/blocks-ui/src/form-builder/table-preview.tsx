@@ -10,6 +10,7 @@ import type { BuilderValidationIssue } from './operations';
 
 export interface FormBuilderTablePreviewProps {
 	document: UIDocument;
+	boundTable?: MetaTable | null;
 	schemaName?: string;
 	pluginRegistry?: ReactFormFieldRegistry;
 	issues: readonly BuilderValidationIssue[];
@@ -18,6 +19,7 @@ export interface FormBuilderTablePreviewProps {
 
 export function FormBuilderTablePreview({
 	document,
+	boundTable,
 	schemaName,
 	pluginRegistry,
 	issues,
@@ -26,11 +28,26 @@ export function FormBuilderTablePreview({
 	const [copied, setCopied] = useState<'sql' | 'meta' | null>(null);
 	const [codeView, setCodeView] = useState<'sql' | 'meta'>('sql');
 
-	const columns = useMemo(() => blocksToMetaColumns(document, pluginRegistry), [document, pluginRegistry]);
+	const rawColumns = useMemo(() => blocksToMetaColumns(document, pluginRegistry), [document, pluginRegistry]);
 	const table = useMemo(
-		() => blocksToMetaTable(document, { schemaName, fieldRegistry: pluginRegistry }),
-		[document, schemaName, pluginRegistry],
+		() => blocksToMetaTable(document, { schemaName, baseTable: boundTable, fieldRegistry: pluginRegistry }),
+		[document, schemaName, boundTable, pluginRegistry],
 	);
+	const columns = useMemo<FormFieldColumnSpec[]>(() => {
+		const byName = new Map(rawColumns.map((col) => [col.name, col]));
+		return (table.fields ?? [])
+			.filter((field): field is NonNullable<typeof field> => Boolean(field))
+			.map((field) => {
+				const raw = byName.get(field.name);
+				return {
+					name: field.columnName ?? field.name,
+					pgType: field.type?.pgType ?? raw?.pgType ?? 'text',
+					isArray: Boolean(field.type?.isArray ?? raw?.isArray),
+					nullable: !field.isNotNull,
+					...(raw?.defaultValue !== undefined ? { defaultValue: raw.defaultValue } : {}),
+				};
+			});
+	}, [rawColumns, table.fields]);
 	const sql = useMemo(
 		() => metaColumnsToSql(table.name, columns, table.schemaName ?? undefined),
 		[table.name, table.schemaName, columns],

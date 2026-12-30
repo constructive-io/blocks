@@ -19,6 +19,8 @@ export interface BlocksToMetaTableOptions {
 	schemaName?: string;
 	/** Optional table description. */
 	description?: string;
+	/** Optional bound/imported source table whose existing column types (`citext`, `int4`, etc.) should be preserved. */
+	baseTable?: MetaTable | null;
 	/** Optional plugin field registry for custom column inference. */
 	fieldRegistry?: FormFieldRegistry;
 }
@@ -227,6 +229,18 @@ export function blocksToMetaTable(
 		}
 	}
 
+	const existingByColumn = new Map<string, MetaField>();
+	for (const field of options.baseTable?.fields ?? []) {
+		if (!field) continue;
+		const key = field.columnName ?? field.name;
+		if (key && !existingByColumn.has(key)) {
+			existingByColumn.set(key, field);
+		}
+		if (field.name && !existingByColumn.has(field.name)) {
+			existingByColumn.set(field.name, field);
+		}
+	}
+
 	const columns = blocksToMetaColumns(input, options.fieldRegistry);
 	const seen = new Set<string>();
 	const fields: MetaField[] = [];
@@ -235,38 +249,46 @@ export function blocksToMetaTable(
 		if (!column.name || seen.has(column.name)) continue;
 		seen.add(column.name);
 
+		const existing = existingByColumn.get(column.name);
 		const source = sourceByColumn.get(column.name);
 		const node = source?.node;
-		const isArray = Boolean(column.isArray);
+		const isArray = existing?.type?.isArray ?? Boolean(column.isArray);
 		const enumValues = !isArray && !source?.isBoundPart && node ? extractOptionValues(node) : undefined;
 		const width =
 			!source?.isBoundPart && typeof node?.props.width === 'string'
 				? (node.props.width as FieldWidth)
-				: undefined;
+				: existing?.width;
 		const description =
 			!source?.isBoundPart && typeof node?.props.description === 'string' && node.props.description.trim()
 				? node.props.description.trim()
-				: undefined;
+				: existing?.description;
 
 		fields.push({
 			name: column.name,
 			columnName: column.name,
-			type: {
-				pgType: column.pgType,
-				gqlType: pgTypeToGqlType(column.pgType),
-				isArray,
-			},
+			type: existing?.type
+				? { ...existing.type }
+				: {
+						pgType: column.pgType,
+						gqlType: pgTypeToGqlType(column.pgType),
+						isArray,
+					},
 			isNotNull: column.nullable === false,
-			hasDefault: column.defaultValue !== undefined,
+			hasDefault: column.defaultValue !== undefined || Boolean(existing?.hasDefault),
 			...(description ? { description } : {}),
 			...(width ? { width } : {}),
-			...(enumValues ? { enumValues: { name: `${tableName}_${column.name}`, values: enumValues } } : {}),
+			...(enumValues
+				? { enumValues: { name: `${tableName}_${column.name}`, values: enumValues } }
+				: existing?.enumValues
+					? { enumValues: existing.enumValues }
+					: {}),
 		});
 	}
 
+	const resolvedSchema = options.schemaName ?? options.baseTable?.schemaName ?? undefined;
 	return {
 		name: tableName,
-		...(options.schemaName ? { schemaName: options.schemaName } : {}),
+		...(resolvedSchema ? { schemaName: resolvedSchema } : {}),
 		...(options.description ? { description: options.description } : {}),
 		fields,
 	};

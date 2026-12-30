@@ -395,7 +395,14 @@ export function FormBuilderStudio({
 						<button
 							className="inline-flex h-7 items-center rounded-md bg-foreground px-3 text-xs font-medium text-background transition-opacity hover:opacity-90"
 							onClick={() =>
-								onSave(doc, blocksToMetaTable(doc, { schemaName, fieldRegistry: pluginRegistry }))
+								onSave(
+									doc,
+									blocksToMetaTable(doc, {
+										schemaName,
+										baseTable: boundTable,
+										fieldRegistry: pluginRegistry,
+									}),
+								)
 							}
 							type="button"
 						>
@@ -478,6 +485,7 @@ export function FormBuilderStudio({
 
 			{mode === 'table' && (
 				<FormBuilderTablePreview
+					boundTable={boundTable}
 					document={doc}
 					issues={issues}
 					onGenerateTable={onGenerateTable}
