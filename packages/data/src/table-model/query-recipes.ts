@@ -197,9 +197,8 @@ export async function resolveFieldPath(
 	let currentStep = stepCache?.get('') ?? createBaseRelationStep(baseModel);
 	stepCache?.set('', currentStep);
 
-	const visited = new Set<string>([baseModel.key]);
 	for (const segment of segments) {
-		const relation = findToOneRelation(currentStep.model, segment, visited);
+		const relation = findToOneRelation(currentStep.model, segment);
 		if (!relation?.targetKey) {
 			throw new TableModelError('UNKNOWN_FIELD', `"${segment}" is not a readable relation of this table.`, {
 				tableKey: currentStep.model.key,
@@ -212,7 +211,6 @@ export async function resolveFieldPath(
 			nextStep = createChildRelationStep(currentStep, relation, targetModel);
 			stepCache?.set(cacheKey, nextStep);
 		}
-		visited.add(nextStep.model.key);
 		currentStep = nextStep;
 	}
 
