@@ -25,7 +25,7 @@ const variants: BuiltinVariantGroup[] = [
 	{
 		types: ['text', 'string', 'varchar', 'character varying', 'char', 'character', 'bpchar', 'citext', 'name'],
 		fields: ['Input', 'Textarea', 'Select', 'RadioGroup', 'SegmentedControl', 'Autocomplete', 'RichTextEditor',
-			'MarkdownEditor', 'CodeEditor', 'MaskedInput', 'PasswordStrengthInput', 'SlugField'],
+			'MarkdownEditor', 'CodeEditor', 'MaskedInput', 'PasswordStrengthInput', 'SlugField', 'ColorPicker', 'ColorTokenField'],
 		arrayFields: ['TagInput', 'CheckboxGroup', 'MultiSelect'],
 	},
 	{ types: ['uuid', 'id'], fields: ['Input'] },
@@ -35,15 +35,18 @@ const variants: BuiltinVariantGroup[] = [
 	{
 		types: ['int', 'int2', 'int4', 'int8', 'integer', 'smallint', 'bigint', 'float', 'float4', 'float8', 'real',
 			'double precision', 'numeric', 'decimal', 'number'],
-		fields: ['NumberInput', 'SliderInput', 'SliderInputField', 'RatingInput'],
+		fields: ['NumberInput', 'QuantityInput', 'CurrencyInput', 'SliderInput', 'SliderInputField', 'RatingInput'],
 	},
 	{ types: ['date'], fields: ['DatePicker'] },
 	{
 		types: ['datetime', 'timestamp', 'timestamptz', 'timestamp with time zone', 'timestamp without time zone'],
-		fields: ['DateTimePicker'],
+		fields: ['DateTimePicker', 'TermsOfServiceField'],
 	},
 	{ types: ['time', 'timetz', 'time with time zone', 'time without time zone'], fields: ['TimePicker'] },
-	{ types: ['jsonb', 'json'], fields: ['JsonEditor'] },
+	{
+		types: ['jsonb', 'json'],
+		fields: ['JsonEditor', 'KeyValuePairs', 'RepeaterGroup', 'DateRangePicker', 'CurrencyInput', 'FullNameField', 'AddressField', 'ColorThemePickerField'],
+	},
 	{ types: ['split-date'], fields: ['SplitDateField'] },
 	{ types: ['geometry', 'geography', 'geojson', 'point', 'vector'], fields: ['JsonEditor'] },
 	{ types: ['image'], fields: ['ImageUpload', 'FileUpload'], arrayFields: ['FileUpload'] },
