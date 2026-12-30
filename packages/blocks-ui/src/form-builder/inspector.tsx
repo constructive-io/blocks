@@ -917,6 +917,7 @@ export function FormBuilderInspector({
 										const nextConstraints = { ...selectedNode.props.constraints, minLength: nextVal };
 										if (nextVal === undefined) delete nextConstraints.minLength;
 										onUpdateProps(selectedNode.key, {
+											minLength: undefined,
 											constraints: Object.keys(nextConstraints).length > 0 ? nextConstraints : undefined,
 										});
 									}}
@@ -924,7 +925,9 @@ export function FormBuilderInspector({
 									value={
 										typeof selectedNode.props.constraints?.minLength === 'number'
 											? selectedNode.props.constraints.minLength
-											: ''
+											: typeof selectedNode.props.minLength === 'number'
+												? selectedNode.props.minLength
+												: ''
 									}
 								/>
 							</FieldLabel>
@@ -938,6 +941,7 @@ export function FormBuilderInspector({
 										const nextConstraints = { ...selectedNode.props.constraints, maxLength: nextVal };
 										if (nextVal === undefined) delete nextConstraints.maxLength;
 										onUpdateProps(selectedNode.key, {
+											maxLength: undefined,
 											constraints: Object.keys(nextConstraints).length > 0 ? nextConstraints : undefined,
 										});
 									}}
@@ -945,7 +949,9 @@ export function FormBuilderInspector({
 									value={
 										typeof selectedNode.props.constraints?.maxLength === 'number'
 											? selectedNode.props.constraints.maxLength
-											: ''
+											: typeof selectedNode.props.maxLength === 'number'
+												? selectedNode.props.maxLength
+												: ''
 									}
 								/>
 							</FieldLabel>
@@ -1019,6 +1025,7 @@ export function FormBuilderInspector({
 									const nextConstraints = { ...selectedNode.props.constraints, pattern: nextVal };
 									if (nextVal === undefined) delete nextConstraints.pattern;
 									onUpdateProps(selectedNode.key, {
+										pattern: undefined,
 										constraints: Object.keys(nextConstraints).length > 0 ? nextConstraints : undefined,
 									});
 								}}
@@ -1027,7 +1034,9 @@ export function FormBuilderInspector({
 								value={
 									typeof selectedNode.props.constraints?.pattern === 'string'
 										? selectedNode.props.constraints.pattern
-										: ''
+										: typeof selectedNode.props.pattern === 'string'
+											? selectedNode.props.pattern
+											: ''
 								}
 							/>
 						</FieldLabel>
