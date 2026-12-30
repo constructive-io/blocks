@@ -1319,10 +1319,16 @@ function checkFieldValue(
 	const bindings = getFieldBindings(props);
 	if (bindings) {
 		const optional = Array.isArray(props.optionalParts) ? props.optionalParts : [];
+		const implicitOptional =
+			node.type === 'ColorThemePickerField' ? ['headerTitle', 'headerSubtitle', 'headerLogoUrl'] : [];
 		return Object.entries(bindings).map(([part, key]) => ({
 			key,
 			value: values[key],
-			error: validateField(values[key], props.constraints, required && !optional.includes(part)),
+			error: validateField(
+				values[key],
+				props.constraints,
+				required && !optional.includes(part) && !implicitOptional.includes(part),
+			),
 		}));
 	}
 
