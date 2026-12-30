@@ -3,6 +3,34 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+# [0.13.0](https://github.com/constructive-io/blocks/compare/blocks@0.12.1...blocks@0.13.0) (2026-12-30)
+
+
+### Features
+
+* add form field plugin registry and dynamic MIME-type renderer ([#192](https://github.com/constructive-io/blocks/issues/192)) ([92711ab](https://github.com/constructive-io/blocks/commit/92711ab43b64c34809ce542a6f0be01539cab6b9))
+* add node-type-registry relational pickers, cursor pagination, and meta-to-blocks mappings ([#181](https://github.com/constructive-io/blocks/issues/181)) ([35cab9c](https://github.com/constructive-io/blocks/commit/35cab9cece1fad4ab84c622c9987dedf8263c96d))
+* add opt-in @constructive-io/latex form field and MIME pack ([#194](https://github.com/constructive-io/blocks/issues/194)) ([7fb5e62](https://github.com/constructive-io/blocks/commit/7fb5e6241c12e0db200e07674a3f159d20722ddc))
+* add opt-in Constructive 3D form field and MIME renderer pack ([#195](https://github.com/constructive-io/blocks/issues/195)) ([6b5c905](https://github.com/constructive-io/blocks/commit/6b5c9057d6888111c2766770495df5d636717f53))
+* add PostGIS form field and GeoJSON MIME renderer pack ([#193](https://github.com/constructive-io/blocks/issues/193)) ([8af8c7c](https://github.com/constructive-io/blocks/commit/8af8c7c5d88a1321e1b71687b013a31497a0ae31))
+* add searchable relational, avatar, media, and autocomplete pickers and skip non-editable Postgres fields ([#172](https://github.com/constructive-io/blocks/issues/172)) ([a78a44e](https://github.com/constructive-io/blocks/commit/a78a44e32864042660a6a2cd1224a2d809add858))
+* add TranslationsField and form-level LocaleSwitcher ([#180](https://github.com/constructive-io/blocks/issues/180)) ([b276d88](https://github.com/constructive-io/blocks/commit/b276d8895784f1645fed82ee8a91b889bf026f00))
+* **blocks-schema,blocks-renderer:** add declarative cross-field rules engine and reactive form dynamics ([#178](https://github.com/constructive-io/blocks/issues/178)) ([d5efa36](https://github.com/constructive-io/blocks/commit/d5efa361a98691da51e519848bd89b6aeef755e1))
+* **blocks,ui:** add multi-step FormWizard and FormStep nodes ([#176](https://github.com/constructive-io/blocks/issues/176)) ([56c4ab5](https://github.com/constructive-io/blocks/commit/56c4ab5b9a8ebdfee262d914cb5a88ebd764abed))
+* **blocks:** auth and verification form nodes with a server gate contract ([#189](https://github.com/constructive-io/blocks/issues/189)) ([c74be2e](https://github.com/constructive-io/blocks/commit/c74be2e845921b4aa8b61d5f63cff274b4b51b2f))
+* **forms-markdown,blocks-ui:** add opt-in TipTap markdown pack and fix core MarkdownEditor registry ([#175](https://github.com/constructive-io/blocks/issues/175)) ([0899aed](https://github.com/constructive-io/blocks/commit/0899aedd2c4d8d483ff780b9ba495f9995a63123))
+* **forms:** add unified form field definitions across blocks-schema, ui, and blocks-ui ([#167](https://github.com/constructive-io/blocks/issues/167)) ([89c4a86](https://github.com/constructive-io/blocks/commit/89c4a868e7c2c081659136eaeeef2858d3039b49))
+* **ui,blocks-schema,blocks-ui:** add opt-in UserPicker container and AvatarUploadField ([#185](https://github.com/constructive-io/blocks/issues/185)) ([c887458](https://github.com/constructive-io/blocks/commit/c887458f46584b40860d000496c98b677a615ecd))
+* **ui,blocks:** add decorative form blocks, Matrix, Draw, Video, Audio fields and external upload links ([#184](https://github.com/constructive-io/blocks/issues/184)) ([95ddc6f](https://github.com/constructive-io/blocks/commit/95ddc6f6eb3ba196c862b3028a2aabb1dfc75434))
+* **ui,blocks:** add interactive color picker and color token fields ([#173](https://github.com/constructive-io/blocks/issues/173)) ([d5fff6a](https://github.com/constructive-io/blocks/commit/d5fff6a5fdaf15471e855a7fe6dc0358382e3f2d))
+* **ui,blocks:** add logic and scheduling field components and widget nodes ([#169](https://github.com/constructive-io/blocks/issues/169)) ([2075a30](https://github.com/constructive-io/blocks/commit/2075a303ca3480d85f1ac98c2f0fb7b6fb103680))
+* **ui,blocks:** add TokenAmount, SwapPair, InlineSubmit, SliderInput fields and input appearances ([#182](https://github.com/constructive-io/blocks/issues/182)) ([1797e54](https://github.com/constructive-io/blocks/commit/1797e5454f2c31ed428f03be1c1a9bdf65302365))
+* **ui,blocks:** bind one field to several columns, add terms, groups, repeater, and theme picker ([6a77437](https://github.com/constructive-io/blocks/commit/6a77437f26168c6e17038451401d2bee7e9e5a11))
+
+
+
+
+
 ## [0.12.1](https://github.com/constructive-io/blocks/compare/blocks@0.12.0...blocks@0.12.1) (2026-12-29)
 
 **Note:** Version bump only for package blocks

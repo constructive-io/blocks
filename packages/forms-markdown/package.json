@@ -1,6 +1,6 @@
 {
   "name": "@constructive-forms/markdown",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Opt-in TipTap WYSIWYG markdown editor form pack and blocks-renderer registry plugin for Constructive Blocks",
   "keywords": [
     "react",

@@ -3,6 +3,24 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+# [0.24.0](https://github.com/constructive-io/blocks/compare/@constructive-io/sheets@0.23.1...@constructive-io/sheets@0.24.0) (2026-12-30)
+
+
+### Bug Fixes
+
+* **forms:** hide optional primary-key id fields on create and tune form control height and spacing ([#163](https://github.com/constructive-io/blocks/issues/163)) ([6fe99df](https://github.com/constructive-io/blocks/commit/6fe99df99ff81c5d0d7bd7dcd8ec37f827d00c81))
+
+
+### Features
+
+* add searchable relational, avatar, media, and autocomplete pickers and skip non-editable Postgres fields ([#172](https://github.com/constructive-io/blocks/issues/172)) ([a78a44e](https://github.com/constructive-io/blocks/commit/a78a44e32864042660a6a2cd1224a2d809add858))
+* **blocks-ui,ui,data:** add opt-in Constructive adapters for UserPicker and AvatarUploadField ([#188](https://github.com/constructive-io/blocks/issues/188)) ([8b0de90](https://github.com/constructive-io/blocks/commit/8b0de904d00319d16c8b2cb0338b90de74793b47))
+* **stack:** size CardStack cards for phones and tablets ([#160](https://github.com/constructive-io/blocks/issues/160)) ([a7670a3](https://github.com/constructive-io/blocks/commit/a7670a371f1d6aef64332c4d40e597d8917a08d6))
+
+
+
+
+
 ## [0.23.1](https://github.com/constructive-io/blocks/compare/@constructive-io/sheets@0.23.0...@constructive-io/sheets@0.23.1) (2026-12-29)
 
 

@@ -3,6 +3,21 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+# [0.5.0](https://github.com/constructive-io/blocks/compare/meta-to-blocks@0.4.10...meta-to-blocks@0.5.0) (2026-12-30)
+
+
+### Features
+
+* add form field plugin registry and dynamic MIME-type renderer ([#192](https://github.com/constructive-io/blocks/issues/192)) ([92711ab](https://github.com/constructive-io/blocks/commit/92711ab43b64c34809ce542a6f0be01539cab6b9))
+* add node-type-registry relational pickers, cursor pagination, and meta-to-blocks mappings ([#181](https://github.com/constructive-io/blocks/issues/181)) ([35cab9c](https://github.com/constructive-io/blocks/commit/35cab9cece1fad4ab84c622c9987dedf8263c96d))
+* add searchable relational, avatar, media, and autocomplete pickers and skip non-editable Postgres fields ([#172](https://github.com/constructive-io/blocks/issues/172)) ([a78a44e](https://github.com/constructive-io/blocks/commit/a78a44e32864042660a6a2cd1224a2d809add858))
+* **blocks:** add Row node and snapping widths to UI documents ([#164](https://github.com/constructive-io/blocks/issues/164)) ([a0f7b53](https://github.com/constructive-io/blocks/commit/a0f7b53e0c68d9a7b86b990705cbf5cd40487da7))
+* **forms:** add unified form field definitions across blocks-schema, ui, and blocks-ui ([#167](https://github.com/constructive-io/blocks/issues/167)) ([89c4a86](https://github.com/constructive-io/blocks/commit/89c4a868e7c2c081659136eaeeef2858d3039b49))
+
+
+
+
+
 ## [0.4.10](https://github.com/constructive-io/blocks/compare/meta-to-blocks@0.4.9...meta-to-blocks@0.4.10) (2026-12-26)
 
 **Note:** Version bump only for package meta-to-blocks

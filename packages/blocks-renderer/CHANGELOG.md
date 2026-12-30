@@ -3,6 +3,25 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+# [0.6.0](https://github.com/constructive-io/blocks/compare/blocks-renderer@0.5.3...blocks-renderer@0.6.0) (2026-12-30)
+
+
+### Bug Fixes
+
+* **blocks:** keep repeater items current, scoped, locked, and hidden with their repeater ([60939c6](https://github.com/constructive-io/blocks/commit/60939c6e71b7144783f657bad353473e08906375))
+
+
+### Features
+
+* add form field plugin registry and dynamic MIME-type renderer ([#192](https://github.com/constructive-io/blocks/issues/192)) ([92711ab](https://github.com/constructive-io/blocks/commit/92711ab43b64c34809ce542a6f0be01539cab6b9))
+* **blocks-schema,blocks-renderer:** add declarative cross-field rules engine and reactive form dynamics ([#178](https://github.com/constructive-io/blocks/issues/178)) ([d5efa36](https://github.com/constructive-io/blocks/commit/d5efa361a98691da51e519848bd89b6aeef755e1))
+* **blocks:** add Row node and snapping widths to UI documents ([#164](https://github.com/constructive-io/blocks/issues/164)) ([a0f7b53](https://github.com/constructive-io/blocks/commit/a0f7b53e0c68d9a7b86b990705cbf5cd40487da7))
+* **ui,blocks:** bind one field to several columns, add terms, groups, repeater, and theme picker ([6a77437](https://github.com/constructive-io/blocks/commit/6a77437f26168c6e17038451401d2bee7e9e5a11))
+
+
+
+
+
 ## [0.5.3](https://github.com/constructive-io/blocks/compare/blocks-renderer@0.5.2...blocks-renderer@0.5.3) (2026-12-27)
 
 **Note:** Version bump only for package blocks-renderer

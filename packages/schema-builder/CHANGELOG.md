@@ -3,6 +3,17 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+# [0.15.0](https://github.com/constructive-io/blocks/compare/@constructive-io/schema-builder@0.14.0...@constructive-io/schema-builder@0.15.0) (2026-12-30)
+
+
+### Features
+
+* **data,schema-builder:** add container binding harness and decouple schema-builder defaults ([#198](https://github.com/constructive-io/blocks/issues/198)) ([8883cbf](https://github.com/constructive-io/blocks/commit/8883cbf741ddcde9e502edbefce70918d66b3f73))
+
+
+
+
+
 # [0.14.0](https://github.com/constructive-io/blocks/compare/@constructive-io/schema-builder@0.13.8...@constructive-io/schema-builder@0.14.0) (2026-12-29)
 
 **Note:** Version bump only for package @constructive-io/schema-builder

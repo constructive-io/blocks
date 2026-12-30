@@ -1,8 +1,15 @@
 {
   "name": "@constructive-forms/postgis",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Opt-in PostGIS form field and GeoJSON MIME renderer for Constructive Blocks",
-  "keywords": ["react", "postgis", "geojson", "geometry", "forms", "blocks"],
+  "keywords": [
+    "react",
+    "postgis",
+    "geojson",
+    "geometry",
+    "forms",
+    "blocks"
+  ],
   "author": "Constructive",
   "license": "MIT",
   "homepage": "https://constructive-io.github.io/blocks/",
@@ -34,7 +41,9 @@
   "main": "./dist/index.cjs",
   "module": "./dist/index.js",
   "types": "./dist/index.d.ts",
-  "files": ["dist"],
+  "files": [
+    "dist"
+  ],
   "scripts": {
     "build": "tsup",
     "prepack": "pnpm build",

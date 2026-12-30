@@ -1,8 +1,17 @@
 {
   "name": "@constructive-forms/3d",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Opt-in 3D scene asset form field and MIME preview pack for Constructive Blocks",
-  "keywords": ["react", "3d", "forms", "gltf", "glb", "obj", "stl", "blocks"],
+  "keywords": [
+    "react",
+    "3d",
+    "forms",
+    "gltf",
+    "glb",
+    "obj",
+    "stl",
+    "blocks"
+  ],
   "author": "Constructive",
   "license": "MIT",
   "homepage": "https://constructive-io.github.io/blocks/",
@@ -34,7 +43,9 @@
   "main": "./dist/index.cjs",
   "module": "./dist/index.js",
   "types": "./dist/index.d.ts",
-  "files": ["dist"],
+  "files": [
+    "dist"
+  ],
   "scripts": {
     "build": "tsup",
     "prepack": "pnpm build",

@@ -3,6 +3,17 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+# [0.7.0](https://github.com/constructive-io/blocks/compare/flow-to-blocks@0.6.3...flow-to-blocks@0.7.0) (2026-12-30)
+
+
+### Features
+
+* **blocks:** add Row node and snapping widths to UI documents ([#164](https://github.com/constructive-io/blocks/issues/164)) ([a0f7b53](https://github.com/constructive-io/blocks/commit/a0f7b53e0c68d9a7b86b990705cbf5cd40487da7))
+
+
+
+
+
 ## [0.6.3](https://github.com/constructive-io/blocks/compare/flow-to-blocks@0.6.2...flow-to-blocks@0.6.3) (2026-12-26)
 
 **Note:** Version bump only for package flow-to-blocks

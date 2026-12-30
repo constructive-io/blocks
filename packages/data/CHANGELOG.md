@@ -3,6 +3,19 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+# [0.13.0](https://github.com/constructive-io/blocks/compare/@constructive-io/data@0.12.0...@constructive-io/data@0.13.0) (2026-12-30)
+
+
+### Features
+
+* **blocks-ui,data,ui:** pull user profile relations and add batched UserProfileAvatar ([#191](https://github.com/constructive-io/blocks/issues/191)) ([b13fdd7](https://github.com/constructive-io/blocks/commit/b13fdd7b721a6f14a0be740b803376c2d1f7acc8))
+* **blocks-ui,ui,data:** add opt-in Constructive adapters for UserPicker and AvatarUploadField ([#188](https://github.com/constructive-io/blocks/issues/188)) ([8b0de90](https://github.com/constructive-io/blocks/commit/8b0de904d00319d16c8b2cb0338b90de74793b47))
+* **data,schema-builder:** add container binding harness and decouple schema-builder defaults ([#198](https://github.com/constructive-io/blocks/issues/198)) ([8883cbf](https://github.com/constructive-io/blocks/commit/8883cbf741ddcde9e502edbefce70918d66b3f73))
+
+
+
+
+
 # [0.12.0](https://github.com/constructive-io/blocks/compare/@constructive-io/data@0.11.3...@constructive-io/data@0.12.0) (2026-12-27)
 
 

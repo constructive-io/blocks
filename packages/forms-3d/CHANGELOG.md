@@ -1,0 +1,11 @@
+# Change Log
+
+All notable changes to this project will be documented in this file.
+See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
+
+# 0.2.0 (2026-12-30)
+
+
+### Features
+
+* add opt-in Constructive 3D form field and MIME renderer pack ([#195](https://github.com/constructive-io/blocks/issues/195)) ([6b5c905](https://github.com/constructive-io/blocks/commit/6b5c9057d6888111c2766770495df5d636717f53))

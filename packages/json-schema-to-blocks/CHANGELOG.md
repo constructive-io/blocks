@@ -3,6 +3,18 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+# [0.6.0](https://github.com/constructive-io/blocks/compare/json-schema-to-blocks@0.5.9...json-schema-to-blocks@0.6.0) (2026-12-30)
+
+
+### Features
+
+* add form field plugin registry and dynamic MIME-type renderer ([#192](https://github.com/constructive-io/blocks/issues/192)) ([92711ab](https://github.com/constructive-io/blocks/commit/92711ab43b64c34809ce542a6f0be01539cab6b9))
+* **blocks:** add Row node and snapping widths to UI documents ([#164](https://github.com/constructive-io/blocks/issues/164)) ([a0f7b53](https://github.com/constructive-io/blocks/commit/a0f7b53e0c68d9a7b86b990705cbf5cd40487da7))
+
+
+
+
+
 ## [0.5.9](https://github.com/constructive-io/blocks/compare/json-schema-to-blocks@0.5.8...json-schema-to-blocks@0.5.9) (2026-12-26)
 
 **Note:** Version bump only for package json-schema-to-blocks
