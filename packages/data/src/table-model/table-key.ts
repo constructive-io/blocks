@@ -1,5 +1,6 @@
+import { pgFieldToCamelCase } from '../data.types';
 import type { MetaQuery, MetaschemaTable } from '../meta-query.types';
-import type { TableKey } from './types';
+import type { ColumnModel, TableKey, TableModel } from './types';
 
 export type TableModelErrorCode =
 	| 'TABLE_NOT_FOUND'
@@ -74,4 +75,49 @@ export function tableKeyForName(tables: readonly MetaschemaTable[], name: string
 	if (!name) return null;
 	const matches = tables.filter((table) => table.name === name);
 	return matches.length === 1 ? tableKeyOf(matches[0]!) : null;
+}
+
+/**
+ * Find a table by `schema.Type` key, GraphQL type name (`User`), SQL table name
+ * (`org_members`), or root list query field (`orgMembers`). Throws `TableModelError`
+ * on unknown or ambiguous references.
+ */
+export function findTableByRef(tables: readonly MetaschemaTable[], ref: string): MetaschemaTable {
+	if (tables.some((table) => table.name === ref || tableKeyOf(table) === ref)) {
+		return findMetaTable(tables, ref);
+	}
+	const field = pgFieldToCamelCase(ref);
+	const matches = tables.filter(
+		(table) => table.tableName === ref || table.query?.all === ref || table.query?.all === field,
+	);
+	if (matches.length > 1) {
+		const candidates = matches.map(tableKeyOf);
+		throw new TableModelError(
+			'TABLE_AMBIGUOUS',
+			`More than one table is called "${ref}". Choose one of: ${candidates.join(', ')}.`,
+			{ candidates },
+		);
+	}
+	return matches[0] ?? findMetaTable(tables, ref);
+}
+
+/** Find a readable column on a `TableModel` by GraphQL field name, SQL column name, or camelCase equivalent. */
+export function findColumnByName(model: TableModel, name: string): ColumnModel | undefined {
+	const readable = model.columns.filter((column) => column.readable);
+	return (
+		readable.find((column) => column.name === name) ??
+		readable.find((column) => column.columnName === name) ??
+		readable.find((column) => column.name === pgFieldToCamelCase(name))
+	);
+}
+
+/** Require a readable column on a `TableModel`, throwing `TableModelError('UNKNOWN_FIELD')` when absent. */
+export function requireColumnByName(model: TableModel, name: string): ColumnModel {
+	const column = findColumnByName(model, name);
+	if (!column) {
+		throw new TableModelError('UNKNOWN_FIELD', `"${name}" is not a column this table can show.`, {
+			tableKey: model.key,
+		});
+	}
+	return column;
 }
