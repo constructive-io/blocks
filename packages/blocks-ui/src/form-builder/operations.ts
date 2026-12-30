@@ -346,6 +346,61 @@ export function moveNode(
 	return next;
 }
 
+const RULE_PROP_KEYS = [
+	'visibleWhen',
+	'disabledWhen',
+	'readOnlyWhen',
+	'requiredWhen',
+	'resetWhen',
+	'computed',
+	'optionsWhen',
+	'validateWhen',
+] as const;
+
+function rewriteRuleValue(value: unknown, renames: ReadonlyMap<string, string>): unknown {
+	if (Array.isArray(value)) {
+		return value.map((item) => rewriteRuleValue(item, renames));
+	}
+	if (!value || typeof value !== 'object') return value;
+
+	const record = value as Record<string, unknown>;
+	const next: Record<string, unknown> = {};
+	for (const [k, v] of Object.entries(record)) {
+		if ((k === 'field' || k === 'otherField') && typeof v === 'string' && renames.has(v)) {
+			next[k] = renames.get(v)!;
+		} else {
+			next[k] = rewriteRuleValue(v, renames);
+		}
+	}
+	return next;
+}
+
+function rewriteDocumentColumnReferences(root: UINode, renames: ReadonlyMap<string, string>): void {
+	if (renames.size === 0) return;
+	for (const candidate of walkNodes(root)) {
+		let changed = false;
+		const nextProps: UINodeProps = { ...candidate.props };
+
+		for (const ruleKey of RULE_PROP_KEYS) {
+			if (nextProps[ruleKey] !== undefined) {
+				nextProps[ruleKey] = rewriteRuleValue(nextProps[ruleKey], renames) as UINodeProps[typeof ruleKey];
+				changed = true;
+			}
+		}
+
+		if (Array.isArray(nextProps.dependsOn)) {
+			nextProps.dependsOn = nextProps.dependsOn.map((dep) =>
+				typeof dep === 'string' && renames.has(dep) ? renames.get(dep)! : dep,
+			);
+			changed = true;
+		}
+
+		if (changed) {
+			candidate.props = nextProps;
+		}
+	}
+}
+
 export function updateNodeProps(
 	doc: UIDocument,
 	key: string,
@@ -354,6 +409,22 @@ export function updateNodeProps(
 	const next = cloneDocument(doc);
 	const node = findNode(next.page, key);
 	if (!node) return doc;
+
+	const renames = new Map<string, string>();
+	if (typeof patch.name === 'string' && typeof node.props.name === 'string' && patch.name && patch.name !== node.props.name) {
+		renames.set(node.props.name, patch.name);
+	}
+	if (patch.fieldBindings && typeof patch.fieldBindings === 'object') {
+		const prevBindings = getFieldBindings(node.props) ?? {};
+		const nextBindings = patch.fieldBindings as Record<string, string>;
+		for (const [part, nextCol] of Object.entries(nextBindings)) {
+			const prevCol = prevBindings[part];
+			if (prevCol && nextCol && prevCol !== nextCol) {
+				renames.set(prevCol, nextCol);
+			}
+		}
+	}
+
 	const merged: UINodeProps = { ...node.props };
 	for (const [propKey, value] of Object.entries(patch)) {
 		if (value === undefined) {
@@ -363,6 +434,11 @@ export function updateNodeProps(
 		}
 	}
 	node.props = merged;
+
+	if (renames.size > 0) {
+		rewriteDocumentColumnReferences(next.page, renames);
+	}
+
 	return next;
 }
 
