@@ -7,6 +7,17 @@ export {
 } from './avatar-upload-adapter';
 export { ConstructiveAvatarUpload, type ConstructiveAvatarUploadProps } from './constructive-avatar-upload';
 export {
+	createConstructiveMarkdownImageAdapter,
+	type ConstructiveMarkdownImageAdapter,
+	type ConstructiveMarkdownImageOptions,
+	type StoredMarkdownImage,
+} from './markdown-image-adapter';
+export {
+	useConstructiveMarkdownImages,
+	type MarkdownImagePickerSelection,
+	type UseConstructiveMarkdownImagesOptions,
+} from './use-markdown-image-picker';
+export {
 	ConstructiveUserDirectoryProvider,
 	type ConstructiveUserDirectoryProviderProps,
 } from './constructive-user-directory-provider';
