@@ -154,25 +154,29 @@ function splitTableRow(line: string): string[] {
 	const cells: string[] = [];
 	let current = '';
 	let i = 0;
+	let endedWithUnescapedPipe = false;
 	while (i < trimmed.length) {
 		const ch = trimmed[i]!;
-		if (ch === '\\' && trimmed[i + 1] === '|') {
-			current += '|';
+		if (ch === '\\' && i + 1 < trimmed.length && (trimmed[i + 1] === '|' || trimmed[i + 1] === '\\')) {
+			current += trimmed[i + 1]!;
 			i += 2;
+			endedWithUnescapedPipe = false;
 			continue;
 		}
 		if (ch === '|') {
 			cells.push(current.trim());
 			current = '';
 			i++;
+			endedWithUnescapedPipe = i === trimmed.length;
 			continue;
 		}
 		current += ch;
 		i++;
+		endedWithUnescapedPipe = false;
 	}
 	cells.push(current.trim());
 	if (trimmed.startsWith('|') && cells[0] === '') cells.shift();
-	if (trimmed.endsWith('|') && !trimmed.endsWith('\\|') && cells[cells.length - 1] === '') cells.pop();
+	if (endedWithUnescapedPipe && cells[cells.length - 1] === '') cells.pop();
 	return cells;
 }
 
@@ -211,13 +215,15 @@ export function StorageMarkdownRenderer({
 		}
 
 		// Fenced code block
-		const fenceMatch = trimmed.match(/^```(.*)$/);
+		const fenceMatch = trimmed.match(/^(`{3,})(.*)$/);
 		if (fenceMatch) {
-			const info = (fenceMatch[1] ?? '').trim();
+			const fenceLen = fenceMatch[1]!.length;
+			const info = (fenceMatch[2] ?? '').trim();
 			const lang = info.split(/\s+/)[0] || undefined;
+			const closingPattern = new RegExp(`^\`{${fenceLen},}\\s*$`);
 			const codeLines: string[] = [];
 			i++;
-			while (i < lines.length && !(lines[i] ?? '').trim().startsWith('```')) {
+			while (i < lines.length && !closingPattern.test((lines[i] ?? '').trim())) {
 				codeLines.push(lines[i] ?? '');
 				i++;
 			}

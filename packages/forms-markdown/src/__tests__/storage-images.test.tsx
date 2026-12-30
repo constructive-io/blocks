@@ -110,26 +110,31 @@ describe('StorageMarkdownRenderer', () => {
 		expect(resolveImage).toHaveBeenCalledWith('file-async-01', expect.objectContaining({ signal: expect.any(AbortSignal) }));
 	});
 
-	it('handles spaced code fences, parenthesized image URLs, and escaped table pipes', () => {
+	it('handles nested code fences, parenthesized image URLs, and escaped table pipes/backslashes', () => {
 		render(
 			<StorageMarkdownRenderer
 				content={[
-					'``` js ',
+					'```` markdown',
+					'``` js',
 					'const x = 1;',
 					'```',
+					'````',
 					'',
 					'Inline ![Chart](https://storage.example/chart(1).png) end.',
 					'',
-					'| Expr | Meaning |',
+					'| Path | Meaning |',
 					'| --- | --- |',
+					'| C:\\\\ | root |',
 					'| a \\| b | logical or |',
 				].join('\n')}
 			/>,
 		);
 
-		expect(screen.getByText('const x = 1;')).toBeTruthy();
+		expect(screen.getByText(/const x = 1;/)).toBeTruthy();
 		const chart = screen.getByRole('img', { name: 'Chart' });
 		expect(chart.getAttribute('src')).toBe('https://storage.example/chart(1).png');
+		expect(screen.getByText('C:\\')).toBeTruthy();
+		expect(screen.getByText('root')).toBeTruthy();
 		expect(screen.getByText('a | b')).toBeTruthy();
 		expect(screen.getByText('logical or')).toBeTruthy();
 	});
