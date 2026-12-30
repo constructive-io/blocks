@@ -263,10 +263,15 @@ export function blocksToMetaTable(
 				? node.props.description.trim()
 				: existing?.description;
 
+		const existingPg = existing?.type?.pgType?.toLowerCase();
+		const keepExistingType =
+			Boolean(existing?.type) &&
+			!(column.pgType === 'jsonb' && existingPg !== 'jsonb' && existingPg !== 'json');
+
 		fields.push({
 			name: column.name,
 			columnName: column.name,
-			type: existing?.type
+			type: keepExistingType && existing?.type
 				? { ...existing.type }
 				: {
 						pgType: column.pgType,

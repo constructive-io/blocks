@@ -480,7 +480,22 @@ export function changeNodeType(
 
 	const targetItem = getCatalogItem(newType, pluginRegistry);
 	const currentBindings = getFieldBindings(node.props);
+	const previousInferred = blocksToMetaColumns(node, pluginRegistry);
 	node.type = newType;
+
+	// Switching a single-column numeric field to CurrencyInput keeps scalar storage
+	// so it remains compatible with numeric/integer Postgres columns.
+	if (
+		newType === 'CurrencyInput' &&
+		!currentBindings &&
+		previousInferred.length === 1 &&
+		previousInferred[0] &&
+		['numeric', 'integer', 'int4', 'int2', 'int8', 'bigint', 'decimal', 'real', 'float4', 'float8'].includes(
+			previousInferred[0].pgType.toLowerCase(),
+		)
+	) {
+		node.props = { ...node.props, scalar: true };
+	}
 
 	// If switching a split multi-column field (e.g. DateRangePicker with fieldBindings) to a
 	// scalar single-column input (e.g. DatePicker), collapse fieldBindings onto a single `name`
