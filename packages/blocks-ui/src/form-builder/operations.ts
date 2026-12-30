@@ -377,7 +377,7 @@ function rewriteRuleValue(value: unknown, renames: ReadonlyMap<string, string>):
 
 function collectOtherColumnNames(root: UINode, excludeKey: string): Set<string> {
 	const names = new Set<string>();
-	for (const candidate of walkNodes(root)) {
+	for (const candidate of walkFieldNodes(root)) {
 		if (candidate.key === excludeKey) continue;
 		if (typeof candidate.props.name === 'string' && candidate.props.name) {
 			names.add(candidate.props.name);
