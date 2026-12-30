@@ -109,6 +109,30 @@ describe('StorageMarkdownRenderer', () => {
 		});
 		expect(resolveImage).toHaveBeenCalledWith('file-async-01', expect.objectContaining({ signal: expect.any(AbortSignal) }));
 	});
+
+	it('handles spaced code fences, parenthesized image URLs, and escaped table pipes', () => {
+		render(
+			<StorageMarkdownRenderer
+				content={[
+					'``` js ',
+					'const x = 1;',
+					'```',
+					'',
+					'Inline ![Chart](https://storage.example/chart(1).png) end.',
+					'',
+					'| Expr | Meaning |',
+					'| --- | --- |',
+					'| a \\| b | logical or |',
+				].join('\n')}
+			/>,
+		);
+
+		expect(screen.getByText('const x = 1;')).toBeTruthy();
+		const chart = screen.getByRole('img', { name: 'Chart' });
+		expect(chart.getAttribute('src')).toBe('https://storage.example/chart(1).png');
+		expect(screen.getByText('a | b')).toBeTruthy();
+		expect(screen.getByText('logical or')).toBeTruthy();
+	});
 });
 
 describe('TipTapMarkdownEditor storage:// images', () => {

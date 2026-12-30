@@ -37,7 +37,7 @@ function safeHref(raw: string): string | null {
 	return null;
 }
 
-const STANDALONE_IMAGE = /^!\[((?:\\.|[^\]\\])*)\]\(([^\s)]+)(?:\s+"((?:\\.|[^"\\])*)")?\)$/;
+const STANDALONE_IMAGE = /^!\[((?:\\.|[^\]\\])*)\]\(((?:[^()\s]|\([^()\s]*\))+)(?:\s+"((?:\\.|[^"\\])*)")?\)$/;
 
 function unescapeMarkdown(value: string): string {
 	return value.replace(/\\([\\[\]"])/g, '$1');
@@ -47,7 +47,7 @@ function renderInline(text: string, imgCtx: RenderImageContext, keyPrefix: strin
 	const nodes: ReactNode[] = [];
 	// Tokenize inline code, images, links, bold+italic, bold, italic, strike, underline
 	const pattern =
-		/(`[^`\n]+`)|(!\[(?:\\.|[^\]\\])*\]\([^\s)]+(?:\s+"(?:\\.|[^"\\])*")?\))|(\[[^\]]+\]\([^\s)]+\))|(\*\*\*[^*\n]+?\*\*\*)|(\*\*[^*\n]+?\*\*)|(~~[^~\n]+?~~)|(<u>[\s\S]*?<\/u>)|(\*[^*\n]+?\*)/gi;
+		/(`[^`\n]+`)|(!\[(?:\\.|[^\]\\])*\]\((?:[^()\s]|\([^()\s]*\))+(?:\s+"(?:\\.|[^"\\])*")?\))|(\[[^\]]+\]\((?:[^()\s]|\([^()\s]*\))+\))|(\*\*\*[^*\n]+?\*\*\*)|(\*\*[^*\n]+?\*\*)|(~~[^~\n]+?~~)|(<u>[\s\S]*?<\/u>)|(\*[^*\n]+?\*)/gi;
 
 	let lastIndex = 0;
 	let match: RegExpExecArray | null;
@@ -88,7 +88,7 @@ function renderInline(text: string, imgCtx: RenderImageContext, keyPrefix: strin
 				nodes.push(token);
 			}
 		} else if (match[3]) {
-			const linkMatch = token.match(/^\[([^\]]+)\]\(([^\s)]+)\)$/);
+			const linkMatch = token.match(/^\[([^\]]+)\]\(((?:[^()\s]|\([^()\s]*\))+)\)$/);
 			const href = linkMatch ? safeHref(linkMatch[2] ?? '') : null;
 			if (linkMatch && href) {
 				nodes.push(
@@ -150,12 +150,30 @@ function renderInline(text: string, imgCtx: RenderImageContext, keyPrefix: strin
 }
 
 function splitTableRow(line: string): string[] {
-	return line
-		.trim()
-		.replace(/^\|/, '')
-		.replace(/\|$/, '')
-		.split('|')
-		.map((cell) => cell.trim());
+	const trimmed = line.trim();
+	const cells: string[] = [];
+	let current = '';
+	let i = 0;
+	while (i < trimmed.length) {
+		const ch = trimmed[i]!;
+		if (ch === '\\' && trimmed[i + 1] === '|') {
+			current += '|';
+			i += 2;
+			continue;
+		}
+		if (ch === '|') {
+			cells.push(current.trim());
+			current = '';
+			i++;
+			continue;
+		}
+		current += ch;
+		i++;
+	}
+	cells.push(current.trim());
+	if (trimmed.startsWith('|') && cells[0] === '') cells.shift();
+	if (trimmed.endsWith('|') && !trimmed.endsWith('\\|') && cells[cells.length - 1] === '') cells.pop();
+	return cells;
 }
 
 function isTableSeparator(line: string): boolean {
@@ -193,9 +211,10 @@ export function StorageMarkdownRenderer({
 		}
 
 		// Fenced code block
-		const fenceMatch = trimmed.match(/^```([\w-]*)$/);
+		const fenceMatch = trimmed.match(/^```(.*)$/);
 		if (fenceMatch) {
-			const lang = fenceMatch[1] || undefined;
+			const info = (fenceMatch[1] ?? '').trim();
+			const lang = info.split(/\s+/)[0] || undefined;
 			const codeLines: string[] = [];
 			i++;
 			while (i < lines.length && !(lines[i] ?? '').trim().startsWith('```')) {
@@ -413,6 +432,10 @@ export function StorageMarkdownRenderer({
 			) {
 				break;
 			}
+			paraLines.push(lines[i] ?? '');
+			i++;
+		}
+		if (paraLines.length === 0 && i < lines.length) {
 			paraLines.push(lines[i] ?? '');
 			i++;
 		}
