@@ -282,7 +282,11 @@ export function ColorThemePickerField({
 
 	const inert = disabled || readOnly;
 	const selected = findFormThemePreset(value, presets);
-	const base = presets[0] ?? DEFAULT_FORM_THEME_PRESETS[0]!;
+	const base =
+		selected ??
+		(value?.preset ? presets.find((entry) => entry.id === value.preset) : undefined) ??
+		presets[0] ??
+		DEFAULT_FORM_THEME_PRESETS[0]!;
 	const resolvedPreview = completeFormTheme(value, base);
 	const isDefaultPreview = !value || Object.values(value).every((entry) => entry === undefined || entry === null || entry === '');
 

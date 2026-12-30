@@ -274,22 +274,27 @@ export function findFormThemePreset(
 /** Fills missing visual tokens in a partial theme from a base preset, omitting empty header text. */
 export function completeFormTheme(
 	theme: Partial<FormTheme> | null | undefined,
-	base: FormThemePreset = DEFAULT_FORM_THEME_PRESETS[0]!,
+	base?: FormThemePreset,
 ): FormTheme {
+	const fallback =
+		base ??
+		findFormThemePreset(theme, DEFAULT_FORM_THEME_PRESETS) ??
+		(theme?.preset ? DEFAULT_FORM_THEME_PRESETS.find((preset) => preset.id === theme.preset) : undefined) ??
+		DEFAULT_FORM_THEME_PRESETS[0]!;
 	const result: FormTheme = {
 		preset: null,
-		mode: theme?.mode ?? base.mode,
-		surface: theme?.surface ?? base.surface,
-		inputStyle: theme?.inputStyle ?? base.inputStyle,
-		primary: theme?.primary || base.primary,
-		accent: theme?.accent || base.accent,
-		neutral: theme?.neutral ?? base.neutral,
-		radius: theme?.radius ?? base.radius,
-		fontFamily: theme?.fontFamily ?? base.fontFamily,
-		fontScale: theme?.fontScale ?? base.fontScale,
-		headingWeight: theme?.headingWeight ?? base.headingWeight,
-		headerLayout: theme?.headerLayout ?? base.headerLayout,
-		headerCoverTone: theme?.headerCoverTone ?? base.headerCoverTone,
+		mode: theme?.mode ?? fallback.mode,
+		surface: theme?.surface ?? fallback.surface,
+		inputStyle: theme?.inputStyle ?? fallback.inputStyle,
+		primary: theme?.primary || fallback.primary,
+		accent: theme?.accent || fallback.accent,
+		neutral: theme?.neutral ?? fallback.neutral,
+		radius: theme?.radius ?? fallback.radius,
+		fontFamily: theme?.fontFamily ?? fallback.fontFamily,
+		fontScale: theme?.fontScale ?? fallback.fontScale,
+		headingWeight: theme?.headingWeight ?? fallback.headingWeight,
+		headerLayout: theme?.headerLayout ?? fallback.headerLayout,
+		headerCoverTone: theme?.headerCoverTone ?? fallback.headerCoverTone,
 	};
 	if (theme?.headerTitle) result.headerTitle = theme.headerTitle;
 	if (theme?.headerSubtitle) result.headerSubtitle = theme.headerSubtitle;
