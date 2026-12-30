@@ -69,10 +69,12 @@ describe('FormBuilderStudio', () => {
 		expect(JSON.stringify(latestDoc)).not.toContain('"style"');
 		expect(JSON.stringify(latestDoc)).not.toContain('"className"');
 
-		// Switch to Table view: only the column-bound field generates a column (Divider is excluded).
+		// Switch to Table view: only the column-bound field generates a column (Divider is excluded), with no SQL DDL shown.
 		fireEvent.click(screen.getByRole('tab', { name: 'Table' }));
 		expect(screen.getByText('customer_name')).toBeTruthy();
-		expect(screen.getByText('NOT NULL')).toBeTruthy();
+		expect(screen.getAllByText('Required').length).toBeGreaterThanOrEqual(1);
+		expect(document.body.textContent).not.toContain('CREATE TABLE');
+		expect(document.body.textContent).not.toContain('PostgreSQL DDL');
 
 		fireEvent.click(screen.getByRole('button', { name: 'Create Table' }));
 		expect(onGenerateTable).toHaveBeenCalledTimes(1);

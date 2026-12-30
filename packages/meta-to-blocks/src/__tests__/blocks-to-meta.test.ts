@@ -1,7 +1,7 @@
 import { createDocument, parseDocument, type UIDocument } from 'blocks-schema';
 import { describe, expect, it } from 'vitest';
 
-import { blocksToMetaColumns, blocksToMetaTable, metaColumnsToSql, tableToFormDocument } from '..';
+import { blocksToMetaColumns, blocksToMetaTable, tableToFormDocument } from '..';
 
 function sampleFormDocument(): UIDocument {
 	return createDocument(
@@ -99,7 +99,7 @@ function sampleFormDocument(): UIDocument {
 	);
 }
 
-describe('blocksToMetaTable and metaColumnsToSql', () => {
+describe('blocksToMetaTable', () => {
 	it('generates a MetaTable from a form document and ignores decorative/layout nodes', () => {
 		const doc = sampleFormDocument();
 		const table = blocksToMetaTable(doc, { schemaName: 'app_public' });
@@ -169,21 +169,6 @@ describe('blocksToMetaTable and metaColumnsToSql', () => {
 		const table = blocksToMetaTable(doc);
 		expect(table.fields?.map((f) => f?.name)).toEqual(['email']);
 		expect(table.fields?.[0]?.isNotNull).toBe(true);
-	});
-
-	it('emits valid PostgreSQL CREATE TABLE DDL from inferred columns', () => {
-		const doc = sampleFormDocument();
-		const columns = blocksToMetaColumns(doc);
-		const sql = metaColumnsToSql('support_requests', columns, 'app_public');
-
-		expect(sql).toContain('CREATE TABLE "app_public"."support_requests" (');
-		expect(sql).toContain('"id" uuid PRIMARY KEY DEFAULT gen_random_uuid()');
-		expect(sql).toContain('"subject" text NOT NULL');
-		expect(sql).toContain('"window_start" date NOT NULL');
-		expect(sql).toContain('"window_end" date');
-		expect(sql).not.toContain('"window_end" date NOT NULL');
-		expect(sql).toContain('"tags" text[]');
-		expect(sql).toContain('"urgent_callback" boolean');
 	});
 
 	it('round-trips a form-first document through blocksToMetaTable and tableToFormDocument', () => {
