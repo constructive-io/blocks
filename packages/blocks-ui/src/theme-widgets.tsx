@@ -91,6 +91,10 @@ function readPresets(value: unknown): FormThemePreset[] {
 export function ColorThemePickerFieldBlock({ props }: BlockProps) {
 	const field = useNodeField(props);
 	const presets = readPresets(props.presets);
+	const boundTokens =
+		props.fieldBindings && typeof props.fieldBindings === 'object'
+			? (Object.keys(props.fieldBindings) as (keyof FormTheme)[])
+			: undefined;
 
 	return (
 		<FieldShell props={props} id={field.id} error={field.error}>
@@ -100,6 +104,7 @@ export function ColorThemePickerFieldBlock({ props }: BlockProps) {
 				onChange={(next) => field.setValue(next)}
 				customizable={props.customizable !== false}
 				showPreview={props.showPreview !== false}
+				boundTokens={boundTokens && boundTokens.length > 0 ? boundTokens : undefined}
 				disabled={field.disabled}
 				readOnly={field.readOnly}
 				invalid={Boolean(field.error)}

@@ -44,6 +44,8 @@ export interface ColorThemePickerFieldProps {
 	customizable?: boolean;
 	/** Shows the live interactive form preview pane. */
 	showPreview?: boolean;
+	/** When bound to a subset of columns, restricts editable controls to those tokens so edits are not dropped. */
+	boundTokens?: readonly (keyof FormTheme)[];
 	disabled?: boolean;
 	readOnly?: boolean;
 	invalid?: boolean;
@@ -258,6 +260,7 @@ export function ColorThemePickerField({
 	presets = DEFAULT_FORM_THEME_PRESETS,
 	customizable = true,
 	showPreview = true,
+	boundTokens,
 	disabled = false,
 	readOnly = false,
 	invalid = false,
@@ -363,6 +366,22 @@ export function ColorThemePickerField({
 	const logoInvalid = Boolean(trimmedLogo) && (trimmedLogo.length > 2048 || !isSafeThemeLogoUrl(trimmedLogo));
 	const headerHidden = (value?.headerLayout ?? resolvedPreview.headerLayout) === 'none';
 
+	const boundSet = boundTokens ? new Set<keyof FormTheme>(boundTokens) : null;
+	const canEdit = (token: keyof FormTheme) => !boundSet || boundSet.has(token);
+	const hasStyleControls = (['primary', 'accent', 'mode', 'neutral', 'surface', 'inputStyle', 'radius'] as const).some(
+		canEdit,
+	);
+	const hasTypographyControls = (['fontFamily', 'fontScale', 'headingWeight'] as const).some(canEdit);
+	const hasHeaderLayoutControls = (['headerLayout', 'headerCoverTone'] as const).some(canEdit);
+	const hasHeaderCopyControls = (['headerTitle', 'headerSubtitle', 'headerLogoUrl'] as const).some(canEdit);
+	const hasHeaderControls = hasHeaderLayoutControls || hasHeaderCopyControls;
+	const visibleTabs = TABS.filter((tab) => {
+		if (tab.id === 'style') return true;
+		if (tab.id === 'typography') return hasTypographyControls;
+		return hasHeaderControls;
+	});
+	const currentTab = visibleTabs.some((tab) => tab.id === activeTab) ? activeTab : (visibleTabs[0]?.id ?? 'style');
+
 	return (
 		<div
 			data-slot="color-theme-picker-field"
@@ -381,14 +400,14 @@ export function ColorThemePickerField({
 				)}
 			>
 				<div className="flex min-w-0 flex-col gap-4">
-					{customizable && (
+					{customizable && visibleTabs.length > 1 && (
 						<div
 							role="tablist"
 							aria-label="Theme sections"
 							className="inline-flex w-full rounded-lg border border-border bg-muted/50 p-0.5"
 						>
-							{TABS.map(({ id: tabId, label, icon: Icon }) => {
-								const isActive = activeTab === tabId;
+							{visibleTabs.map(({ id: tabId, label, icon: Icon }) => {
+								const isActive = currentTab === tabId;
 								return (
 									<button
 										key={tabId}
@@ -411,7 +430,7 @@ export function ColorThemePickerField({
 						</div>
 					)}
 
-					{(!customizable || activeTab === 'style') && (
+					{(!customizable || currentTab === 'style') && (
 						<div className="flex flex-col gap-4">
 							<div
 								id={id}
@@ -450,225 +469,261 @@ export function ColorThemePickerField({
 								})}
 							</div>
 
-							{customizable && (
+							{customizable && hasStyleControls && (
 								<div className="flex flex-wrap gap-3 border-t border-border/70 pt-3.5">
-									<Control label="Primary" htmlFor={primaryId}>
-										<ColorPickerField
-											id={primaryId}
-											value={value?.primary ?? ''}
-											onChange={(primary) => override({ primary })}
-											clearable={false}
-											disabled={disabled}
-											readOnly={readOnly}
-										/>
-									</Control>
-									<Control label="Accent" htmlFor={accentId}>
-										<ColorPickerField
-											id={accentId}
-											value={value?.accent ?? ''}
-											onChange={(accent) => override({ accent })}
-											clearable={false}
-											disabled={disabled}
-											readOnly={readOnly}
-										/>
-									</Control>
-									<Control label="Mode">
-										<SegmentedControl
-											value={value?.mode ?? ''}
-											onChange={(mode) => override({ mode: mode as FormTheme['mode'] })}
-											options={toOptions(FORM_THEME_MODES)}
-											disabled={disabled}
-											readOnly={readOnly}
-										/>
-									</Control>
-									<Control label="Neutral">
-										<SegmentedControl
-											value={value?.neutral ?? ''}
-											onChange={(neutral) => override({ neutral: neutral as FormTheme['neutral'] })}
-											options={toOptions(FORM_THEME_NEUTRALS)}
-											disabled={disabled}
-											readOnly={readOnly}
-										/>
-									</Control>
-									<Control label="Surface" wide>
-										<SegmentedControl
-											value={value?.surface ?? ''}
-											onChange={(surface) => override({ surface: surface as FormTheme['surface'] })}
-											options={toOptions(FORM_THEME_SURFACES)}
-											disabled={disabled}
-											readOnly={readOnly}
-										/>
-									</Control>
-									<Control label="Inputs">
-										<SegmentedControl
-											value={value?.inputStyle ?? ''}
-											onChange={(inputStyle) => override({ inputStyle: inputStyle as FormTheme['inputStyle'] })}
-											options={toOptions(FORM_THEME_INPUT_STYLES)}
-											disabled={disabled}
-											readOnly={readOnly}
-										/>
-									</Control>
-									<Control label="Radius" wide>
-										<SegmentedControl
-											value={value?.radius ?? ''}
-											onChange={(radius) => override({ radius: radius as FormTheme['radius'] })}
-											options={toOptions(FORM_THEME_RADII)}
-											disabled={disabled}
-											readOnly={readOnly}
-										/>
-									</Control>
+									{canEdit('primary') && (
+										<Control label="Primary" htmlFor={primaryId}>
+											<ColorPickerField
+												id={primaryId}
+												value={value?.primary ?? ''}
+												onChange={(primary) => override({ primary })}
+												clearable={false}
+												disabled={disabled}
+												readOnly={readOnly}
+											/>
+										</Control>
+									)}
+									{canEdit('accent') && (
+										<Control label="Accent" htmlFor={accentId}>
+											<ColorPickerField
+												id={accentId}
+												value={value?.accent ?? ''}
+												onChange={(accent) => override({ accent })}
+												clearable={false}
+												disabled={disabled}
+												readOnly={readOnly}
+											/>
+										</Control>
+									)}
+									{canEdit('mode') && (
+										<Control label="Mode">
+											<SegmentedControl
+												value={value?.mode ?? ''}
+												onChange={(mode) => override({ mode: mode as FormTheme['mode'] })}
+												options={toOptions(FORM_THEME_MODES)}
+												disabled={disabled}
+												readOnly={readOnly}
+											/>
+										</Control>
+									)}
+									{canEdit('neutral') && (
+										<Control label="Neutral">
+											<SegmentedControl
+												value={value?.neutral ?? ''}
+												onChange={(neutral) => override({ neutral: neutral as FormTheme['neutral'] })}
+												options={toOptions(FORM_THEME_NEUTRALS)}
+												disabled={disabled}
+												readOnly={readOnly}
+											/>
+										</Control>
+									)}
+									{canEdit('surface') && (
+										<Control label="Surface" wide>
+											<SegmentedControl
+												value={value?.surface ?? ''}
+												onChange={(surface) => override({ surface: surface as FormTheme['surface'] })}
+												options={toOptions(FORM_THEME_SURFACES)}
+												disabled={disabled}
+												readOnly={readOnly}
+											/>
+										</Control>
+									)}
+									{canEdit('inputStyle') && (
+										<Control label="Inputs">
+											<SegmentedControl
+												value={value?.inputStyle ?? ''}
+												onChange={(inputStyle) => override({ inputStyle: inputStyle as FormTheme['inputStyle'] })}
+												options={toOptions(FORM_THEME_INPUT_STYLES)}
+												disabled={disabled}
+												readOnly={readOnly}
+											/>
+										</Control>
+									)}
+									{canEdit('radius') && (
+										<Control label="Radius" wide>
+											<SegmentedControl
+												value={value?.radius ?? ''}
+												onChange={(radius) => override({ radius: radius as FormTheme['radius'] })}
+												options={toOptions(FORM_THEME_RADII)}
+												disabled={disabled}
+												readOnly={readOnly}
+											/>
+										</Control>
+									)}
 								</div>
 							)}
 						</div>
 					)}
 
-					{customizable && activeTab === 'typography' && (
+					{customizable && currentTab === 'typography' && hasTypographyControls && (
 						<div className="flex flex-col gap-4">
-							<div className="flex flex-col gap-1.5">
-								<span className="text-xs font-medium text-muted-foreground">Font family</span>
-								<div
-									role="radiogroup"
-									aria-label="Font family"
-									className="grid grid-cols-2 gap-2 sm:grid-cols-4"
-								>
-									{FORM_THEME_FONT_FAMILIES.map((family) => {
-										const active = value?.fontFamily === family;
-										return (
-											<button
-												key={family}
-												type="button"
-												role="radio"
-												aria-checked={active}
-												disabled={inert}
-												onClick={() => override({ fontFamily: family as FormThemeFontFamily })}
-												className={cn(
-													'flex flex-col items-start gap-1 rounded-xl border p-2.5 text-start transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring/50 disabled:cursor-not-allowed',
-													active
-														? 'border-foreground bg-accent/60'
-														: 'border-border not-disabled:hover:border-foreground/30',
-												)}
-											>
-												<span
-													style={{ fontFamily: FONT_FAMILY_STACKS[family] }}
-													className="text-lg leading-none font-semibold text-foreground"
+							{canEdit('fontFamily') && (
+								<div className="flex flex-col gap-1.5">
+									<span className="text-xs font-medium text-muted-foreground">Font family</span>
+									<div
+										role="radiogroup"
+										aria-label="Font family"
+										className="grid grid-cols-2 gap-2 sm:grid-cols-4"
+									>
+										{FORM_THEME_FONT_FAMILIES.map((family) => {
+											const active = value?.fontFamily === family;
+											return (
+												<button
+													key={family}
+													type="button"
+													role="radio"
+													aria-checked={active}
+													disabled={inert}
+													onClick={() => override({ fontFamily: family as FormThemeFontFamily })}
+													className={cn(
+														'flex flex-col items-start gap-1 rounded-xl border p-2.5 text-start transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring/50 disabled:cursor-not-allowed',
+														active
+															? 'border-foreground bg-accent/60'
+															: 'border-border not-disabled:hover:border-foreground/30',
+													)}
 												>
-													Aa
-												</span>
-												<span className="flex w-full items-center justify-between text-xs font-medium text-muted-foreground">
-													<span>{LABELS[family] ?? family}</span>
-													{active && <Check aria-hidden="true" className="size-3.5 text-foreground" />}
-												</span>
-											</button>
-										);
-									})}
+													<span
+														style={{ fontFamily: FONT_FAMILY_STACKS[family] }}
+														className="text-lg leading-none font-semibold text-foreground"
+													>
+														Aa
+													</span>
+													<span className="flex w-full items-center justify-between text-xs font-medium text-muted-foreground">
+														<span>{LABELS[family] ?? family}</span>
+														{active && <Check aria-hidden="true" className="size-3.5 text-foreground" />}
+													</span>
+												</button>
+											);
+										})}
+									</div>
 								</div>
-							</div>
+							)}
 
-							<div className="flex flex-wrap gap-3">
-								<Control label="Text scale">
-									<SegmentedControl
-										value={value?.fontScale ?? ''}
-										onChange={(fontScale) => override({ fontScale: fontScale as FormTheme['fontScale'] })}
-										options={toOptions(FORM_THEME_FONT_SCALES, SCALE_LABELS)}
-										disabled={disabled}
-										readOnly={readOnly}
-									/>
-								</Control>
-								<Control label="Heading weight" wide>
-									<SegmentedControl
-										value={value?.headingWeight ?? ''}
-										onChange={(headingWeight) =>
-											override({ headingWeight: headingWeight as FormTheme['headingWeight'] })
-										}
-										options={toOptions(FORM_THEME_HEADING_WEIGHTS)}
-										disabled={disabled}
-										readOnly={readOnly}
-									/>
-								</Control>
-							</div>
+							{(canEdit('fontScale') || canEdit('headingWeight')) && (
+								<div className="flex flex-wrap gap-3">
+									{canEdit('fontScale') && (
+										<Control label="Text scale">
+											<SegmentedControl
+												value={value?.fontScale ?? ''}
+												onChange={(fontScale) => override({ fontScale: fontScale as FormTheme['fontScale'] })}
+												options={toOptions(FORM_THEME_FONT_SCALES, SCALE_LABELS)}
+												disabled={disabled}
+												readOnly={readOnly}
+											/>
+										</Control>
+									)}
+									{canEdit('headingWeight') && (
+										<Control label="Heading weight" wide>
+											<SegmentedControl
+												value={value?.headingWeight ?? ''}
+												onChange={(headingWeight) =>
+													override({ headingWeight: headingWeight as FormTheme['headingWeight'] })
+												}
+												options={toOptions(FORM_THEME_HEADING_WEIGHTS)}
+												disabled={disabled}
+												readOnly={readOnly}
+											/>
+										</Control>
+									)}
+								</div>
+							)}
 						</div>
 					)}
 
-					{customizable && activeTab === 'header' && (
+					{customizable && currentTab === 'header' && hasHeaderControls && (
 						<div className="flex flex-col gap-3.5">
-							<div className="flex flex-wrap gap-3">
-								<Control label="Header layout" wide>
-									<SegmentedControl
-										value={value?.headerLayout ?? ''}
-										onChange={(headerLayout) =>
-											override({ headerLayout: headerLayout as FormTheme['headerLayout'] })
-										}
-										options={toOptions(FORM_THEME_HEADER_LAYOUTS)}
-										disabled={disabled}
-										readOnly={readOnly}
-									/>
-								</Control>
-								<Control label="Cover tone" wide>
-									<SegmentedControl
-										value={value?.headerCoverTone ?? ''}
-										onChange={(headerCoverTone) =>
-											override({ headerCoverTone: headerCoverTone as FormTheme['headerCoverTone'] })
-										}
-										options={toOptions(FORM_THEME_HEADER_COVER_TONES)}
-										disabled={disabled || headerHidden}
-										readOnly={readOnly}
-									/>
-								</Control>
-							</div>
-
-							<div className="grid gap-3 border-t border-border/70 pt-3.5">
-								<Control label="Header title" htmlFor={headerTitleId} wide>
-									<Input
-										id={headerTitleId}
-										value={value?.headerTitle ?? ''}
-										maxLength={120}
-										placeholder="Form title"
-										disabled={disabled || headerHidden}
-										readOnly={readOnly}
-										onChange={(event) => override({ headerTitle: event.target.value })}
-									/>
-								</Control>
-								<Control label="Header subtitle" htmlFor={headerSubtitleId} wide>
-									<Input
-										id={headerSubtitleId}
-										value={value?.headerSubtitle ?? ''}
-										maxLength={280}
-										placeholder="Short description shown under the title"
-										disabled={disabled || headerHidden}
-										readOnly={readOnly}
-										onChange={(event) => override({ headerSubtitle: event.target.value })}
-									/>
-								</Control>
-								<Control label="Logo URL" htmlFor={headerLogoId} wide>
-									<Input
-										id={headerLogoId}
-										type="url"
-										value={logoDraft}
-										maxLength={2048}
-										placeholder="https://example.com/logo.svg"
-										disabled={disabled || headerHidden}
-										readOnly={readOnly}
-										aria-invalid={logoInvalid || undefined}
-										onChange={(event) => {
-											const nextUrl = event.target.value;
-											setLogoDraft(nextUrl);
-											const trimmed = nextUrl.trim();
-											if (!trimmed) {
-												override({ headerLogoUrl: undefined });
-											} else if (trimmed.length <= 2048 && isSafeThemeLogoUrl(trimmed)) {
-												override({ headerLogoUrl: trimmed });
-											} else if (value?.headerLogoUrl) {
-												override({ headerLogoUrl: undefined });
-											}
-										}}
-									/>
-									{logoInvalid && (
-										<span className="text-[11px] text-destructive">
-											Use an https://, http://, or root-relative / path.
-										</span>
+							{hasHeaderLayoutControls && (
+								<div className="flex flex-wrap gap-3">
+									{canEdit('headerLayout') && (
+										<Control label="Header layout" wide>
+											<SegmentedControl
+												value={value?.headerLayout ?? ''}
+												onChange={(headerLayout) =>
+													override({ headerLayout: headerLayout as FormTheme['headerLayout'] })
+												}
+												options={toOptions(FORM_THEME_HEADER_LAYOUTS)}
+												disabled={disabled}
+												readOnly={readOnly}
+											/>
+										</Control>
 									)}
-								</Control>
-							</div>
+									{canEdit('headerCoverTone') && (
+										<Control label="Cover tone" wide>
+											<SegmentedControl
+												value={value?.headerCoverTone ?? ''}
+												onChange={(headerCoverTone) =>
+													override({ headerCoverTone: headerCoverTone as FormTheme['headerCoverTone'] })
+												}
+												options={toOptions(FORM_THEME_HEADER_COVER_TONES)}
+												disabled={disabled || headerHidden}
+												readOnly={readOnly}
+											/>
+										</Control>
+									)}
+								</div>
+							)}
+
+							{hasHeaderCopyControls && (
+								<div className="grid gap-3 border-t border-border/70 pt-3.5">
+									{canEdit('headerTitle') && (
+										<Control label="Header title" htmlFor={headerTitleId} wide>
+											<Input
+												id={headerTitleId}
+												value={value?.headerTitle ?? ''}
+												maxLength={120}
+												placeholder="Form title"
+												disabled={disabled || headerHidden}
+												readOnly={readOnly}
+												onChange={(event) => override({ headerTitle: event.target.value })}
+											/>
+										</Control>
+									)}
+									{canEdit('headerSubtitle') && (
+										<Control label="Header subtitle" htmlFor={headerSubtitleId} wide>
+											<Input
+												id={headerSubtitleId}
+												value={value?.headerSubtitle ?? ''}
+												maxLength={280}
+												placeholder="Short description shown under the title"
+												disabled={disabled || headerHidden}
+												readOnly={readOnly}
+												onChange={(event) => override({ headerSubtitle: event.target.value })}
+											/>
+										</Control>
+									)}
+									{canEdit('headerLogoUrl') && (
+										<Control label="Logo URL" htmlFor={headerLogoId} wide>
+											<Input
+												id={headerLogoId}
+												type="url"
+												value={logoDraft}
+												maxLength={2048}
+												placeholder="https://example.com/logo.svg"
+												disabled={disabled || headerHidden}
+												readOnly={readOnly}
+												aria-invalid={logoInvalid || undefined}
+												onChange={(event) => {
+													const nextUrl = event.target.value;
+													setLogoDraft(nextUrl);
+													const trimmed = nextUrl.trim();
+													if (!trimmed) {
+														override({ headerLogoUrl: undefined });
+													} else if (trimmed.length <= 2048 && isSafeThemeLogoUrl(trimmed)) {
+														override({ headerLogoUrl: trimmed });
+													} else if (value?.headerLogoUrl) {
+														override({ headerLogoUrl: undefined });
+													}
+												}}
+											/>
+											{logoInvalid && (
+												<span className="text-[11px] text-destructive">
+													Use an https://, http://, or root-relative / path.
+												</span>
+											)}
+										</Control>
+									)}
+								</div>
+							)}
 						</div>
 					)}
 				</div>
