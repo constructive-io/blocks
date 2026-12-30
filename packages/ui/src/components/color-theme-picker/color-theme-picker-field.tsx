@@ -273,8 +273,12 @@ export function ColorThemePickerField({
 	});
 	const [activeTab, setActiveTab] = React.useState<ThemeTab>('style');
 	const [logoDraft, setLogoDraft] = React.useState(value?.headerLogoUrl ?? '');
+	const lastEmittedLogoRef = React.useRef<string | undefined>(value?.headerLogoUrl);
 	React.useEffect(() => {
-		setLogoDraft(value?.headerLogoUrl ?? '');
+		if (value?.headerLogoUrl !== lastEmittedLogoRef.current) {
+			lastEmittedLogoRef.current = value?.headerLogoUrl;
+			setLogoDraft(value?.headerLogoUrl ?? '');
+		}
 	}, [value?.headerLogoUrl]);
 
 	const primaryId = React.useId();
@@ -295,12 +299,12 @@ export function ColorThemePickerField({
 
 	const sanitizeHeaderCopy = (source: Partial<FormTheme> | null | undefined) => {
 		const copy: Pick<FormTheme, 'headerTitle' | 'headerSubtitle' | 'headerLogoUrl'> = {};
-		const title = source?.headerTitle ? source.headerTitle.slice(0, 120) : '';
-		const subtitle = source?.headerSubtitle ? source.headerSubtitle.slice(0, 280) : '';
+		const title = source?.headerTitle ? source.headerTitle.slice(0, 160) : '';
+		const subtitle = source?.headerSubtitle ? source.headerSubtitle.slice(0, 320) : '';
 		const logo = source?.headerLogoUrl ? source.headerLogoUrl.trim() : '';
 		if (title.trim()) copy.headerTitle = title;
 		if (subtitle.trim()) copy.headerSubtitle = subtitle;
-		if (logo && logo.length <= 2048 && isSafeThemeLogoUrl(logo)) copy.headerLogoUrl = logo;
+		if (logo && isSafeThemeLogoUrl(logo)) copy.headerLogoUrl = logo;
 		return copy;
 	};
 
@@ -363,7 +367,7 @@ export function ColorThemePickerField({
 	};
 
 	const trimmedLogo = logoDraft.trim();
-	const logoInvalid = Boolean(trimmedLogo) && (trimmedLogo.length > 2048 || !isSafeThemeLogoUrl(trimmedLogo));
+	const logoInvalid = Boolean(trimmedLogo) && !isSafeThemeLogoUrl(trimmedLogo);
 	const headerHidden = (value?.headerLayout ?? resolvedPreview.headerLayout) === 'none';
 
 	const boundSet = boundTokens ? new Set<keyof FormTheme>(boundTokens) : null;
@@ -670,7 +674,7 @@ export function ColorThemePickerField({
 											<Input
 												id={headerTitleId}
 												value={value?.headerTitle ?? ''}
-												maxLength={120}
+												maxLength={160}
 												placeholder="Form title"
 												disabled={disabled || headerHidden}
 												readOnly={readOnly}
@@ -683,7 +687,7 @@ export function ColorThemePickerField({
 											<Input
 												id={headerSubtitleId}
 												value={value?.headerSubtitle ?? ''}
-												maxLength={280}
+												maxLength={320}
 												placeholder="Short description shown under the title"
 												disabled={disabled || headerHidden}
 												readOnly={readOnly}
@@ -697,7 +701,6 @@ export function ColorThemePickerField({
 												id={headerLogoId}
 												type="url"
 												value={logoDraft}
-												maxLength={2048}
 												placeholder="https://example.com/logo.svg"
 												disabled={disabled || headerHidden}
 												readOnly={readOnly}
@@ -707,10 +710,13 @@ export function ColorThemePickerField({
 													setLogoDraft(nextUrl);
 													const trimmed = nextUrl.trim();
 													if (!trimmed) {
+														lastEmittedLogoRef.current = undefined;
 														override({ headerLogoUrl: undefined });
-													} else if (trimmed.length <= 2048 && isSafeThemeLogoUrl(trimmed)) {
+													} else if (isSafeThemeLogoUrl(trimmed)) {
+														lastEmittedLogoRef.current = trimmed;
 														override({ headerLogoUrl: trimmed });
 													} else if (value?.headerLogoUrl) {
+														lastEmittedLogoRef.current = undefined;
 														override({ headerLogoUrl: undefined });
 													}
 												}}
