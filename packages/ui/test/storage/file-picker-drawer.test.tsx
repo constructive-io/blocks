@@ -309,4 +309,71 @@ describe('FilePickerDrawer', () => {
 		});
 		expect(onSelect).toHaveBeenCalledWith([expect.objectContaining({ id: 'o-img' })]);
 	});
+
+	it('ignores internal object drags for the upload overlay while keeping external OS file drops active', async () => {
+		const onObjectDragStart = vi.fn();
+		const onObjectDragEnd = vi.fn();
+		const onUploadFiles = vi.fn();
+
+		await render(
+			<FilePickerDrawer
+				buckets={BUCKETS}
+				selectedBucketId="b-public"
+				onSelectBucket={() => {}}
+				objects={OBJECTS}
+				selectedIds={[]}
+				onSelectionChange={() => {}}
+				onObjectDragStart={onObjectDragStart}
+				onObjectDragEnd={onObjectDragEnd}
+				onUploadFiles={onUploadFiles}
+				defaultView="gallery"
+				sort={{ column: 'createdAt', direction: 'desc' }}
+				onSortChange={() => {}}
+				query=""
+				onQueryChange={() => {}}
+			/>,
+		);
+
+		const drawer = container.querySelector<HTMLElement>('[data-slot="file-picker-drawer"]')!;
+		const tile = container.querySelector<HTMLButtonElement>('[aria-label="Select a.png"]')!;
+		const img = tile.querySelector<HTMLImageElement>('img')!;
+		expect(img.getAttribute('draggable')).toBe('false');
+
+		const internalTransfer = { types: ['application/x-constructive-storage-object'], files: [] };
+		await act(async () => {
+			const startEvent = new Event('dragstart', { bubbles: true, cancelable: true });
+			Object.defineProperty(startEvent, 'dataTransfer', { value: internalTransfer });
+			tile.dispatchEvent(startEvent);
+
+			const enterEvent = new Event('dragenter', { bubbles: true, cancelable: true });
+			Object.defineProperty(enterEvent, 'dataTransfer', { value: internalTransfer });
+			drawer.dispatchEvent(enterEvent);
+		});
+		expect(onObjectDragStart).toHaveBeenCalledWith(OBJECTS[0], expect.anything());
+		expect(drawer.textContent).not.toContain('Drop files to upload');
+
+		await act(async () => {
+			const endEvent = new Event('dragend', { bubbles: true, cancelable: true });
+			Object.defineProperty(endEvent, 'dataTransfer', { value: internalTransfer });
+			tile.dispatchEvent(endEvent);
+		});
+		expect(onObjectDragEnd).toHaveBeenCalledWith(OBJECTS[0], expect.anything());
+
+		const droppedFiles = [new File(['img'], 'photo.png', { type: 'image/png' })] as unknown as FileList;
+		const externalTransfer = { types: ['Files'], files: droppedFiles, dropEffect: 'none' };
+		await act(async () => {
+			const enterEvent = new Event('dragenter', { bubbles: true, cancelable: true });
+			Object.defineProperty(enterEvent, 'dataTransfer', { value: externalTransfer });
+			drawer.dispatchEvent(enterEvent);
+		});
+		expect(drawer.textContent).toContain('Drop files to upload');
+
+		await act(async () => {
+			const dropEvent = new Event('drop', { bubbles: true, cancelable: true });
+			Object.defineProperty(dropEvent, 'dataTransfer', { value: externalTransfer });
+			drawer.dispatchEvent(dropEvent);
+		});
+		expect(onUploadFiles).toHaveBeenCalledWith(droppedFiles);
+		expect(drawer.textContent).not.toContain('Drop files to upload');
+	});
 });

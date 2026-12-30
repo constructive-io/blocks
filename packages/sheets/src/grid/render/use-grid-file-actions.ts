@@ -10,6 +10,7 @@ import { filePickerTransport, useOpenFilePickerCard } from '../../record/card-st
 import { externalLinkElement } from '../../uploads/external-link-value';
 import { fileWriteMessage } from '../../uploads/file-cell-write';
 import { pendingWriteKey, setPendingFileWrite } from '../../uploads/pending-file-writes';
+import { endFileDrag, isImageFileCandidate, normalizeDroppedFile } from '../../uploads/storage-drag';
 import { appendFileElements, CONSTRUCTIVE_STORAGE_OBJECT_MIME, readStorageObject, storedFileElements } from '../../uploads/storage-object';
 import { incompleteDraftMessage } from '../draft-guidance';
 import type { DraftSubmitResult } from '../draft-types';
@@ -111,6 +112,7 @@ export function useGridFileActions(input: GridFileActionsInput) {
 	}, [context, getTarget, openPicker, resolveUpload, save]);
 
 	const drop = useCallback(async (rowIndex: number, colKey: string, rowId: string, transfer: DataTransfer) => {
+		endFileDrag();
 		const target = getTarget(rowIndex, colKey, rowId);
 		if (!target) return;
 		const { column, model, table } = target;
@@ -118,6 +120,12 @@ export function useGridFileActions(input: GridFileActionsInput) {
 			if (transfer.types.includes(CONSTRUCTIVE_STORAGE_OBJECT_MIME)) {
 				const object: StorageObject | null = readStorageObject(transfer.getData(CONSTRUCTIVE_STORAGE_OBJECT_MIME));
 				if (!object) throw new Error('The dropped storage file could not be read.');
+				if (model.kind === 'image' && object.mimeType && !object.mimeType.startsWith('image/')) {
+					throw new Error('Please drop an image file.');
+				}
+				if (model.kind === 'attachment' && !object.isPublic) {
+					throw new Error('This column only accepts public files.');
+				}
 				if (model.bucketKey && object.bucketId !== model.bucketKey) {
 					const buckets = await filePickerTransport(context, model)?.listBuckets();
 					if (!buckets?.some((bucket) => bucket.id === object.bucketId && bucket.key === model.bucketKey)) {
@@ -130,8 +138,8 @@ export function useGridFileActions(input: GridFileActionsInput) {
 			}
 			const files = Array.from(transfer.files);
 			if (!files.length) return;
-			const chosen = model.multiple ? files : files.slice(0, 1);
-			if (model.kind === 'image' && chosen.some((file) => !file.type.startsWith('image/'))) {
+			const chosen = (model.multiple ? files : files.slice(0, 1)).map(normalizeDroppedFile);
+			if (model.kind === 'image' && chosen.some((file) => !isImageFileCandidate(file))) {
 				throw new Error('Please drop an image file.');
 			}
 			const upload = await resolveUpload(table, column);

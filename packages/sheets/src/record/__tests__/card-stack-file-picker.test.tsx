@@ -504,3 +504,104 @@ it.each([
 it.each(['javascript:alert(1)', 'ftp://example.com/a.png', 'vimeo.com/76979871', 'https://exa mple.com', ''])('rejects %j, which the column domains refuse', (url) => {
 	expect(parseExternalLink(url)).toBeNull();
 });
+
+it('lights up compatible cells during a picker drag, rejects non-image objects on image columns, and clears state on drag end', async () => {
+	const grid = await mountGrid();
+	const beforeAvatar = grid.row.avatar;
+	const pdfObject: StorageObject = {
+		...OBJECT,
+		id: '00000000-0000-4000-8000-0000000000fe',
+		key: 'docs/report.pdf',
+		filename: 'report.pdf',
+		mimeType: 'application/pdf',
+	};
+	grid.backends.storage.rows.AppFile?.push({
+		...grid.backends.storage.rows.AppFile[0],
+		id: pdfObject.id,
+		key: pdfObject.key,
+		filename: pdfObject.filename,
+		mimeType: pdfObject.mimeType,
+		status: 'uploaded',
+		isPublic: true,
+	});
+
+	await click(grid.cell('document')!.querySelector<HTMLButtonElement>('[aria-label="Choose file"]')!);
+	const card = await waitFor(pickerCard);
+	await selectBucket(card, String(grid.bucket.name ?? grid.bucket.key));
+	const pdfTile = await waitFor(() => card.querySelector<HTMLElement>('[aria-label="Select report.pdf"]'));
+	const avatarCell = grid.cell('avatar')!;
+	const documentCell = grid.cell('document')!;
+
+	const store = new Map<string, string>();
+	const dt = {
+		effectAllowed: 'none',
+		dropEffect: 'none',
+		files: [] as unknown as FileList,
+		get types() { return Array.from(store.keys()); },
+		setData(type: string, value: string) { store.set(type, value); },
+		getData(type: string) { return store.get(type) ?? ''; },
+		setDragImage: vi.fn(),
+	};
+
+	await act(async () => {
+		const start = new Event('dragstart', { bubbles: true, cancelable: true });
+		Object.defineProperty(start, 'dataTransfer', { value: dt });
+		pdfTile.dispatchEvent(start);
+	});
+
+	// Document cell accepts PDFs; image-only avatar cell does not.
+	expect(documentCell.getAttribute('data-drop-ready')).toBe('true');
+	expect(avatarCell.getAttribute('data-drop-ready')).toBeNull();
+
+	await act(async () => {
+		const over = new Event('dragover', { bubbles: true, cancelable: true });
+		Object.defineProperty(over, 'dataTransfer', { value: dt });
+		avatarCell.dispatchEvent(over);
+	});
+	expect(avatarCell.getAttribute('data-drop-incompatible')).toBe('true');
+	expect(dt.dropEffect).toBe('none');
+
+	await act(async () => {
+		const drop = new Event('drop', { bubbles: true, cancelable: true });
+		Object.defineProperty(drop, 'dataTransfer', { value: dt });
+		avatarCell.dispatchEvent(drop);
+	});
+	await waitFor(() => vi.mocked(toast.error).mock.calls.length > 0);
+	expect(toast.error).toHaveBeenCalledWith({ message: 'Please drop an image file.' });
+	expect(grid.row.avatar).toEqual(beforeAvatar);
+	expect(documentCell.getAttribute('data-drop-ready')).toBeNull();
+	expect(avatarCell.getAttribute('data-drop-incompatible')).toBeNull();
+});
+
+it('lights up compatible cells during an OS file drag over the grid and clears on drag leave', async () => {
+	const grid = await mountGrid();
+	const region = container.querySelector<HTMLElement>('[role="region"]')!;
+	const avatarCell = grid.cell('avatar')!;
+	const documentCell = grid.cell('document')!;
+
+	const file = new File(['img'], 'photo.png', { type: 'image/png' });
+	const dt = {
+		types: ['Files'],
+		files: [file] as unknown as FileList,
+		items: [{ kind: 'file', type: 'image/png' }],
+		dropEffect: 'none',
+	};
+
+	await act(async () => {
+		const enter = new Event('dragenter', { bubbles: true, cancelable: true });
+		Object.defineProperty(enter, 'dataTransfer', { value: dt });
+		region.dispatchEvent(enter);
+	});
+
+	expect(avatarCell.getAttribute('data-drop-ready')).toBe('true');
+	expect(documentCell.getAttribute('data-drop-ready')).toBe('true');
+
+	await act(async () => {
+		const leave = new Event('dragleave', { bubbles: true, cancelable: true });
+		Object.defineProperty(leave, 'dataTransfer', { value: dt });
+		region.dispatchEvent(leave);
+	});
+
+	expect(avatarCell.getAttribute('data-drop-ready')).toBeNull();
+	expect(documentCell.getAttribute('data-drop-ready')).toBeNull();
+});

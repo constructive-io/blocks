@@ -27,6 +27,7 @@ import { SheetsHistoryContext } from './hooks/history-context';
 import { useViewRowCount } from './use-view-row-count';
 import { openUriCellLink, uriCellHref } from '../cell-model/uri-link';
 import { GridViewport, type GridViewportHandle, type RenderCell, type VisibleRange } from '../table/grid-viewport';
+import { beginExternalFileDrag, endFileDrag } from '../uploads/storage-drag';
 import { SheetsCellHost } from '../grid-dom/sheets-cell-host';
 import { OverlayManager } from '../grid-dom/overlay/overlay-manager';
 import { SheetsOpenRecordContext, SheetsOpenTableContext } from '../relations/relation-navigation';
@@ -333,6 +334,29 @@ function SheetsDomInner<TRow extends SheetsRow = SheetsRow>({
 		() => (contextMenu ? planRowRemoval(rowsUnderSelection(selection, combinedRows.length), combinedRows, removalAccess) : NO_ROWS_TO_REMOVE),
 		[contextMenu, selection, combinedRows, removalAccess],
 	);
+
+	const externalDragDepthRef = useRef(0);
+	useEffect(() => () => {
+		if (externalDragDepthRef.current > 0) {
+			externalDragDepthRef.current = 0;
+			endFileDrag();
+		}
+	}, []);
+	const handleRegionDragEnter = useCallback((event: React.DragEvent<HTMLDivElement>) => {
+		const types = event.dataTransfer?.types ? Array.from(event.dataTransfer.types) : [];
+		if (!types.includes('Files') && !(event.dataTransfer?.files?.length > 0)) return;
+		externalDragDepthRef.current += 1;
+		beginExternalFileDrag(event.dataTransfer);
+	}, []);
+	const handleRegionDragLeave = useCallback(() => {
+		if (externalDragDepthRef.current <= 0) return;
+		externalDragDepthRef.current = Math.max(0, externalDragDepthRef.current - 1);
+		if (externalDragDepthRef.current === 0) endFileDrag();
+	}, []);
+	const handleRegionDrop = useCallback(() => {
+		externalDragDepthRef.current = 0;
+		endFileDrag();
+	}, []);
 
 	// Stable across cursor moves and editor opens: the viewport hands each row its own active,
 	// selected and editing state, so only the rows those touch render again.
@@ -679,6 +703,9 @@ function SheetsDomInner<TRow extends SheetsRow = SheetsRow>({
 				data-part-id='sheets-container'
 				role='region'
 				aria-label={`${tableName} table`}
+				onDragEnter={handleRegionDragEnter}
+				onDragLeave={handleRegionDragLeave}
+				onDropCapture={handleRegionDrop}
 				className={cn('bg-background relative isolate flex h-full min-h-0 flex-1 flex-col overflow-hidden rounded-lg border', className)}
 			>
 				{/* The scroll area and what floats over it; the status bar below stays outside the scroll. */}

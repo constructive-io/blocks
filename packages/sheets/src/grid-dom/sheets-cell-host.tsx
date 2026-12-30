@@ -37,7 +37,7 @@ import { RelationCellView } from '../cell-model/views/relation-view';
 import { TextCellView } from '../cell-model/views/text-view';
 import { UriCellView } from '../cell-model/views/uri-view';
 import { reportRejectedWrites } from '../grid/write-feedback';
-import { CONSTRUCTIVE_STORAGE_OBJECT_MIME } from '../uploads/storage-object';
+import { endFileDrag, hasFileDragPayload, isFileDropCompatible, useActiveFileDrag } from '../uploads/storage-drag';
 import { InlineCellEditor, type InlineEditMove } from './inline-cell-editor';
 import type { SheetsCellResolution } from './use-sheets-content';
 
@@ -53,10 +53,6 @@ export type OpenEditor = (rowIndex: number, colKey: string, anchorRect: DOMRect,
 
 type PickCellFile = (rowIndex: number, colKey: string, rowId: string) => void;
 type DropCellFile = (rowIndex: number, colKey: string, rowId: string, transfer: DataTransfer) => Promise<void>;
-
-function hasFileDrag(transfer: DataTransfer) {
-	return transfer.types.includes(CONSTRUCTIVE_STORAGE_OBJECT_MIME) || transfer.types.includes('Files') || transfer.files?.length > 0;
-}
 
 /**
  * Submit a client-side draft row by its draft id. Threaded from `SheetsDomInner` (the
@@ -182,15 +178,19 @@ function toCellProps(props: SheetsCellHostInnerProps, onStartEdit: () => void): 
 const SheetsCellHostInner = memo(
 	function SheetsCellHostInner(props: SheetsCellHostInnerProps) {
 		const wrapperRef = useRef<HTMLDivElement | null>(null);
-		const [dropTarget, setDropTarget] = useState(false);
-		const fileCell = Boolean(props.resolution.column?.value.file && !props.resolution.cell.readonly && !props.resolution.readOnlyReason);
+		const [dropState, setDropState] = useState<'none' | 'compatible' | 'incompatible'>('none');
+		const fileModel = props.resolution.column?.value.file;
+		const fileCell = Boolean(fileModel && !props.resolution.cell.readonly && !props.resolution.readOnlyReason);
 		const pickFile = fileCell ? props.onPickFile : undefined;
 		const dropFile = fileCell ? props.onDropFile : undefined;
+		const activeDrag = useActiveFileDrag(Boolean(dropFile));
+		const isDropReady = Boolean(dropFile && activeDrag && isFileDropCompatible(fileModel, activeDrag));
 		const hoverDrop = (event: React.DragEvent) => {
-			if (!hasFileDrag(event.dataTransfer)) return;
+			if (!hasFileDragPayload(event.dataTransfer)) return;
+			const compatible = isFileDropCompatible(fileModel, activeDrag, event.dataTransfer);
 			event.preventDefault();
-			event.dataTransfer.dropEffect = 'copy';
-			setDropTarget(true);
+			event.dataTransfer.dropEffect = compatible ? 'copy' : 'none';
+			setDropState(compatible ? 'compatible' : 'incompatible');
 		};
 
 		// Start editing anchored to THIS cell's DOM node — the host is the only place
@@ -260,28 +260,56 @@ const SheetsCellHostInner = memo(
 				onClick={activate}
 				onDoubleClick={startEdit}
 				onContextMenu={contextMenu}
-				data-drop-target={dropFile && dropTarget ? 'true' : undefined}
+				data-drop-ready={isDropReady ? 'true' : undefined}
+				data-drop-target={dropFile && dropState === 'compatible' ? 'true' : undefined}
+				data-drop-incompatible={dropFile && dropState === 'incompatible' ? 'true' : undefined}
 				onDragEnter={dropFile ? hoverDrop : undefined}
 				onDragOver={dropFile ? hoverDrop : undefined}
 				onDragLeave={dropFile ? (event) => {
-					if (!(event.relatedTarget instanceof Node) || !event.currentTarget.contains(event.relatedTarget)) setDropTarget(false);
+					if (!(event.relatedTarget instanceof Node) || !event.currentTarget.contains(event.relatedTarget)) setDropState('none');
 				} : undefined}
 				onDrop={dropFile ? (event) => {
-					setDropTarget(false);
-					if (!hasFileDrag(event.dataTransfer)) return;
+					setDropState('none');
+					endFileDrag();
+					if (!hasFileDragPayload(event.dataTransfer)) return;
 					event.preventDefault();
 					event.stopPropagation();
 					void dropFile(props.rowIndex, props.colKey, props.rowId, event.dataTransfer);
 				} : undefined}
 				className={cn(
-					'relative h-full w-full overflow-hidden outline-none',
+					'relative h-full w-full overflow-hidden outline-none transition-colors duration-100',
 					props.isActive && 'z-20 ring-2 ring-inset ring-primary',
 					draftClasses,
 					pickFile && 'pe-7',
-					dropFile && dropTarget && 'bg-primary/15 ring-2 ring-inset ring-primary',
+					isDropReady && dropState === 'none' && 'bg-primary/[0.06] ring-1 ring-inset ring-primary/40',
+					dropFile && dropState === 'compatible' && 'z-20 bg-primary/15 ring-2 ring-inset ring-primary',
+					dropFile && dropState === 'incompatible' && 'z-20 bg-destructive/10 ring-1 ring-inset ring-destructive/70',
 					props.className,
 				)}
 			>
+				{dropFile && dropState !== 'none' ? (
+					<div
+						aria-hidden='true'
+						data-slot='cell-drop-indicator'
+						className={cn(
+							'pointer-events-none absolute inset-0 z-30 flex items-center justify-center px-2',
+							dropState === 'compatible' ? 'bg-primary/10' : 'bg-destructive/10',
+						)}
+					>
+						<span
+							className={cn(
+								'truncate rounded-full px-2 py-0.5 text-[11px] font-medium shadow-xs',
+								dropState === 'compatible'
+									? 'bg-primary text-primary-foreground'
+									: 'bg-destructive text-destructive-foreground',
+							)}
+						>
+							{dropState === 'compatible'
+								? (fileModel?.kind === 'image' ? 'Drop image' : 'Drop file')
+								: (fileModel?.kind === 'image' ? 'Images only' : 'Public files only')}
+						</span>
+					</div>
+				) : null}
 				{pickFile ? (
 					<button
 						type='button'

@@ -12,17 +12,18 @@
 // progress" every PUT stays at half way, so the progress bar stays on screen. In "File
 // not confirmed" the server never confirms an uploaded file: close the editor while it
 // says "Processing file…" and the cell shows that state, then "Not saved" with a retry.
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { QueryClient } from '@tanstack/react-query';
 import { CardStackProvider, CardStackViewport } from '@constructive-io/ui/stack';
 import type { FilePickerGridVariant } from '@constructive-io/ui/storage';
 
-import type { SheetsConfig } from '../context/sheets-context';
+import { useSheetsContext, type SheetsConfig } from '../context/sheets-context';
 import type { SheetsExecuteFn } from '../context/sheets-execute';
 import { SheetsProvider } from '../context/sheets-provider';
 import { Sheets } from '../grid/sheets';
 import type { SheetsColumnLayout } from '../grid/view-state/view-state.types';
+import { filePickerTransport, useOpenFilePickerCard } from '../record/card-stack-file-picker-card';
 import { renderCardStackRecordDrawer } from '../record/card-stack-record-drawer';
 import type { RecordMediaVariant } from '../record/record-display-options';
 import { createUploadBackends, type UploadBackends } from '../uploads/__tests__/upload-backends';
@@ -150,6 +151,7 @@ function prepareRows(backends: UploadBackends) {
 interface FilesGridProps {
 	table: 'DomainKind' | 'AppFile';
 	stackPicker?: boolean;
+	openPickerBesideGrid?: boolean;
 	mediaVariant?: RecordMediaVariant;
 	gridVariant?: FilePickerGridVariant;
 	showMediaVariantToggle?: boolean;
@@ -161,10 +163,36 @@ interface FilesGridProps {
 	uploads: 'complete' | 'hang' | 'unconfirmed';
 }
 
+function AutoOpenFilePicker({ gridVariant }: { gridVariant: FilePickerGridVariant }) {
+	const context = useSheetsContext();
+	const openFilePicker = useOpenFilePickerCard();
+	const opened = useRef(false);
+
+	useEffect(() => {
+		if (opened.current || !openFilePicker) return;
+		const transport = filePickerTransport(context);
+		if (!transport) return;
+		opened.current = true;
+		openFilePicker({
+			transport,
+			initialBucketKey: 'public',
+			width: 680,
+			title: 'File Picker',
+			description: 'Drag an image or file directly onto any compatible spreadsheet cell.',
+			gridVariant,
+			showGridVariantToggle: true,
+			onCommit: () => true,
+		});
+	}, [context, gridVariant, openFilePicker]);
+
+	return null;
+}
+
 function FilesGrid({
 	table,
 	uploads,
 	stackPicker,
+	openPickerBesideGrid,
 	mediaVariant: initialMediaVariant = 'banner',
 	gridVariant: initialGridVariant = 'overlay',
 	showMediaVariantToggle = true,
@@ -243,6 +271,7 @@ function FilesGrid({
 	const grid = (
 		<div style={{ height: stackPicker ? '100vh' : 520, width: '100%', display: 'flex', flexDirection: 'column', minHeight: 0 }}>
 			<SheetsProvider key={`${table}:${uploads}`} config={config}>
+				{openPickerBesideGrid ? <AutoOpenFilePicker gridVariant={gridVariant} /> : null}
 				<Sheets
 					tableName={table}
 					__impl='dom'
@@ -250,7 +279,7 @@ function FilesGrid({
 					showPagination
 					pageSize={25}
 					columns={stackPicker && table === 'DomainKind' ? pickerColumns : undefined}
-					recordId={stackPicker && table === 'DomainKind' ? FIRST_RECORD : undefined}
+					recordId={stackPicker && !openPickerBesideGrid && table === 'DomainKind' ? FIRST_RECORD : undefined}
 					renderRecordDrawer={stackPicker ? renderRecordDrawer : undefined}
 				/>
 			</SheetsProvider>
@@ -313,4 +342,9 @@ export const FilePickerSquareCaptioned: Story = {
 /** Mockup 3 preset: Circle avatar with camera badge + Masonry/bento File Picker grid. */
 export const FilePickerCircleMasonry: Story = {
 	args: { stackPicker: true, mediaVariant: 'circle', gridVariant: 'masonry' },
+};
+
+/** Big FilePickerDrawer open beside the spreadsheet for dragging storage items or local OS files directly into cells. */
+export const FilePickerCellDrop: Story = {
+	args: { stackPicker: true, openPickerBesideGrid: true, gridVariant: 'captioned' },
 };
