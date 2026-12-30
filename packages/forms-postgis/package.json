@@ -1,6 +1,6 @@
 {
   "name": "@constructive-forms/postgis",
-  "version": "0.2.2",
+  "version": "0.2.3",
   "description": "Opt-in PostGIS form field and GeoJSON MIME renderer for Constructive Blocks",
   "keywords": [
     "react",

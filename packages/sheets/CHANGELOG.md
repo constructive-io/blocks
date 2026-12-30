@@ -3,6 +3,17 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+## [0.25.1](https://github.com/constructive-io/blocks/compare/@constructive-io/sheets@0.25.0...@constructive-io/sheets@0.25.1) (2026-12-30)
+
+
+### Bug Fixes
+
+* **sheets:** refine file picker trigger, single-cell drop highlight, and drag slide-aside ([#209](https://github.com/constructive-io/blocks/issues/209)) ([e8787d1](https://github.com/constructive-io/blocks/commit/e8787d15f98b9759846e2ee9d62798ad93e54289))
+
+
+
+
+
 # [0.25.0](https://github.com/constructive-io/blocks/compare/@constructive-io/sheets@0.24.1...@constructive-io/sheets@0.25.0) (2026-12-30)
 
 

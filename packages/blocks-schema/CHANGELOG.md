@@ -3,6 +3,17 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+# [0.7.0](https://github.com/constructive-io/blocks/compare/blocks-schema@0.6.1...blocks-schema@0.7.0) (2026-12-30)
+
+
+### Features
+
+* **ui,blocks-schema:** expand ColorThemePickerField into full live Theme Picker ([#208](https://github.com/constructive-io/blocks/issues/208)) ([ba7d390](https://github.com/constructive-io/blocks/commit/ba7d3903d26d710ee157faafabaf8db75920edaf))
+
+
+
+
+
 ## [0.6.1](https://github.com/constructive-io/blocks/compare/blocks-schema@0.6.0...blocks-schema@0.6.1) (2026-12-30)
 
 **Note:** Version bump only for package blocks-schema
