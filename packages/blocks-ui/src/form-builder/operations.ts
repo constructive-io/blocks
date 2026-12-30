@@ -383,7 +383,7 @@ function rewriteDocumentColumnReferences(root: UINode, renames: ReadonlyMap<stri
 
 		for (const ruleKey of RULE_PROP_KEYS) {
 			if (nextProps[ruleKey] !== undefined) {
-				nextProps[ruleKey] = rewriteRuleValue(nextProps[ruleKey], renames) as UINodeProps[typeof ruleKey];
+				(nextProps as Record<string, unknown>)[ruleKey] = rewriteRuleValue(nextProps[ruleKey], renames);
 				changed = true;
 			}
 		}
