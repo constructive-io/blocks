@@ -84,8 +84,9 @@ const DEMO_STORAGE_FILES = [
 	},
 ];
 
-function createDemoStorageTransport(): StorageTransport {
+function createDemoStorageTransport(): StorageTransport & { dispose(): void } {
 	const files = new Map(DEMO_STORAGE_FILES.map((item) => [item.id, item]));
+	const objectUrls = new Set<string>();
 	let uploadCounter = 1;
 
 	return {
@@ -101,18 +102,26 @@ function createDemoStorageTransport(): StorageTransport {
 				},
 			];
 		},
-		async listObjects() {
-			return [...files.values()].map((item) => ({
-				id: item.id,
-				bucketId: item.bucketId,
-				key: item.key,
-				filename: item.filename,
-				mimeType: item.mimeType,
-				size: item.size,
-				isPublic: true,
-				createdAt: item.createdAt,
-				downloadUrl: item.resolved.src,
-			}));
+		async listObjects(input) {
+			const query = input?.query?.trim().toLowerCase() ?? '';
+			return [...files.values()]
+				.filter((item) => {
+					if (query && !item.filename.toLowerCase().includes(query) && !item.key.toLowerCase().includes(query)) {
+						return false;
+					}
+					return true;
+				})
+				.map((item) => ({
+					id: item.id,
+					bucketId: item.bucketId,
+					key: item.key,
+					filename: item.filename,
+					mimeType: item.mimeType,
+					size: item.size,
+					isPublic: true,
+					createdAt: item.createdAt,
+					downloadUrl: item.resolved.src,
+				}));
 		},
 		async getDownloadUrl(fileId) {
 			return files.get(fileId)?.resolved.src ?? null;
@@ -135,10 +144,13 @@ function createDemoStorageTransport(): StorageTransport {
 		},
 		async uploadObject({ file }) {
 			const id = `file-upload-${uploadCounter++}`;
-			const previewUrl =
-				typeof URL !== 'undefined' && typeof URL.createObjectURL === 'function'
-					? URL.createObjectURL(file)
-					: svgDataUri(file.name, 800, 420, '#e4e4e7', `storage://${id}`);
+			let previewUrl: string;
+			if (typeof URL !== 'undefined' && typeof URL.createObjectURL === 'function') {
+				previewUrl = URL.createObjectURL(file);
+				objectUrls.add(previewUrl);
+			} else {
+				previewUrl = svgDataUri(file.name, 800, 420, '#e4e4e7', `storage://${id}`);
+			}
 			files.set(id, {
 				id,
 				bucketId: 'bucket-docs',
@@ -172,6 +184,12 @@ function createDemoStorageTransport(): StorageTransport {
 		},
 		async deleteObject(fileId) {
 			files.delete(fileId);
+		},
+		dispose() {
+			if (typeof URL !== 'undefined' && typeof URL.revokeObjectURL === 'function') {
+				for (const url of objectUrls) URL.revokeObjectURL(url);
+			}
+			objectUrls.clear();
 		},
 	};
 }
@@ -274,17 +292,24 @@ export function MarkdownEditorShowcase() {
 	const [fullDescription, setFullDescription] = useState(INITIAL_FULL_DESCRIPTION);
 	const [submittedValues, setSubmittedValues] = useState<Record<string, unknown> | null>(null);
 
+	const demoTransport = useMemo(() => createDemoStorageTransport(), []);
 	const storageAdapter = useMemo(
 		() =>
 			createConstructiveMarkdownImageAdapter({
-				transport: createDemoStorageTransport(),
+				transport: demoTransport,
 				databaseId: 'demo-db',
 				bucketKey: 'docs-media',
 			}),
-		[],
+		[demoTransport],
 	);
 
-	useEffect(() => () => storageAdapter.dispose(), [storageAdapter]);
+	useEffect(
+		() => () => {
+			storageAdapter.dispose();
+			demoTransport.dispose();
+		},
+		[storageAdapter, demoTransport],
+	);
 
 	const { onUploadImage, onChooseImage, resolveImage, element: pickerElement } =
 		useConstructiveMarkdownImages(storageAdapter);
