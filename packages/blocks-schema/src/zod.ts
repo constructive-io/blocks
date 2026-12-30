@@ -431,11 +431,27 @@ export const uiDataSourceSchema = dataSourceSchema.extend({
 	table: z.string().optional(),
 });
 
-export const uiDocumentMetadataSchema = documentMetadataSchema;
+export const uiDocumentMetadataSchema = documentMetadataSchema.extend({
+	theme: partialFormThemeSchema.optional(),
+});
 
-export const uiDocumentSchema: z.ZodType<UIDocument> = createDocumentSchema<UIDocument, UINode>({
+const baseDocumentSchema = createDocumentSchema<UIDocument, UINode>({
 	kind: UI_DOCUMENT_KIND,
 	nodeSchema: uiNodeSchema,
+});
+
+export const uiDocumentSchema: z.ZodType<UIDocument> = baseDocumentSchema.superRefine((doc, ctx) => {
+	if (doc.metadata && 'theme' in doc.metadata && doc.metadata.theme !== undefined) {
+		const result = partialFormThemeSchema.safeParse(doc.metadata.theme);
+		if (!result.success) {
+			for (const issue of result.error.issues) {
+				ctx.addIssue({
+					...issue,
+					path: ['metadata', 'theme', ...issue.path],
+				});
+			}
+		}
+	}
 });
 
 /** Throws a `ZodError` describing every problem in the document. */

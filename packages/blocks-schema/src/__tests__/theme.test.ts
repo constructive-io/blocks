@@ -83,4 +83,29 @@ describe('canonical FormTheme tokens and schemas', () => {
 		});
 		expect(doc.page.children[0]?.props.showPreview).toBe(true);
 	});
+
+	it('validates metadata.theme strictly on UIDocument parsing', () => {
+		const valid = parseDocument({
+			formatVersion: '1.0',
+			type: 'UISchema',
+			id: 'themed-doc',
+			metadata: {
+				theme: { preset: 'soft', primary: '#EA580C' },
+			},
+			page: { type: 'Page', key: 'page', props: {}, children: [] },
+		});
+		expect(valid.metadata?.theme?.preset).toBe('soft');
+
+		expect(() =>
+			parseDocument({
+				formatVersion: '1.0',
+				type: 'UISchema',
+				id: 'bad-themed-doc',
+				metadata: {
+					theme: 'dark',
+				},
+				page: { type: 'Page', key: 'page', props: {}, children: [] },
+			}),
+		).toThrow();
+	});
 });
