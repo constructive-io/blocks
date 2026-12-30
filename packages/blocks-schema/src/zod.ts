@@ -441,13 +441,13 @@ const baseDocumentSchema = createDocumentSchema<UIDocument, UINode>({
 });
 
 export const uiDocumentSchema: z.ZodType<UIDocument> = baseDocumentSchema.superRefine((doc, ctx) => {
-	if (doc.metadata && 'theme' in doc.metadata && doc.metadata.theme !== undefined) {
-		const result = partialFormThemeSchema.safeParse(doc.metadata.theme);
+	if (doc.meta && 'theme' in doc.meta && doc.meta.theme !== undefined) {
+		const result = partialFormThemeSchema.safeParse(doc.meta.theme);
 		if (!result.success) {
 			for (const issue of result.error.issues) {
 				ctx.addIssue({
 					...issue,
-					path: ['metadata', 'theme', ...issue.path],
+					path: ['meta', 'theme', ...issue.path],
 				});
 			}
 		}
