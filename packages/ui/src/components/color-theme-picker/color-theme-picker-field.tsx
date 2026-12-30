@@ -269,6 +269,10 @@ export function ColorThemePickerField({
 		onChange: (next) => next && onChange?.(next as FormTheme),
 	});
 	const [activeTab, setActiveTab] = React.useState<ThemeTab>('style');
+	const [logoDraft, setLogoDraft] = React.useState(value?.headerLogoUrl ?? '');
+	React.useEffect(() => {
+		setLogoDraft(value?.headerLogoUrl ?? '');
+	}, [value?.headerLogoUrl]);
 
 	const primaryId = React.useId();
 	const accentId = React.useId();
@@ -281,6 +285,17 @@ export function ColorThemePickerField({
 	const base = presets[0] ?? DEFAULT_FORM_THEME_PRESETS[0]!;
 	const resolvedPreview = completeFormTheme(value, base);
 	const isDefaultPreview = !value || Object.values(value).every((entry) => entry === undefined || entry === null || entry === '');
+
+	const sanitizeHeaderCopy = (source: Partial<FormTheme> | null | undefined) => {
+		const copy: Pick<FormTheme, 'headerTitle' | 'headerSubtitle' | 'headerLogoUrl'> = {};
+		const title = source?.headerTitle ? source.headerTitle.slice(0, 120) : '';
+		const subtitle = source?.headerSubtitle ? source.headerSubtitle.slice(0, 280) : '';
+		const logo = source?.headerLogoUrl ? source.headerLogoUrl.trim() : '';
+		if (title.trim()) copy.headerTitle = title;
+		if (subtitle.trim()) copy.headerSubtitle = subtitle;
+		if (logo && logo.length <= 2048 && isSafeThemeLogoUrl(logo)) copy.headerLogoUrl = logo;
+		return copy;
+	};
 
 	const emit = (next: FormTheme) => {
 		const cleaned: FormTheme = {
@@ -297,10 +312,8 @@ export function ColorThemePickerField({
 			headingWeight: next.headingWeight,
 			headerLayout: next.headerLayout,
 			headerCoverTone: next.headerCoverTone,
+			...sanitizeHeaderCopy(next),
 		};
-		if (next.headerTitle) cleaned.headerTitle = next.headerTitle;
-		if (next.headerSubtitle) cleaned.headerSubtitle = next.headerSubtitle;
-		if (next.headerLogoUrl) cleaned.headerLogoUrl = next.headerLogoUrl;
 		setValue(cleaned);
 	};
 
@@ -324,10 +337,8 @@ export function ColorThemePickerField({
 			headingWeight: preset.headingWeight,
 			headerLayout: preset.headerLayout,
 			headerCoverTone: preset.headerCoverTone,
+			...sanitizeHeaderCopy(value),
 		};
-		if (value?.headerTitle) next.headerTitle = value.headerTitle;
-		if (value?.headerSubtitle) next.headerSubtitle = value.headerSubtitle;
-		if (value?.headerLogoUrl) next.headerLogoUrl = value.headerLogoUrl;
 		setValue(next);
 	};
 
@@ -344,8 +355,8 @@ export function ColorThemePickerField({
 		selectPreset(presets[next]!);
 	};
 
-	const logoValue = value?.headerLogoUrl ?? '';
-	const logoInvalid = Boolean(logoValue.trim()) && !isSafeThemeLogoUrl(logoValue);
+	const trimmedLogo = logoDraft.trim();
+	const logoInvalid = Boolean(trimmedLogo) && (trimmedLogo.length > 2048 || !isSafeThemeLogoUrl(trimmedLogo));
 	const headerHidden = (value?.headerLayout ?? resolvedPreview.headerLayout) === 'none';
 
 	return (
@@ -606,6 +617,7 @@ export function ColorThemePickerField({
 									<Input
 										id={headerTitleId}
 										value={value?.headerTitle ?? ''}
+										maxLength={120}
 										placeholder="Form title"
 										disabled={disabled || headerHidden}
 										readOnly={readOnly}
@@ -616,6 +628,7 @@ export function ColorThemePickerField({
 									<Input
 										id={headerSubtitleId}
 										value={value?.headerSubtitle ?? ''}
+										maxLength={280}
 										placeholder="Short description shown under the title"
 										disabled={disabled || headerHidden}
 										readOnly={readOnly}
@@ -626,12 +639,24 @@ export function ColorThemePickerField({
 									<Input
 										id={headerLogoId}
 										type="url"
-										value={logoValue}
+										value={logoDraft}
+										maxLength={2048}
 										placeholder="https://example.com/logo.svg"
 										disabled={disabled || headerHidden}
 										readOnly={readOnly}
 										aria-invalid={logoInvalid || undefined}
-										onChange={(event) => override({ headerLogoUrl: event.target.value })}
+										onChange={(event) => {
+											const nextUrl = event.target.value;
+											setLogoDraft(nextUrl);
+											const trimmed = nextUrl.trim();
+											if (!trimmed) {
+												override({ headerLogoUrl: undefined });
+											} else if (trimmed.length <= 2048 && isSafeThemeLogoUrl(trimmed)) {
+												override({ headerLogoUrl: trimmed });
+											} else if (value?.headerLogoUrl) {
+												override({ headerLogoUrl: undefined });
+											}
+										}}
 									/>
 									{logoInvalid && (
 										<span className="text-[11px] text-destructive">
