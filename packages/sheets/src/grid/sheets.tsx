@@ -705,7 +705,7 @@ function SheetsDomInner<TRow extends SheetsRow = SheetsRow>({
 				aria-label={`${tableName} table`}
 				onDragEnter={handleRegionDragEnter}
 				onDragLeave={handleRegionDragLeave}
-				onDrop={handleRegionDrop}
+				onDropCapture={handleRegionDrop}
 				className={cn('bg-background relative isolate flex h-full min-h-0 flex-1 flex-col overflow-hidden rounded-lg border', className)}
 			>
 				{/* The scroll area and what floats over it; the status bar below stays outside the scroll. */}
