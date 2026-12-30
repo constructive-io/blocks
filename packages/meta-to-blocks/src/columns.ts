@@ -264,9 +264,13 @@ export function blocksToMetaTable(
 				: existing?.description;
 
 		const existingPg = existing?.type?.pgType?.toLowerCase();
+		const isJsonCompatibleExisting =
+			existingPg === 'jsonb' ||
+			existingPg === 'json' ||
+			existingPg === 'geometry' ||
+			existingPg === 'geography';
 		const keepExistingType =
-			Boolean(existing?.type) &&
-			!(column.pgType === 'jsonb' && existingPg !== 'jsonb' && existingPg !== 'json');
+			Boolean(existing?.type) && !(column.pgType === 'jsonb' && !isJsonCompatibleExisting);
 
 		const hasExplicitOptions = Array.isArray(node?.props.options);
 		fields.push({
