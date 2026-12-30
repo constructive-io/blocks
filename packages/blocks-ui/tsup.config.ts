@@ -6,7 +6,7 @@ export default defineConfig({
 	dts: true,
 	sourcemap: true,
 	clean: true,
-	external: ['react', 'react-dom', /^@constructive-io\/(data|ui)(\/|$)/, 'blocks-renderer', 'blocks-schema'],
+	external: ['react', 'react-dom', '@tanstack/react-query', /^@constructive-io\/(data|ui)(\/|$)/, 'blocks-renderer', 'blocks-schema'],
 	treeshake: true,
 	// Both entries must share one UserDirectoryContext, in CJS too.
 	splitting: true,

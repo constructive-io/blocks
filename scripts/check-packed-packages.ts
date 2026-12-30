@@ -580,8 +580,9 @@ async function checkPackedDocumentPackages(): Promise<void> {
           '@constructive-io/blocks-ui': `file:${blocksUiTarball}`,
           '@constructive-forms/country-flags': `file:${countryFlagsTarball}`,
           '@constructive-forms/latex': `file:${latexTarball}`,
-          // Optional peer of the subpath-only @constructive-io/blocks-ui/connected.
+          // Optional peers of the subpath-only @constructive-io/blocks-ui/connected.
           '@constructive-io/data': `file:${dataTarball}`,
+          '@tanstack/react-query': '^5.90.16',
           '@constructive-io/ui': `file:${uiTarball}`,
           react: '^19.0.0',
           'react-dom': '^19.0.0'
