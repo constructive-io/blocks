@@ -25,7 +25,7 @@ beforeAll(() => {
 import {
 	createMarkdownFormRegistry,
 	StorageMarkdownRenderer,
-	TipTapMarkdownEditor,
+	MarkdownEditor,
 	type MarkdownImageMetadataMap,
 	type MarkdownImageResolver,
 } from '../index';
@@ -140,13 +140,13 @@ describe('StorageMarkdownRenderer', () => {
 	});
 });
 
-describe('TipTapMarkdownEditor storage:// images', () => {
+describe('MarkdownEditor storage:// images', () => {
 	it('preserves portable storage://<file-id> references across WYSIWYG and Markdown source mode', async () => {
 		const onChange = vi.fn();
 		const initial = 'Intro paragraph\n\n![System overview](storage://file-hero-01)';
 
 		render(
-			<TipTapMarkdownEditor
+			<MarkdownEditor
 				variant="full"
 				value={initial}
 				onChange={onChange}
@@ -185,7 +185,7 @@ describe('TipTapMarkdownEditor storage:// images', () => {
 		}));
 
 		const { container } = render(
-			<TipTapMarkdownEditor
+			<MarkdownEditor
 				variant="full"
 				value="Draft notes"
 				onChange={onChange}

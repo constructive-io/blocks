@@ -4,7 +4,7 @@ import { Field } from '@constructive-io/ui';
 import { useBlockField, type BlockProps, type BlockRegistry } from 'blocks-renderer';
 import { useId } from 'react';
 
-import { TipTapMarkdownEditor, type MarkdownEditorVariant, type TipTapMarkdownEditorProps } from './markdown-editor';
+import { MarkdownEditor, type MarkdownEditorProps, type MarkdownEditorVariant } from './markdown-editor';
 import { StorageMarkdownRenderer } from './markdown-renderer';
 import type {
 	MarkdownImageMetadataMap,
@@ -19,9 +19,9 @@ export interface MarkdownFormRegistryOptions {
 	/** Enable image insertion and `storage://<file-id>` rendering. */
 	allowImages?: boolean;
 	/** Direct Storage upload handler for editor image insertion. */
-	onUploadImage?: TipTapMarkdownEditorProps['onUploadImage'];
+	onUploadImage?: MarkdownEditorProps['onUploadImage'];
 	/** FilePickerDrawer / file picker handler for editor image insertion. */
-	onChooseImage?: TipTapMarkdownEditorProps['onChooseImage'];
+	onChooseImage?: MarkdownEditorProps['onChooseImage'];
 	/** Injectable Storage resolver for `storage://<file-id>` image references. */
 	resolveImage?: MarkdownImageResolver;
 	/** Companion file/image metadata map (keyed by `fileId` or `storage://<file-id>`). */
@@ -50,7 +50,7 @@ function mergeMetadata(
 }
 
 function createMarkdownEditorBlock(options: MarkdownFormRegistryOptions = {}) {
-	return function TipTapMarkdownEditorBlock({ props }: BlockProps) {
+	return function MarkdownEditorBlock({ props }: BlockProps) {
 		const name = typeof props.name === 'string' ? props.name : undefined;
 		const { value, error: fieldError, setValue, mode } = useBlockField(name);
 		const id = useId();
@@ -83,7 +83,7 @@ function createMarkdownEditorBlock(options: MarkdownFormRegistryOptions = {}) {
 				{...(error ? { error } : {})}
 				{...(typeof props.className === 'string' ? { className: props.className } : {})}
 			>
-				<TipTapMarkdownEditor
+				<MarkdownEditor
 					id={id}
 					name={name}
 					variant={variant}
@@ -137,9 +137,9 @@ function createStorageMarkdownBlock(options: MarkdownFormRegistryOptions = {}) {
 
 /**
  * Schema block component for `MarkdownEditor` and `RichTextEditor` nodes,
- * backed by TipTap with clean Markdown string I/O and `storage://<file-id>` images.
+ * with clean Markdown string I/O and `storage://<file-id>` images.
  */
-export const TipTapMarkdownEditorBlock = createMarkdownEditorBlock();
+export const MarkdownEditorBlock = createMarkdownEditorBlock();
 
 /**
  * Schema block component for `Markdown` display nodes with portable
@@ -163,7 +163,7 @@ export function createMarkdownFormRegistry(options: MarkdownFormRegistryOptions 
 
 /**
  * Drop-in `blocks-renderer` registry plugin that upgrades `Markdown`, `MarkdownEditor`,
- * and `RichTextEditor` nodes to TipTap WYSIWYG + Storage-backed adaptive image rendering:
+ * and `RichTextEditor` nodes to WYSIWYG editing + Storage-backed adaptive image rendering:
  *
  * ```tsx
  * import { composeRegistry } from 'blocks-renderer';
@@ -175,6 +175,6 @@ export function createMarkdownFormRegistry(options: MarkdownFormRegistryOptions 
  */
 export const markdownFormRegistry: BlockRegistry = {
 	Markdown: StorageMarkdownBlock,
-	MarkdownEditor: TipTapMarkdownEditorBlock,
-	RichTextEditor: TipTapMarkdownEditorBlock,
+	MarkdownEditor: MarkdownEditorBlock,
+	RichTextEditor: MarkdownEditorBlock,
 };

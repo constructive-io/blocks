@@ -13,7 +13,7 @@ export default function MarkdownEditorPreviewPage() {
 
 export const metadata: Metadata = {
 	title: 'Markdown editors — JSON documents',
-	description: 'Opt-in TipTap WYSIWYG markdown editors for schema-driven forms.',
+	description: 'Opt-in WYSIWYG markdown editors for schema-driven forms.',
 	alternates: { canonical: withBase('/blocks/documents') },
 	robots: { follow: false, index: false },
 };

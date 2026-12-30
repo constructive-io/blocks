@@ -1,22 +1,22 @@
 # @constructive-forms/markdown
 
-Opt-in TipTap WYSIWYG markdown editor form pack for Constructive Blocks.
+Opt-in WYSIWYG markdown editor form pack for Constructive Blocks.
 
 ## Usage
 
 Standalone component with `compact` and `full` variants:
 
 ```tsx
-import { TipTapMarkdownEditor } from '@constructive-forms/markdown';
+import { MarkdownEditor } from '@constructive-forms/markdown';
 
-<TipTapMarkdownEditor
+<MarkdownEditor
   variant="compact"
   value={label}
   onChange={setLabel}
   placeholder="Event date"
 />
 
-<TipTapMarkdownEditor
+<MarkdownEditor
   variant="full"
   value={description}
   onChange={setDescription}
