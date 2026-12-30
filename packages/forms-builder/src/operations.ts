@@ -434,6 +434,17 @@ function rewriteDocumentColumnReferences(
 	visit(root);
 }
 
+function isInsideRepeaterGroup(root: UINode, targetKey: string, inRepeater = false): boolean {
+	if (root.key === targetKey) return inRepeater;
+	const nextInRepeater = inRepeater || root.type === 'RepeaterGroup';
+	for (const child of root.children ?? []) {
+		if (isInsideRepeaterGroup(child, targetKey, nextInRepeater)) {
+			return true;
+		}
+	}
+	return false;
+}
+
 export function updateNodeProps(
 	doc: UIDocument,
 	key: string,
@@ -476,7 +487,7 @@ export function updateNodeProps(
 	}
 	node.props = merged;
 
-	if (renames.size > 0) {
+	if (renames.size > 0 && !isInsideRepeaterGroup(next.page, key)) {
 		rewriteDocumentColumnReferences(next.page, renames);
 	}
 
