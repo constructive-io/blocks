@@ -1,0 +1,87 @@
+{
+  "name": "@constructive-forms/builder",
+  "version": "0.1.0",
+  "description": "Form-first visual Form Builder studio on top of canonical blocks-schema UIDocuments with blocks-to-meta table generation and meta-to-blocks table import",
+  "keywords": [
+    "react",
+    "form-builder",
+    "forms",
+    "ui-schema",
+    "blocks",
+    "postgresql",
+    "meta-to-blocks"
+  ],
+  "author": "Constructive",
+  "license": "MIT",
+  "homepage": "https://constructive-io.github.io/blocks/",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/constructive-io/blocks.git",
+    "directory": "packages/forms-builder"
+  },
+  "bugs": {
+    "url": "https://github.com/constructive-io/blocks/issues"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "type": "module",
+  "sideEffects": false,
+  "exports": {
+    ".": {
+      "import": {
+        "types": "./dist/index.d.ts",
+        "default": "./dist/index.js"
+      },
+      "require": {
+        "types": "./dist/index.d.cts",
+        "default": "./dist/index.cjs"
+      }
+    }
+  },
+  "main": "./dist/index.cjs",
+  "module": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "build": "tsup",
+    "prepack": "pnpm build",
+    "dev": "tsup --watch",
+    "lint:types": "tsrs --noEmit",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "clean": "rm -rf dist"
+  },
+  "peerDependencies": {
+    "@constructive-io/blocks-ui": ">=0.4.0",
+    "@constructive-io/ui": ">=0.27.0",
+    "blocks-renderer": ">=0.5.0",
+    "blocks-schema": ">=0.5.0",
+    "meta-to-blocks": ">=0.5.0",
+    "react": "^18.0.0 || ^19.0.0",
+    "react-dom": "^18.0.0 || ^19.0.0"
+  },
+  "devDependencies": {
+    "@base-ui/react": "^1.0.0",
+    "@constructive-io/blocks-ui": "workspace:*",
+    "@constructive-io/ui": "workspace:*",
+    "@testing-library/react": "^16.3.1",
+    "@types/react": "^19.3.0",
+    "@types/react-dom": "^19.2.3",
+    "blocks-renderer": "workspace:^",
+    "blocks-schema": "workspace:^",
+    "jsdom": "^26.1.0",
+    "meta-to-blocks": "workspace:^",
+    "react": "^19.3.0",
+    "react-dom": "^19.3.0",
+    "tsrs": "7.1.0-beta.tsrs5",
+    "tsup": "^8.5.1",
+    "typescript": "^5.9.3",
+    "vitest": "^5.1.2"
+  },
+  "engines": {
+    "node": ">=24.0.0"
+  }
+}

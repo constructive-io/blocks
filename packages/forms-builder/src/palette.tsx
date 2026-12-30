@@ -4,7 +4,7 @@ import type { ReactFormFieldRegistry } from 'blocks-renderer';
 import type { MetaField, MetaTable } from 'meta-to-blocks';
 import { useMemo, useState } from 'react';
 
-import { getCompatibleFieldVariants } from '../form-builder-palette';
+import { getCompatibleFieldVariants } from '@constructive-io/blocks-ui';
 import { getStudioCatalog, type BuilderCatalogItem } from './catalog';
 import { DatabaseIcon, LayoutIcon, PlusIcon, SearchIcon } from './icons';
 import { formatPgType } from './operations';

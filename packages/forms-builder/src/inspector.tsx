@@ -27,7 +27,7 @@ import {
 import type { MetaTable } from 'meta-to-blocks';
 import { useMemo, useState } from 'react';
 
-import { getCompatibleFieldVariants } from '../form-builder-palette';
+import { getCompatibleFieldVariants } from '@constructive-io/blocks-ui';
 import { FIELD_GROUP_ICONS, getCatalogItem, getOrdinaryLabel } from './catalog';
 import { PlusIcon, SlidersIcon, TrashIcon } from './icons';
 import {

@@ -46,16 +46,6 @@
         "types": "./dist/connected/index.d.cts",
         "default": "./dist/connected/index.cjs"
       }
-    },
-    "./form-builder": {
-      "import": {
-        "types": "./dist/form-builder/index.d.ts",
-        "default": "./dist/form-builder/index.js"
-      },
-      "require": {
-        "types": "./dist/form-builder/index.d.cts",
-        "default": "./dist/form-builder/index.cjs"
-      }
     }
   },
   "main": "./dist/index.cjs",
@@ -80,7 +70,6 @@
     "@tanstack/react-query": "^5.0.0",
     "blocks-renderer": ">=0.5.0",
     "blocks-schema": ">=0.5.0",
-    "meta-to-blocks": ">=0.4.0",
     "react": "^18.0.0 || ^19.0.0"
   },
   "peerDependenciesMeta": {
@@ -88,9 +77,6 @@
       "optional": true
     },
     "@tanstack/react-query": {
-      "optional": true
-    },
-    "meta-to-blocks": {
       "optional": true
     }
   },

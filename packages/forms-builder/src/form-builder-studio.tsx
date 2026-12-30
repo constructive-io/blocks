@@ -21,7 +21,7 @@ import {
 } from 'meta-to-blocks';
 import { useCallback, useMemo, useState } from 'react';
 
-import { defaultBlockRegistry } from '../registry';
+import { defaultBlockRegistry } from '@constructive-io/blocks-ui';
 import { FormBuilderCanvas } from './canvas';
 import {
 	CheckIcon,

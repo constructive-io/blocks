@@ -34,6 +34,7 @@
     "@ai-sdk/react": "^4.0.27",
     "@base-ui/react": "^1.0.0",
     "@constructive-forms/3d": "workspace:*",
+    "@constructive-forms/builder": "workspace:*",
     "@constructive-forms/latex": "workspace:*",
     "@constructive-forms/markdown": "workspace:*",
     "@constructive-forms/postgis": "workspace:*",

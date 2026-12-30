@@ -20,6 +20,7 @@ const packages = [
   'meta-to-blocks',
   'flow-to-blocks',
   '@constructive-io/blocks-ui',
+  '@constructive-forms/builder',
   '@constructive-forms/markdown',
   '@constructive-forms/3d',
   '@constructive-forms/postgis',

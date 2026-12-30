@@ -1,7 +1,7 @@
 import type { ReactFormFieldRegistry } from 'blocks-renderer';
 import type { FieldWidth, UINodeProps } from 'blocks-schema';
 
-import { getFormBuilderPalette } from '../form-builder-palette';
+import { getFormBuilderPalette } from '@constructive-io/blocks-ui';
 
 export type BuilderPaletteSection = 'fields' | 'layout' | 'decorative';
 

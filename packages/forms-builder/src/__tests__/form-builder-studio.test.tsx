@@ -3,7 +3,7 @@ import { safeParseDocument, type UIDocument } from 'blocks-schema';
 import type { MetaTable } from 'meta-to-blocks';
 import { describe, expect, it, vi } from 'vitest';
 
-import { FormBuilderStudio } from '../form-builder';
+import { FormBuilderStudio } from '..';
 
 if (typeof globalThis.PointerEvent === 'undefined') {
 	// jsdom lacks PointerEvent, which @base-ui/react Switch calls on click.

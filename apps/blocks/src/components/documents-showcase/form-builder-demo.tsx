@@ -1,6 +1,6 @@
 'use client';
 
-import { FormBuilderStudio } from '@constructive-io/blocks-ui/form-builder';
+import { FormBuilderStudio } from '@constructive-forms/builder';
 import { createDocument, type FormFieldColumnSpec, type UIDocument } from 'blocks-schema';
 import type { MetaTable } from 'meta-to-blocks';
 import { useState } from 'react';
