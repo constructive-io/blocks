@@ -220,6 +220,21 @@ export default function DocumentsPage() {
       </DocSection>
 
       <DocSection
+        description="Style presets (Classic, Borderless, Muted, Outline, Raised, Soft, Monochrome), colors, surfaces, typography, header controls, and a live form preview on canonical blocks-schema semantic tokens."
+        id="theme-picker"
+        title="Live theme picker"
+      >
+        <ApplicationBlockShowcasePreview
+          block={{
+            title: 'Live theme picker',
+            previewHeight: 920,
+            previewDescription: '',
+          }}
+          previewPath={withBase('/blocks/documents/theme-picker/')}
+        />
+      </DocSection>
+
+      <DocSection
         description="Register a namespaced coordinate picker, switch compatible widgets in the Form Builder, and see why a missing plugin blocks submission."
         id="form-field-plugins"
         title="Form field plugin registry"

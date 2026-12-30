@@ -25,7 +25,16 @@ type Story = StoryObj;
 
 export const Terms: Story = { render: () => <TermsOfServiceField content={LOREM} version="2.1" required /> };
 export const TermsScrollToAccept: Story = { render: () => <TermsOfServiceField content={LOREM} requireScrollToBottom /> };
-export const ThemePicker: Story = { render: () => <ColorThemePickerField /> };
+export const ThemePicker: Story = {
+	decorators: [
+		(Story) => (
+			<div className="w-5xl max-w-full">
+				<Story />
+			</div>
+		),
+	],
+	render: () => <ColorThemePickerField />,
+};
 
 export const NestedGroups: Story = {
 	render: () => (

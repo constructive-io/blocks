@@ -8,6 +8,7 @@ import type {
 } from 'json-renderer';
 
 import type { UINode } from './node';
+import type { FormTheme } from './theme';
 
 export const UI_DOCUMENT_FORMAT_VERSION = '1.0';
 export const UI_DOCUMENT_TYPE = 'UISchema';
@@ -21,6 +22,7 @@ export const UI_DOCUMENT_KIND: EnvelopeKind<typeof UI_DOCUMENT_TYPE, typeof UI_D
 export interface UIDocumentMetadata extends DocumentMetadata {
 	title?: string;
 	description?: string;
+	theme?: Partial<FormTheme>;
 	[key: string]: unknown;
 }
 

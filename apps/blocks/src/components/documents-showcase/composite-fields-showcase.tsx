@@ -41,7 +41,21 @@ const INITIAL_VALUES: Record<string, unknown> = {
 		{ description: 'Brass gears', quantity: 12 },
 		{ description: 'Punch cards', quantity: 500 },
 	],
-	theme: { preset: 'ocean', mode: 'system', primary: '#0284C7', accent: '#14B8A6', neutral: 'slate', radius: 'lg' },
+	theme: {
+		preset: 'raised',
+		mode: 'system',
+		surface: 'elevated',
+		inputStyle: 'outline',
+		primary: '#4F46E5',
+		accent: '#06B6D4',
+		neutral: 'zinc',
+		radius: 'lg',
+		fontFamily: 'sans',
+		fontScale: 'md',
+		headingWeight: 'semibold',
+		headerLayout: 'banner',
+		headerCoverTone: 'primary',
+	},
 };
 
 const DOCUMENT: UIDocument = {

@@ -220,7 +220,7 @@ missing from the new value is written as `null`.
 |---|---|
 | `ColorPicker`, `ColorTokenField` | `r`, `g`, `b` (0-255) and optional `a` (0-1), stored as numbers instead of hex. A bound `ColorTokenField` shows the `input` variant in place of `tokens`, since a token name has no channels |
 | `TermsOfServiceField` | `accepted`, `acceptedAt`, `version` |
-| `ColorThemePickerField` | `preset`, `mode`, `primary`, `accent`, `neutral`, `radius` |
+| `ColorThemePickerField` | `preset`, `mode`, `surface`, `inputStyle`, `primary`, `accent`, `neutral`, `radius`, `fontFamily`, `fontScale`, `headingWeight`, `headerLayout`, `headerCoverTone`, `headerTitle`, `headerSubtitle`, `headerLogoUrl` |
 | `FullNameField` | `prefix`, `firstName`, `middleName`, `lastName` |
 | `DateRangePicker` | `start`, `end` |
 
@@ -260,24 +260,34 @@ have the server stamp its own.
 
 ## Themes (`ColorThemePickerField`)
 
-Preset cards plus controls for each token. The value is a set of named tokens,
-never CSS:
+Live theme picker with seven style presets (`Classic`, `Borderless`, `Muted`,
+`Outline`, `Raised`, `Soft`, `Monochrome`), color/surface/input/radius controls,
+Typography, Header, and an interactive live form preview. The value is a set of
+canonical `blocks-schema` semantic tokens, never raw CSS:
 
 ```json
 {
-  "preset": "ocean",
+  "preset": "raised",
   "mode": "system",
-  "primary": "#0284C7",
-  "accent": "#14B8A6",
-  "neutral": "slate",
-  "radius": "lg"
+  "surface": "elevated",
+  "inputStyle": "outline",
+  "primary": "#4F46E5",
+  "accent": "#06B6D4",
+  "neutral": "zinc",
+  "radius": "lg",
+  "fontFamily": "sans",
+  "fontScale": "md",
+  "headingWeight": "semibold",
+  "headerLayout": "banner",
+  "headerCoverTone": "primary"
 }
 ```
 
-`mode` is `light`, `dark`, or `system`; `neutral` is `zinc`, `slate`, or
-`stone`; `radius` is `none`, `sm`, `md`, or `lg`. `preset` becomes `null` once a
-token no longer matches a preset. Pass `presets` to offer your own, and
-`customizable: false` to offer presets only.
+Optional header content tokens (`headerTitle`, `headerSubtitle`, `headerLogoUrl`)
+stay omitted when empty and do not clear `preset`. Changing any visual token so
+it no longer matches a preset sets `preset` to `null`. Pass `presets` to offer
+your own, `customizable: false` for presets only, and `showPreview: false` to
+hide the live form preview pane.
 
 ## Multi-step forms (`FormWizard` & `FormStep`)
 

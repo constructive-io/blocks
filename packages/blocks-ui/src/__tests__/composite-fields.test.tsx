@@ -302,27 +302,83 @@ describe('ColorTokenField bound to channels', () => {
 });
 
 describe('ColorThemePickerField', () => {
-	it('stores a preset as tokens, then an override as a custom theme', () => {
+	it('starts empty, stores all seven style presets as canonical tokens, and switches to custom on override', () => {
 		const { last } = renderForm([node('ColorThemePickerField', { name: 'theme', label: 'Theme' })]);
 		expect(screen.queryByRole('radio', { checked: true })).toBeNull();
+		expect(screen.getByText('Default preview')).toBeTruthy();
 
-		fireEvent.click(screen.getByRole('radio', { name: 'Forest' }));
-		const forest = last().theme;
-		expect(forest).toMatchObject({ preset: 'forest', mode: 'system' });
-		expect(Object.keys(forest).sort()).toEqual(['accent', 'mode', 'neutral', 'preset', 'primary', 'radius']);
+		const presetGroup = screen.getByRole('radiogroup', { name: 'Theme preset' });
+		for (const label of ['Classic', 'Borderless', 'Muted', 'Outline', 'Raised', 'Soft', 'Monochrome']) {
+			expect(within(presetGroup).getByRole('radio', { name: label })).toBeTruthy();
+		}
+
+		fireEvent.click(within(presetGroup).getByRole('radio', { name: 'Raised' }));
+		const raised = last().theme;
+		expect(raised).toMatchObject({
+			preset: 'raised',
+			mode: 'system',
+			surface: 'elevated',
+			inputStyle: 'outline',
+			fontFamily: 'sans',
+			headerLayout: 'banner',
+			headerCoverTone: 'primary',
+		});
+		expect(Object.keys(raised).sort()).toEqual([
+			'accent',
+			'fontFamily',
+			'fontScale',
+			'headerCoverTone',
+			'headerLayout',
+			'headingWeight',
+			'inputStyle',
+			'mode',
+			'neutral',
+			'preset',
+			'primary',
+			'radius',
+			'surface',
+		]);
 
 		fireEvent.click(screen.getByRole('radio', { name: 'Dark' }));
-		expect(last().theme).toEqual({ ...forest, preset: null, mode: 'dark' });
-		expect(screen.getByRole('radio', { name: 'Forest' }).getAttribute('aria-checked')).toBe('false');
+		expect(last().theme).toEqual({ ...raised, preset: null, mode: 'dark' });
+		expect(screen.getByRole('radio', { name: 'Raised' }).getAttribute('aria-checked')).toBe('false');
 	});
 
-	it('can keep each token in its own column', () => {
+	it('updates typography, header copy, and live preview without storing empty header defaults', () => {
+		const { last } = renderForm([node('ColorThemePickerField', { name: 'theme', label: 'Theme' })]);
+		fireEvent.click(screen.getByRole('radio', { name: 'Classic' }));
+
+		fireEvent.click(screen.getByRole('tab', { name: 'Header' }));
+		const titleInput = screen.getByLabelText('Header title') as HTMLInputElement;
+		expect(titleInput.value).toBe('');
+
+		fireEvent.change(titleInput, { target: { value: 'Customer Onboarding' } });
+		expect(last().theme).toMatchObject({ preset: 'classic', headerTitle: 'Customer Onboarding' });
+		expect('headerSubtitle' in last().theme).toBe(false);
+		expect(screen.getByRole('heading', { name: 'Customer Onboarding' })).toBeTruthy();
+
+		fireEvent.change(titleInput, { target: { value: '' } });
+		expect('headerTitle' in last().theme).toBe(false);
+
+		fireEvent.click(screen.getByRole('tab', { name: 'Typography' }));
+		fireEvent.click(screen.getByRole('radio', { name: /Serif/ }));
+		expect(last().theme).toMatchObject({ preset: null, fontFamily: 'serif' });
+		const preview = document.querySelector('[data-slot="theme-live-preview"]');
+		expect(preview?.getAttribute('data-font-family')).toBe('serif');
+	});
+
+	it('can keep each token in its own column and optionally hide the live preview', () => {
 		const { last } = renderForm([
-			node('ColorThemePickerField', { label: 'Theme', fieldBindings: { primary: 'brand', radius: 'corner' } }),
+			node('ColorThemePickerField', {
+				label: 'Theme',
+				showPreview: false,
+				fieldBindings: { primary: 'brand', radius: 'corner' },
+			}),
 		]);
-		fireEvent.click(screen.getByRole('radio', { name: 'Ocean' }));
+		expect(document.querySelector('[data-slot="theme-live-preview"]')).toBeNull();
+		fireEvent.click(screen.getByRole('radio', { name: 'Soft' }));
 		expect(Object.keys(last()).sort()).toEqual(['brand', 'corner']);
-		expect(screen.getByRole('radio', { name: 'Ocean' }).getAttribute('aria-checked')).toBe('true');
+		expect(screen.getByRole('radio', { name: 'Soft' }).getAttribute('aria-checked')).toBe('true');
 	});
 });
 
