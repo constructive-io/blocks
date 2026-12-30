@@ -281,7 +281,6 @@ const SheetsCellHostInner = memo(
 					props.isActive && 'z-20 ring-2 ring-inset ring-primary',
 					draftClasses,
 					pickFile && 'pe-7',
-					isDropReady && dropState === 'none' && 'bg-primary/[0.06] ring-1 ring-inset ring-primary/40',
 					dropFile && dropState === 'compatible' && 'z-20 bg-primary/15 ring-2 ring-inset ring-primary',
 					dropFile && dropState === 'incompatible' && 'z-20 bg-destructive/10 ring-1 ring-inset ring-destructive/70',
 					props.className,
