@@ -66,8 +66,10 @@ export function AdaptiveMarkdownImage({
 
 	const [failedKey, setFailedKey] = useState<string | null>(null);
 
+	const hasVariants = Boolean(syncResolved?.variants && syncResolved.variants.length > 0);
+
 	useEffect(() => {
-		if (!fileId || syncResolved || !resolveImage) {
+		if (!fileId || hasVariants || !resolveImage) {
 			setAsyncState({ fileId: null, status: 'idle', resolved: null });
 			return;
 		}
@@ -114,9 +116,13 @@ export function AdaptiveMarkdownImage({
 			cancelled = true;
 			controller.abort();
 		};
-	}, [fileId, syncResolved, resolveImage]);
+	}, [fileId, hasVariants, resolveImage]);
 
-	const activeResolved = syncResolved ?? (asyncState.fileId === fileId ? asyncState.resolved : null);
+	const asyncResolved = asyncState.fileId === fileId ? asyncState.resolved : null;
+	const activeResolved =
+		asyncResolved && (!syncResolved || (asyncResolved.variants && asyncResolved.variants.length > 0))
+			? asyncResolved
+			: (syncResolved ?? asyncResolved);
 	const isLoading = Boolean(fileId && !syncResolved && asyncState.fileId === fileId && asyncState.status === 'loading');
 
 	const imgProps = useMemo(
