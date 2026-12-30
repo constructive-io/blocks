@@ -229,7 +229,7 @@ export function TipTapMarkdownEditor({
 	onChangeRef.current = onChange;
 	const onUploadImageRef = useRef(onUploadImage);
 	onUploadImageRef.current = onUploadImage;
-	const uploadFileHandlerRef = useRef<((file: File, pos?: number) => void) | null>(null);
+	const uploadFileHandlerRef = useRef<((files: File[], pos?: number) => void) | null>(null);
 
 	const lastEmittedRef = useRef<string>(value);
 
@@ -303,7 +303,7 @@ export function TipTapMarkdownEditor({
 				if (files.length === 0) return false;
 				event.preventDefault();
 				const dropPos = view.posAtCoords({ left: event.clientX, top: event.clientY })?.pos;
-				for (const file of files) uploadFileHandlerRef.current?.(file, dropPos);
+				uploadFileHandlerRef.current?.(files, dropPos);
 				return true;
 			},
 			handlePaste: (_view, event) => {
@@ -311,7 +311,7 @@ export function TipTapMarkdownEditor({
 				const files = Array.from(event.clipboardData?.files ?? []).filter((f) => f.type.startsWith('image/'));
 				if (files.length === 0) return false;
 				event.preventDefault();
-				for (const file of files) uploadFileHandlerRef.current?.(file);
+				uploadFileHandlerRef.current?.(files);
 				return true;
 			},
 		},
@@ -511,21 +511,27 @@ export function TipTapMarkdownEditor({
 		}
 	}, [onChooseImage, editable, imageBusy, insertImageSelection]);
 
-	const handleUploadImageFile = useCallback(
-		async (file: File, pos?: number) => {
+	const handleUploadImageFiles = useCallback(
+		async (files: File[], pos?: number) => {
 			const upload = onUploadImageRef.current;
-			if (!upload || !editable) return;
+			if (!upload || !editable || files.length === 0) return;
 			setImageBusy(true);
 			setImageError(null);
 			try {
-				const selection = await upload(file);
-				insertImageSelection(
-					{
-						...selection,
-						alt: selection.alt ?? file.name.replace(/\.[^.]+$/, ''),
-					},
-					pos,
-				);
+				let insertPos = pos;
+				for (const file of files) {
+					const selection = await upload(file);
+					insertImageSelection(
+						{
+							...selection,
+							alt: selection.alt ?? file.name.replace(/\.[^.]+$/, ''),
+						},
+						insertPos,
+					);
+					if (typeof insertPos === 'number' && editor && !editor.isDestroyed) {
+						insertPos = editor.state.selection.to;
+					}
+				}
 			} catch (error) {
 				setImageError(error instanceof Error ? error.message : 'Image upload failed.');
 				setImageBarOpen(true);
@@ -533,10 +539,14 @@ export function TipTapMarkdownEditor({
 				setImageBusy(false);
 			}
 		},
-		[editable, insertImageSelection],
+		[editable, editor, insertImageSelection],
 	);
-	uploadFileHandlerRef.current = (file: File, pos?: number) => {
-		void handleUploadImageFile(file, pos);
+	const handleUploadImageFile = useCallback(
+		(file: File) => handleUploadImageFiles([file]),
+		[handleUploadImageFiles],
+	);
+	uploadFileHandlerRef.current = (files: File[], pos?: number) => {
+		void handleUploadImageFiles(files, pos);
 	};
 
 	const handleFileInputChange = useCallback(
