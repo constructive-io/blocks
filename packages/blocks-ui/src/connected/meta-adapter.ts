@@ -92,6 +92,7 @@ export interface MetaOptionsResolveContext {
 	table?: string;
 	fieldMapping?: MetaOptionFieldMapping;
 	selectFields?: readonly string[];
+	scopeEntityId?: string | number;
 }
 
 export interface MetaOptionsPageResult {
@@ -362,14 +363,17 @@ export function createMetaOptionsAdapter(options: MetaOptionsAdapterOptions): Me
 
 				const plan = buildKeyFilter(model, fields.idPath, ids);
 				if (plan.batches.length === 0) return [];
+				const scopeId = context.scopeEntityId ?? defaultScopeEntityId;
+				const scopeWhere = scopeId !== undefined ? buildScopeWhere(model, scopeId) : null;
 
 				const pages = await Promise.all(
 					plan.batches.map(async (batch) => {
+						const where = combineWhere(model, scopeWhere, plan.buildWhere(batch));
 						const document = buildListDocument(model, {
 							first: plan.filterPath.length === 0 ? batch.length : undefined,
 							columns: selection.columns,
 							relations: selection.relations,
-							where: plan.buildWhere(batch),
+							where,
 							totalCount: false,
 							pageInfo: false,
 						});
