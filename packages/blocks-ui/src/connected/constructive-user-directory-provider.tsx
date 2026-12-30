@@ -41,8 +41,11 @@ export function ConstructiveUserDirectoryProvider({
 	...overrides
 }: ConstructiveUserDirectoryProviderProps) {
 	const metaContext = useOptionalMetaContext();
+	const hasCustomDirectory = Boolean(
+		directory || overrides.fetchPage || overrides.searchUsers || overrides.onSearch || overrides.users,
+	);
 	const autoDirectory = React.useMemo<ConstructiveUserDirectoryAdapter | undefined>(() => {
-		if (directory || !metaContext) return undefined;
+		if (hasCustomDirectory || !metaContext) return undefined;
 		return createConstructiveUserDirectoryAdapter({
 			session: metaContext.session,
 			table: overrides.table,
@@ -56,7 +59,7 @@ export function ConstructiveUserDirectoryProvider({
 			onError: metaContext.onError,
 		});
 	}, [
-		directory,
+		hasCustomDirectory,
 		metaContext,
 		overrides.table,
 		overrides.fieldMapping,
