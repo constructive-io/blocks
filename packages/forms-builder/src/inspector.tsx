@@ -423,6 +423,7 @@ export function FormBuilderInspector({
 														onUpdateProps(selectedNode.key, {
 															name: firstCol,
 															fieldBindings: undefined,
+															optionalParts: undefined,
 														});
 													} else {
 														const base =
@@ -436,6 +437,9 @@ export function FormBuilderInspector({
 														onUpdateProps(selectedNode.key, {
 															name: undefined,
 															fieldBindings: nextBindings,
+															optionalParts: catalogItem.optionalBindingParts
+																? [...catalogItem.optionalBindingParts]
+																: undefined,
 														});
 													}
 												}}

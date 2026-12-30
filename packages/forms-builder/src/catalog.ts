@@ -28,6 +28,8 @@ export interface BuilderCatalogItem {
 	hasOptions?: boolean;
 	/** Multi-column binding parts supported by this node (for `fieldBindings`). */
 	bindingParts?: readonly string[];
+	/** Subset of `bindingParts` that remain optional even when the field is required. */
+	optionalBindingParts?: readonly string[];
 	/** Whether this container accepts child nodes inside the canvas. */
 	acceptsChildren?: boolean;
 	keywords?: readonly string[];
@@ -476,7 +478,11 @@ export const TABLE_FIELD_ITEMS: readonly BuilderCatalogItem[] = [
 			'headingWeight',
 			'headerLayout',
 			'headerCoverTone',
+			'headerTitle',
+			'headerSubtitle',
+			'headerLogoUrl',
 		],
+		optionalBindingParts: ['headerTitle', 'headerSubtitle', 'headerLogoUrl'],
 		keywords: ['appearance', 'brand', 'tokens', 'typography', 'header'],
 		createDefaultProps: (name) => ({ name, label: 'Theme', width: 'full' }),
 	},
