@@ -10,7 +10,7 @@ import { filePickerTransport, useOpenFilePickerCard } from '../../record/card-st
 import { externalLinkElement } from '../../uploads/external-link-value';
 import { fileWriteMessage } from '../../uploads/file-cell-write';
 import { pendingWriteKey, setPendingFileWrite } from '../../uploads/pending-file-writes';
-import { endFileDrag, isImageFileCandidate } from '../../uploads/storage-drag';
+import { endFileDrag, isImageFileCandidate, normalizeDroppedFile } from '../../uploads/storage-drag';
 import { appendFileElements, CONSTRUCTIVE_STORAGE_OBJECT_MIME, readStorageObject, storedFileElements } from '../../uploads/storage-object';
 import { incompleteDraftMessage } from '../draft-guidance';
 import type { DraftSubmitResult } from '../draft-types';
@@ -138,7 +138,7 @@ export function useGridFileActions(input: GridFileActionsInput) {
 			}
 			const files = Array.from(transfer.files);
 			if (!files.length) return;
-			const chosen = model.multiple ? files : files.slice(0, 1);
+			const chosen = (model.multiple ? files : files.slice(0, 1)).map(normalizeDroppedFile);
 			if (model.kind === 'image' && chosen.some((file) => !isImageFileCandidate(file))) {
 				throw new Error('Please drop an image file.');
 			}

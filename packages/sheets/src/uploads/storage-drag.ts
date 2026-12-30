@@ -8,7 +8,22 @@ export type ActiveFileDrag =
 	| { kind: 'storage-object'; object: StorageObject }
 	| { kind: 'external-files'; mimeTypes: readonly string[] };
 
-const IMAGE_EXTENSION_RE = /\.(png|jpe?g|gif|webp|svg|avif|bmp|ico)$/i;
+const IMAGE_MIME_BY_EXTENSION: Record<string, string> = {
+	png: 'image/png',
+	jpg: 'image/jpeg',
+	jpeg: 'image/jpeg',
+	gif: 'image/gif',
+	webp: 'image/webp',
+	svg: 'image/svg+xml',
+	avif: 'image/avif',
+	bmp: 'image/bmp',
+	ico: 'image/x-icon',
+};
+
+function inferredImageMime(filename: string): string | null {
+	const ext = filename.split('.').pop()?.toLowerCase();
+	return ext && ext !== filename.toLowerCase() ? (IMAGE_MIME_BY_EXTENSION[ext] ?? null) : null;
+}
 
 let currentDrag: ActiveFileDrag | null = null;
 const listeners = new Set<() => void>();
@@ -110,7 +125,14 @@ export function useActiveFileDrag(enabled: boolean): ActiveFileDrag | null {
 
 export function isImageFileCandidate(file: File): boolean {
 	if (file.type) return file.type.startsWith('image/');
-	return IMAGE_EXTENSION_RE.test(file.name);
+	return inferredImageMime(file.name) !== null;
+}
+
+export function normalizeDroppedFile(file: File): File {
+	if (file.type) return file;
+	const inferred = inferredImageMime(file.name);
+	if (!inferred) return file;
+	return new File([file], file.name, { type: inferred, lastModified: file.lastModified });
 }
 
 export function isFileDropCompatible(
