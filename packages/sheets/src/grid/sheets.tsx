@@ -336,9 +336,9 @@ function SheetsDomInner<TRow extends SheetsRow = SheetsRow>({
 	);
 	const contextMenuChooseFile = useMemo(() => {
 		if (!contextMenu || !pickFile) return undefined;
-		const active = selection?.current?.cell;
-		if (!active) return undefined;
-		const [colIndex, rowIndex] = active;
+		const target = contextMenu.cell ?? selection?.current?.cell;
+		if (!target) return undefined;
+		const [colIndex, rowIndex] = target;
 		const colKey = columns[colIndex]?.key;
 		const row = combinedRows[rowIndex];
 		if (!colKey || !row) return undefined;

@@ -53,6 +53,8 @@ import { rowRemovalConfirm, rowRemovalLabel, type RowRemoval } from './row-remov
 export interface ContextMenuState {
 	clientX: number;
 	clientY: number;
+	/** The cell that was right-clicked, if opened via pointer rather than keyboard. */
+	cell?: readonly [number, number];
 }
 
 /** One row of the menu (or a separator). `run` fires on click; `disabled` greys it out. */

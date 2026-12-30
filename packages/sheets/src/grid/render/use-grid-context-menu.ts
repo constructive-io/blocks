@@ -28,7 +28,7 @@ export function useGridContextMenu({
 				!!range && col >= range.x && col < range.x + range.width && row >= range.y && row < range.y + range.height;
 			const isActive = !!active && active[0] === col && active[1] === row;
 			if (!isActive && !inRange) dispatch('cell.activate', undefined, { col, row });
-			setContextMenu({ clientX, clientY });
+			setContextMenu({ clientX, clientY, cell: [col, row] });
 		},
 		[dispatch],
 	);
