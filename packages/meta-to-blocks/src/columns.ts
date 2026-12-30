@@ -280,17 +280,27 @@ export function metaColumnsToSql(
 ): string {
 	const safeTable = normalizeTableIdentifier(tableName);
 	const qualified = schemaName ? `${quoteIdent(schemaName)}.${quoteIdent(safeTable)}` : quoteIdent(safeTable);
-	const seen = new Set<string>(['id']);
-	const lines: string[] = ['  "id" uuid PRIMARY KEY DEFAULT gen_random_uuid()'];
+	const formColumnNames = new Set(columns.map((c) => c.name?.toLowerCase()).filter(Boolean));
+	const seen = new Set<string>();
+	const lines: string[] = [];
+
+	if (!formColumnNames.has('id')) {
+		seen.add('id');
+		lines.push('  "id" uuid PRIMARY KEY DEFAULT gen_random_uuid()');
+	}
 
 	for (const column of columns) {
-		if (!column.name || seen.has(column.name)) continue;
-		seen.add(column.name);
+		const lower = column.name?.toLowerCase();
+		if (!column.name || !lower || seen.has(lower)) continue;
+		seen.add(lower);
 		const sqlType = column.isArray ? `${column.pgType}[]` : column.pgType;
 		const nullClause = column.nullable === false ? ' NOT NULL' : '';
 		lines.push(`  ${quoteIdent(column.name)} ${sqlType}${nullClause}`);
 	}
 
-	lines.push('  "created_at" timestamptz NOT NULL DEFAULT now()');
+	if (!seen.has('created_at')) {
+		lines.push('  "created_at" timestamptz NOT NULL DEFAULT now()');
+	}
+
 	return `CREATE TABLE ${qualified} (\n${lines.join(',\n')}\n);`;
 }
