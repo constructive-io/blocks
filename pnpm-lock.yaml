@@ -248,8 +248,8 @@ importers:
         specifier: ^26.1.0
         version: 26.1.0
       makage:
-        specifier: ^0.6.0
-        version: 0.6.0
+        specifier: ^0.8.3
+        version: 0.8.3
       meta-to-blocks:
         specifier: workspace:^
         version: link:../meta-to-blocks/dist
@@ -280,8 +280,8 @@ importers:
         version: 4.4.3
     devDependencies:
       makage:
-        specifier: ^0.6.0
-        version: 0.6.0
+        specifier: ^0.8.3
+        version: 0.8.3
       tsrs:
         specifier: 7.1.0-beta.tsrs5
         version: 7.1.0-beta.tsrs5
@@ -469,8 +469,8 @@ importers:
         version: link:../json-schema-to-blocks/dist
     devDependencies:
       makage:
-        specifier: ^0.6.0
-        version: 0.6.0
+        specifier: ^0.8.3
+        version: 0.8.3
       tsrs:
         specifier: 7.1.0-beta.tsrs5
         version: 7.1.0-beta.tsrs5
@@ -680,8 +680,8 @@ importers:
         version: 4.4.3
     devDependencies:
       makage:
-        specifier: ^0.6.0
-        version: 0.6.0
+        specifier: ^0.8.3
+        version: 0.8.3
       tsrs:
         specifier: 7.1.0-beta.tsrs5
         version: 7.1.0-beta.tsrs5
@@ -703,8 +703,8 @@ importers:
         version: link:../json-renderer/dist
     devDependencies:
       makage:
-        specifier: ^0.6.0
-        version: 0.6.0
+        specifier: ^0.8.3
+        version: 0.8.3
       tsrs:
         specifier: 7.1.0-beta.tsrs5
         version: 7.1.0-beta.tsrs5
@@ -784,8 +784,8 @@ importers:
         version: link:../json-schema-to-blocks/dist
     devDependencies:
       makage:
-        specifier: ^0.6.0
-        version: 0.6.0
+        specifier: ^0.8.3
+        version: 0.8.3
       tsrs:
         specifier: 7.1.0-beta.tsrs5
         version: 7.1.0-beta.tsrs5
@@ -4552,6 +4552,42 @@ packages:
     resolution: {integrity: sha512-e9PamQeZQ8a69fJwJ4jX18GIGFUgnax2uKBVWJlXznN7wJI8crevWDo3hKIDE5Yw9MAwlb7ICG/uV3DAq4EfsQ==}
     engines: {node: ^18.18.0 || ^20.9.0 || >=21.1.0}
 
+  '@typescript/typescript-darwin-arm64@7.1.2':
+    resolution: {integrity: sha512-ROVgh8dtipoZEPF/9iT0KXjmSYYqEvJkE0lZ04hCOXuJM7aaZk/cqorkjTTxTg5flNNmgTkinIMKLso7xsqQAA==}
+    engines: {node: '>=16.20.0'}
+    cpu: [arm64]
+    os: [darwin]
+
+  '@typescript/typescript-darwin-x64@7.1.2':
+    resolution: {integrity: sha512-M6lYqP/RRk/R7qhC1/1w529Ta9j+xPmPC07VVqJffPRDcSeV6gapFu3z6kpjv8pt5D3ukjjonG7OZ+6laa4A9Q==}
+    engines: {node: '>=16.20.0'}
+    cpu: [x64]
+    os: [darwin]
+
+  '@typescript/typescript-linux-arm64@7.1.2':
+    resolution: {integrity: sha512-zq0kYEeJC23DfgGqh8muxOJEAhNxbWpsHpjz1iSex7sO7mX5tGZsLPmIGQO7IkJPQYNLxSQRX4FHpvH094uT1w==}
+    engines: {node: '>=16.20.0'}
+    cpu: [arm64]
+    os: [linux]
+
+  '@typescript/typescript-linux-x64@7.1.2':
+    resolution: {integrity: sha512-LSv/JtN5OWFCbptROBUlqgGaYF1f7oF8jDCvrZiGIUQJZZEfCWI6QPVzV3L/o8at0PavPSzrjVhfUPdpJvg0cg==}
+    engines: {node: '>=16.20.0'}
+    cpu: [x64]
+    os: [linux]
+
+  '@typescript/typescript-win32-arm64@7.1.2':
+    resolution: {integrity: sha512-rX04yghyJ/j+MHeTZ4tF+UEGxJd5ou3vN8/MhEP1HyiGwxDx+di6AWv7jfQppBW5L31d9eIraIgkI64SDwYiFA==}
+    engines: {node: '>=16.20.0'}
+    cpu: [arm64]
+    os: [win32]
+
+  '@typescript/typescript-win32-x64@7.1.2':
+    resolution: {integrity: sha512-SNVdGaIOq1Ju3DwgbFp6ZgO3mLjR2Glav8VZkTVcfl3yrVVnU5XXKHLHzSNuuQzh/eB72A/+ekqeJ3vr8ofvgQ==}
+    engines: {node: '>=16.20.0'}
+    cpu: [x64]
+    os: [win32]
+
   '@ungap/structured-clone@1.4.0':
     resolution: {integrity: sha512-1mEZtMKPM09vDmQt5y7YvmN2+DFTP7Tg0EWXdic8/C6VRnpb33e4ghisCIE3WZjsE2N8mf+QV1Zqh7ZFYLWInQ==}
 
@@ -4986,10 +5022,6 @@ packages:
 
   brace-expansion@2.1.2:
     resolution: {integrity: sha512-w5JZcKgdhDOgOwm8H+KgbosopHMuGcl6qbulwjtz3SM7I7P3yW1eAjzMPLrIE+NQ9vjgANKHWeMHnrT0OXW1oA==}
-
-  brace-expansion@5.0.7:
-    resolution: {integrity: sha512-7oFy703dxfY3/NLxC1fh2SUCQ0H9rmAY+5EpDVfXjUTTs+HEwR2nYaqLv+GWcTsumwxPfiz6CzCNkwXwBUwqCA==}
-    engines: {node: 18 || 20 || >=22}
 
   brace-expansion@5.1.6:
     resolution: {integrity: sha512-5lEFQ+l0ycwynRkc7f9Cny32Pe2tmBvE2G7qtlXR+bFo270j9N0v5pUDuJQDzbzFPwVjEEijs70FMeAnv4bsSw==}
@@ -7604,8 +7636,8 @@ packages:
   magic-string@1.4.5:
     resolution: {integrity: sha512-oLLC2+YvQUfAa+vxoufE/yc1icb87M9iXIRqAoR/2EhE/8cb3SF/+Gi0c2By1B+5Vz2e2vQtUvHiu1+63Znh+w==}
 
-  makage@0.6.0:
-    resolution: {integrity: sha512-24gaaenMYmlAu4wIXJ4H968ZRo1PgZChrKYpwoYx+eXaPzkCPyqzhmOmVOv8BOJIdfiZ77m8TEykOu7Cj1Q3kQ==}
+  makage@0.8.3:
+    resolution: {integrity: sha512-ou0YVrD2j1HmDVKLHlT4VEzF43wRYV3GheSwnhYRqJF4M9rxFXqlM6vrC+NdqPEyoV89lbOV9DfelVXvLyr+YA==}
     hasBin: true
 
   make-dir@2.1.0:
@@ -14233,6 +14265,24 @@ snapshots:
       '@typescript-eslint/types': 8.77.0
       eslint-visitor-keys: 5.0.1
 
+  '@typescript/typescript-darwin-arm64@7.1.2':
+    optional: true
+
+  '@typescript/typescript-darwin-x64@7.1.2':
+    optional: true
+
+  '@typescript/typescript-linux-arm64@7.1.2':
+    optional: true
+
+  '@typescript/typescript-linux-x64@7.1.2':
+    optional: true
+
+  '@typescript/typescript-win32-arm64@7.1.2':
+    optional: true
+
+  '@typescript/typescript-win32-x64@7.1.2':
+    optional: true
+
   '@ungap/structured-clone@1.4.0': {}
 
   '@use-gesture/core@10.3.1': {}
@@ -14629,10 +14679,6 @@ snapshots:
   brace-expansion@2.1.2:
     dependencies:
       balanced-match: 1.0.2
-
-  brace-expansion@5.0.7:
-    dependencies:
-      balanced-match: 4.0.4
 
   brace-expansion@5.1.6:
     dependencies:
@@ -16329,7 +16375,7 @@ snapshots:
       graphile-build: 5.2.2(grafast@1.0.2(graphql@16.13.0))(graphile-config@1.0.1)(graphql@16.13.0)
       graphile-build-pg: 5.0.2(@dataplan/pg@1.3.0(@dataplan/json@1.0.2(grafast@1.0.2(graphql@16.13.0)))(grafast@1.0.2(graphql@16.13.0))(graphile-config@1.0.1)(graphql@16.13.0)(pg-sql2@5.0.2)(pg@8.22.0))(grafast@1.0.2(graphql@16.13.0))(graphile-build@5.2.2(grafast@1.0.2(graphql@16.13.0))(graphile-config@1.0.1)(graphql@16.13.0))(graphile-config@1.0.1)(graphql@16.13.0)(pg-sql2@5.0.2)(pg@8.22.0)(tamedevil@0.1.2)
       graphile-config: 1.0.1
-      graphile-plugin-utils: 1.0.2(@dataplan/pg@1.0.3(@dataplan/json@1.0.0(grafast@1.0.2(graphql@16.13.0)))(grafast@1.0.2(graphql@16.13.0))(graphile-config@1.0.1)(graphql@16.13.0)(pg-sql2@5.0.1)(pg@8.22.0))(graphile-build-pg@5.0.2(@dataplan/pg@1.3.0(@dataplan/json@1.0.2(grafast@1.0.2(graphql@16.13.0)))(grafast@1.0.2(graphql@16.13.0))(graphile-config@1.0.1)(graphql@16.13.0)(pg-sql2@5.0.2)(pg@8.22.0))(grafast@1.0.2(graphql@16.13.0))(graphile-build@5.2.2(grafast@1.0.2(graphql@16.13.0))(graphile-config@1.0.1)(graphql@16.13.0))(graphile-config@1.0.1)(graphql@16.13.0)(pg-sql2@5.0.2)(pg@8.22.0)(tamedevil@0.1.2))(graphile-build@5.0.2(grafast@1.0.2(graphql@16.13.0))(graphile-config@1.0.1)(graphql@16.13.0))(graphile-config@1.0.1)(graphql@16.13.0)(pg-sql2@5.0.1)(postgraphile@5.0.3(11657a7af46e3c0aed9caf0207276aea))
+      graphile-plugin-utils: 1.0.2(@dataplan/pg@1.3.0(@dataplan/json@1.0.2(grafast@1.0.2(graphql@16.13.0)))(grafast@1.0.2(graphql@16.13.0))(graphile-config@1.0.1)(graphql@16.13.0)(pg-sql2@5.0.2)(pg@8.22.0))(graphile-build-pg@5.0.2(@dataplan/pg@1.3.0(@dataplan/json@1.0.2(grafast@1.0.2(graphql@16.13.0)))(grafast@1.0.2(graphql@16.13.0))(graphile-config@1.0.1)(graphql@16.13.0)(pg-sql2@5.0.2)(pg@8.22.0))(grafast@1.0.2(graphql@16.13.0))(graphile-build@5.2.2(grafast@1.0.2(graphql@16.13.0))(graphile-config@1.0.1)(graphql@16.13.0))(graphile-config@1.0.1)(graphql@16.13.0)(pg-sql2@5.0.2)(pg@8.22.0)(tamedevil@0.1.2))(graphile-build@5.2.2(grafast@1.0.2(graphql@16.13.0))(graphile-config@1.0.1)(graphql@16.13.0))(graphile-config@1.0.1)(graphql@16.13.0)(pg-sql2@5.0.2)(postgraphile@5.0.3(11657a7af46e3c0aed9caf0207276aea))
       graphql: 16.13.0
       pg-sql2: 5.0.2
       postgraphile: 5.0.3(c65a6c0fd21d8019521ffcb50a646e0d)
@@ -16679,6 +16725,16 @@ snapshots:
       graphile-config: 1.0.1
       graphql: 16.13.0
       pg-sql2: 5.0.1
+      postgraphile: 5.0.3(c65a6c0fd21d8019521ffcb50a646e0d)
+
+  graphile-plugin-utils@1.0.2(@dataplan/pg@1.3.0(@dataplan/json@1.0.2(grafast@1.0.2(graphql@16.13.0)))(grafast@1.0.2(graphql@16.13.0))(graphile-config@1.0.1)(graphql@16.13.0)(pg-sql2@5.0.2)(pg@8.22.0))(graphile-build-pg@5.0.2(@dataplan/pg@1.3.0(@dataplan/json@1.0.2(grafast@1.0.2(graphql@16.13.0)))(grafast@1.0.2(graphql@16.13.0))(graphile-config@1.0.1)(graphql@16.13.0)(pg-sql2@5.0.2)(pg@8.22.0))(grafast@1.0.2(graphql@16.13.0))(graphile-build@5.2.2(grafast@1.0.2(graphql@16.13.0))(graphile-config@1.0.1)(graphql@16.13.0))(graphile-config@1.0.1)(graphql@16.13.0)(pg-sql2@5.0.2)(pg@8.22.0)(tamedevil@0.1.2))(graphile-build@5.2.2(grafast@1.0.2(graphql@16.13.0))(graphile-config@1.0.1)(graphql@16.13.0))(graphile-config@1.0.1)(graphql@16.13.0)(pg-sql2@5.0.2)(postgraphile@5.0.3(11657a7af46e3c0aed9caf0207276aea)):
+    dependencies:
+      '@dataplan/pg': 1.3.0(@dataplan/json@1.0.2(grafast@1.0.2(graphql@16.13.0)))(grafast@1.0.2(graphql@16.13.0))(graphile-config@1.0.1)(graphql@16.13.0)(pg-sql2@5.0.2)(pg@8.22.0)
+      graphile-build: 5.2.2(grafast@1.0.2(graphql@16.13.0))(graphile-config@1.0.1)(graphql@16.13.0)
+      graphile-build-pg: 5.0.2(@dataplan/pg@1.3.0(@dataplan/json@1.0.2(grafast@1.0.2(graphql@16.13.0)))(grafast@1.0.2(graphql@16.13.0))(graphile-config@1.0.1)(graphql@16.13.0)(pg-sql2@5.0.2)(pg@8.22.0))(grafast@1.0.2(graphql@16.13.0))(graphile-build@5.2.2(grafast@1.0.2(graphql@16.13.0))(graphile-config@1.0.1)(graphql@16.13.0))(graphile-config@1.0.1)(graphql@16.13.0)(pg-sql2@5.0.2)(pg@8.22.0)(tamedevil@0.1.2)
+      graphile-config: 1.0.1
+      graphql: 16.13.0
+      pg-sql2: 5.0.2
       postgraphile: 5.0.3(c65a6c0fd21d8019521ffcb50a646e0d)
 
   graphile-plugin-utils@1.15.0(@dataplan/pg@1.3.0(@dataplan/json@1.0.2(grafast@1.3.0(graphql@16.13.0)))(grafast@1.3.0(graphql@16.13.0))(graphile-config@1.1.3)(graphql@16.13.0)(pg-sql2@5.0.2)(pg@8.22.0))(graphile-build-pg@5.3.0(@dataplan/pg@1.3.0(@dataplan/json@1.0.2(grafast@1.3.0(graphql@16.13.0)))(grafast@1.3.0(graphql@16.13.0))(graphile-config@1.1.3)(graphql@16.13.0)(pg-sql2@5.0.2)(pg@8.22.0))(grafast@1.3.0(graphql@16.13.0))(graphile-build@5.2.2(grafast@1.3.0(graphql@16.13.0))(graphile-config@1.1.3)(graphql@16.13.0))(graphile-config@1.1.3)(graphql@16.13.0)(pg-sql2@5.0.2)(pg@8.22.0)(tamedevil@0.1.2))(graphile-build@5.2.2(grafast@1.3.0(graphql@16.13.0))(graphile-config@1.1.3)(graphql@16.13.0))(graphile-config@1.1.3)(graphql@16.13.0)(pg-sql2@5.0.2)(postgraphile@5.3.0(b69944084caff00785f8160c35317af9)):
@@ -18141,10 +18197,17 @@ snapshots:
     dependencies:
       '@jridgewell/sourcemap-codec': 1.6.0
 
-  makage@0.6.0:
+  makage@0.8.3:
     dependencies:
       glob: 11.1.0
       yaml: 2.9.0
+    optionalDependencies:
+      '@typescript/typescript-darwin-arm64': 7.1.2
+      '@typescript/typescript-darwin-x64': 7.1.2
+      '@typescript/typescript-linux-arm64': 7.1.2
+      '@typescript/typescript-linux-x64': 7.1.2
+      '@typescript/typescript-win32-arm64': 7.1.2
+      '@typescript/typescript-win32-x64': 7.1.2
 
   make-dir@2.1.0:
     dependencies:
@@ -18301,7 +18364,7 @@ snapshots:
 
   minimatch@10.2.5:
     dependencies:
-      brace-expansion: 5.0.7
+      brace-expansion: 5.1.6
 
   minimatch@11.0.22:
     dependencies:
