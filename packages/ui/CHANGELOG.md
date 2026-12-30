@@ -3,6 +3,17 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+# [0.28.0](https://github.com/constructive-io/blocks/compare/@constructive-io/ui@0.27.0...@constructive-io/ui@0.28.0) (2026-12-30)
+
+
+### Features
+
+* **markdown:** add Storage-backed storage:// images and adaptive srcset ([#202](https://github.com/constructive-io/blocks/issues/202)) ([3532fe0](https://github.com/constructive-io/blocks/commit/3532fe0c0b8b78b35f5d9e1c3cf34d7175b7618b))
+
+
+
+
+
 # [0.27.0](https://github.com/constructive-io/blocks/compare/@constructive-io/ui@0.26.0...@constructive-io/ui@0.27.0) (2026-12-30)
 
 

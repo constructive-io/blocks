@@ -3,6 +3,22 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+# [0.3.0](https://github.com/constructive-io/blocks/compare/@constructive-forms/markdown@0.2.0...@constructive-forms/markdown@0.3.0) (2026-12-30)
+
+
+### Bug Fixes
+
+* **markdown,blocks:** remove TipTap branding from public API, UI, and docs ([#204](https://github.com/constructive-io/blocks/issues/204)) ([e008e83](https://github.com/constructive-io/blocks/commit/e008e83935400086a1a3cafd55abcc42c757daa6))
+
+
+### Features
+
+* **markdown:** add Storage-backed storage:// images and adaptive srcset ([#202](https://github.com/constructive-io/blocks/issues/202)) ([3532fe0](https://github.com/constructive-io/blocks/commit/3532fe0c0b8b78b35f5d9e1c3cf34d7175b7618b))
+
+
+
+
+
 # 0.2.0 (2026-12-30)
 
 

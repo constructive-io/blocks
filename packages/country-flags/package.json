@@ -1,6 +1,6 @@
 {
   "name": "@constructive-forms/country-flags",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "description": "Modular ISO 3166-1 alpha-2 country flags (3:2 SVGs), country metadata, and E.164 dial codes with lazy chunked browser loading",
   "keywords": [
     "country-flags",

@@ -3,6 +3,17 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+# [0.6.0](https://github.com/constructive-io/blocks/compare/meta-to-blocks@0.5.0...meta-to-blocks@0.6.0) (2026-12-30)
+
+
+### Features
+
+* **forms-builder:** add standalone @constructive-forms/builder studio and blocks-to-meta table generator ([#203](https://github.com/constructive-io/blocks/issues/203)) ([acbfb7f](https://github.com/constructive-io/blocks/commit/acbfb7f783263afc89f3bed6db2a3a28ad31d4fa))
+
+
+
+
+
 # [0.5.0](https://github.com/constructive-io/blocks/compare/meta-to-blocks@0.4.10...meta-to-blocks@0.5.0) (2026-12-30)
 
 

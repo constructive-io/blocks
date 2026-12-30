@@ -1,6 +1,6 @@
 {
   "name": "@constructive-forms/builder",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Form-first visual Form Builder studio on top of canonical blocks-schema UIDocuments with blocks-to-meta table generation and meta-to-blocks table import",
   "keywords": [
     "react",

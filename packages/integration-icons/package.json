@@ -1,6 +1,6 @@
 {
   "name": "@constructive-io/integration-icons",
-  "version": "0.3.0",
+  "version": "0.3.1",
   "description": "Constructive integration brand icons (color and mono SVGs) with a typed catalog and export CLI",
   "keywords": [
     "icons",

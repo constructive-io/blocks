@@ -1,6 +1,6 @@
 {
   "name": "@constructive-forms/latex",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "description": "Opt-in LaTeX form field and MIME renderer for Constructive Blocks",
   "keywords": [
     "react",
