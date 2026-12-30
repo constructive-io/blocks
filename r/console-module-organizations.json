@@ -4,7 +4,7 @@
   "title": "Organizations Console Module",
   "description": "Console Kit discovery, metadata resolution, and Constructive adapter for the Organizations feature pack.",
   "dependencies": [
-    "@constructive-io/data@^0.13.0",
+    "@constructive-io/data@^0.14.0",
     "@constructive-io/sdk@1.28.1",
     "graphql"
   ],

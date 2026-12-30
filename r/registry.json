@@ -4235,7 +4235,7 @@
         "application"
       ],
       "dependencies": [
-        "@constructive-io/data@^0.13.0"
+        "@constructive-io/data@^0.14.0"
       ],
       "docs": "Import from `@/components/ui/storage`. `StorageBrowser` is fully controlled: it shows buckets in a sidebar and the open bucket's files with search, sort, selection, and drop-to-upload, while the host owns the buckets, objects, selection, query, sort, folder path, uploads, and every action. It fetches nothing, checks no permissions, and doesn't filter or sort `objects`, so pass them already matched to `query` and ordered by `sort`.\n\nIt fills its parent, so give the parent a bounded height:\n```tsx\n'use client';\nimport { useState } from 'react';\nimport { StorageBrowser, type ObjectSort, type StorageBucket, type StorageObject } from '@/components/ui/storage';\n\nconst buckets: StorageBucket[] = [{ id: 'b1', key: 'avatars', visibility: 'public', isPublic: true, allowCustomKeys: false }];\nconst objects: StorageObject[] = [{ id: 'o1', bucketId: 'b1', key: 'a.png', filename: 'a.png', mimeType: 'image/png', size: 20480, isPublic: true, createdAt: '2026-10-01T09:00:00Z' }];\n\nexport function Files() {\n  const [bucketId, setBucketId] = useState<string | null>('b1');\n  const [selectedIds, setSelectedIds] = useState<string[]>([]);\n  const [sort, setSort] = useState<ObjectSort>({ column: 'createdAt', direction: 'desc' });\n  const [query, setQuery] = useState('');\n  return (\n    <div className=\"h-[640px]\">\n      <StorageBrowser\n        buckets={buckets} selectedBucketId={bucketId} onSelectBucket={setBucketId}\n        objects={objects.filter((o) => o.bucketId === bucketId && (o.filename ?? o.key).includes(query))}\n        selectedIds={selectedIds} onSelectionChange={setSelectedIds}\n        sort={sort} onSortChange={setSort} query={query} onQueryChange={setQuery}\n        onOpenObject={openDetails} onUpload={pickFiles} onDropFiles={upload}\n        onDownload={download} onDelete={(o) => remove([o.id])} onBulkDelete={remove}\n      />\n    </div>\n  );\n}\n```\n`sort` is `{ column: 'filename' | 'size' | 'createdAt' | 'mimeType', direction: 'asc' | 'desc' }`.\n\n- `selectedBucketId` (string | null): with none chosen the pane asks for a bucket. `onNewBucket()`, `busyBucketId` (spinner on that row), and `bucketsSelectable` (default true) shape the sidebar.\n- Row actions, each `(object) => void` and hidden when omitted: `onOpenObject`, `onDownload`, `onCopyLink`, `onRename`, `onDelete`.\n- Folders: rows with `kind: 'folder'` open through `onOpenFolder(object)`; `segments: { label, path }[]` adds a breadcrumb, and `onNavigate(path | null)` gets null for the bucket root.\n- Upload: `onUpload()` adds the header button, `isUploading` disables it, and `onDropFiles(files: FileList)` makes the list a drop target. `uploads` (the `UploadDropzone` rows) show above the list with their progress; `onCancelUpload(id)` and `onDismissUpload(id)` add cancel and dismiss.\n- Selection: `selectable` (default true), `onBulkDelete(ids)`, `bulkDeleteProgress: { done, total, failed: string[] }`, `onClearSelection()`.\n- States: `isLoading`, `emptyLabel` (empty-list text, e.g. no matches), and `emptyState`: `'empty-bucket'` keeps the header, while `'no-buckets' | 'no-access' | 'not-provisioned'` fill the pane; its buttons call `onEmptyStateAction` / `onEmptyStateSecondaryAction`.\n- `title` (default \"Storage\"), `defaultSidebarCollapsed`, `framed`, `locale`, `className`.\n\nRender these beside it: `ObjectDetailSheet` (`object: StorageObject | null`, `open`, `onOpenChange(open)`, `onDownload?`, `onCopyLink?`, `onRename?(id, newName)`, `onDelete?(id)`; image previews read `object.downloadUrl`), `BucketConfigSheet` (`mode: 'create' | 'edit'`, `initial?`, `open`, `onOpenChange`, `onSubmit(value)` with the bucket's editable fields), and `UploadDropzone` (`onFiles(files)`, `uploads?: { id, filename, size, progress, status: 'queued' | 'uploading' | 'done' | 'error' }[]`, `onCancel?(id)`).",
       "registryDependencies": [
@@ -7764,7 +7764,7 @@
         "data"
       ],
       "dependencies": [
-        "@constructive-io/data@^0.13.0",
+        "@constructive-io/data@^0.14.0",
         "@constructive-io/tabular-import@^0.4.0",
         "@internationalized/date",
         "@remixicon/react",
@@ -9508,6 +9508,11 @@
           "type": "registry:lib"
         },
         {
+          "path": "registry/constructive/blocks/sheets/uploads/storage-drag.ts",
+          "target": "@ui/sheets/uploads/storage-drag.ts",
+          "type": "registry:lib"
+        },
+        {
           "path": "registry/constructive/blocks/sheets/uploads/storage-errors.ts",
           "target": "@ui/sheets/uploads/storage-errors.ts",
           "type": "registry:lib"
@@ -9615,7 +9620,7 @@
         "schema"
       ],
       "dependencies": [
-        "@constructive-io/data@^0.13.0",
+        "@constructive-io/data@^0.14.0",
         "@dnd-kit/core",
         "@dnd-kit/utilities",
         "@fluentui/react-context-selector",
@@ -10918,7 +10923,7 @@
       ],
       "docs": "## Usage\n\nCreate one registry for the application, adapt navigation at the host boundary, and render the palette near the root layout. Pages can register commands while mounted with `usePageCommands`.\n\n```tsx\nimport { createCommandRegistry, kbd } from '@constructive-io/command-palette';\nimport { CommandPalette } from '@/blocks/command-palette/command-palette';\n\nconst registry = createCommandRegistry({\n  groups: [{ id: 'navigation', label: 'Navigation', priority: 1 }],\n  commands: [{\n    id: 'settings',\n    label: 'Open settings',\n    type: 'navigation',\n    group: 'navigation',\n    href: '/settings',\n    shortcut: kbd(',', 'mod')\n  }]\n});\n\n<CommandPalette registry={registry} navigate={(href) => router.push(href)} />;\n```\n\nThe installed block owns presentation and keyboard interaction. The headless package owns command registration, execution, multi-step state, and background-task lifecycle. Route authorization, action permissions, errors, and business workflows remain the host application's responsibility.",
       "dependencies": [
-        "@constructive-io/command-palette@^0.8.0",
+        "@constructive-io/command-palette@^0.8.1",
         "lucide-react",
         "motion"
       ],
@@ -11095,7 +11100,7 @@
       "description": "The leaf-independent Console Kit shell, runtime, discovery, and single modular Zustand store.",
       "docs": "`console-kit-core` installed the shell, runtime, semantic routing, callback boundary, and one per-instance modular Zustand store. Core intentionally includes no feature view, so add selected `console-module-*` items.\n\nDegraded states: explicit endpoint, current `_meta`, introspection, capability, and adapter evidence fail closed independently; installation never grants authority.\n\nGuide: https://constructive-io.github.io/blocks/blocks/console-kit/",
       "dependencies": [
-        "@constructive-io/data@^0.13.0",
+        "@constructive-io/data@^0.14.0",
         "@tanstack/react-query",
         "graphql",
         "lucide-react",
@@ -11237,7 +11242,7 @@
       "description": "A current-_meta-only application data explorer with application-table filtering and spreadsheet CRUD.",
       "docs": "`feature-pack-data` installed a provider-neutral view and `.constructive/feature-packs/data.json`. Import from `@/blocks/feature-packs/data/data-feature-pack`. The host must supply the view resource, policy, and actions; add `console-module-data` when Console Kit should own discovery and Constructive integration.\n\nDegraded states: The host owns Sheets state and endpoint binding; incompatible metadata stays explicit, and PostgreSQL privileges and RLS decide every query and mutation.\n\nGuide: https://constructive-io.github.io/blocks/blocks/features/data/",
       "dependencies": [
-        "@constructive-io/data@^0.13.0",
+        "@constructive-io/data@^0.14.0",
         "lucide-react"
       ],
       "registryDependencies": [
@@ -11481,7 +11486,7 @@
       "description": "One access core for every membership scope (app, org, or an entity type such as data_room): members, invitations, profiles, capabilities, pending invitations, workspaces and files, named from the scope by the backend's conventions.",
       "docs": "`scope-access` installed the framework-free core under `src/blocks/scope-access`. Hosts with Console Kit get it through `console-module-users`; hosts without Console Kit add `scope-panels` and wrap the app in `ScopeAccessProvider` with their endpoints, signed-in user id and token getter. Read the active workspace outside React with `activeWorkspaceId('org')` from `@/blocks/scope-access/workspace-store`.",
       "dependencies": [
-        "@constructive-io/data@^0.13.0",
+        "@constructive-io/data@^0.14.0",
         "@constructive-io/sdk@1.28.1",
         "graphql"
       ],
@@ -11677,7 +11682,7 @@
       "description": "Console Kit discovery, metadata resolution, and Constructive adapter for the Organizations feature pack.",
       "docs": "`console-module-organizations` installed Console Kit core, the provider-neutral organizations view, and its Constructive integration. Import from `@/blocks/feature-packs/organizations/organizations-console-module` and compose the exported module with `ConstructiveConsoleKitCore`; the install inspector reports the exact import targets and transitive closure.\n\nDegraded states: Incomplete metadata or ambiguous organization and principal scope fails closed; every mutation remains policy and RLS constrained.\n\nGuide: https://constructive-io.github.io/blocks/blocks/features/organizations/",
       "dependencies": [
-        "@constructive-io/data@^0.13.0",
+        "@constructive-io/data@^0.14.0",
         "@constructive-io/sdk@1.28.1",
         "graphql"
       ],
