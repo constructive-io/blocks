@@ -253,7 +253,10 @@ export function blocksToMetaTable(
 		const source = sourceByColumn.get(column.name);
 		const node = source?.node;
 		const isArray = existing?.type?.isArray ?? Boolean(column.isArray);
-		const enumValues = !isArray && !source?.isBoundPart && node ? extractOptionValues(node) : undefined;
+		const enumValues =
+			!source?.isBoundPart && node && (!isArray || Boolean(existing?.enumValues))
+				? extractOptionValues(node)
+				: undefined;
 		const width =
 			!source?.isBoundPart && typeof node?.props.width === 'string'
 				? (node.props.width as FieldWidth)
