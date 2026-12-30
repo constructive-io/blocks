@@ -403,7 +403,21 @@ export function changeNodeType(
 	if (!node || node.type === newType) return doc;
 
 	const targetItem = getCatalogItem(newType, pluginRegistry);
+	const currentBindings = getFieldBindings(node.props);
 	node.type = newType;
+
+	// If switching a split multi-column field (e.g. DateRangePicker with fieldBindings) to a
+	// scalar single-column input (e.g. DatePicker), collapse fieldBindings onto a single `name`
+	// so `writeFieldValue` persists the scalar value instead of clearing every bound part.
+	if (currentBindings && !targetItem?.bindingParts?.length) {
+		const firstColumn = Object.values(currentBindings).find((col) => Boolean(col));
+		const nextProps = { ...node.props };
+		delete nextProps.fieldBindings;
+		if (firstColumn && !nextProps.name) {
+			nextProps.name = firstColumn;
+		}
+		node.props = nextProps;
+	}
 
 	// If switching into a choice input that has no options yet, seed two clean blank-labeled options.
 	if (targetItem?.hasOptions && (!Array.isArray(node.props.options) || node.props.options.length === 0)) {
