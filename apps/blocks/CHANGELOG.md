@@ -3,6 +3,14 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+## [0.14.1](https://github.com/constructive-io/blocks/compare/blocks@0.14.0...blocks@0.14.1) (2026-12-30)
+
+**Note:** Version bump only for package blocks
+
+
+
+
+
 # [0.14.0](https://github.com/constructive-io/blocks/compare/blocks@0.13.0...blocks@0.14.0) (2026-12-30)
 
 

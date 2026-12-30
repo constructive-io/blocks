@@ -3,6 +3,17 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+# [0.29.0](https://github.com/constructive-io/blocks/compare/@constructive-io/ui@0.28.0...@constructive-io/ui@0.29.0) (2026-12-30)
+
+
+### Features
+
+* **sheets:** drag-and-drop from FilePickerDrawer and OS into cells ([#207](https://github.com/constructive-io/blocks/issues/207)) ([6aac3f1](https://github.com/constructive-io/blocks/commit/6aac3f1b9915270e2a3d73cf038cd64ea48505dd))
+
+
+
+
+
 # [0.28.0](https://github.com/constructive-io/blocks/compare/@constructive-io/ui@0.27.0...@constructive-io/ui@0.28.0) (2026-12-30)
 
 

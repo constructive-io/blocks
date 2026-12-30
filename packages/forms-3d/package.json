@@ -1,6 +1,6 @@
 {
   "name": "@constructive-forms/3d",
-  "version": "0.2.1",
+  "version": "0.2.2",
   "description": "Opt-in 3D scene asset form field and MIME preview pack for Constructive Blocks",
   "keywords": [
     "react",
