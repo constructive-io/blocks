@@ -366,13 +366,30 @@ function rewriteRuleValue(value: unknown, renames: ReadonlyMap<string, string>):
 	const record = value as Record<string, unknown>;
 	const next: Record<string, unknown> = {};
 	for (const [k, v] of Object.entries(record)) {
-		if ((k === 'field' || k === 'otherField') && typeof v === 'string' && renames.has(v)) {
+		if ((k === 'field' || k === 'otherField' || k === 'fieldRef') && typeof v === 'string' && renames.has(v)) {
 			next[k] = renames.get(v)!;
 		} else {
 			next[k] = rewriteRuleValue(v, renames);
 		}
 	}
 	return next;
+}
+
+function collectOtherColumnNames(root: UINode, excludeKey: string): Set<string> {
+	const names = new Set<string>();
+	for (const candidate of walkNodes(root)) {
+		if (candidate.key === excludeKey) continue;
+		if (typeof candidate.props.name === 'string' && candidate.props.name) {
+			names.add(candidate.props.name);
+		}
+		const bindings = getFieldBindings(candidate.props);
+		if (bindings) {
+			for (const col of Object.values(bindings)) {
+				if (col) names.add(col);
+			}
+		}
+	}
+	return names;
 }
 
 function rewriteDocumentColumnReferences(root: UINode, renames: ReadonlyMap<string, string>): void {
@@ -410,8 +427,15 @@ export function updateNodeProps(
 	const node = findNode(next.page, key);
 	if (!node) return doc;
 
+	const otherColumnNames = collectOtherColumnNames(next.page, key);
 	const renames = new Map<string, string>();
-	if (typeof patch.name === 'string' && typeof node.props.name === 'string' && patch.name && patch.name !== node.props.name) {
+	if (
+		typeof patch.name === 'string' &&
+		typeof node.props.name === 'string' &&
+		patch.name &&
+		patch.name !== node.props.name &&
+		!otherColumnNames.has(node.props.name)
+	) {
 		renames.set(node.props.name, patch.name);
 	}
 	if (patch.fieldBindings && typeof patch.fieldBindings === 'object') {
@@ -419,7 +443,7 @@ export function updateNodeProps(
 		const nextBindings = patch.fieldBindings as Record<string, string>;
 		for (const [part, nextCol] of Object.entries(nextBindings)) {
 			const prevCol = prevBindings[part];
-			if (prevCol && nextCol && prevCol !== nextCol) {
+			if (prevCol && nextCol && prevCol !== nextCol && !otherColumnNames.has(prevCol)) {
 				renames.set(prevCol, nextCol);
 			}
 		}
