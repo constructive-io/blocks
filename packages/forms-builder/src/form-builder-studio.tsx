@@ -69,7 +69,7 @@ export interface FormBuilderStudioProps {
 	tables?: readonly MetaTable[];
 	/** Optional initially bound table (generated into a form when `value` and `defaultValue` are omitted). */
 	initialTable?: MetaTable;
-	/** Optional Postgres schema name used in generated `MetaTable` and SQL DDL previews. */
+	/** Optional schema name used in generated `MetaTable` previews. */
 	schemaName?: string;
 	/** Optional plugin field registry for custom form field packs. */
 	pluginRegistry?: ReactFormFieldRegistry;

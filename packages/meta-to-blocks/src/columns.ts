@@ -187,10 +187,6 @@ function normalizeTableIdentifier(raw: string): string {
 	return cleaned || 'form_entries';
 }
 
-function quoteIdent(identifier: string): string {
-	return `"${identifier.replace(/"/g, '""')}"`;
-}
-
 /**
  * Infer a complete `_meta` `MetaTable` definition from a form `UIDocument` or
  * `UINode` tree (`blocks-to-meta`). Decorative and unbound layout nodes are
@@ -305,37 +301,4 @@ export function blocksToMetaTable(
 		...(options.description ? { description: options.description } : {}),
 		fields,
 	};
-}
-
-/** Generate a readable PostgreSQL `CREATE TABLE` preview from inferred form columns. */
-export function metaColumnsToSql(
-	tableName: string,
-	columns: readonly FormFieldColumnSpec[],
-	schemaName?: string,
-): string {
-	const safeTable = normalizeTableIdentifier(tableName);
-	const qualified = schemaName ? `${quoteIdent(schemaName)}.${quoteIdent(safeTable)}` : quoteIdent(safeTable);
-	const formColumnNames = new Set(columns.map((c) => c.name).filter(Boolean));
-	const seen = new Set<string>();
-	const lines: string[] = [];
-
-	if (!formColumnNames.has('id')) {
-		seen.add('id');
-		lines.push('  "id" uuid PRIMARY KEY DEFAULT gen_random_uuid()');
-	}
-
-	for (const column of columns) {
-		if (!column.name || seen.has(column.name)) continue;
-		seen.add(column.name);
-		const sqlType = column.isArray ? `${column.pgType}[]` : column.pgType;
-		const pkClause = column.name === 'id' ? ' PRIMARY KEY' : '';
-		const nullClause = column.name !== 'id' && column.nullable === false ? ' NOT NULL' : '';
-		lines.push(`  ${quoteIdent(column.name)} ${sqlType}${pkClause}${nullClause}`);
-	}
-
-	if (!seen.has('created_at')) {
-		lines.push('  "created_at" timestamptz NOT NULL DEFAULT now()');
-	}
-
-	return `CREATE TABLE ${qualified} (\n${lines.join(',\n')}\n);`;
 }

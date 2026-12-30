@@ -338,9 +338,8 @@ multi-step flows rendered inside the same `DocumentRenderer` form state:
 ## Status
 
 - Shipped: the spec and renderer packages above, the form-first Form Builder
-  studio (`@constructive-forms/builder` plus `blocksToMetaTable` /
-  `metaColumnsToSql` in `meta-to-blocks`), and versioned page storage in
-  `constructive-db`.
+  studio (`@constructive-forms/builder` plus `blocksToMetaTable` in
+  `meta-to-blocks`), and versioned page storage in `constructive-db`.
 - Not done: moving table forms from `smart_tags` into versioned documents.
 
 When you design anything that stores or renders a form, a record layout, or a
