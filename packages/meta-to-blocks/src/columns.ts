@@ -67,6 +67,10 @@ function columnType(node: UINode, part: string | undefined, value: unknown): Pic
 		case 'KeyValuePairs':
 		case 'RepeaterGroup':
 			return { pgType: 'jsonb' };
+		case 'FullNameField':
+		case 'AddressField':
+		case 'ColorThemePickerField':
+			return { pgType: part === undefined ? 'jsonb' : 'text' };
 		case 'ColorPicker':
 		case 'ColorTokenField':
 			if (part !== undefined) return { pgType: 'numeric' };
