@@ -53,6 +53,8 @@ function runtimeExportSpecifiers(manifest: PackageManifest): string[] {
 
 const integrationIconsManifest = await packageManifest('packages/integration-icons/package.json');
 const countryFlagsManifest = await packageManifest('packages/country-flags/package.json');
+const jsonRendererManifest = await packageManifest('packages/json-renderer/package.json');
+const blocksSchemaManifest = await packageManifest('packages/blocks-schema/package.json');
 const uiManifest = await packageManifest('packages/ui/package.json');
 const dataManifest = await packageManifest('packages/data/package.json');
 const commandPaletteManifest = await packageManifest('packages/command-palette/package.json');
@@ -99,6 +101,14 @@ const countryFlagsTarball = path.join(
   artifacts,
   `constructive-forms-country-flags-${countryFlagsVersion}.tgz`
 );
+const jsonRendererTarball = path.join(
+  artifacts,
+  `json-renderer-${jsonRendererManifest.version}.tgz`
+);
+const blocksSchemaTarball = path.join(
+  artifacts,
+  `blocks-schema-${blocksSchemaManifest.version}.tgz`
+);
 const uiTarball = path.join(artifacts, `constructive-io-ui-${uiVersion}.tgz`);
 const dataTarball = path.join(artifacts, `constructive-io-data-${dataVersion}.tgz`);
 const commandPaletteTarball = path.join(
@@ -113,6 +123,8 @@ const schemaBuilderTarball = path.join(
 await Promise.all([
   access(integrationIconsTarball),
   access(countryFlagsTarball),
+  access(jsonRendererTarball),
+  access(blocksSchemaTarball),
   access(uiTarball),
   access(dataTarball),
   access(commandPaletteTarball),
@@ -141,6 +153,8 @@ await writeFile(
           '@constructive-forms/country-flags': `file:${countryFlagsTarball}`,
           '@constructive-io/data': `file:${dataTarball}`,
           '@constructive-io/integration-icons': `file:${integrationIconsTarball}`,
+          'blocks-schema': `file:${blocksSchemaTarball}`,
+          'json-renderer': `file:${jsonRendererTarball}`,
           // csstype 3.2.4 adds CSS pathLength, conflicting with Motion's SVG pathLength.
           csstype: '3.2.3'
         }

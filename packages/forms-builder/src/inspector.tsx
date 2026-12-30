@@ -423,6 +423,7 @@ export function FormBuilderInspector({
 														onUpdateProps(selectedNode.key, {
 															name: firstCol,
 															fieldBindings: undefined,
+															optionalParts: undefined,
 														});
 													} else {
 														const base =
@@ -436,6 +437,9 @@ export function FormBuilderInspector({
 														onUpdateProps(selectedNode.key, {
 															name: undefined,
 															fieldBindings: nextBindings,
+															optionalParts: catalogItem.optionalBindingParts
+																? [...catalogItem.optionalBindingParts]
+																: undefined,
 														});
 													}
 												}}
@@ -454,14 +458,21 @@ export function FormBuilderInspector({
 														<input
 															aria-label={`Column for ${part}`}
 															className={`${INPUT_CLASS} h-7 font-mono text-[11px]`}
-															onChange={(event) =>
+															onChange={(event) => {
+																const isOptionalPart = catalogItem.optionalBindingParts?.includes(part);
+																const existingOptional = Array.isArray(selectedNode.props.optionalParts)
+																	? selectedNode.props.optionalParts.filter((p): p is string => typeof p === 'string')
+																	: [];
 																onUpdateProps(selectedNode.key, {
 																	fieldBindings: {
 																		...bindings,
 																		[part]: slugifyIdentifier(event.currentTarget.value, part),
 																	},
-																})
-															}
+																	...(isOptionalPart && !existingOptional.includes(part)
+																		? { optionalParts: [...existingOptional, part] }
+																		: {}),
+																});
+															}}
 															type="text"
 															value={bindings[part] ?? ''}
 														/>

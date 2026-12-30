@@ -28,6 +28,7 @@ import type {
 	ResetRule,
 	RuleCondition,
 } from './rules';
+import type { FormThemePreset } from './theme';
 
 import { getFieldKeys, writeFieldValue, type FieldBindings } from './field-bindings';
 import type { FormFieldRegistry } from './field-plugins';
@@ -488,6 +489,12 @@ export interface UINodePropsBase {
 	/** When true, exclude this field from submitted form payloads while hidden. */
 	omitWhenHidden?: boolean;
 	appearance?: InputAppearance;
+	/** Whether `ColorThemePickerField` shows token customization controls below presets. */
+	customizable?: boolean;
+	/** Whether `ColorThemePickerField` shows the live form preview pane. */
+	showPreview?: boolean;
+	/** Custom theme presets for `ColorThemePickerField`. */
+	presets?: FormThemePreset[];
 }
 
 export type UINodeProps = UINodePropsBase & Record<string, unknown>;

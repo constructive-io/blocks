@@ -28,6 +28,8 @@ export interface BuilderCatalogItem {
 	hasOptions?: boolean;
 	/** Multi-column binding parts supported by this node (for `fieldBindings`). */
 	bindingParts?: readonly string[];
+	/** Subset of `bindingParts` that remain optional even when the field is required. */
+	optionalBindingParts?: readonly string[];
 	/** Whether this container accepts child nodes inside the canvas. */
 	acceptsChildren?: boolean;
 	keywords?: readonly string[];
@@ -456,14 +458,32 @@ export const TABLE_FIELD_ITEMS: readonly BuilderCatalogItem[] = [
 	},
 	{
 		type: 'ColorThemePickerField',
-		label: 'Color Theme',
-		description: 'Named theme tokens (preset, mode, primary, accent, radius).',
+		label: 'Theme Picker',
+		description: 'Live theme picker with style presets, colors, typography, header, and form preview.',
 		section: 'fields',
 		group: 'Composite & Repeating',
 		pgType: 'jsonb',
 		defaultWidth: 'full',
-		bindingParts: ['preset', 'mode', 'primary', 'accent', 'neutral', 'radius'],
-		keywords: ['appearance', 'brand', 'tokens'],
+		bindingParts: [
+			'preset',
+			'mode',
+			'surface',
+			'inputStyle',
+			'primary',
+			'accent',
+			'neutral',
+			'radius',
+			'fontFamily',
+			'fontScale',
+			'headingWeight',
+			'headerLayout',
+			'headerCoverTone',
+			'headerTitle',
+			'headerSubtitle',
+			'headerLogoUrl',
+		],
+		optionalBindingParts: ['headerTitle', 'headerSubtitle', 'headerLogoUrl'],
+		keywords: ['appearance', 'brand', 'tokens', 'typography', 'header'],
 		createDefaultProps: (name) => ({ name, label: 'Theme', width: 'full' }),
 	},
 	{

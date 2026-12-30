@@ -4,7 +4,6 @@
  * open extension nodes.
  */
 import {
-	createDocumentSchema,
 	dataSourceSchema,
 	documentMetadataSchema,
 	nodeBindingsSchema,
@@ -47,6 +46,21 @@ import {
 	type ResetRule,
 	type RuleCondition,
 } from './rules';
+import {
+	FORM_THEME_FONT_FAMILIES,
+	FORM_THEME_FONT_SCALES,
+	FORM_THEME_HEADER_COVER_TONES,
+	FORM_THEME_HEADER_LAYOUTS,
+	FORM_THEME_HEADING_WEIGHTS,
+	FORM_THEME_INPUT_STYLES,
+	FORM_THEME_MODES,
+	FORM_THEME_NEUTRALS,
+	FORM_THEME_RADII,
+	FORM_THEME_STYLE_PRESETS,
+	FORM_THEME_SURFACES,
+	HEX_COLOR_PATTERN,
+	isSafeThemeLogoUrl,
+} from './theme';
 
 export const uiNodeConstraintsSchema = nodeConstraintsSchema;
 
@@ -65,6 +79,59 @@ export const fieldStorageSchema = z.enum(FIELD_STORAGES);
 export const uiToneSchema = z.enum(UI_TONES);
 export const avatarUploadSizeSchema = z.enum(AVATAR_UPLOAD_SIZES);
 export const wizardProgressVariantSchema = z.enum(WIZARD_PROGRESS_VARIANTS);
+
+export const formThemeStylePresetSchema = z.enum(FORM_THEME_STYLE_PRESETS);
+export const formThemeModeSchema = z.enum(FORM_THEME_MODES);
+export const formThemeSurfaceSchema = z.enum(FORM_THEME_SURFACES);
+export const formThemeInputStyleSchema = z.enum(FORM_THEME_INPUT_STYLES);
+export const formThemeNeutralSchema = z.enum(FORM_THEME_NEUTRALS);
+export const formThemeRadiusSchema = z.enum(FORM_THEME_RADII);
+export const formThemeFontFamilySchema = z.enum(FORM_THEME_FONT_FAMILIES);
+export const formThemeFontScaleSchema = z.enum(FORM_THEME_FONT_SCALES);
+export const formThemeHeadingWeightSchema = z.enum(FORM_THEME_HEADING_WEIGHTS);
+export const formThemeHeaderLayoutSchema = z.enum(FORM_THEME_HEADER_LAYOUTS);
+export const formThemeHeaderCoverToneSchema = z.enum(FORM_THEME_HEADER_COVER_TONES);
+
+const hexColorSchema = z.string().regex(HEX_COLOR_PATTERN, 'Expected a 3- or 6-digit hex color such as #2563EB.');
+const safeLogoUrlSchema = z
+	.string()
+	.refine((value) => value === '' || isSafeThemeLogoUrl(value), 'Logo URL must be an http(s) URL or a root-relative path.');
+
+const formThemeTokenShape = {
+	mode: formThemeModeSchema,
+	surface: formThemeSurfaceSchema,
+	inputStyle: formThemeInputStyleSchema,
+	primary: hexColorSchema,
+	accent: hexColorSchema,
+	neutral: formThemeNeutralSchema,
+	radius: formThemeRadiusSchema,
+	fontFamily: formThemeFontFamilySchema,
+	fontScale: formThemeFontScaleSchema,
+	headingWeight: formThemeHeadingWeightSchema,
+	headerLayout: formThemeHeaderLayoutSchema,
+	headerCoverTone: formThemeHeaderCoverToneSchema,
+};
+
+export const formThemeSchema = z
+	.object({
+		preset: z.string().min(1).nullable(),
+		...formThemeTokenShape,
+		headerTitle: z.string().max(160).optional(),
+		headerSubtitle: z.string().max(320).optional(),
+		headerLogoUrl: safeLogoUrlSchema.optional(),
+	})
+	.strict();
+
+export const partialFormThemeSchema = formThemeSchema.partial().strict();
+
+export const formThemePresetSchema = z
+	.object({
+		id: z.string().min(1),
+		label: z.string().min(1),
+		description: z.string().optional(),
+		...formThemeTokenShape,
+	})
+	.strict();
 
 const primitiveOptionSchema = z.union([z.string(), z.number(), z.boolean()]);
 
@@ -321,6 +388,9 @@ export const uiNodePropsSchema = nodePropsSchema.extend({
 	rules: z.array(crossFieldValidationRuleSchema).optional(),
 	omitWhenHidden: z.boolean().optional(),
 	appearance: inputAppearanceSchema.optional(),
+	customizable: z.boolean().optional(),
+	showPreview: z.boolean().optional(),
+	presets: z.array(formThemePresetSchema).optional(),
 	style: z.never({ error: 'Raw style objects are not allowed in UI documents; use named layout and tone props.' }).optional(),
 	className: z.never({ error: 'Raw className strings are not allowed in UI documents; use named layout and tone props.' }).optional(),
 });
@@ -360,12 +430,19 @@ export const uiDataSourceSchema = dataSourceSchema.extend({
 	table: z.string().optional(),
 });
 
-export const uiDocumentMetadataSchema = documentMetadataSchema;
-
-export const uiDocumentSchema: z.ZodType<UIDocument> = createDocumentSchema<UIDocument, UINode>({
-	kind: UI_DOCUMENT_KIND,
-	nodeSchema: uiNodeSchema,
+export const uiDocumentMetadataSchema = documentMetadataSchema.extend({
+	theme: partialFormThemeSchema.optional(),
 });
+
+export const uiDocumentSchema: z.ZodType<UIDocument> = z.object({
+	formatVersion: z.literal(UI_DOCUMENT_KIND.formatVersion),
+	type: z.literal(UI_DOCUMENT_KIND.documentType),
+	id: z.string().min(1),
+	meta: uiDocumentMetadataSchema.optional(),
+	registries: z.array(uiRegistrySourceSchema).optional(),
+	dataSources: z.array(uiDataSourceSchema).optional(),
+	page: uiNodeSchema,
+}) as unknown as z.ZodType<UIDocument>;
 
 /** Throws a `ZodError` describing every problem in the document. */
 export function parseDocument(value: unknown): UIDocument {
