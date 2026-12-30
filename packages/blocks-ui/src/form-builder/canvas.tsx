@@ -437,7 +437,7 @@ export function FormBuilderCanvas({
 	return (
 		<div
 			aria-label="Form canvas"
-			className="min-h-0 flex-1 overflow-y-auto bg-muted/25 p-4 sm:p-6"
+			className="min-h-[360px] flex-1 overflow-y-auto bg-muted/25 p-4 sm:p-6 lg:min-h-0"
 			onClick={() => onSelect(formNode.key)}
 			onDragOver={handleRootDragOver}
 			onDrop={handleRootDrop}

@@ -111,7 +111,7 @@ export function FormBuilderPalette({
 	return (
 		<aside
 			aria-label="Form elements palette"
-			className="flex h-full min-h-0 w-full flex-col border-b border-border bg-card lg:w-[272px] lg:shrink-0 lg:border-r lg:border-b-0"
+			className="flex max-h-72 min-h-0 w-full shrink-0 flex-col border-b border-border bg-card lg:h-full lg:max-h-none lg:w-[272px] lg:border-r lg:border-b-0"
 		>
 			<div className="space-y-2.5 border-b border-border p-3">
 				<div className="relative">

@@ -167,7 +167,7 @@ export function FormBuilderInspector({
 		return (
 			<aside
 				aria-label="Element inspector"
-				className="flex h-full min-h-0 w-full flex-col items-center justify-center border-t border-border bg-card p-6 text-center lg:w-[304px] lg:shrink-0 lg:border-t-0 lg:border-l"
+				className="flex max-h-80 min-h-0 w-full shrink-0 flex-col items-center justify-center border-t border-border bg-card p-6 text-center lg:h-full lg:max-h-none lg:w-[304px] lg:border-t-0 lg:border-l"
 			>
 				<SlidersIcon className="mb-2 text-muted-foreground" size={18} />
 				<p className="text-xs font-medium text-foreground">No element selected</p>
@@ -186,7 +186,7 @@ export function FormBuilderInspector({
 	return (
 		<aside
 			aria-label="Element inspector"
-			className="flex h-full min-h-0 w-full flex-col border-t border-border bg-card lg:w-[304px] lg:shrink-0 lg:border-t-0 lg:border-l"
+			className="flex max-h-80 min-h-0 w-full shrink-0 flex-col border-t border-border bg-card lg:h-full lg:max-h-none lg:w-[304px] lg:border-t-0 lg:border-l"
 		>
 			{/* Inspector header */}
 			<div className="space-y-2.5 border-b border-border p-3">
