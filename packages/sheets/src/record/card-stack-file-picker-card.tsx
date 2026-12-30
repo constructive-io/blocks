@@ -151,15 +151,16 @@ export function SheetsFilePickerStackCard({
 		event.dataTransfer.effectAllowed = 'copy';
 		setStorageDragGhost(object, event);
 
-		// Slide the drawer ~80% aside while dragging so the spreadsheet cells underneath are exposed,
-		// and disable pointer events on the stack surfaces so drops land cleanly on any grid cell.
+		// Slide only the file picker card ~80% aside while dragging so the spreadsheet cells and any
+		// underlying record drawer fields remain exposed and interactive drop targets.
 		// Deferred by one animation frame so the browser snapshots the native drag image first.
 		const cleanups: Array<() => void> = [];
 		const viewport = event.currentTarget.closest<HTMLElement>('[data-slot="stack-viewport"]');
+		const pickerCard = event.currentTarget.closest<HTMLElement>('[data-slot="stack-card"]');
 		if (viewport) {
 			let rafId: number | null = null;
 			let applied = false;
-			const cards = Array.from(viewport.querySelectorAll<HTMLElement>('[data-slot="stack-card"]'));
+			const cards = pickerCard ? [pickerCard] : [];
 			const surfaces = [
 				viewport,
 				...cards,
