@@ -152,6 +152,7 @@ interface FilesGridProps {
 	table: 'DomainKind' | 'AppFile';
 	stackPicker?: boolean;
 	openPickerBesideGrid?: boolean;
+	openRecordOnMount?: boolean;
 	mediaVariant?: RecordMediaVariant;
 	gridVariant?: FilePickerGridVariant;
 	showMediaVariantToggle?: boolean;
@@ -193,6 +194,7 @@ function FilesGrid({
 	uploads,
 	stackPicker,
 	openPickerBesideGrid,
+	openRecordOnMount = true,
 	mediaVariant: initialMediaVariant = 'banner',
 	gridVariant: initialGridVariant = 'overlay',
 	showMediaVariantToggle = true,
@@ -279,7 +281,7 @@ function FilesGrid({
 					showPagination
 					pageSize={25}
 					columns={stackPicker && table === 'DomainKind' ? pickerColumns : undefined}
-					recordId={stackPicker && !openPickerBesideGrid && table === 'DomainKind' ? FIRST_RECORD : undefined}
+					recordId={stackPicker && openRecordOnMount && !openPickerBesideGrid && table === 'DomainKind' ? FIRST_RECORD : undefined}
 					renderRecordDrawer={stackPicker ? renderRecordDrawer : undefined}
 				/>
 			</SheetsProvider>
@@ -344,7 +346,7 @@ export const FilePickerCircleMasonry: Story = {
 	args: { stackPicker: true, mediaVariant: 'circle', gridVariant: 'masonry' },
 };
 
-/** Big FilePickerDrawer open beside the spreadsheet for dragging storage items or local OS files directly into cells. */
+/** Spreadsheet with side-by-side CardStack: right-click any file/image cell and click "Choose file" to open the large FilePickerDrawer, then drag storage items (the drawer slides ~80% aside) or local OS files into cells. */
 export const FilePickerCellDrop: Story = {
-	args: { stackPicker: true, openPickerBesideGrid: true, gridVariant: 'captioned' },
+	args: { stackPicker: true, openPickerBesideGrid: false, openRecordOnMount: false, gridVariant: 'captioned' },
 };

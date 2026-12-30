@@ -287,12 +287,21 @@ it('keeps a file dropped on the grid while the same record field picker is open'
 	]);
 });
 
+async function openCellPicker(targetCell: HTMLElement): Promise<HTMLElement> {
+	await act(async () => {
+		targetCell.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true, clientX: 80, clientY: 80 }));
+	});
+	const item = await waitFor(() => Array.from(document.querySelectorAll<HTMLElement>('[role="menuitem"]'))
+		.find((el) => el.textContent?.trim() === 'Choose file'));
+	await click(item);
+	return waitFor(pickerCard);
+}
+
 it('retries a file write to the row already created by a draft picker', async () => {
 	const { backends, bucket, cell, object } = await mountGrid({ failFirstFileWrite: true });
 	const initialCount = backends.data.rows.DomainKind!.length;
 	await click(await waitFor(() => button('Add row')));
-	await click(await waitFor(() => cell('avatar', initialCount)?.querySelector<HTMLButtonElement>('[aria-label="Choose file"]')));
-	const card = await waitFor(pickerCard);
+	const card = await openCellPicker(await waitFor(() => cell('avatar', initialCount)));
 	await selectBucket(card, String(bucket.name ?? bucket.key));
 	await click(await waitFor(() => card.querySelector<HTMLElement>('[aria-label="Select sunset.png"]')));
 	const confirm = await waitFor(() => button('Select file', card));
@@ -309,8 +318,7 @@ it('keeps a new row unsaved when its image column refuses the link', async () =>
 	const { backends, cell } = await mountGrid();
 	const initialCount = backends.data.rows.DomainKind!.length;
 	await click(await waitFor(() => button('Add row')));
-	await click(await waitFor(() => cell('avatar', initialCount)?.querySelector<HTMLButtonElement>('[aria-label="Choose file"]')));
-	const card = await openExternalLink(await waitFor(pickerCard));
+	const card = await openExternalLink(await openCellPicker(await waitFor(() => cell('avatar', initialCount))));
 	await pasteLink(card, 'https://example.com/report.pdf');
 	await waitFor(() => card.querySelector('[role="alert"]')?.textContent?.includes('This column takes images.'));
 	expect(backends.data.rows.DomainKind).toHaveLength(initialCount);
@@ -319,8 +327,8 @@ it('keeps a new row unsaved when its image column refuses the link', async () =>
 it('opens the picker from a grid cell and accepts local and stored drops without writing malformed data', async () => {
 	const { backends, cell, object, row } = await mountGrid();
 	const avatar = cell('avatar')!;
-	await click(await waitFor(() => avatar.querySelector<HTMLButtonElement>('[aria-label="Choose file"]')));
-	const card = await waitFor(pickerCard);
+	expect(avatar.querySelector('[aria-label="Choose file"]')).toBeNull();
+	const card = await openCellPicker(avatar);
 	await click(await waitFor(() => button('Cancel', card)));
 	await waitFor(() => !pickerCard());
 
@@ -525,8 +533,7 @@ it('lights up compatible cells during a picker drag, rejects non-image objects o
 		isPublic: true,
 	});
 
-	await click(grid.cell('document')!.querySelector<HTMLButtonElement>('[aria-label="Choose file"]')!);
-	const card = await waitFor(pickerCard);
+	const card = await openCellPicker(grid.cell('document')!);
 	await selectBucket(card, String(grid.bucket.name ?? grid.bucket.key));
 	const pdfTile = await waitFor(() => card.querySelector<HTMLElement>('[aria-label="Select report.pdf"]'));
 	const avatarCell = grid.cell('avatar')!;
@@ -548,6 +555,11 @@ it('lights up compatible cells during a picker drag, rejects non-image objects o
 		Object.defineProperty(start, 'dataTransfer', { value: dt });
 		pdfTile.dispatchEvent(start);
 	});
+	// The drawer card slides ~80% aside on the next animation frame so the grid is exposed.
+	const stackCard = card.closest<HTMLElement>('[data-slot="stack-card"]');
+	if (stackCard) {
+		await waitFor(() => stackCard.style.translate === '80% 0');
+	}
 
 	// Document cell accepts PDFs; image-only avatar cell does not.
 	expect(documentCell.getAttribute('data-drop-ready')).toBe('true');

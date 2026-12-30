@@ -151,21 +151,68 @@ export function SheetsFilePickerStackCard({
 		event.dataTransfer.effectAllowed = 'copy';
 		setStorageDragGhost(object, event);
 
-		// Keep the backdrop and card peeks visible without intercepting the drag.
+		// Slide only the file picker card ~80% aside while dragging so the spreadsheet cells and any
+		// underlying record drawer fields remain exposed and interactive drop targets.
+		// Deferred by one animation frame so the browser snapshots the native drag image first.
 		const cleanups: Array<() => void> = [];
 		const viewport = event.currentTarget.closest<HTMLElement>('[data-slot="stack-viewport"]');
+		const pickerCard = event.currentTarget.closest<HTMLElement>('[data-slot="stack-card"]');
 		if (viewport) {
-			const surfaces = [viewport, ...viewport.querySelectorAll<HTMLElement>('[data-slot="stack-backdrop"], [data-slot="peek-zone"]')];
-			const originalPointerEvents = surfaces.map((surface) => surface.style.pointerEvents);
-			surfaces.forEach((surface) => { surface.style.pointerEvents = 'none'; });
-
+			let rafId: number | null = null;
+			let applied = false;
+			const cards = pickerCard ? [pickerCard] : [];
+			const surfaces = [
+				viewport,
+				...cards,
+				...viewport.querySelectorAll<HTMLElement>('[data-slot="stack-backdrop"], [data-slot="peek-zone"]'),
+			];
 			const backdrops = Array.from(viewport.querySelectorAll<HTMLElement>('[data-slot="stack-backdrop"]'));
+
+			const originalPointerEvents = surfaces.map((surface) => surface.style.pointerEvents);
 			const originalOpacity = backdrops.map((backdrop) => backdrop.style.opacity);
-			backdrops.forEach((backdrop) => { backdrop.style.opacity = '0.15'; });
+			const originalBackdropTransition = backdrops.map((backdrop) => backdrop.style.transition);
+			const originalCardTranslate = cards.map((card) => card.style.translate);
+			const originalCardTransition = cards.map((card) => card.style.transition);
+
+			const applyDragAside = () => {
+				rafId = null;
+				applied = true;
+				surfaces.forEach((surface) => { surface.style.pointerEvents = 'none'; });
+				backdrops.forEach((backdrop) => {
+					backdrop.style.transition = 'opacity 200ms ease';
+					backdrop.style.opacity = '0';
+				});
+				cards.forEach((card) => {
+					card.style.transition = 'translate 220ms cubic-bezier(0.22, 1, 0.36, 1)';
+					card.style.translate = '80% 0';
+				});
+			};
+
+			if (typeof requestAnimationFrame === 'function') {
+				rafId = requestAnimationFrame(applyDragAside);
+			} else {
+				applyDragAside();
+			}
 
 			cleanups.push(() => {
+				if (rafId !== null && typeof cancelAnimationFrame === 'function') cancelAnimationFrame(rafId);
+				if (!applied) return;
 				surfaces.forEach((surface, index) => { surface.style.pointerEvents = originalPointerEvents[index]!; });
-				backdrops.forEach((backdrop, index) => { backdrop.style.opacity = originalOpacity[index]!; });
+				backdrops.forEach((backdrop, index) => {
+					backdrop.style.opacity = originalOpacity[index]!;
+					backdrop.style.transition = originalBackdropTransition[index]!;
+				});
+				cards.forEach((card, index) => {
+					card.style.translate = originalCardTranslate[index]!;
+					const restoreTransition = () => {
+						card.style.transition = originalCardTransition[index]!;
+					};
+					if (typeof setTimeout === 'function') {
+						setTimeout(restoreTransition, 240);
+					} else {
+						restoreTransition();
+					}
+				});
 			});
 		}
 

@@ -334,6 +334,19 @@ function SheetsDomInner<TRow extends SheetsRow = SheetsRow>({
 		() => (contextMenu ? planRowRemoval(rowsUnderSelection(selection, combinedRows.length), combinedRows, removalAccess) : NO_ROWS_TO_REMOVE),
 		[contextMenu, selection, combinedRows, removalAccess],
 	);
+	const contextMenuChooseFile = useMemo(() => {
+		if (!contextMenu || !pickFile) return undefined;
+		const target = contextMenu.cell ?? selection?.current?.cell;
+		if (!target) return undefined;
+		const [colIndex, rowIndex] = target;
+		const colKey = columns[colIndex]?.key;
+		const row = combinedRows[rowIndex];
+		if (!colKey || !row) return undefined;
+		const resolution = getSheetsCellContent(rowIndex, colKey);
+		if (!resolution.column?.value.file || resolution.cell.readonly || resolution.readOnlyReason) return undefined;
+		const rowId = getRowId(row, rowIndex);
+		return () => pickFile(rowIndex, colKey, rowId);
+	}, [contextMenu, pickFile, selection, columns, combinedRows, getSheetsCellContent, getRowId]);
 
 	const externalDragDepthRef = useRef(0);
 	useEffect(() => () => {
@@ -366,7 +379,6 @@ function SheetsDomInner<TRow extends SheetsRow = SheetsRow>({
 				ctx={ctx}
 				getSheetsCellContent={getSheetsCellContent}
 				openEditor={openEditor}
-				onPickFile={pickFile}
 				onDropFile={dropFile}
 				onInlineCommit={onInlineCommit}
 				onInlineCancel={overlayClose}
@@ -375,7 +387,7 @@ function SheetsDomInner<TRow extends SheetsRow = SheetsRow>({
 				onSubmitDraftRow={submitDraftRowGuided}
 			/>
 		),
-		[onInlineCommit, overlayClose, getSheetsCellContent, openEditor, pickFile, dropFile, handleActivateCell, handleContextMenu, submitDraftRowGuided],
+		[onInlineCommit, overlayClose, getSheetsCellContent, openEditor, dropFile, handleActivateCell, handleContextMenu, submitDraftRowGuided],
 	);
 
 	// ============== SPREADSHEET KEYBOARD NAV (grid root owns keys) ==============
@@ -831,6 +843,7 @@ function SheetsDomInner<TRow extends SheetsRow = SheetsRow>({
 				removal={menuRemoval}
 				canAddRows={shell.canCreate}
 				canOpenRecords={Boolean(ctxRef.current.record)}
+				onChooseFile={contextMenuChooseFile}
 			/>
 
 			{recordPanelElement}
