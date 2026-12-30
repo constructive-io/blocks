@@ -115,6 +115,21 @@ export default function DocumentsPage() {
       </section>
 
       <DocSection
+        description="Build forms first and generate backing Postgres tables via blocks-to-meta, or import an existing _meta table via meta-to-blocks. Column-bound Table Fields stay separate from unbound Layout & Decorative blocks, with compatible input variant switching, live preview, and cross-field rules."
+        id="form-builder"
+        title="Form Builder studio"
+      >
+        <ApplicationBlockShowcasePreview
+          block={{
+            title: 'Form Builder studio',
+            previewHeight: 780,
+            previewDescription: '',
+          }}
+          previewPath={withBase('/blocks/documents/form-builder/')}
+        />
+      </DocSection>
+
+      <DocSection
         description="Unified h-10 controls across text, numbers, dates, choices, relationships, content, and field states rendered from a single JSON document."
         id="form-fields"
         title="Form fields"
