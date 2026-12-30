@@ -108,47 +108,50 @@ export function FormBuilderStudio({
 	});
 
 	const doc = value ?? internalDoc;
-	const [past, setPast] = useState<UIDocument[]>([]);
-	const [future, setFuture] = useState<UIDocument[]>([]);
 	const [boundTable, setBoundTable] = useState<MetaTable | null>(initialTable ?? null);
+	const [past, setPast] = useState<Array<{ doc: UIDocument; boundTable: MetaTable | null }>>([]);
+	const [future, setFuture] = useState<Array<{ doc: UIDocument; boundTable: MetaTable | null }>>([]);
 	const [mode, setMode] = useState<FormBuilderViewMode>(defaultMode);
 	const [selectedKey, setSelectedKey] = useState<string | null>(() => findFormNode(doc).key);
 	const [submittedPayload, setSubmittedPayload] = useState<Record<string, unknown> | null>(null);
 	const [copiedJson, setCopiedJson] = useState(false);
 
 	const commit = useCallback(
-		(next: UIDocument, recordHistory = true) => {
+		(next: UIDocument, nextBoundTable: MetaTable | null | undefined = undefined, recordHistory = true) => {
 			if (recordHistory) {
-				setPast((prev) => [...prev.slice(-(MAX_HISTORY - 1)), doc]);
+				setPast((prev) => [...prev.slice(-(MAX_HISTORY - 1)), { doc, boundTable }]);
 				setFuture([]);
 			}
+			if (nextBoundTable !== undefined) setBoundTable(nextBoundTable);
 			if (value === undefined) setInternalDoc(next);
 			onChange?.(next);
 		},
-		[doc, value, onChange],
+		[doc, boundTable, value, onChange],
 	);
 
 	const handleUndo = useCallback(() => {
 		setPast((prev) => {
 			if (prev.length === 0) return prev;
 			const previous = prev[prev.length - 1]!;
-			setFuture((f) => [doc, ...f.slice(0, MAX_HISTORY - 1)]);
-			if (value === undefined) setInternalDoc(previous);
-			onChange?.(previous);
+			setFuture((f) => [{ doc, boundTable }, ...f.slice(0, MAX_HISTORY - 1)]);
+			setBoundTable(previous.boundTable);
+			if (value === undefined) setInternalDoc(previous.doc);
+			onChange?.(previous.doc);
 			return prev.slice(0, -1);
 		});
-	}, [doc, value, onChange]);
+	}, [doc, boundTable, value, onChange]);
 
 	const handleRedo = useCallback(() => {
 		setFuture((prev) => {
 			if (prev.length === 0) return prev;
 			const next = prev[0]!;
-			setPast((p) => [...p.slice(-(MAX_HISTORY - 1)), doc]);
-			if (value === undefined) setInternalDoc(next);
-			onChange?.(next);
+			setPast((p) => [...p.slice(-(MAX_HISTORY - 1)), { doc, boundTable }]);
+			setBoundTable(next.boundTable);
+			if (value === undefined) setInternalDoc(next.doc);
+			onChange?.(next.doc);
 			return prev.slice(1);
 		});
-	}, [doc, value, onChange]);
+	}, [doc, boundTable, value, onChange]);
 
 	const formNode = useMemo(() => findFormNode(doc), [doc]);
 	const selectedNode = useMemo(
@@ -272,17 +275,15 @@ export function FormBuilderStudio({
 	const handleImportTable = useCallback(
 		(tableName: string) => {
 			if (!tableName) {
-				setBoundTable(null);
 				const fresh = createEmptyFormDocument();
-				commit(fresh);
+				commit(fresh, null);
 				setSelectedKey(findFormNode(fresh).key);
 				return;
 			}
 			const chosen = tables?.find((t) => t.name === tableName);
 			if (!chosen) return;
-			setBoundTable(chosen);
 			const generated = tableToFormDocument(chosen, { fieldRegistry: pluginRegistry });
-			commit(generated);
+			commit(generated, chosen);
 			setSelectedKey(findFormNode(generated).key);
 			setSubmittedPayload(null);
 		},
