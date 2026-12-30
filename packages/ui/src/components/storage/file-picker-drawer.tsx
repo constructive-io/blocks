@@ -117,6 +117,7 @@ export interface FilePickerDrawerProps {
 	selectedIds: string[];
 	onSelectionChange: (selectedIds: string[]) => void;
 	onObjectDragStart?: (object: StorageObject, event: React.DragEvent<HTMLElement>) => void;
+	onObjectDragEnd?: (object: StorageObject, event: React.DragEvent<HTMLElement>) => void;
 	/**
 	 * Offers adding an external video/file link (Vimeo, YouTube or direct URL).
 	 * Return false to refuse the link.
@@ -189,6 +190,12 @@ function isTransparentAsset(mimeType: string | null | undefined): boolean {
 	return TRANSPARENT_IMAGE_TYPES.has(mimeType?.toLowerCase() ?? '');
 }
 
+function hasExternalFiles(transfer: DataTransfer | null | undefined): boolean {
+	if (!transfer) return false;
+	const types = transfer.types ? Array.from(transfer.types) : [];
+	return types.includes('Files') || (transfer.files?.length ?? 0) > 0;
+}
+
 function DrawerMediaThumb({
 	object,
 	resolveUrl,
@@ -222,6 +229,7 @@ function DrawerMediaThumb({
 				src={poster}
 				alt=""
 				loading="lazy"
+				draggable={false}
 				className={fit === 'natural' ? 'h-auto w-full object-cover' : 'size-full object-cover'}
 			/>
 		) : null;
@@ -232,6 +240,7 @@ function DrawerMediaThumb({
 				alt=""
 				loading="lazy"
 				decoding="async"
+				draggable={false}
 				onError={fail}
 				onLoad={(event) => onDimensions?.(event.currentTarget.naturalWidth, event.currentTarget.naturalHeight)}
 				className={cn(
@@ -304,6 +313,7 @@ export function FilePickerDrawer({
 	selectedIds,
 	onSelectionChange,
 	onObjectDragStart,
+	onObjectDragEnd,
 	onSelectLink,
 	onOpenExternalLink,
 	onOpenVideoLink,
@@ -422,7 +432,7 @@ export function FilePickerDrawer({
 
 	const handleDragEnter = React.useCallback(
 		(event: React.DragEvent) => {
-			if (!onUploadFiles || !activeBucket) return;
+			if (!onUploadFiles || !activeBucket || !hasExternalFiles(event.dataTransfer)) return;
 			event.preventDefault();
 			dragDepthRef.current += 1;
 			setIsDragging(true);
@@ -432,7 +442,7 @@ export function FilePickerDrawer({
 
 	const handleDragOver = React.useCallback(
 		(event: React.DragEvent) => {
-			if (!onUploadFiles || !activeBucket) return;
+			if (!onUploadFiles || !activeBucket || !hasExternalFiles(event.dataTransfer)) return;
 			event.preventDefault();
 			event.dataTransfer.dropEffect = 'copy';
 		},
@@ -441,7 +451,7 @@ export function FilePickerDrawer({
 
 	const handleDragLeave = React.useCallback(
 		(event: React.DragEvent) => {
-			if (!onUploadFiles || !activeBucket) return;
+			if (!onUploadFiles || !activeBucket || dragDepthRef.current === 0) return;
 			event.preventDefault();
 			dragDepthRef.current = Math.max(0, dragDepthRef.current - 1);
 			if (dragDepthRef.current === 0) setIsDragging(false);
@@ -451,7 +461,7 @@ export function FilePickerDrawer({
 
 	const handleDrop = React.useCallback(
 		(event: React.DragEvent) => {
-			if (!onUploadFiles || !activeBucket) return;
+			if (!onUploadFiles || !activeBucket || !hasExternalFiles(event.dataTransfer)) return;
 			event.preventDefault();
 			dragDepthRef.current = 0;
 			setIsDragging(false);
@@ -1035,11 +1045,13 @@ export function FilePickerDrawer({
 											: {})}
 										draggable={Boolean(onObjectDragStart)}
 										onDragStart={onObjectDragStart ? (e) => onObjectDragStart(obj, e) : undefined}
+										onDragEnd={onObjectDragEnd ? (e) => onObjectDragEnd(obj, e) : undefined}
 										onClick={() => handleToggleObject(obj)}
 										onDoubleClick={() => onConfirm?.([obj])}
 										aria-selected={selected}
 										className={cn(
 											'group cursor-pointer transition-colors hover:bg-muted/40',
+											onObjectDragStart && 'cursor-grab active:cursor-grabbing',
 											selected && 'bg-muted/55',
 										)}
 									>
@@ -1149,10 +1161,12 @@ export function FilePickerDrawer({
 									aria-label={`Select ${name}`}
 									draggable={Boolean(onObjectDragStart)}
 									onDragStart={onObjectDragStart ? (e) => onObjectDragStart(obj, e) : undefined}
+									onDragEnd={onObjectDragEnd ? (e) => onObjectDragEnd(obj, e) : undefined}
 									onClick={() => handleToggleObject(obj)}
 									onDoubleClick={() => onConfirm?.([obj])}
 									className={cn(
 										'group relative mb-3.5 block w-full break-inside-avoid cursor-pointer overflow-hidden rounded-xl border border-border/70 bg-muted/30 text-left transition-all',
+										onObjectDragStart && 'cursor-grab active:cursor-grabbing',
 										selected
 											? 'border-foreground/50 ring-2 ring-foreground ring-offset-2 ring-offset-card'
 											: 'hover:border-foreground/30',
@@ -1214,10 +1228,12 @@ export function FilePickerDrawer({
 									aria-label={`Select ${name}`}
 									draggable={Boolean(onObjectDragStart)}
 									onDragStart={onObjectDragStart ? (e) => onObjectDragStart(obj, e) : undefined}
+									onDragEnd={onObjectDragEnd ? (e) => onObjectDragEnd(obj, e) : undefined}
 									onClick={() => handleToggleObject(obj)}
 									onDoubleClick={() => onConfirm?.([obj])}
 									className={cn(
 										'group relative flex cursor-pointer flex-col gap-1.5 rounded-xl text-left transition-all',
+										onObjectDragStart && 'cursor-grab active:cursor-grabbing',
 										focusRingClass,
 									)}
 								>
@@ -1285,10 +1301,12 @@ export function FilePickerDrawer({
 									aria-label={`Select ${name}`}
 									draggable={Boolean(onObjectDragStart)}
 									onDragStart={onObjectDragStart ? (e) => onObjectDragStart(obj, e) : undefined}
+									onDragEnd={onObjectDragEnd ? (e) => onObjectDragEnd(obj, e) : undefined}
 									onClick={() => handleToggleObject(obj)}
 									onDoubleClick={() => onConfirm?.([obj])}
 									className={cn(
 										'group relative aspect-[16/10] w-full cursor-pointer overflow-hidden rounded-xl border border-border/70 bg-muted/30 text-left transition-all',
+										onObjectDragStart && 'cursor-grab active:cursor-grabbing',
 										selected
 											? 'border-foreground/50 ring-2 ring-foreground ring-offset-2 ring-offset-card'
 											: 'hover:border-foreground/30',
@@ -1510,6 +1528,7 @@ export interface StorageFilePickerDrawerProps {
 	/** Alias for `onClose`. */
 	onCancel?: () => void;
 	onObjectDragStart?: (object: StorageObject, event: React.DragEvent<HTMLElement>) => void;
+	onObjectDragEnd?: (object: StorageObject, event: React.DragEvent<HTMLElement>) => void;
 	/** Called when a storage operation fails. */
 	onError?: (error: Error) => void;
 	title?: string;
@@ -1601,6 +1620,7 @@ export function StorageFilePickerDrawer({
 	onClose,
 	onCancel,
 	onObjectDragStart,
+	onObjectDragEnd,
 	onError,
 	title,
 	description,
@@ -1899,6 +1919,7 @@ export function StorageFilePickerDrawer({
 			selectedIds={selectedIds}
 			onSelectionChange={setSelectedIds}
 			onObjectDragStart={onObjectDragStart}
+			onObjectDragEnd={onObjectDragEnd}
 			onSelectLink={onSelectLink}
 			onOpenExternalLink={onOpenExternalLink}
 			onOpenVideoLink={onOpenVideoLink}

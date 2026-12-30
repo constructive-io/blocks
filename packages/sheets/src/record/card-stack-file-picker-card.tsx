@@ -20,10 +20,63 @@ import {
 
 import { SheetsContext, type SheetsContextValue } from '../context/sheets-context';
 import { SheetsReadOnlyProvider, useSheetsReadOnlyReason } from '../context/sheets-read-only';
+import { beginStorageObjectDrag, endFileDrag } from '../uploads/storage-drag';
 import { CONSTRUCTIVE_STORAGE_OBJECT_MIME } from '../uploads/storage-object';
 import { createSheetsStorageTransport } from '../uploads/storage-transport';
 
 export { CONSTRUCTIVE_STORAGE_OBJECT_MIME } from '../uploads/storage-object';
+
+function setStorageDragGhost(object: StorageObject, event: React.DragEvent<HTMLElement>): void {
+	if (typeof document === 'undefined' || typeof event.dataTransfer?.setDragImage !== 'function') return;
+	const ghost = document.createElement('div');
+	ghost.setAttribute('data-slot', 'storage-drag-ghost');
+	ghost.style.position = 'fixed';
+	ghost.style.top = '-9999px';
+	ghost.style.left = '-9999px';
+	ghost.style.pointerEvents = 'none';
+	ghost.style.display = 'flex';
+	ghost.style.alignItems = 'center';
+	ghost.style.gap = '8px';
+	ghost.style.maxWidth = '240px';
+	ghost.style.padding = '5px 10px 5px 5px';
+	ghost.style.borderRadius = '10px';
+	ghost.style.border = '1px solid var(--border, rgba(128,128,128,0.35))';
+	ghost.style.background = 'var(--card, #ffffff)';
+	ghost.style.color = 'var(--card-foreground, #111827)';
+	ghost.style.boxShadow = '0 10px 24px -6px rgba(0, 0, 0, 0.28)';
+	ghost.style.fontSize = '12px';
+	ghost.style.fontWeight = '500';
+	ghost.style.lineHeight = '1.2';
+
+	const sourceImg = event.currentTarget.querySelector<HTMLImageElement>('img');
+	if (sourceImg?.currentSrc || sourceImg?.src) {
+		const thumb = document.createElement('img');
+		thumb.src = sourceImg.currentSrc || sourceImg.src;
+		thumb.alt = '';
+		thumb.style.width = '28px';
+		thumb.style.height = '28px';
+		thumb.style.borderRadius = '6px';
+		thumb.style.objectFit = 'cover';
+		thumb.style.flexShrink = '0';
+		ghost.appendChild(thumb);
+	}
+
+	const label = document.createElement('span');
+	label.textContent = object.filename || object.key.split('/').pop() || 'File';
+	label.style.overflow = 'hidden';
+	label.style.textOverflow = 'ellipsis';
+	label.style.whiteSpace = 'nowrap';
+	ghost.appendChild(label);
+
+	document.body.appendChild(ghost);
+	event.dataTransfer.setDragImage(ghost, 18, 18);
+	const cleanup = () => ghost.remove();
+	if (typeof requestAnimationFrame === 'function') {
+		requestAnimationFrame(cleanup);
+	} else {
+		setTimeout(cleanup, 0);
+	}
+}
 
 function toDrawerView(variant?: FilePickerGridVariant): FilePickerDrawerView {
 	if (variant === 'captioned') return 'captioned';
@@ -87,23 +140,48 @@ export function SheetsFilePickerStackCard({
 	const finishDrag = useCallback(() => {
 		restoreDropSurface.current?.();
 		restoreDropSurface.current = null;
+		endFileDrag();
 	}, []);
 	useEffect(() => finishDrag, [finishDrag]);
 
 	const startDrag: NonNullable<StorageFilePickerDrawerProps['onObjectDragStart']> = (object, event) => {
+		finishDrag();
+		beginStorageObjectDrag(object);
 		event.dataTransfer.setData(CONSTRUCTIVE_STORAGE_OBJECT_MIME, JSON.stringify(object));
 		event.dataTransfer.effectAllowed = 'copy';
+		setStorageDragGhost(object, event);
+
 		// Keep the backdrop and card peeks visible without intercepting the drag.
+		const cleanups: Array<() => void> = [];
 		const viewport = event.currentTarget.closest<HTMLElement>('[data-slot="stack-viewport"]');
 		if (viewport) {
-			finishDrag();
 			const surfaces = [viewport, ...viewport.querySelectorAll<HTMLElement>('[data-slot="stack-backdrop"], [data-slot="peek-zone"]')];
-			const original = surfaces.map((surface) => surface.style.pointerEvents);
+			const originalPointerEvents = surfaces.map((surface) => surface.style.pointerEvents);
 			surfaces.forEach((surface) => { surface.style.pointerEvents = 'none'; });
-			restoreDropSurface.current = () => {
-				surfaces.forEach((surface, index) => { surface.style.pointerEvents = original[index]!; });
-			};
+
+			const backdrops = Array.from(viewport.querySelectorAll<HTMLElement>('[data-slot="stack-backdrop"]'));
+			const originalOpacity = backdrops.map((backdrop) => backdrop.style.opacity);
+			backdrops.forEach((backdrop) => { backdrop.style.opacity = '0.15'; });
+
+			cleanups.push(() => {
+				surfaces.forEach((surface, index) => { surface.style.pointerEvents = originalPointerEvents[index]!; });
+				backdrops.forEach((backdrop, index) => { backdrop.style.opacity = originalOpacity[index]!; });
+			});
 		}
+
+		if (typeof window !== 'undefined') {
+			const handleWindowDragEnd = () => finishDrag();
+			window.addEventListener('dragend', handleWindowDragEnd, true);
+			window.addEventListener('drop', handleWindowDragEnd, false);
+			cleanups.push(() => {
+				window.removeEventListener('dragend', handleWindowDragEnd, true);
+				window.removeEventListener('drop', handleWindowDragEnd, false);
+			});
+		}
+
+		restoreDropSurface.current = () => {
+			for (const cleanup of cleanups) cleanup();
+		};
 	};
 
 	const commit = async (save: () => boolean | Promise<boolean> | void) => {
@@ -145,6 +223,7 @@ export function SheetsFilePickerStackCard({
 								if (nextVariant) pickerProps.onGridVariantChange?.(nextVariant);
 							} : undefined}
 							onObjectDragStart={startDrag}
+							onObjectDragEnd={finishDrag}
 							onSelect={(objects) => void commit(() => onCommit(objects))}
 							onSelectLink={onCommitLink && ((link) => void commit(() => onCommitLink(link)))}
 							onOpenExternalLink={onOpenExternalLink}
