@@ -399,10 +399,10 @@ function collectOtherColumnNames(
 function rewriteDocumentColumnReferences(
 	root: UINode,
 	renames: ReadonlyMap<string, string>,
-	pluginRegistry?: ReactFormFieldRegistry,
 ): void {
 	if (renames.size === 0) return;
-	for (const candidate of walkFieldNodes(root, pluginRegistry)) {
+
+	function visit(candidate: UINode): void {
 		let changed = false;
 		const nextProps: UINodeProps = { ...candidate.props };
 
@@ -423,7 +423,15 @@ function rewriteDocumentColumnReferences(
 		if (changed) {
 			candidate.props = nextProps;
 		}
+
+		// RepeaterGroup children have item-scoped field names, not top-level form columns.
+		if (candidate.type === 'RepeaterGroup') return;
+		for (const child of candidate.children ?? []) {
+			visit(child);
+		}
 	}
+
+	visit(root);
 }
 
 export function updateNodeProps(
@@ -469,7 +477,7 @@ export function updateNodeProps(
 	node.props = merged;
 
 	if (renames.size > 0) {
-		rewriteDocumentColumnReferences(next.page, renames, pluginRegistry);
+		rewriteDocumentColumnReferences(next.page, renames);
 	}
 
 	return next;
