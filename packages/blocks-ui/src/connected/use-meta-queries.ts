@@ -28,6 +28,25 @@ import {
 	useOptionalMetaContext,
 } from './meta-provider';
 
+const instanceTokens = new WeakMap<object, number>();
+let nextInstanceToken = 1;
+
+function instanceToken(value: object | undefined): number {
+	if (!value) return 0;
+	let token = instanceTokens.get(value);
+	if (token === undefined) {
+		token = nextInstanceToken++;
+		instanceTokens.set(value, token);
+	}
+	return token;
+}
+
+function resolveCacheScope(scopeKey: string, session: MetaSession, storage?: StorageTransport): string {
+	const sessionPart = `s${instanceToken(session)}`;
+	const storagePart = storage ? `:st${instanceToken(storage)}` : '';
+	return `${scopeKey}:${sessionPart}${storagePart}`;
+}
+
 export interface UseMetaQueryBaseOptions {
 	/** Explicit `MetaSession` override when calling outside `<MetaProvider>`. */
 	session?: MetaSession;
@@ -50,7 +69,7 @@ export function useMetaModel(
 ): UseQueryResult<TableModel, Error> {
 	const context = useOptionalMetaContext();
 	const session = useMetaSession(options.session);
-	const scopeKey = options.scopeKey ?? context?.scopeKey ?? 'default';
+	const scopeKey = resolveCacheScope(options.scopeKey ?? context?.scopeKey ?? 'default', session);
 	const onError = options.onError ?? context?.onError;
 
 	return useQuery<TableModel, Error>({
@@ -81,7 +100,7 @@ export function useMetaList(
 ): UseQueryResult<MetaListPageResult, Error> {
 	const context = useOptionalMetaContext();
 	const session = useMetaSession(options.session);
-	const scopeKey = options.scopeKey ?? context?.scopeKey ?? 'default';
+	const scopeKey = resolveCacheScope(options.scopeKey ?? context?.scopeKey ?? 'default', session);
 	const onError = options.onError ?? context?.onError;
 	const {
 		fields,
@@ -144,7 +163,7 @@ export function useMetaRecord(
 ): UseQueryResult<MetaFindRecordResult, Error> {
 	const context = useOptionalMetaContext();
 	const session = useMetaSession(options.session);
-	const scopeKey = options.scopeKey ?? context?.scopeKey ?? 'default';
+	const scopeKey = resolveCacheScope(options.scopeKey ?? context?.scopeKey ?? 'default', session);
 	const onError = options.onError ?? context?.onError;
 	const { keyField, fields, enabled = true, staleTime } = options;
 
@@ -209,8 +228,8 @@ export function useMetaOptions(
 ): UseQueryResult<MetaOptionsPageResult, Error> {
 	const context = useOptionalMetaContext();
 	const session = useMetaSession(options.session);
-	const scopeKey = options.scopeKey ?? context?.scopeKey ?? 'default';
 	const storage = options.storage ?? context?.storage;
+	const scopeKey = resolveCacheScope(options.scopeKey ?? context?.scopeKey ?? 'default', session, storage);
 	const onError = options.onError ?? context?.onError;
 	const {
 		search = '',
