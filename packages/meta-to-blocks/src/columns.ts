@@ -95,9 +95,10 @@ export function blocksToMetaColumns(input: UIDocument | UINode, fieldRegistry?: 
 		}
 		if (!isWidgetNode(node)) continue;
 
-		const { name, required, optionalParts, defaultValue } = node.props;
+		const { name, required, hidden, visibleWhen, optionalParts, defaultValue } = node.props;
 		const bindings = getFieldBindings(node.props);
 		const entries = bindings ? Object.entries(bindings) : name ? [[undefined, name] as const] : [];
+		const conditionallyHidden = hidden === true || visibleWhen !== undefined;
 
 		for (const [part, column] of entries) {
 			const value = part === undefined ? defaultValue
@@ -106,7 +107,10 @@ export function blocksToMetaColumns(input: UIDocument | UINode, fieldRegistry?: 
 			columns.push({
 				name: column,
 				...columnType(node, part, value),
-				nullable: required !== true || (part !== undefined && optionalParts?.includes(part) === true),
+				nullable:
+					required !== true ||
+					conditionallyHidden ||
+					(part !== undefined && optionalParts?.includes(part) === true),
 				...(value !== undefined ? { defaultValue: value } : {}),
 			});
 		}
