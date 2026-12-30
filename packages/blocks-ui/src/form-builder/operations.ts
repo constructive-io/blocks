@@ -375,9 +375,13 @@ function rewriteRuleValue(value: unknown, renames: ReadonlyMap<string, string>):
 	return next;
 }
 
-function collectOtherColumnNames(root: UINode, excludeKey: string): Set<string> {
+function collectOtherColumnNames(
+	root: UINode,
+	excludeKey: string,
+	pluginRegistry?: ReactFormFieldRegistry,
+): Set<string> {
 	const names = new Set<string>();
-	for (const candidate of walkFieldNodes(root)) {
+	for (const candidate of walkFieldNodes(root, pluginRegistry)) {
 		if (candidate.key === excludeKey) continue;
 		if (typeof candidate.props.name === 'string' && candidate.props.name) {
 			names.add(candidate.props.name);
@@ -392,9 +396,13 @@ function collectOtherColumnNames(root: UINode, excludeKey: string): Set<string> 
 	return names;
 }
 
-function rewriteDocumentColumnReferences(root: UINode, renames: ReadonlyMap<string, string>): void {
+function rewriteDocumentColumnReferences(
+	root: UINode,
+	renames: ReadonlyMap<string, string>,
+	pluginRegistry?: ReactFormFieldRegistry,
+): void {
 	if (renames.size === 0) return;
-	for (const candidate of walkNodes(root)) {
+	for (const candidate of walkFieldNodes(root, pluginRegistry)) {
 		let changed = false;
 		const nextProps: UINodeProps = { ...candidate.props };
 
@@ -422,12 +430,13 @@ export function updateNodeProps(
 	doc: UIDocument,
 	key: string,
 	patch: Partial<UINodeProps>,
+	pluginRegistry?: ReactFormFieldRegistry,
 ): UIDocument {
 	const next = cloneDocument(doc);
 	const node = findNode(next.page, key);
 	if (!node) return doc;
 
-	const otherColumnNames = collectOtherColumnNames(next.page, key);
+	const otherColumnNames = collectOtherColumnNames(next.page, key, pluginRegistry);
 	const renames = new Map<string, string>();
 	if (
 		typeof patch.name === 'string' &&
@@ -460,7 +469,7 @@ export function updateNodeProps(
 	node.props = merged;
 
 	if (renames.size > 0) {
-		rewriteDocumentColumnReferences(next.page, renames);
+		rewriteDocumentColumnReferences(next.page, renames, pluginRegistry);
 	}
 
 	return next;

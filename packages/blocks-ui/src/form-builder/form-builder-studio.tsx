@@ -246,9 +246,9 @@ export function FormBuilderStudio({
 
 	const handleUpdateProps = useCallback(
 		(key: string, patch: Partial<UINodeProps>) => {
-			commit(updateNodeProps(doc, key, patch));
+			commit(updateNodeProps(doc, key, patch, pluginRegistry));
 		},
-		[doc, commit],
+		[doc, pluginRegistry, commit],
 	);
 
 	const handleChangeWidth = useCallback(
