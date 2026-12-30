@@ -21,6 +21,7 @@ import {
 	RiEraserLine,
 	RiExternalLinkLine,
 	RiFileCopyLine,
+	RiFolderOpenLine,
 	RiScissorsLine,
 	RiSortAsc,
 	RiSortDesc,
@@ -84,6 +85,8 @@ export interface BuildContextMenuItemsArgs {
 	canAddRows?: boolean;
 	/** Offer "Open record" (the grid has a record panel). */
 	canOpenRecords?: boolean;
+	/** Open the storage file picker for the active file/image cell. */
+	onChooseFile?: () => void;
 }
 
 /**
@@ -100,6 +103,7 @@ export function buildContextMenuItems({
 	removal,
 	canAddRows = true,
 	canOpenRecords = false,
+	onChooseFile,
 }: BuildContextMenuItemsArgs): ContextMenuItem[] {
 	const cmd = (key: string, commandId: string, label: string, icon: ReactNode, shortcut?: string): ContextMenuItem => {
 		const disabled = !isEnabled(commandId);
@@ -108,6 +112,9 @@ export function buildContextMenuItems({
 	};
 	// "Open link" shows only for a cell that holds an email or a web address.
 	const open: ContextMenuItem[] = [
+		...(onChooseFile
+			? [{ key: 'choose-file', label: 'Choose file', icon: <RiFolderOpenLine className='size-4' aria-hidden='true' />, run: onChooseFile }]
+			: []),
 		...(isEnabled('cell.openLink') ? [cmd('open-link', 'cell.openLink', 'Open link', <RiExternalLinkLine className='size-4' aria-hidden='true' />)] : []),
 		...(canOpenRecords ? [cmd('open-record', 'record.open', 'Open record', <RiExpandDiagonalLine className='size-4' aria-hidden='true' />)] : []),
 	];
@@ -160,6 +167,8 @@ export interface SheetsContextMenuProps {
 	canAddRows?: boolean;
 	/** Offer "Open record" (the grid has a record panel). */
 	canOpenRecords?: boolean;
+	/** Open the storage file picker for the active file/image cell. */
+	onChooseFile?: () => void;
 }
 
 export function SheetsContextMenu({
@@ -173,6 +182,7 @@ export function SheetsContextMenu({
 	removal,
 	canAddRows = true,
 	canOpenRecords = false,
+	onChooseFile,
 }: SheetsContextMenuProps) {
 	// The confirm keeps the rows it was opened for: the menu closes, and the cursor may move, first.
 	// The plan outlives `confirmOpen` so the words stay put while the dialog animates out.
@@ -193,6 +203,7 @@ export function SheetsContextMenu({
 		removal,
 		canAddRows,
 		canOpenRecords,
+		onChooseFile,
 	});
 
 	return (

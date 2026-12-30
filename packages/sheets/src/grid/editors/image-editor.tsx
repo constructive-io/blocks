@@ -368,7 +368,7 @@ export const ImageEditor: React.FC<ImageEditorProps> = ({
 										variant="outline"
 										size="sm"
 										className="gap-1.5"
-										onClick={() => setStoragePickerOpen(true)}
+										onClick={browseStorage}
 									>
 										<FolderOpenIcon className="size-3.5" aria-hidden="true" />
 										Choose from storage

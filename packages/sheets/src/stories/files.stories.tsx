@@ -346,7 +346,7 @@ export const FilePickerCircleMasonry: Story = {
 	args: { stackPicker: true, mediaVariant: 'circle', gridVariant: 'masonry' },
 };
 
-/** Spreadsheet with side-by-side CardStack: click any file/image cell's folder icon to open the large FilePickerDrawer, then drag storage items or local OS files into cells. */
+/** Spreadsheet with side-by-side CardStack: right-click any file/image cell and click "Choose file" to open the large FilePickerDrawer, then drag storage items (the drawer slides ~80% aside) or local OS files into cells. */
 export const FilePickerCellDrop: Story = {
 	args: { stackPicker: true, openPickerBesideGrid: false, openRecordOnMount: false, gridVariant: 'captioned' },
 };

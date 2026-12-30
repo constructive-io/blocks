@@ -18,7 +18,6 @@
 // Dependency-light: local `cn` only, with no shared primitive dependency.
 import { memo, useCallback, useRef, useState } from 'react';
 import type React from 'react';
-import { FolderOpenIcon } from 'lucide-react';
 
 import { cn } from '../utils/cn';
 import { getDraftMeta, type SheetsRow } from '../grid/row-model';
@@ -51,7 +50,6 @@ export type GetSheetsCellContent = (rowIndex: number, colKey: string) => SheetsC
  */
 export type OpenEditor = (rowIndex: number, colKey: string, anchorRect: DOMRect, initialText?: string) => void;
 
-type PickCellFile = (rowIndex: number, colKey: string, rowId: string) => void;
 type DropCellFile = (rowIndex: number, colKey: string, rowId: string, transfer: DataTransfer) => Promise<void>;
 
 /**
@@ -131,7 +129,6 @@ interface SheetsCellHostInnerProps {
 	isSelected: boolean;
 	/** Open the overlay editor for this cell; undefined on render paths without editing (e.g. tests). */
 	openEditor?: OpenEditor;
-	onPickFile?: PickCellFile;
 	onDropFile?: DropCellFile;
 	/** Type-to-edit seed for the inline editor (only meaningful when `isEditing`). */
 	inlineInitialText?: string;
@@ -181,7 +178,6 @@ const SheetsCellHostInner = memo(
 		const [dropState, setDropState] = useState<'none' | 'compatible' | 'incompatible'>('none');
 		const fileModel = props.resolution.column?.value.file;
 		const fileCell = Boolean(fileModel && !props.resolution.cell.readonly && !props.resolution.readOnlyReason);
-		const pickFile = fileCell ? props.onPickFile : undefined;
 		const dropFile = fileCell ? props.onDropFile : undefined;
 		const activeDrag = useActiveFileDrag(Boolean(dropFile));
 		const isDropReady = Boolean(dropFile && activeDrag && isFileDropCompatible(fileModel, activeDrag));
@@ -280,7 +276,6 @@ const SheetsCellHostInner = memo(
 					'relative h-full w-full overflow-hidden outline-none transition-colors duration-100',
 					props.isActive && 'z-20 ring-2 ring-inset ring-primary',
 					draftClasses,
-					pickFile && 'pe-7',
 					dropFile && dropState === 'compatible' && 'z-20 bg-primary/15 ring-2 ring-inset ring-primary',
 					dropFile && dropState === 'incompatible' && 'z-20 bg-destructive/10 ring-1 ring-inset ring-destructive/70',
 					props.className,
@@ -308,26 +303,6 @@ const SheetsCellHostInner = memo(
 								: (fileModel?.kind === 'image' ? 'Images only' : 'Public files only')}
 						</span>
 					</div>
-				) : null}
-				{pickFile ? (
-					<button
-						type='button'
-						tabIndex={props.isActive ? 0 : -1}
-						aria-label='Choose file'
-						title='Choose file'
-						className='text-muted-foreground hover:bg-muted hover:text-foreground absolute end-1 top-1/2 flex size-6 -translate-y-1/2 items-center justify-center rounded-sm focus-visible:ring-2 focus-visible:ring-ring'
-						onClick={(event) => {
-							event.stopPropagation();
-							activate(event);
-							pickFile(props.rowIndex, props.colKey, props.rowId);
-						}}
-						onDoubleClick={(event) => event.stopPropagation()}
-						onKeyDown={(event) => {
-							if (event.key === 'Enter' || event.key === ' ') event.stopPropagation();
-						}}
-					>
-						<FolderOpenIcon className='size-3.5' aria-hidden='true' />
-					</button>
 				) : null}
 				{isDraftActionCell ? (
 					draftAction ? (
@@ -380,7 +355,6 @@ const SheetsCellHostInner = memo(
 		prev.isDraftRow === next.isDraftRow &&
 		prev.isSelected === next.isSelected &&
 		prev.openEditor === next.openEditor &&
-		prev.onPickFile === next.onPickFile &&
 		prev.onDropFile === next.onDropFile &&
 		prev.resolution.column?.value.file === next.resolution.column?.value.file &&
 		prev.onActivateCell === next.onActivateCell &&
@@ -416,7 +390,6 @@ export interface SheetsCellHostProps {
 	getSheetsCellContent: GetSheetsCellContent;
 	/** Open the overlay editor for the activated cell (double-click; grid root owns Enter / F2). */
 	openEditor?: OpenEditor;
-	onPickFile?: PickCellFile;
 	onDropFile?: DropCellFile;
 	/** Commit an inline (in-cell) edit — reuses the host value-commit pipeline. */
 	onInlineCommit?: (rowIndex: number, colKey: string, value: unknown, move?: InlineEditMove) => void;
@@ -436,7 +409,7 @@ export interface SheetsCellHostProps {
  * which injects the shell's resolver: `(ctx) => <SheetsCellHost ctx={ctx}
  * getSheetsCellContent={getSheetsCellContent} openEditor={openEditor} />`.
  */
-export function SheetsCellHost({ ctx, getSheetsCellContent, openEditor, onPickFile, onDropFile, onInlineCommit, onInlineCancel, onActivateCell, onContextMenu, onSubmitDraftRow, className }: SheetsCellHostProps) {
+export function SheetsCellHost({ ctx, getSheetsCellContent, openEditor, onDropFile, onInlineCommit, onInlineCancel, onActivateCell, onContextMenu, onSubmitDraftRow, className }: SheetsCellHostProps) {
 	const { rowIndex, columnId: colKey, row } = ctx;
 	const value = row?.[colKey];
 	const resolution = getSheetsCellContent(rowIndex, colKey);
@@ -460,7 +433,6 @@ export function SheetsCellHost({ ctx, getSheetsCellContent, openEditor, onPickFi
 			isActive={ctx.isActive}
 			isSelected={ctx.isSelected}
 			openEditor={openEditor}
-			onPickFile={onPickFile}
 			onDropFile={onDropFile}
 			onActivateCell={onActivateCell}
 			onContextMenu={onContextMenu}
