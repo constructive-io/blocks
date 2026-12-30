@@ -41,9 +41,8 @@ export function ConstructiveUserDirectoryProvider({
 	...overrides
 }: ConstructiveUserDirectoryProviderProps) {
 	const metaContext = useOptionalMetaContext();
-	const hasCustomDirectory = Boolean(directory || overrides.fetchUsers || overrides.searchUsers);
 	const autoDirectory = React.useMemo<ConstructiveUserDirectoryAdapter | undefined>(() => {
-		if (hasCustomDirectory || !metaContext) return undefined;
+		if (directory || !metaContext) return undefined;
 		return createConstructiveUserDirectoryAdapter({
 			session: metaContext.session,
 			table: overrides.table,
@@ -57,7 +56,7 @@ export function ConstructiveUserDirectoryProvider({
 			onError: metaContext.onError,
 		});
 	}, [
-		hasCustomDirectory,
+		directory,
 		metaContext,
 		overrides.table,
 		overrides.fieldMapping,
@@ -69,11 +68,15 @@ export function ConstructiveUserDirectoryProvider({
 	]);
 
 	const resolvedDirectory = directory ?? autoDirectory;
+	const directoryProps =
+		resolvedDirectory && !directory && overrides.searchUsers && !overrides.fetchUsers
+			? { ...resolvedDirectory, fetchUsers: undefined }
+			: resolvedDirectory;
 	const { onUpload, onChooseFile, element } = useAvatarHandlers(avatarUpload);
 
 	return (
 		<UserDirectoryProvider
-			{...resolvedDirectory}
+			{...directoryProps}
 			uploadAvatar={onUpload}
 			chooseAvatar={chooseFromFiles ? onChooseFile : undefined}
 			resolveUploadedAvatar={avatarUpload?.resolveUrl}
