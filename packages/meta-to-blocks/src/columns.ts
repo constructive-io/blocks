@@ -308,7 +308,7 @@ export function metaColumnsToSql(
 ): string {
 	const safeTable = normalizeTableIdentifier(tableName);
 	const qualified = schemaName ? `${quoteIdent(schemaName)}.${quoteIdent(safeTable)}` : quoteIdent(safeTable);
-	const formColumnNames = new Set(columns.map((c) => c.name?.toLowerCase()).filter(Boolean));
+	const formColumnNames = new Set(columns.map((c) => c.name).filter(Boolean));
 	const seen = new Set<string>();
 	const lines: string[] = [];
 
@@ -318,12 +318,12 @@ export function metaColumnsToSql(
 	}
 
 	for (const column of columns) {
-		const lower = column.name?.toLowerCase();
-		if (!column.name || !lower || seen.has(lower)) continue;
-		seen.add(lower);
+		if (!column.name || seen.has(column.name)) continue;
+		seen.add(column.name);
 		const sqlType = column.isArray ? `${column.pgType}[]` : column.pgType;
-		const nullClause = column.nullable === false ? ' NOT NULL' : '';
-		lines.push(`  ${quoteIdent(column.name)} ${sqlType}${nullClause}`);
+		const pkClause = column.name === 'id' ? ' PRIMARY KEY' : '';
+		const nullClause = column.name !== 'id' && column.nullable === false ? ' NOT NULL' : '';
+		lines.push(`  ${quoteIdent(column.name)} ${sqlType}${pkClause}${nullClause}`);
 	}
 
 	if (!seen.has('created_at')) {
