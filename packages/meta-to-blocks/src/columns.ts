@@ -268,6 +268,7 @@ export function blocksToMetaTable(
 			Boolean(existing?.type) &&
 			!(column.pgType === 'jsonb' && existingPg !== 'jsonb' && existingPg !== 'json');
 
+		const hasExplicitOptions = Array.isArray(node?.props.options);
 		fields.push({
 			name: column.name,
 			columnName: column.name,
@@ -284,7 +285,7 @@ export function blocksToMetaTable(
 			...(width ? { width } : {}),
 			...(enumValues
 				? { enumValues: { name: `${tableName}_${column.name}`, values: enumValues } }
-				: existing?.enumValues
+				: !hasExplicitOptions && existing?.enumValues
 					? { enumValues: existing.enumValues }
 					: {}),
 		});
