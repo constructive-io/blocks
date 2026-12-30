@@ -913,10 +913,19 @@ export function FormBuilderInspector({
 									min={0}
 									onChange={(event) => {
 										const v = event.currentTarget.value;
-										onUpdateProps(selectedNode.key, { minLength: v === '' ? undefined : Number(v) });
+										const nextVal = v === '' ? undefined : Number(v);
+										const nextConstraints = { ...selectedNode.props.constraints, minLength: nextVal };
+										if (nextVal === undefined) delete nextConstraints.minLength;
+										onUpdateProps(selectedNode.key, {
+											constraints: Object.keys(nextConstraints).length > 0 ? nextConstraints : undefined,
+										});
 									}}
 									type="number"
-									value={typeof selectedNode.props.minLength === 'number' ? selectedNode.props.minLength : ''}
+									value={
+										typeof selectedNode.props.constraints?.minLength === 'number'
+											? selectedNode.props.constraints.minLength
+											: ''
+									}
 								/>
 							</FieldLabel>
 							<FieldLabel label="Max Length">
@@ -925,10 +934,19 @@ export function FormBuilderInspector({
 									min={0}
 									onChange={(event) => {
 										const v = event.currentTarget.value;
-										onUpdateProps(selectedNode.key, { maxLength: v === '' ? undefined : Number(v) });
+										const nextVal = v === '' ? undefined : Number(v);
+										const nextConstraints = { ...selectedNode.props.constraints, maxLength: nextVal };
+										if (nextVal === undefined) delete nextConstraints.maxLength;
+										onUpdateProps(selectedNode.key, {
+											constraints: Object.keys(nextConstraints).length > 0 ? nextConstraints : undefined,
+										});
 									}}
 									type="number"
-									value={typeof selectedNode.props.maxLength === 'number' ? selectedNode.props.maxLength : ''}
+									value={
+										typeof selectedNode.props.constraints?.maxLength === 'number'
+											? selectedNode.props.constraints.maxLength
+											: ''
+									}
 								/>
 							</FieldLabel>
 						</div>
@@ -939,10 +957,22 @@ export function FormBuilderInspector({
 									className={INPUT_CLASS}
 									onChange={(event) => {
 										const v = event.currentTarget.value;
-										onUpdateProps(selectedNode.key, { min: v === '' ? undefined : Number(v) });
+										const nextVal = v === '' ? undefined : Number(v);
+										const nextConstraints = { ...selectedNode.props.constraints, minValue: nextVal };
+										if (nextVal === undefined) delete nextConstraints.minValue;
+										onUpdateProps(selectedNode.key, {
+											min: nextVal,
+											constraints: Object.keys(nextConstraints).length > 0 ? nextConstraints : undefined,
+										});
 									}}
 									type="number"
-									value={typeof selectedNode.props.min === 'number' ? selectedNode.props.min : ''}
+									value={
+										typeof selectedNode.props.constraints?.minValue === 'number'
+											? selectedNode.props.constraints.minValue
+											: typeof selectedNode.props.min === 'number'
+												? selectedNode.props.min
+												: ''
+									}
 								/>
 							</FieldLabel>
 							<FieldLabel label="Max">
@@ -950,10 +980,22 @@ export function FormBuilderInspector({
 									className={INPUT_CLASS}
 									onChange={(event) => {
 										const v = event.currentTarget.value;
-										onUpdateProps(selectedNode.key, { max: v === '' ? undefined : Number(v) });
+										const nextVal = v === '' ? undefined : Number(v);
+										const nextConstraints = { ...selectedNode.props.constraints, maxValue: nextVal };
+										if (nextVal === undefined) delete nextConstraints.maxValue;
+										onUpdateProps(selectedNode.key, {
+											max: nextVal,
+											constraints: Object.keys(nextConstraints).length > 0 ? nextConstraints : undefined,
+										});
 									}}
 									type="number"
-									value={typeof selectedNode.props.max === 'number' ? selectedNode.props.max : ''}
+									value={
+										typeof selectedNode.props.constraints?.maxValue === 'number'
+											? selectedNode.props.constraints.maxValue
+											: typeof selectedNode.props.max === 'number'
+												? selectedNode.props.max
+												: ''
+									}
 								/>
 							</FieldLabel>
 							<FieldLabel label="Step">
@@ -972,12 +1014,21 @@ export function FormBuilderInspector({
 						<FieldLabel label="Regex Pattern">
 							<input
 								className={`${INPUT_CLASS} font-mono`}
-								onChange={(event) =>
-									onUpdateProps(selectedNode.key, { pattern: event.currentTarget.value || undefined })
-								}
+								onChange={(event) => {
+									const nextVal = event.currentTarget.value || undefined;
+									const nextConstraints = { ...selectedNode.props.constraints, pattern: nextVal };
+									if (nextVal === undefined) delete nextConstraints.pattern;
+									onUpdateProps(selectedNode.key, {
+										constraints: Object.keys(nextConstraints).length > 0 ? nextConstraints : undefined,
+									});
+								}}
 								placeholder="^[A-Z]{2}-[0-9]+$"
 								type="text"
-								value={typeof selectedNode.props.pattern === 'string' ? selectedNode.props.pattern : ''}
+								value={
+									typeof selectedNode.props.constraints?.pattern === 'string'
+										? selectedNode.props.constraints.pattern
+										: ''
+								}
 							/>
 						</FieldLabel>
 					</div>
