@@ -54,7 +54,7 @@ import { StorageImageContext, StorageImageExtension } from './storage-image-exte
 
 export type MarkdownEditorVariant = 'compact' | 'full';
 
-export interface TipTapMarkdownEditorProps {
+export interface MarkdownEditorProps {
 	/** Markdown string value. Defaults to `""`. */
 	value?: string;
 	/** Called with the serialized Markdown string whenever content changes. */
@@ -183,7 +183,7 @@ const PROSE_CLASSES = [
 	'[&_.ProseMirror_p.is-editor-empty:first-child::before]:pointer-events-none [&_.ProseMirror_p.is-editor-empty:first-child::before]:float-left [&_.ProseMirror_p.is-editor-empty:first-child::before]:h-0 [&_.ProseMirror_p.is-editor-empty:first-child::before]:text-muted-foreground/70 [&_.ProseMirror_p.is-editor-empty:first-child::before]:content-[attr(data-placeholder)]',
 ].join(' ');
 
-export function TipTapMarkdownEditor({
+export function MarkdownEditor({
 	value = '',
 	onChange,
 	onBlur,
@@ -205,7 +205,7 @@ export function TipTapMarkdownEditor({
 	'aria-label': ariaLabel,
 	'aria-describedby': ariaDescribedBy,
 	'aria-invalid': ariaInvalid,
-}: TipTapMarkdownEditorProps) {
+}: MarkdownEditorProps) {
 	const isCompact = variant === 'compact';
 	const resolvedPlaceholder = placeholder ?? (isCompact ? 'Enter formatted text...' : 'Write markdown content...');
 	const resolvedMinHeight = minHeight ?? (isCompact ? 42 : 180);

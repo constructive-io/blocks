@@ -60,7 +60,7 @@ function StorageImageNodeView({ node, selected }: NodeViewProps) {
 }
 
 /**
- * TipTap image node that preserves portable `storage://<file-id>` URIs in
+ * Image node extension that preserves portable `storage://<file-id>` URIs in
  * Markdown round-trips while rendering adaptive `srcset` previews in WYSIWYG.
  */
 export const StorageImageExtension = Node.create({

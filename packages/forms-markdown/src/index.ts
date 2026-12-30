@@ -3,9 +3,9 @@ export {
 	type AdaptiveMarkdownImageProps,
 } from './adaptive-image';
 export {
-	TipTapMarkdownEditor,
+	MarkdownEditor,
+	type MarkdownEditorProps,
 	type MarkdownEditorVariant,
-	type TipTapMarkdownEditorProps,
 } from './markdown-editor';
 export {
 	StorageMarkdownRenderer,
@@ -13,7 +13,7 @@ export {
 } from './markdown-renderer';
 export {
 	StorageMarkdownBlock,
-	TipTapMarkdownEditorBlock,
+	MarkdownEditorBlock,
 	createMarkdownFormRegistry,
 	markdownFormRegistry,
 	type MarkdownFormRegistryOptions,

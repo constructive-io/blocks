@@ -9,7 +9,7 @@ import type { StorageResolvedImage, StorageTransport } from '@constructive-io/da
 import {
 	createMarkdownFormRegistry,
 	StorageMarkdownRenderer,
-	TipTapMarkdownEditor,
+	MarkdownEditor,
 } from '@constructive-forms/markdown';
 import { composeRegistry, DocumentRenderer } from 'blocks-renderer';
 import type { UIDocument } from 'blocks-schema';
@@ -336,7 +336,7 @@ export function MarkdownEditorShowcase() {
 					@constructive-forms/markdown
 				</p>
 				<h1 className="text-2xl font-semibold tracking-tight text-foreground">
-					TipTap Markdown Form Pack
+					Markdown Form Pack
 				</h1>
 				<p className="text-sm text-muted-foreground">
 					Opt-in WYSIWYG Markdown editor and renderer with portable <code className="rounded bg-muted px-1 py-0.5 font-mono text-xs">storage://&lt;file-id&gt;</code> images,
@@ -356,7 +356,7 @@ export function MarkdownEditorShowcase() {
 
 				<div className="grid gap-5 lg:grid-cols-2">
 					<div className="space-y-3">
-						<TipTapMarkdownEditor
+						<MarkdownEditor
 							id="demo-storage-images"
 							variant="full"
 							value={storageDoc}
@@ -413,7 +413,7 @@ export function MarkdownEditorShowcase() {
 							<label htmlFor="demo-compact-label" className="text-xs font-medium text-foreground">
 								Label
 							</label>
-							<TipTapMarkdownEditor
+							<MarkdownEditor
 								id="demo-compact-label"
 								variant="compact"
 								value={compactLabel}
@@ -426,7 +426,7 @@ export function MarkdownEditorShowcase() {
 							<label htmlFor="demo-compact-help" className="text-xs font-medium text-foreground">
 								Help text
 							</label>
-							<TipTapMarkdownEditor
+							<MarkdownEditor
 								id="demo-compact-help"
 								variant="compact"
 								value={compactHelp}
@@ -458,7 +458,7 @@ export function MarkdownEditorShowcase() {
 						</p>
 					</div>
 
-					<TipTapMarkdownEditor
+					<MarkdownEditor
 						id="demo-full-description"
 						variant="full"
 						value={fullDescription}

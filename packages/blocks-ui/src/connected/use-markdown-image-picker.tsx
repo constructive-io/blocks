@@ -78,7 +78,7 @@ export interface MarkdownImagePickerSelection {
  * direct Storage API image upload, and adaptive `storage://<file-id>` resolution.
  *
  * Pass `{ onUploadImage, onChooseImage, resolveImage }` straight to
- * `TipTapMarkdownEditor` or `createMarkdownFormRegistry`, and render `element`.
+ * `MarkdownEditor` or `createMarkdownFormRegistry`, and render `element`.
  */
 export function useConstructiveMarkdownImages(
 	adapter: ConstructiveMarkdownImageAdapter | undefined,

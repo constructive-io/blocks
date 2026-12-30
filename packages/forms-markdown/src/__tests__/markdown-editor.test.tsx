@@ -4,7 +4,7 @@ import { composeRegistry, DocumentRenderer } from 'blocks-renderer';
 import type { UIDocument, UINode } from 'blocks-schema';
 import { describe, expect, it, vi } from 'vitest';
 
-import { markdownFormRegistry, TipTapMarkdownEditor } from '../index';
+import { markdownFormRegistry, MarkdownEditor } from '../index';
 
 function formDoc(...children: UINode[]): UIDocument {
 	return {
@@ -20,9 +20,9 @@ function formDoc(...children: UINode[]): UIDocument {
 	};
 }
 
-describe('TipTapMarkdownEditor', () => {
+describe('MarkdownEditor', () => {
 	it('renders the compact variant with inline controls only and clean empty default', () => {
-		const { container } = render(<TipTapMarkdownEditor variant="compact" aria-label="Field label" />);
+		const { container } = render(<MarkdownEditor variant="compact" aria-label="Field label" />);
 
 		const root = container.querySelector('[data-slot="forms-markdown-editor"]');
 		expect(root?.getAttribute('data-variant')).toBe('compact');
@@ -41,7 +41,7 @@ describe('TipTapMarkdownEditor', () => {
 	it('renders the full variant with WYSIWYG controls and round-trips through Markdown source mode', async () => {
 		const onChange = vi.fn();
 		const { container } = render(
-			<TipTapMarkdownEditor
+			<MarkdownEditor
 				variant="full"
 				value={'## Overview\n\nWrite **clean** markdown.'}
 				onChange={onChange}
