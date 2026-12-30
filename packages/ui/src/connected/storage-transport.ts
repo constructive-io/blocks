@@ -7,10 +7,13 @@ import {
 	type StorageBucketSummary,
 	type StorageBucketVisibility,
 	type StorageImageUrlOptions,
+	type StorageImageVariant,
+	type StorageImageVariantsOptions,
 	type StorageObjectSort,
 	type StorageObjectStatus,
 	type StorageObjectSummary,
 	type StoragePutFn,
+	type StorageResolvedImage,
 	type StorageTransport,
 	type UploadStorageObjectInput,
 } from '@constructive-io/data';
@@ -268,6 +271,62 @@ export function createSdkStorageTransport({
 				if (url) urls.set(file.id, url);
 			}
 			return urls;
+		},
+
+		async getImageVariants(fileIds: readonly string[], { signal }: StorageImageVariantsOptions = {}) {
+			if (signal?.aborted) throw abortError('Storage request was cancelled.');
+			const images = new Map<string, StorageResolvedImage>();
+			const uniqueIds = [...new Set(fileIds)];
+			if (uniqueIds.length === 0) return images;
+			const result = await client.file
+				.findMany({
+					select: {
+						id: true,
+						filename: true,
+						mimeType: true,
+						downloadUrl: { args: {} },
+						uploadVersions: {
+							select: {
+								url: true,
+								width: true,
+								height: true,
+								format: true,
+								name: true,
+								size: true,
+							},
+						},
+					},
+					where: { id: { in: uniqueIds } },
+					first: uniqueIds.length,
+				})
+				.unwrap();
+			if (signal?.aborted) throw abortError('Storage request was cancelled.');
+			for (const file of result?.files?.nodes ?? []) {
+				const rawVersions = Array.isArray(file.uploadVersions) ? file.uploadVersions : [];
+				const variants: StorageImageVariant[] = rawVersions
+					.filter((v): v is NonNullable<typeof v> & { url: string } => Boolean(v && typeof v.url === 'string' && v.url.length > 0))
+					.map((v) => ({
+						url: v.url,
+						...(typeof v.width === 'number' && v.width > 0 ? { width: v.width } : {}),
+						...(typeof v.height === 'number' && v.height > 0 ? { height: v.height } : {}),
+						...(typeof v.format === 'string' && v.format ? { format: v.format } : {}),
+						...(typeof v.name === 'string' && v.name ? { name: v.name } : {}),
+						...(typeof v.size === 'number' && v.size >= 0 ? { size: v.size } : {}),
+					}))
+					.sort((a, b) => (a.width ?? Infinity) - (b.width ?? Infinity));
+				const src = file.downloadUrl || variants[variants.length - 1]?.url;
+				if (!src) continue;
+				const widest = variants[variants.length - 1];
+				images.set(file.id, {
+					src,
+					...(variants.length > 0 ? { variants } : {}),
+					...(widest?.width ? { width: widest.width } : {}),
+					...(widest?.height ? { height: widest.height } : {}),
+					...(file.filename ? { filename: file.filename } : {}),
+					...(file.mimeType ? { mimeType: file.mimeType } : {}),
+				});
+			}
+			return images;
 		},
 
 		async deleteObject(fileId: string, signal?: AbortSignal): Promise<void> {

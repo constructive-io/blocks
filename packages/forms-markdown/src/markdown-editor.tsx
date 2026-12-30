@@ -11,11 +11,14 @@ import {
 	Code,
 	Code2,
 	FileCode2,
+	FolderOpen,
+	ImagePlus,
 	Italic,
 	Link as LinkIcon,
 	List,
 	ListOrdered,
 	ListTodo,
+	Loader2,
 	Quote,
 	Redo2,
 	RemoveFormatting,
@@ -24,8 +27,30 @@ import {
 	Underline as UnderlineIcon,
 	Undo2,
 	Unlink,
+	Upload,
 } from 'lucide-react';
-import { type ComponentType, type MouseEvent, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import {
+	type ChangeEvent,
+	type ComponentType,
+	type MouseEvent,
+	useCallback,
+	useEffect,
+	useMemo,
+	useRef,
+	useState,
+} from 'react';
+
+import {
+	isStorageImageUri,
+	parseStorageImageUri,
+	resolveImageSelectionUri,
+	safeImageUrl,
+	type MarkdownImageMetadataMap,
+	type MarkdownImageResolver,
+	type MarkdownImageSelection,
+	type MarkdownResolvedImage,
+} from './storage-image';
+import { StorageImageContext, StorageImageExtension } from './storage-image-extension';
 
 export type MarkdownEditorVariant = 'compact' | 'full';
 
@@ -39,7 +64,7 @@ export interface TipTapMarkdownEditorProps {
 	 * `compact`: inline single/short-line formatting toolbar (B, I, U, clear formatting, link)
 	 * for form field labels, descriptions, and help text.
 	 * `full`: full WYSIWYG markdown editor with headings, lists, task lists, blockquote,
-	 * link, table, code, undo/redo, and optional Markdown source toggle.
+	 * link, images, table, code, undo/redo, and optional Markdown source toggle.
 	 */
 	variant?: MarkdownEditorVariant;
 	id?: string;
@@ -50,6 +75,18 @@ export interface TipTapMarkdownEditorProps {
 	minHeight?: number;
 	/** Show the Markdown source toggle button in the toolbar (defaults to `true` for `full`, `false` for `compact`). */
 	showSourceToggle?: boolean;
+	/** Enable image insertion and `storage://<file-id>` rendering (defaults to `true` for `full`, `false` for `compact`). */
+	allowImages?: boolean;
+	/** Direct image upload handler (e.g. via dedicated Storage API). Returns `{ fileId }` to persist `storage://<fileId>`. */
+	onUploadImage?: (file: File) => Promise<MarkdownImageSelection>;
+	/** File picker handler (e.g. `FilePickerDrawer`). Returns `{ fileId }` to persist `storage://<fileId>`, or `null` on cancel. */
+	onChooseImage?: (options: { accept: string }) => Promise<MarkdownImageSelection | null>;
+	/** Injectable Storage resolver for `storage://<file-id>` image references. */
+	resolveImage?: MarkdownImageResolver;
+	/** Companion image metadata map keyed by `fileId` or `storage://<file-id>`. */
+	imageMetadata?: MarkdownImageMetadataMap;
+	/** Default `sizes` attribute for adaptive `<img>` rendering. */
+	imageSizes?: string;
 	className?: string;
 	'aria-label'?: string;
 	'aria-describedby'?: string;
@@ -158,6 +195,12 @@ export function TipTapMarkdownEditor({
 	readOnly = false,
 	minHeight,
 	showSourceToggle,
+	allowImages,
+	onUploadImage,
+	onChooseImage,
+	resolveImage,
+	imageMetadata,
+	imageSizes,
 	className,
 	'aria-label': ariaLabel,
 	'aria-describedby': ariaDescribedBy,
@@ -167,15 +210,26 @@ export function TipTapMarkdownEditor({
 	const resolvedPlaceholder = placeholder ?? (isCompact ? 'Enter formatted text...' : 'Write markdown content...');
 	const resolvedMinHeight = minHeight ?? (isCompact ? 42 : 180);
 	const resolvedShowSourceToggle = showSourceToggle ?? !isCompact;
+	const resolvedAllowImages = allowImages ?? !isCompact;
 	const editable = !disabled && !readOnly;
 
 	const [sourceMode, setSourceMode] = useState(false);
 	const [sourceDraft, setSourceDraft] = useState(value);
 	const [linkEditorOpen, setLinkEditorOpen] = useState(false);
 	const [linkUrl, setLinkUrl] = useState('');
+	const [imageBarOpen, setImageBarOpen] = useState(false);
+	const [imageUri, setImageUri] = useState('');
+	const [imageAlt, setImageAlt] = useState('');
+	const [imageBusy, setImageBusy] = useState(false);
+	const [imageError, setImageError] = useState<string | null>(null);
+	const [localPreviews, setLocalPreviews] = useState<ReadonlyMap<string, MarkdownResolvedImage>>(() => new Map());
 
+	const fileInputRef = useRef<HTMLInputElement | null>(null);
 	const onChangeRef = useRef(onChange);
 	onChangeRef.current = onChange;
+	const onUploadImageRef = useRef(onUploadImage);
+	onUploadImageRef.current = onUploadImage;
+	const uploadFileHandlerRef = useRef<((files: File[], pos?: number) => void) | null>(null);
 
 	const lastEmittedRef = useRef<string>(value);
 
@@ -202,6 +256,7 @@ export function TipTapMarkdownEditor({
 					strike: false,
 					link: linkConfig,
 				}),
+				...(resolvedAllowImages ? [StorageImageExtension] : []),
 				Placeholder.configure({ placeholder: resolvedPlaceholder }),
 				Markdown.configure({ markedOptions: { gfm: true, breaks: true } }),
 			];
@@ -217,10 +272,11 @@ export function TipTapMarkdownEditor({
 			TableKit.configure({
 				table: { resizable: false },
 			}),
+			...(resolvedAllowImages ? [StorageImageExtension] : []),
 			Placeholder.configure({ placeholder: resolvedPlaceholder }),
 			Markdown.configure({ markedOptions: { gfm: true, breaks: true } }),
 		];
-	}, [isCompact, resolvedPlaceholder]);
+	}, [isCompact, resolvedAllowImages, resolvedPlaceholder]);
 
 	const editor = useEditor({
 		extensions,
@@ -240,6 +296,23 @@ export function TipTapMarkdownEditor({
 				...(readOnly ? { 'aria-readonly': 'true' } : {}),
 				class: cx('w-full px-3 py-2', isCompact ? 'min-h-[2.625rem]' : 'min-h-[11.25rem]'),
 				style: `min-height: ${resolvedMinHeight}px;`,
+			},
+			handleDrop: (view, event) => {
+				if (!resolvedAllowImages || !editable || !onUploadImageRef.current) return false;
+				const files = Array.from(event.dataTransfer?.files ?? []).filter((f) => f.type.startsWith('image/'));
+				if (files.length === 0) return false;
+				event.preventDefault();
+				const dropPos = view.posAtCoords({ left: event.clientX, top: event.clientY })?.pos;
+				uploadFileHandlerRef.current?.(files, dropPos);
+				return true;
+			},
+			handlePaste: (_view, event) => {
+				if (!resolvedAllowImages || !editable || !onUploadImageRef.current) return false;
+				const files = Array.from(event.clipboardData?.files ?? []).filter((f) => f.type.startsWith('image/'));
+				if (files.length === 0) return false;
+				event.preventDefault();
+				uploadFileHandlerRef.current?.(files);
+				return true;
 			},
 		},
 		onUpdate: ({ editor: instance }) => {
@@ -358,8 +431,144 @@ export function TipTapMarkdownEditor({
 		if (!editor || !editable || sourceMode) return;
 		const existing = editor.getAttributes('link').href;
 		setLinkUrl(typeof existing === 'string' ? existing : '');
+		setImageBarOpen(false);
 		setLinkEditorOpen(true);
 	}, [editor, editable, sourceMode]);
+
+	const insertImageSelection = useCallback(
+		(selection: MarkdownImageSelection, pos?: number) => {
+			if (!editor || !editable) return;
+			const src = resolveImageSelectionUri(selection);
+			if (!src) {
+				setImageError('Enter a valid storage://<file-id> URI or image URL.');
+				return;
+			}
+			const fileId = parseStorageImageUri(src);
+			if (fileId && selection.resolved) {
+				setLocalPreviews((prev) => {
+					const next = new Map(prev);
+					next.set(fileId, selection.resolved!);
+					return next;
+				});
+			}
+			const alt = selection.alt?.trim() || imageAlt.trim() || undefined;
+			const attrs = {
+				src,
+				...(alt ? { alt } : {}),
+				...(selection.title ? { title: selection.title } : {}),
+			};
+			if (typeof pos === 'number') {
+				const clamped = Math.max(0, Math.min(pos, editor.state.doc.content.size));
+				editor.chain().focus().insertContentAt(clamped, { type: 'image', attrs }).run();
+			} else {
+				editor.chain().focus().setStorageImage(attrs).run();
+			}
+			setImageBarOpen(false);
+			setImageUri('');
+			setImageAlt('');
+			setImageError(null);
+		},
+		[editor, editable, imageAlt],
+	);
+
+	const openImageBar = useCallback(() => {
+		if (!editor || !editable || sourceMode || !resolvedAllowImages) return;
+		setLinkEditorOpen(false);
+		setImageError(null);
+		setImageBarOpen((open) => !open);
+	}, [editor, editable, sourceMode, resolvedAllowImages]);
+
+	const applyImageUri = useCallback(() => {
+		const trimmed = imageUri.trim();
+		if (!trimmed) {
+			setImageError('Enter a storage://<file-id> URI or image URL.');
+			return;
+		}
+		const validSrc = isStorageImageUri(trimmed) ? trimmed : safeImageUrl(trimmed);
+		if (!validSrc) {
+			setImageError('Enter a valid storage://<file-id> URI or https:// image URL.');
+			return;
+		}
+		insertImageSelection({
+			src: validSrc,
+			alt: imageAlt.trim() || undefined,
+		});
+	}, [imageUri, imageAlt, insertImageSelection]);
+
+	const handleChooseImage = useCallback(async () => {
+		if (!onChooseImage || !editable || imageBusy) return;
+		setImageBusy(true);
+		setImageError(null);
+		try {
+			const selection = await onChooseImage({ accept: 'image/*' });
+			if (selection) {
+				insertImageSelection(selection);
+			}
+		} catch (error) {
+			setImageError(error instanceof Error ? error.message : 'Could not select image.');
+		} finally {
+			setImageBusy(false);
+		}
+	}, [onChooseImage, editable, imageBusy, insertImageSelection]);
+
+	const handleUploadImageFiles = useCallback(
+		async (files: File[], pos?: number) => {
+			const upload = onUploadImageRef.current;
+			if (!upload || !editable || files.length === 0) return;
+			setImageBusy(true);
+			setImageError(null);
+			try {
+				let insertPos = pos;
+				for (const file of files) {
+					const selection = await upload(file);
+					insertImageSelection(
+						{
+							...selection,
+							alt: selection.alt ?? file.name.replace(/\.[^.]+$/, ''),
+						},
+						insertPos,
+					);
+					if (typeof insertPos === 'number' && editor && !editor.isDestroyed) {
+						insertPos = editor.state.selection.to;
+					}
+				}
+			} catch (error) {
+				setImageError(error instanceof Error ? error.message : 'Image upload failed.');
+				setImageBarOpen(true);
+			} finally {
+				setImageBusy(false);
+			}
+		},
+		[editable, editor, insertImageSelection],
+	);
+	const handleUploadImageFile = useCallback(
+		(file: File) => handleUploadImageFiles([file]),
+		[handleUploadImageFiles],
+	);
+	uploadFileHandlerRef.current = (files: File[], pos?: number) => {
+		void handleUploadImageFiles(files, pos);
+	};
+
+	const handleFileInputChange = useCallback(
+		(event: ChangeEvent<HTMLInputElement>) => {
+			const file = event.target.files?.[0];
+			event.target.value = '';
+			if (file) {
+				void handleUploadImageFile(file);
+			}
+		},
+		[handleUploadImageFile],
+	);
+
+	const imageContextValue = useMemo(
+		() => ({
+			resolveImage,
+			imageMetadata,
+			localPreviews,
+			imageSizes,
+		}),
+		[resolveImage, imageMetadata, localPreviews, imageSizes],
+	);
 
 	const applyLink = useCallback(() => {
 		if (!editor || !editable) return;
@@ -389,6 +598,7 @@ export function TipTapMarkdownEditor({
 			const md = normalizeMarkdownOutput(editor.getMarkdown(), editor.isEmpty);
 			setSourceDraft(md);
 			setLinkEditorOpen(false);
+			setImageBarOpen(false);
 			setSourceMode(true);
 		} else {
 			lastEmittedRef.current = sourceDraft;
@@ -575,6 +785,15 @@ export function TipTapMarkdownEditor({
 									onClick={removeLink}
 								/>
 							)}
+							{resolvedAllowImages && (
+								<ToolbarIconButton
+									icon={ImagePlus}
+									label="Insert image"
+									active={imageBarOpen}
+									disabled={controlsDisabled}
+									onClick={openImageBar}
+								/>
+							)}
 							<ToolbarIconButton
 								icon={TableIcon}
 								label="Insert table"
@@ -687,6 +906,112 @@ export function TipTapMarkdownEditor({
 				</div>
 			)}
 
+			{resolvedAllowImages && imageBarOpen && !sourceMode && (
+				<div
+					data-slot="markdown-image-bar"
+					className="space-y-2 border-b border-border bg-muted/25 px-2.5 py-2"
+				>
+					<div className="flex flex-wrap items-center gap-1.5">
+						{onChooseImage && (
+							<button
+								type="button"
+								disabled={imageBusy}
+								onClick={() => void handleChooseImage()}
+								className="inline-flex h-7 items-center gap-1.5 rounded-md border border-border bg-background px-2.5 text-xs font-medium text-foreground transition-colors hover:bg-accent disabled:pointer-events-none disabled:opacity-40"
+							>
+								<FolderOpen className="h-3.5 w-3.5" />
+								<span>Choose from Files</span>
+							</button>
+						)}
+						{onUploadImage && (
+							<>
+								<input
+									ref={fileInputRef}
+									type="file"
+									accept="image/*"
+									aria-label="Upload image file"
+									onChange={handleFileInputChange}
+									className="hidden"
+								/>
+								<button
+									type="button"
+									disabled={imageBusy}
+									onClick={() => fileInputRef.current?.click()}
+									className="inline-flex h-7 items-center gap-1.5 rounded-md border border-border bg-background px-2.5 text-xs font-medium text-foreground transition-colors hover:bg-accent disabled:pointer-events-none disabled:opacity-40"
+								>
+									{imageBusy ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Upload className="h-3.5 w-3.5" />}
+									<span>{imageBusy ? 'Uploading…' : 'Upload image'}</span>
+								</button>
+							</>
+						)}
+					</div>
+					<div className="flex flex-wrap items-center gap-1.5">
+						<input
+							type="text"
+							aria-label="Image URI or URL"
+							value={imageUri}
+							disabled={imageBusy}
+							onChange={(event) => {
+								setImageUri(event.target.value);
+								if (imageError) setImageError(null);
+							}}
+							onKeyDown={(event) => {
+								if (event.key === 'Enter') {
+									event.preventDefault();
+									applyImageUri();
+								} else if (event.key === 'Escape') {
+									event.preventDefault();
+									setImageBarOpen(false);
+								}
+							}}
+							placeholder="storage://<file-id> or https://..."
+							className="h-7 min-w-[12rem] flex-1 rounded-md border border-input bg-background px-2 font-mono text-xs text-foreground placeholder:text-muted-foreground/70 focus:border-ring focus:outline-none"
+						/>
+						<input
+							type="text"
+							aria-label="Image alt text"
+							value={imageAlt}
+							disabled={imageBusy}
+							onChange={(event) => setImageAlt(event.target.value)}
+							onKeyDown={(event) => {
+								if (event.key === 'Enter') {
+									event.preventDefault();
+									applyImageUri();
+								} else if (event.key === 'Escape') {
+									event.preventDefault();
+									setImageBarOpen(false);
+								}
+							}}
+							placeholder="Alt text (optional)"
+							className="h-7 w-40 rounded-md border border-input bg-background px-2 text-xs text-foreground placeholder:text-muted-foreground/70 focus:border-ring focus:outline-none"
+						/>
+						<button
+							type="button"
+							disabled={imageBusy}
+							onClick={applyImageUri}
+							className="inline-flex h-7 items-center rounded-md bg-foreground px-2.5 text-xs font-medium text-background transition-opacity hover:opacity-90 disabled:pointer-events-none disabled:opacity-40"
+						>
+							Insert
+						</button>
+						<button
+							type="button"
+							onClick={() => {
+								setImageBarOpen(false);
+								setImageError(null);
+							}}
+							className="inline-flex h-7 items-center rounded-md px-2 text-xs text-muted-foreground hover:bg-accent hover:text-foreground"
+						>
+							Cancel
+						</button>
+					</div>
+					{imageError && (
+						<p role="alert" className="text-xs text-destructive">
+							{imageError}
+						</p>
+					)}
+				</div>
+			)}
+
 			{!isCompact && state.table && !sourceMode && editable && (
 				<div
 					data-slot="markdown-table-bar"
@@ -735,9 +1060,11 @@ export function TipTapMarkdownEditor({
 					className="block w-full resize-y border-0 bg-transparent px-3 py-2 font-mono text-xs leading-relaxed text-foreground placeholder:text-muted-foreground/70 outline-none disabled:cursor-not-allowed"
 				/>
 			) : (
-				<div className={PROSE_CLASSES}>
-					<EditorContent editor={editor} />
-				</div>
+				<StorageImageContext.Provider value={imageContextValue}>
+					<div className={PROSE_CLASSES}>
+						<EditorContent editor={editor} />
+					</div>
+				</StorageImageContext.Provider>
 			)}
 		</div>
 	);
