@@ -129,7 +129,8 @@ export function isFileDropCompatible(
 		return true;
 	}
 	const mimeTypes = drag?.kind === 'external-files' ? drag.mimeTypes : extractTransferMimeTypes(transfer);
-	if (model.kind === 'image' && mimeTypes.length > 0 && mimeTypes.some((mime) => mime && !mime.startsWith('image/'))) {
+	const relevantMimes = model.multiple ? mimeTypes : mimeTypes.slice(0, 1);
+	if (model.kind === 'image' && relevantMimes.length > 0 && relevantMimes.some((mime) => mime && !mime.startsWith('image/'))) {
 		return false;
 	}
 	return true;
