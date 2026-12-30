@@ -4,7 +4,6 @@
  * open extension nodes.
  */
 import {
-	createDocumentSchema,
 	dataSourceSchema,
 	documentMetadataSchema,
 	nodeBindingsSchema,
@@ -435,24 +434,15 @@ export const uiDocumentMetadataSchema = documentMetadataSchema.extend({
 	theme: partialFormThemeSchema.optional(),
 });
 
-const baseDocumentSchema = createDocumentSchema<UIDocument, UINode>({
-	kind: UI_DOCUMENT_KIND,
-	nodeSchema: uiNodeSchema,
-});
-
-export const uiDocumentSchema: z.ZodType<UIDocument> = baseDocumentSchema.superRefine((doc, ctx) => {
-	if (doc.meta && 'theme' in doc.meta && doc.meta.theme !== undefined) {
-		const result = partialFormThemeSchema.safeParse(doc.meta.theme);
-		if (!result.success) {
-			for (const issue of result.error.issues) {
-				ctx.addIssue({
-					...issue,
-					path: ['meta', 'theme', ...issue.path],
-				});
-			}
-		}
-	}
-});
+export const uiDocumentSchema: z.ZodType<UIDocument> = z.object({
+	formatVersion: z.literal(UI_DOCUMENT_KIND.formatVersion),
+	type: z.literal(UI_DOCUMENT_KIND.documentType),
+	id: z.string().min(1),
+	meta: uiDocumentMetadataSchema.optional(),
+	registries: z.array(uiRegistrySourceSchema).optional(),
+	dataSources: z.array(uiDataSourceSchema).optional(),
+	page: uiNodeSchema,
+}) as unknown as z.ZodType<UIDocument>;
 
 /** Throws a `ZodError` describing every problem in the document. */
 export function parseDocument(value: unknown): UIDocument {
