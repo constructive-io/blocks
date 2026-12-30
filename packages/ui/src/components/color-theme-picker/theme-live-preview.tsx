@@ -298,6 +298,9 @@ export function ThemeLivePreview({
 								type="text"
 								aria-label="Preview full name"
 								placeholder="Enter your name"
+								onKeyDown={(event) => {
+									if (event.key === 'Enter') event.preventDefault();
+								}}
 								style={{ fontSize: scale.body, borderRadius: controlRadius }}
 								className={inputClass}
 							/>
@@ -314,6 +317,9 @@ export function ThemeLivePreview({
 								type="email"
 								aria-label="Preview work email"
 								placeholder="name@company.com"
+								onKeyDown={(event) => {
+									if (event.key === 'Enter') event.preventDefault();
+								}}
 								style={{ fontSize: scale.body, borderRadius: controlRadius }}
 								className={inputClass}
 							/>
