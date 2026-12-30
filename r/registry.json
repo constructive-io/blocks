@@ -3117,18 +3117,20 @@
       "name": "color-theme-picker",
       "type": "registry:ui",
       "title": "Color Theme Picker",
-      "description": "Theme preset cards with a live preview of surface, border, primary, accent, and radius, plus overrides for each, producing named theme tokens.",
+      "description": "Live form theme picker with style presets (Classic, Borderless, Muted, Outline, Raised, Soft, Monochrome), colors, typography, header controls, and a live form preview on canonical blocks-schema semantic tokens.",
       "categories": [
         "form"
       ],
       "docs": "Import: `import { ColorThemePickerField } from '@/components/ui/color-theme-picker'`",
       "dependencies": [
+        "blocks-schema",
         "lucide-react"
       ],
       "registryDependencies": [
         "@constructive/cn",
         "@constructive/color-fields",
         "@constructive/form-fields",
+        "@constructive/input",
         "@constructive/use-controllable-state",
         "@constructive/constructive-theme"
       ],
@@ -3137,6 +3139,11 @@
           "path": "registry/constructive/ui/color-theme-picker/form-theme.ts",
           "type": "registry:ui",
           "target": "@ui/color-theme-picker/form-theme.ts"
+        },
+        {
+          "path": "registry/constructive/ui/color-theme-picker/theme-live-preview.tsx",
+          "type": "registry:ui",
+          "target": "@ui/color-theme-picker/theme-live-preview.tsx"
         },
         {
           "path": "registry/constructive/ui/color-theme-picker/color-theme-picker-field.tsx",
