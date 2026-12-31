@@ -3,6 +3,14 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+## [0.25.3](https://github.com/constructive-io/blocks/compare/@constructive-io/sheets@0.25.2...@constructive-io/sheets@0.25.3) (2026-12-31)
+
+**Note:** Version bump only for package @constructive-io/sheets
+
+
+
+
+
 ## [0.25.2](https://github.com/constructive-io/blocks/compare/@constructive-io/sheets@0.25.1...@constructive-io/sheets@0.25.2) (2026-12-31)
 
 **Note:** Version bump only for package @constructive-io/sheets

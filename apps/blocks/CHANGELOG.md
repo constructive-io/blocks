@@ -3,6 +3,17 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+## [0.16.1](https://github.com/constructive-io/blocks/compare/blocks@0.16.0...blocks@0.16.1) (2026-12-31)
+
+
+### Bug Fixes
+
+* **storage:** retry upload URL issuance while bucket reconciles ([#213](https://github.com/constructive-io/blocks/issues/213)) ([9a886fa](https://github.com/constructive-io/blocks/commit/9a886fab885973dc896aa3b505593d501b8ef202))
+
+
+
+
+
 # [0.16.0](https://github.com/constructive-io/blocks/compare/blocks@0.15.0...blocks@0.16.0) (2026-12-31)
 
 
