@@ -401,6 +401,13 @@ export function FormBuilderStudio({
 					currentActiveCommit && commitToPublish && currentActiveCommit !== commitToPublish,
 				);
 
+				if (hasNewerPublishedCommit && !isDirty && pageId) {
+					const latestPage = await pageAdapter.loadFormPage({ id: pageId });
+					if (latestPage && latestPage.commitId && latestPage.commitId !== commitToPublish) {
+						throw new Error('This form was updated elsewhere. Reload before publishing.');
+					}
+				}
+
 				if (!commitToPublish || isDirty || hasNewerPublishedCommit) {
 					const saveEditRev = editRevisionRef.current;
 					const saveSlugRev = slugRevisionRef.current;

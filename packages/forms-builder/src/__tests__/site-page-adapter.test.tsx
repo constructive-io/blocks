@@ -485,6 +485,52 @@ describe('FormBuilderStudio site-page save, publish, and share wiring', () => {
 		expect(screen.getByText('Published')).toBeTruthy();
 	});
 
+	it('refuses to overwrite when another tab already updated and published the same form', async () => {
+		const fake = createFakeSdkClient();
+		const adapter = createSitePageFormAdapter({
+			client: fake.client,
+			databaseId: 'db-1',
+			siteId: 'site-1',
+			siteOrigin: 'https://acme.example.com',
+		});
+
+		const initial = await adapter.saveFormPage({
+			slug: 'shared-form',
+			content: toFormPageContent(makeSampleFormDoc('Version 1', 'shared_form')),
+		});
+		await adapter.publishFormPage({
+			pageId: initial.id,
+			slug: 'shared-form',
+			commitId: initial.commitId!,
+		});
+
+		render(<FormBuilderStudio initialPageSlug="shared-form" pageAdapter={adapter} />);
+
+		await waitFor(() => {
+			expect(screen.getAllByText('Version 1').length).toBeGreaterThanOrEqual(1);
+		});
+
+		const updatedByOtherTab = await adapter.saveFormPage({
+			id: initial.id,
+			slug: 'shared-form',
+			content: toFormPageContent(makeSampleFormDoc('Version 2', 'shared_form')),
+		});
+		await adapter.publishFormPage({
+			pageId: updatedByOtherTab.id,
+			slug: 'shared-form',
+			commitId: updatedByOtherTab.commitId!,
+		});
+
+		fireEvent.click(screen.getByRole('button', { name: /^Publish$/i }));
+
+		await waitFor(() => {
+			expect(screen.getByRole('alert').textContent).toContain('updated elsewhere');
+		});
+		expect(fake.getActiveCommitId()).toBe(updatedByOtherTab.commitId);
+		const storedContent = fake.pages[0]?.content as { title?: string };
+		expect(storedContent.title).toBe('Version 2');
+	});
+
 	it('creates a new page row instead of overwriting the previous form after choosing New form', async () => {
 		const fake = createFakeSdkClient();
 		const adapter = createSitePageFormAdapter({
