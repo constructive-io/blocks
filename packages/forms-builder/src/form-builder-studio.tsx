@@ -327,9 +327,16 @@ export function FormBuilderStudio({
 			baseTable: boundTable,
 			fieldRegistry: pluginRegistry,
 		});
+		const formNode = findFormNode(doc);
+		const explicitTableName =
+			(formNode.type === 'Form' &&
+				typeof formNode.props.name === 'string' &&
+				formNode.props.name.trim()) ||
+			(typeof doc.meta?.table === 'string' && doc.meta.table.trim()) ||
+			boundTable?.name;
 		const content = toFormPageContent(doc, {
-			tableName: table.name,
-			schemaName: table.schemaName ?? schemaName,
+			tableName: explicitTableName || table.name,
+			schemaName: boundTable?.schemaName ?? table.schemaName ?? schemaName,
 		});
 		return { table, content };
 	}, [doc, schemaName, boundTable, pluginRegistry]);

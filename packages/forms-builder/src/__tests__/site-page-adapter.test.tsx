@@ -597,10 +597,12 @@ describe('FormBuilderStudio site-page save, publish, and share wiring', () => {
 		const fake = createFakeSdkClient();
 		fake.pages.push({
 			id: 'page-non-form',
+			databaseId: 'db-1',
 			siteId: 'site-1',
 			slug: '/about',
 			commitId: 'commit-about',
 			content: { kind: 'markdown', body: '# About us' },
+			updatedAt: '2026-12-30T00:00:00.000Z',
 		});
 		const adapter = createSitePageFormAdapter({
 			client: fake.client,
@@ -624,5 +626,41 @@ describe('FormBuilderStudio site-page save, publish, and share wiring', () => {
 			kind: 'markdown',
 			body: '# About us',
 		});
+	});
+
+	it('preserves exact imported table name (e.g. _leads) in document.meta.table when saving', async () => {
+		const fake = createFakeSdkClient();
+		const adapter = createSitePageFormAdapter({
+			client: fake.client,
+			databaseId: 'db-1',
+			siteId: 'site-1',
+			siteOrigin: 'https://acme.example.com',
+		});
+
+		render(
+			<FormBuilderStudio
+				initialTable={{
+					name: '_leads',
+					schemaName: 'app_public',
+					fields: [
+						{ name: 'id', type: { gqlType: 'UUID', pgType: 'uuid' }, isPrimaryKey: true },
+						{ name: 'email', type: { gqlType: 'String', pgType: 'text' }, isNotNull: true },
+					],
+				}}
+				pageAdapter={adapter}
+			/>,
+		);
+
+		fireEvent.click(screen.getByRole('button', { name: /Save Form/i }));
+		await waitFor(() => {
+			expect(fake.spies.pageCreate).toHaveBeenCalledTimes(1);
+		});
+
+		const savedContent = fake.pages[0]?.content as {
+			document?: { meta?: Record<string, unknown> };
+		};
+		expect(savedContent.document?.meta?.table).toBe('_leads');
+		expect(savedContent.document?.meta?.kind).toBe('form');
+		expect(savedContent.document?.meta?.schema).toBe('app_public');
 	});
 });
