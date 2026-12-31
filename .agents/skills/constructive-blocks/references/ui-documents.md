@@ -22,7 +22,8 @@ invent another layout JSON.
 |---|---|
 | Validate, compose, or edit a document without React | `blocks-schema` |
 | Render a document in React | `blocks-renderer` with the `blocks-ui` registry |
-| Default form, list, or detail screen for a `_meta` table | `meta-to-blocks` |
+| Default form, list, or detail screen for a `_meta` table (and `blocksToMetaTable`) | `meta-to-blocks` |
+| Visual form builder studio and SDK site-page save/publish/share adapter | `@constructive-forms/builder` |
 | Form for a JSON Schema payload (function input, task input) | `json-schema-to-blocks` |
 | Document computed by a flow graph | `flow-to-blocks` with `@fbp/spec` |
 
@@ -35,6 +36,4 @@ invent another layout JSON.
   fallback. Add a registry entry instead of special-casing the renderer.
 - Customize a generated document with an override document keyed by node `key`,
   not by forking the generator.
-- Versioned storage for documents belongs in the `constructive-db` object
-  store (commits, refs, published pointer), not in `smart_tags`. The dashboard
-  form builder's `smart_tags.formBuilderConfig` is the legacy location.
+- Store forms as versioned site `pages` rows (`slug: "/forms/<slug>"`, `content: { kind: "block_document", title, document }` with `document.meta` carrying `{ kind: "form", table }`), publish by updating `site.activeCommitId`, and share at `<origin>/forms/<slug>`. Wire `FormBuilderStudio` via `createSitePageFormAdapter({ client: db, databaseId, siteId, siteOrigin })` using the generated Constructive SDK — never `smart_tags` or handwritten GraphQL.

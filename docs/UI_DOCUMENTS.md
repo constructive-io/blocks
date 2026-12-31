@@ -41,7 +41,8 @@ dashboard form builder stores; `UIDocument` is the name used in code.
 | [`blocks-schema`](../packages/blocks-schema) | The Constructive document format: node types (`Page`, `Form`, `FormWizard`, `FormStep`, `Row`, `Grid`, `GridColumn`, `Section`, `FieldGroup`, `CollapsibleGroup`, `RepeaterGroup`, `Tabs`, and the field inputs), Zod parsers, JSON Schema export, compose and override helpers. No React. |
 | [`blocks-renderer`](../packages/blocks-renderer) | React adapter: walks a document, resolves each node type in a registry, handles bindings and form state, and shows a visible fallback for unknown types. |
 | [`blocks-ui`](../packages/blocks-ui) | The default registry: every document node type mapped to an `@constructive-io/ui` component. |
-| [`meta-to-blocks`](../packages/meta-to-blocks) | Generates form, list, and detail documents from a `_meta` table. |
+| [`meta-to-blocks`](../packages/meta-to-blocks) | Generates form, list, and detail documents from a `_meta` table, and infers `_meta` tables/columns from a form document (`blocksToMetaTable`, `blocksToMetaColumns`). |
+| [`@constructive-forms/builder`](../packages/forms-builder) | Form-first visual Form Builder studio (`FormBuilderStudio`) plus the Constructive SDK site-page adapter (`createSitePageFormAdapter`) for saving, publishing, and sharing forms as versioned site `pages`. |
 | [`json-schema-to-blocks`](../packages/json-schema-to-blocks) | Generates a form document from a JSON Schema. |
 | [`flow-to-blocks`](../packages/flow-to-blocks) | Evaluates a flow-based-programming graph (`@fbp/spec`) into a document. |
 
@@ -330,27 +331,33 @@ multi-step flows rendered inside the same `DocumentRenderer` form state:
 }
 ```
 
+## Storing, publishing, and sharing forms as site pages
+
+A hosted form is a versioned site page — no separate forms table or content kind:
+
+- **Row shape (`pages`):** `(database_id, site_id, slug, content)` where `slug` is `/forms/<slug>` and `content` is `{ kind: "block_document", title, document }`.
+- **Table link:** stored inside `document.meta` as `{ kind: "form", table, schema? }` (matching `meta-to-blocks`), so the form layout and its backing table version together in the site's merkle store.
+- **Publish:** writing a `pages` row creates a merkle `commitId`; publishing sets `site.activeCommitId = commitId` via the generated Constructive SDK (`db.site.update`).
+- **Share URL:** `<site-origin>/forms/<slug>`.
+- **SDK wiring:** `FormBuilderStudio` stays pure and host-agnostic by default. Pass `pageAdapter={createSitePageFormAdapter({ client: db, databaseId, siteId, siteOrigin })}` from `@constructive-forms/builder` to wire Save, Publish, initial load, and Copy Link directly to the generated Constructive ORM client (`db.page`, `db.site`, `db.query.pagePublished`) with no handwritten GraphQL.
+
 ## Related code outside this repository
 
 - **Flow spec and runtime:** the `@fbp/*` packages in `constructive-io/fbp`.
   UI document actions call flows; `flow-to-blocks` uses the same evaluator.
-- **Versioned storage:** `constructive-db` stores JSON trees in its
+- **Versioned storage and runtime:** `constructive-db` stores JSON trees in its
   content-addressed object store (`pgpm-modules/object-store`,
   `pgpm-modules/object-tree`; see `docs/architecture/object-store-and-transactor.md`
-  and the `merkle-versioned-head` skill there). Flow graphs and site pages are
-  already stored this way, with commits and a published pointer.
-- **Form builder:** the drag-and-drop form builder currently lives in
-  `constructive-io/dashboard` (`apps/admin/src/components/form-builder`,
-  `apps/admin/src/lib/form-builder`). It edits a `UISchema` document and saves
-  it in the table's `smart_tags` under `formBuilderConfig`. `blocks-schema` was
-  extracted from it.
+  and the `merkle-versioned-head` skill there). Site `pages` (`content.kind = "block_document"`)
+  and Mantra (`mantra:render_page` / `mantra:form`) serve published commits pointed to by
+  `site.activeCommitId`.
 
 ## Status
 
 - Shipped: the spec and renderer packages above, the form-first Form Builder
   studio (`@constructive-forms/builder` plus `blocksToMetaTable` in
-  `meta-to-blocks`), and versioned page storage in `constructive-db`.
-- Not done: moving table forms from `smart_tags` into versioned documents.
+  `meta-to-blocks`), SDK-backed site-page save/publish/share wiring
+  (`createSitePageFormAdapter`), and versioned page storage in `constructive-db`.
 
 When you design anything that stores or renders a form, a record layout, or a
 generated screen, start from this format instead of inventing a new one.

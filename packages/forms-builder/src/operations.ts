@@ -72,7 +72,7 @@ export function createEmptyFormDocument(options?: {
 		},
 		{
 			id: options?.id ?? `${tableName}-form`,
-			meta: { title, source: 'form-builder' },
+			meta: { title, source: 'form-builder', table: tableName, kind: 'form' },
 		},
 	);
 }
@@ -508,6 +508,7 @@ export function updateFormMetadata(
 		if (patch.tableName !== undefined) {
 			form.props = { ...form.props, name: patch.tableName };
 			next.id = `${slugifyIdentifier(patch.tableName, 'form')}-form`;
+			next.meta = { ...(next.meta ?? {}), table: patch.tableName, kind: 'form' };
 		}
 		if (patch.submitLabel !== undefined) {
 			form.props = { ...form.props, submitLabel: patch.submitLabel };
