@@ -36,6 +36,12 @@ export type FileFieldStorage = {
 	/** `onProgress` takes the share sent so far, from 0 to 1; without calls the form shows an upload with no percent. */
 	upload?: (file: File, context: { values: ResourceRow; record: ResourceRow | null; signal: AbortSignal; onProgress(fraction: number): void }) => Promise<FileProjection>;
 	resolveUrl: (file: FileProjection, context: { row: ResourceRow; signal: AbortSignal }) => Promise<string | null>;
+	/**
+	 * The row key that lists an image's rendered sizes, `{ width, height, url }[]` from smallest to largest.
+	 * The file must carry its own `width`, `height` and `mime`. Without any of these but `mime`, images load their original;
+	 * without `mime`, a GIF can show as a still.
+	 */
+	versionsField?: string;
 };
 
 export type ResourceField = {

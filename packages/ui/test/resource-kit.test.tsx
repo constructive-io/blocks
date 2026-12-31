@@ -471,6 +471,63 @@ describe('Resource Kit', () => {
 		expect(uploadPhoto).toHaveBeenCalledTimes(1);
 	});
 
+	it('loads the smallest rendered size that fills each view, and the original when none does', async () => {
+		const { resources } = workspace();
+		const size = (name: string, width: number, height: number) => ({ width, height, url: `https://storage.example/${name}.webp` });
+		// The storage worker crops the thumbnail square and keeps the photo's shape in the rest.
+		const photo = { id: 'photo-id', key: 'originals/portrait.jpg', filename: 'portrait.jpg', width: 4032, height: 3024 };
+		const photoVersions = [size('thumbnail', 160, 160), size('small', 320, 240), size('medium', 640, 480), size('large', 1280, 960)];
+		const resolveUrl = vi.fn(async (file: { id: string }) => `https://storage.example/original-${file.id}.jpg`);
+		const replacement = { id: 'new-id', key: 'originals/new.jpg', filename: 'new.jpg' };
+		const rows = [
+			{ id: 't1', title: 'Rendered', photo, photoVersions },
+			{ id: 't2', title: 'Too small to render', photo: { ...photo, id: 'icon-id', filename: 'icon.png', width: 100, height: 100 }, photoVersions: [] },
+			// Its rendered sizes hold only the first frame.
+			{ id: 't3', title: 'Animated', photo: { ...photo, id: 'gif-id', filename: 'wave.gif', mime: 'image/gif' }, photoVersions },
+		];
+		const configured = resources.map((resource) => resource.name === 'tasks' ? {
+			...resource,
+			columns: ['title', 'photo'],
+			detailFields: ['title', 'photo'],
+			formFields: ['title', 'photo'],
+			fields: {
+				...resource.fields,
+				photo: { name: 'photo', label: 'Photo', input: 'image' as const, file: { versionsField: 'photoVersions', upload: async () => replacement, resolveUrl } },
+			},
+			source: createMemorySource(rows),
+		} : resource);
+		const shown = () => [...document.querySelectorAll('img')].map((image) => image.getAttribute('src'));
+		const show = async (view: React.ReactElement) => {
+			await act(async () => root?.unmount());
+			container?.remove();
+			await render(view, configured);
+			await settle();
+		};
+
+		await show(<ResourcePage resource="tasks" />);
+		expect(shown()).toEqual(['https://storage.example/small.webp', 'https://storage.example/original-icon-id.jpg', 'https://storage.example/original-gif-id.jpg']);
+		expect(resolveUrl.mock.calls.map(([file]) => file.id)).toEqual(['icon-id', 'gif-id']);
+
+		await show(<RecordDetail resource="tasks" id="t1" />);
+		expect(shown()).toEqual(['https://storage.example/medium.webp']);
+		vi.stubGlobal('devicePixelRatio', 2);
+		await show(<RecordDetail resource="tasks" id="t1" />);
+		expect(shown()).toEqual(['https://storage.example/large.webp']);
+		await act(async () => document.querySelector('img')!.dispatchEvent(new Event('error')));
+		await settle();
+		expect(shown()).toEqual(['https://storage.example/original-photo-id.jpg']);
+
+		await show(<EntityFormSheet resource="tasks" record={rows[0]!} open onOpenChange={() => {}} />);
+		expect(shown()).toEqual(['https://storage.example/thumbnail.webp']);
+		const input = field('Photo');
+		await act(async () => {
+			Object.defineProperty(input, 'files', { configurable: true, value: [new File(['image'], 'new.jpg', { type: 'image/jpeg' })] });
+			input.dispatchEvent(new Event('change', { bubbles: true }));
+		});
+		await settle();
+		expect(shown()).toEqual(['https://storage.example/original-new-id.jpg']);
+	});
+
 	it('shows an upload’s progress and cancels it, keeping the stored file', async () => {
 		const { resources } = workspace();
 		const stored = { id: 'old-id', key: 'docs/old.pdf', filename: 'old.pdf' };

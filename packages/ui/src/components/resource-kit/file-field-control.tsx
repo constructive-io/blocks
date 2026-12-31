@@ -8,7 +8,7 @@ import { Button } from '../button';
 import { Progress } from '../progress';
 import { MiddleTruncate } from '../workspace-kit/middle-truncate';
 import { fileLabel, fileProjection } from './fields';
-import { useFileUrl } from './field-value';
+import { useImageUrl } from './field-value';
 import type { FormValue } from './form-values';
 import type { ResourceField, ResourceRow } from './types';
 
@@ -52,9 +52,9 @@ function usePicked() {
 	return [picked, pick] as const;
 }
 
-function Thumbnail({ image, url }: { image: boolean; url: string | null }) {
+function Thumbnail({ image, url, onError }: { image: boolean; url: string | null; onError?: () => void }) {
 	if (image && url) {
-		return <img src={url} alt="" className={cn(TILE, 'object-cover outline -outline-offset-1 outline-black/10 dark:outline-white/10')} />;
+		return <img src={url} alt="" onError={onError} className={cn(TILE, 'object-cover outline -outline-offset-1 outline-black/10 dark:outline-white/10')} />;
 	}
 	return (
 		<span aria-hidden="true" className={cn(TILE, 'bg-card text-muted-foreground shadow-card')}>
@@ -84,7 +84,8 @@ export function FileFieldControl({ field, value, onChange, id, invalid, describe
 	const image = field.input === 'image';
 	const [picked, pick] = usePicked();
 	const stored = fileProjection(value);
-	const storedUrl = useFileUrl(field, stored, row);
+	// The tile is 40px square and crops the image.
+	const { url: storedUrl, onError: onStoredError } = useImageUrl(field, stored, row, 40, true);
 	const canChoose = Boolean(upload) && !disabled && !upload?.pending;
 	const canRemove = !disabled && !field.required && !upload?.pending;
 	const errorId = `${id}-upload-error`;
@@ -197,7 +198,7 @@ export function FileFieldControl({ field, value, onChange, id, invalid, describe
 		return (
 			<div ref={rootRef} className="flex flex-col gap-1.5" {...drop}>
 				<div className={cn(ROW, dragging && 'bg-primary/[0.06] ring-1 ring-primary/40')}>
-					<Thumbnail image={image} url={storedUrl ?? picked?.url ?? null} />
+					<Thumbnail image={image} url={storedUrl ?? picked?.url ?? null} onError={onStoredError} />
 					<MiddleTruncate text={name} className="min-w-0 flex-1 text-[0.8125rem] font-medium" />
 					{canChoose || canRemove ? (
 						<span className="flex shrink-0 gap-1">
