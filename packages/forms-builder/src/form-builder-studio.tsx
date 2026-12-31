@@ -370,8 +370,14 @@ export function FormBuilderStudio({
 				let commitToPublish = savedCommitId;
 				let currentPageId = pageId;
 				let currentSlug = effectiveSlug;
+				const currentActiveCommit = pageAdapter.getActiveCommitId
+					? await pageAdapter.getActiveCommitId()
+					: publishedCommitId;
+				const hasNewerPublishedCommit = Boolean(
+					currentActiveCommit && commitToPublish && currentActiveCommit !== commitToPublish,
+				);
 
-				if (!commitToPublish || isDirty) {
+				if (!commitToPublish || isDirty || hasNewerPublishedCommit) {
 					record = await pageAdapter.saveFormPage({
 						id: pageId,
 						slug: effectiveSlug,
@@ -434,6 +440,7 @@ export function FormBuilderStudio({
 		buildCurrentSavePayload,
 		pageAdapter,
 		savedCommitId,
+		publishedCommitId,
 		pageId,
 		effectiveSlug,
 		effectivePageSlug,

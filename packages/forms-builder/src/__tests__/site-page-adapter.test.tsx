@@ -445,4 +445,43 @@ describe('FormBuilderStudio site-page save, publish, and share wiring', () => {
 		expect(fake.spies.siteUpdate).toHaveBeenCalledTimes(1);
 		expect(screen.getByText('Draft')).toBeTruthy();
 	});
+
+	it('saves a fresh commit before publishing if another page published a newer site commit', async () => {
+		const fake = createFakeSdkClient();
+		const adapter = createSitePageFormAdapter({
+			client: fake.client,
+			databaseId: 'db-1',
+			siteId: 'site-1',
+			siteOrigin: 'https://acme.example.com',
+		});
+
+		const savedA = await adapter.saveFormPage({
+			slug: 'form-a',
+			content: toFormPageContent(makeSampleFormDoc('Form A', 'form_a')),
+		});
+		const savedB = await adapter.saveFormPage({
+			slug: 'form-b',
+			content: toFormPageContent(makeSampleFormDoc('Form B', 'form_b')),
+		});
+		await adapter.publishFormPage({
+			pageId: savedB.id,
+			slug: 'form-b',
+			commitId: savedB.commitId!,
+		});
+
+		render(<FormBuilderStudio initialPageSlug="form-a" pageAdapter={adapter} />);
+
+		await waitFor(() => {
+			expect(screen.getAllByText('Form A').length).toBeGreaterThanOrEqual(1);
+		});
+
+		fireEvent.click(screen.getByRole('button', { name: /^Publish$/i }));
+
+		await waitFor(() => {
+			expect(fake.spies.pageUpdate).toHaveBeenCalledTimes(1);
+			expect(fake.getActiveCommitId()).not.toBe(savedB.commitId);
+		});
+		expect(fake.getActiveCommitId()).not.toBe(savedA.commitId);
+		expect(screen.getByText('Published')).toBeTruthy();
+	});
 });
