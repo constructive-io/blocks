@@ -322,7 +322,7 @@ export function FormBuilderStudio({
 	);
 
 	const buildCurrentSavePayload = useCallback(() => {
-		const table = blocksToMetaTable(doc, {
+		const inferredTable = blocksToMetaTable(doc, {
 			schemaName,
 			baseTable: boundTable,
 			fieldRegistry: pluginRegistry,
@@ -334,9 +334,17 @@ export function FormBuilderStudio({
 				formNode.props.name.trim()) ||
 			(typeof doc.meta?.table === 'string' && doc.meta.table.trim()) ||
 			boundTable?.name;
+		const resolvedTableName = explicitTableName || inferredTable.name;
+		const resolvedSchemaName =
+			boundTable?.schemaName ?? schemaName ?? inferredTable.schemaName ?? undefined;
+		const table: MetaTable = {
+			...inferredTable,
+			name: resolvedTableName,
+			...(resolvedSchemaName ? { schemaName: resolvedSchemaName } : {}),
+		};
 		const content = toFormPageContent(doc, {
-			tableName: explicitTableName || table.name,
-			schemaName: boundTable?.schemaName ?? table.schemaName ?? schemaName,
+			tableName: resolvedTableName,
+			schemaName: resolvedSchemaName,
 		});
 		return { table, content };
 	}, [doc, schemaName, boundTable, pluginRegistry]);

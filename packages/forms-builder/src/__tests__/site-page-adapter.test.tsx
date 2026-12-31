@@ -674,7 +674,7 @@ describe('FormBuilderStudio site-page save, publish, and share wiring', () => {
 		});
 	});
 
-	it('preserves exact imported table name (e.g. _leads) in document.meta.table when saving', async () => {
+	it('preserves exact imported table name (e.g. _leads) in document.meta.table and companion table when saving', async () => {
 		const fake = createFakeSdkClient();
 		const adapter = createSitePageFormAdapter({
 			client: fake.client,
@@ -682,6 +682,7 @@ describe('FormBuilderStudio site-page save, publish, and share wiring', () => {
 			siteId: 'site-1',
 			siteOrigin: 'https://acme.example.com',
 		});
+		const onSave = vi.fn();
 
 		render(
 			<FormBuilderStudio
@@ -693,13 +694,16 @@ describe('FormBuilderStudio site-page save, publish, and share wiring', () => {
 						{ name: 'email', type: { gqlType: 'String', pgType: 'text' }, isNotNull: true },
 					],
 				}}
+				onSave={onSave}
 				pageAdapter={adapter}
+				schemaName="override_schema"
 			/>,
 		);
 
 		fireEvent.click(screen.getByRole('button', { name: /Save Form/i }));
 		await waitFor(() => {
 			expect(fake.spies.pageCreate).toHaveBeenCalledTimes(1);
+			expect(onSave).toHaveBeenCalledTimes(1);
 		});
 
 		const savedContent = fake.pages[0]?.content as {
@@ -708,5 +712,9 @@ describe('FormBuilderStudio site-page save, publish, and share wiring', () => {
 		expect(savedContent.document?.meta?.table).toBe('_leads');
 		expect(savedContent.document?.meta?.kind).toBe('form');
 		expect(savedContent.document?.meta?.schema).toBe('app_public');
+		expect(onSave.mock.calls[0]?.[1]).toMatchObject({
+			name: '_leads',
+			schemaName: 'app_public',
+		});
 	});
 });
