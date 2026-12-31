@@ -228,6 +228,7 @@ export function createSdkStorageTransport({
 				},
 				{
 					onProgress: input.onProgress,
+					onStatus: input.onStatus,
 					signal: input.signal,
 				},
 			);

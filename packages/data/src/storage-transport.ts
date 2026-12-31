@@ -387,14 +387,92 @@ function looksExpired(error: unknown, payload: StorageUploadPayload): boolean {
 	return isExpired(payload) || /expired/i.test(response.body);
 }
 
+const BUCKET_NOT_RECONCILED_CODE = 'STORAGE_BUCKET_NOT_RECONCILED';
+const BUCKET_RECONCILE_TIMEOUT_MS = 20_000;
+const BUCKET_RECONCILE_INITIAL_DELAY_MS = 250;
+const BUCKET_RECONCILE_MAX_DELAY_MS = 2_000;
+
+export function isBucketNotReconciledError(error: unknown, depth = 0): boolean {
+	if (!error || typeof error !== 'object' || depth > 4) return false;
+	const candidate = error as {
+		code?: unknown;
+		extensions?: { code?: unknown } | null;
+		errors?: ReadonlyArray<{ code?: unknown; extensions?: { code?: unknown } | null }>;
+		cause?: unknown;
+	};
+	if (candidate.code === BUCKET_NOT_RECONCILED_CODE) return true;
+	if (candidate.extensions?.code === BUCKET_NOT_RECONCILED_CODE) return true;
+	if (
+		Array.isArray(candidate.errors) &&
+		candidate.errors.some(
+			(item) =>
+				item?.code === BUCKET_NOT_RECONCILED_CODE ||
+				item?.extensions?.code === BUCKET_NOT_RECONCILED_CODE,
+		)
+	) {
+		return true;
+	}
+	return candidate.cause ? isBucketNotReconciledError(candidate.cause, depth + 1) : false;
+}
+
+function waitForDelay(ms: number, signal?: AbortSignal): Promise<void> {
+	return new Promise((resolve, reject) => {
+		if (signal?.aborted) {
+			reject(abortError());
+			return;
+		}
+		const timer = setTimeout(() => {
+			signal?.removeEventListener('abort', onAbort);
+			resolve();
+		}, ms);
+		const onAbort = () => {
+			clearTimeout(timer);
+			reject(abortError());
+		};
+		signal?.addEventListener('abort', onAbort, { once: true });
+	});
+}
+
+export type StorageTransferStatus = 'preparing' | 'uploading';
+
 export interface StorageTransferOptions {
 	onProgress?: (progress: StorageUploadProgress) => void;
+	onStatus?: (status: StorageTransferStatus) => void;
 	signal?: AbortSignal;
 }
 
+async function requestWithBucketReconciliation(
+	request: () => Promise<StorageUploadPayload>,
+	options: { signal?: AbortSignal; onStatus?: (status: StorageTransferStatus) => void },
+): Promise<StorageUploadPayload> {
+	const deadline = Date.now() + BUCKET_RECONCILE_TIMEOUT_MS;
+	let delay = BUCKET_RECONCILE_INITIAL_DELAY_MS;
+	let preparing = false;
+	for (;;) {
+		if (options.signal?.aborted) throw abortError();
+		try {
+			const payload = await request();
+			if (preparing) options.onStatus?.('uploading');
+			return payload;
+		} catch (error) {
+			if (options.signal?.aborted) throw abortError();
+			if (!isBucketNotReconciledError(error)) throw error;
+			const remaining = deadline - Date.now();
+			if (remaining <= delay) throw error;
+			if (!preparing) {
+				preparing = true;
+				options.onStatus?.('preparing');
+			}
+			await waitForDelay(delay, options.signal);
+			delay = Math.min(delay * 2, BUCKET_RECONCILE_MAX_DELAY_MS);
+		}
+	}
+}
+
 /**
- * Upload one file along its route: hash, request a presigned URL, PUT with the
- * returned headers (real XHR progress + abort), and renew an expired URL once.
+ * Upload one file along its route: hash, request a presigned URL (retrying
+ * boundedly if the bucket is still reconciling), PUT with the returned headers
+ * (real XHR progress + abort), and renew an expired URL once.
  */
 export async function transferStorageFile(
 	file: File,
@@ -407,7 +485,7 @@ export async function transferStorageFile(
 	if (options.signal?.aborted) throw abortError();
 	const input: StorageUploadRequestInput = { contentHash, contentType, size: file.size, filename: file.name };
 
-	let payload = await route.request(input, options.signal);
+	let payload = await requestWithBucketReconciliation(() => route.request(input, options.signal), options);
 	const putOrRenew = async (): Promise<StorageUploadPayload> => {
 		for (let renewals = 0; ; renewals += 1) {
 			if (payload.deduplicated) {
@@ -416,7 +494,7 @@ export async function transferStorageFile(
 			}
 			if (options.signal?.aborted) throw abortError();
 			if (isExpired(payload) && renewals === 0) {
-				payload = await route.request(input, options.signal);
+				payload = await requestWithBucketReconciliation(() => route.request(input, options.signal), options);
 				continue;
 			}
 			try {
@@ -428,7 +506,7 @@ export async function transferStorageFile(
 				return payload;
 			} catch (error) {
 				if (renewals > 0 || !looksExpired(error, payload)) throw error;
-				payload = await route.request(input, options.signal);
+				payload = await requestWithBucketReconciliation(() => route.request(input, options.signal), options);
 			}
 		}
 	};
@@ -503,6 +581,7 @@ export interface UploadStorageObjectInput {
 	isPublic?: boolean;
 	file: File;
 	onProgress?: (progress: StorageUploadProgress) => void;
+	onStatus?: (status: StorageTransferStatus) => void;
 	signal?: AbortSignal;
 }
 

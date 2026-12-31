@@ -91,6 +91,8 @@ export type StorageUploadInput = Readonly<{
   files: readonly File[];
   /** Report how much is sent, in percent. */
   onProgress?: (percent: number) => void;
+  /** Report phase transitions (e.g. waiting for bucket provisioning before bytes transfer). */
+  onStatus?: (status: 'preparing' | 'uploading') => void;
   /** Aborts when the user cancels this upload. */
   signal?: AbortSignal;
 }>;
@@ -414,7 +416,14 @@ export function StorageFeaturePack({
   const activeBucketKey = activeBucket?.key;
   const sendFile = React.useMemo(
     () => upload && activeBucketKey
-      ? async (file: File, options: { signal: AbortSignal; onProgress: (percent: number) => void }) =>
+      ? async (
+        file: File,
+        options: {
+          signal: AbortSignal;
+          onProgress: (percent: number) => void;
+          onStatus?: (status: 'preparing' | 'uploading') => void;
+        }
+      ) =>
         upload({ bucketKey: activeBucketKey, path, files: [file], ...options })
       : undefined,
     [activeBucketKey, path, upload]

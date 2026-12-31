@@ -110,11 +110,12 @@ export function UploadProgressList({ uploads, onCancel, onDismiss, className }: 
 	return (
 		<ul className={cn('flex flex-col gap-1.5', className)}>
 			{uploads.map((item) => {
-				const active = item.status === 'queued' || item.status === 'uploading';
+				const active = item.status === 'queued' || item.status === 'preparing' || item.status === 'uploading';
 				const failed = item.status === 'error';
 				const done = item.status === 'done';
 				// A progress that is missing, NaN or past its bounds must neither print "NaN%" nor draw a full bar.
 				const percent = done ? 100 : Math.min(100, Math.max(0, Math.round(Number.isFinite(item.progress) ? item.progress : 0)));
+				const activeLabel = item.status === 'queued' ? 'Queued' : item.status === 'preparing' ? 'Preparing storage' : `${percent}%`;
 				return (
 					<li key={item.id} className="flex items-center gap-2.5 rounded-lg bg-card px-2.5 py-2 shadow-card">
 						<FileGlyph mimeType={guessMimeFromName(item.filename)} />
@@ -123,7 +124,7 @@ export function UploadProgressList({ uploads, onCancel, onDismiss, className }: 
 								<MiddleTruncate text={item.filename} className="font-medium text-foreground" />
 								<span className="shrink-0 text-xs text-muted-foreground tabular-nums">
 									{humanizeBytes(item.size)}
-									{active ? ` · ${item.status === 'queued' ? 'Queued' : `${percent}%`}` : null}
+									{active ? ` · ${activeLabel}` : null}
 								</span>
 							</div>
 							{failed ? (

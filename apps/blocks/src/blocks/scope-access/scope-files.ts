@@ -188,9 +188,89 @@ async function readFiles(storage: Storage, bucketId: string, signal: AbortSignal
   });
 }
 
-type UploadOptions = Readonly<{ signal?: AbortSignal; onProgress?: (percent: number) => void }>;
+type UploadOptions = Readonly<{
+  signal?: AbortSignal;
+  onProgress?: (percent: number) => void;
+  onStatus?: (status: 'preparing' | 'uploading') => void;
+}>;
 
 const abortError = () => new DOMException('The upload was cancelled.', 'AbortError');
+
+const BUCKET_NOT_RECONCILED_CODE = 'STORAGE_BUCKET_NOT_RECONCILED';
+const BUCKET_RECONCILE_TIMEOUT_MS = 20_000;
+const BUCKET_RECONCILE_INITIAL_DELAY_MS = 250;
+const BUCKET_RECONCILE_MAX_DELAY_MS = 2_000;
+
+function isBucketNotReconciledError(error: unknown, depth = 0): boolean {
+  if (!error || typeof error !== 'object' || depth > 4) return false;
+  const candidate = error as {
+    code?: unknown;
+    extensions?: { code?: unknown } | null;
+    errors?: ReadonlyArray<{ code?: unknown; extensions?: { code?: unknown } | null }>;
+    cause?: unknown;
+  };
+  if (candidate.code === BUCKET_NOT_RECONCILED_CODE) return true;
+  if (candidate.extensions?.code === BUCKET_NOT_RECONCILED_CODE) return true;
+  if (
+    Array.isArray(candidate.errors)
+    && candidate.errors.some(
+      (item) =>
+        item?.code === BUCKET_NOT_RECONCILED_CODE
+        || item?.extensions?.code === BUCKET_NOT_RECONCILED_CODE
+    )
+  ) {
+    return true;
+  }
+  return candidate.cause ? isBucketNotReconciledError(candidate.cause, depth + 1) : false;
+}
+
+function waitForRetryDelay(ms: number, signal?: AbortSignal): Promise<void> {
+  return new Promise((resolve, reject) => {
+    if (signal?.aborted) {
+      reject(abortError());
+      return;
+    }
+    const timer = setTimeout(() => {
+      signal?.removeEventListener('abort', onAbort);
+      resolve();
+    }, ms);
+    const onAbort = () => {
+      clearTimeout(timer);
+      reject(abortError());
+    };
+    signal?.addEventListener('abort', onAbort, { once: true });
+  });
+}
+
+// Retries presigned URL issuance only while the bucket reconciler is still provisioning
+// the physical bucket. Never retries terminal errors or PUT requests.
+async function requestUploadWithBucketReconciliation<T>(
+  request: () => Promise<T>,
+  options: Pick<UploadOptions, 'signal' | 'onStatus'>
+): Promise<T> {
+  const deadline = Date.now() + BUCKET_RECONCILE_TIMEOUT_MS;
+  let delay = BUCKET_RECONCILE_INITIAL_DELAY_MS;
+  let preparing = false;
+  for (;;) {
+    if (options.signal?.aborted) throw abortError();
+    try {
+      const payload = await request();
+      if (preparing) options.onStatus?.('uploading');
+      return payload;
+    } catch (error) {
+      if (options.signal?.aborted) throw abortError();
+      if (!isBucketNotReconciledError(error)) throw error;
+      const remaining = deadline - Date.now();
+      if (remaining <= delay) throw error;
+      if (!preparing) {
+        preparing = true;
+        options.onStatus?.('preparing');
+      }
+      await waitForRetryDelay(delay, options.signal);
+      delay = Math.min(delay * 2, BUCKET_RECONCILE_MAX_DELAY_MS);
+    }
+  }
+}
 
 // The browser's fetch reports no upload progress, so the PUT goes through XMLHttpRequest.
 function putBytes(url: string, headers: Record<string, string>, file: File, { signal, onProgress }: UploadOptions): Promise<number> {
@@ -234,13 +314,18 @@ async function uploadFile(storage: Storage, bucketKey: string, file: File, optio
     filename: file.name
   };
   const select = { uploadUrl: true, uploadHeaders: true, deduplicated: true } as const;
-  const payload = fixedStorage(names)
-    ? asRecord((await storageClient(storage, 'uploadFile', mutation, options.signal)
-        .mutation.uploadFile({ input }, { select }).unwrap()).uploadFile)
-    : asRecord((await executeConstructiveGraphQL<Record<string, unknown>>(
-        runtime, 'data', scopeMutationDocument(names, 'upload', 'File', scopeScalarFields(Object.keys(select))),
-        { input }, options.signal
-      ))[mutation]);
+  const payload = await requestUploadWithBucketReconciliation(
+    async () => (
+      fixedStorage(names)
+        ? asRecord((await storageClient(storage, 'uploadFile', mutation, options.signal)
+            .mutation.uploadFile({ input }, { select }).unwrap()).uploadFile)
+        : asRecord((await executeConstructiveGraphQL<Record<string, unknown>>(
+            runtime, 'data', scopeMutationDocument(names, 'upload', 'File', scopeScalarFields(Object.keys(select))),
+            { input }, options.signal
+          ))[mutation])
+    ),
+    options
+  );
   if (asBoolean(payload?.deduplicated)) return;
   const url = asString(payload?.uploadUrl);
   if (!url) throw new Error(`${file.name} got no upload address.`);
@@ -424,8 +509,8 @@ export async function loadScopeFiles(
           }
         : undefined,
       upload: canUpload
-        ? async ({ files: chosen, signal, onProgress }) => {
-            for (const file of chosen) await uploadFile(storage, active.key, file, { signal, onProgress });
+        ? async ({ files: chosen, signal, onProgress, onStatus }) => {
+            for (const file of chosen) await uploadFile(storage, active.key, file, { signal, onProgress, onStatus });
             onChange(active.key);
           }
         : undefined,

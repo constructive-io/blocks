@@ -503,6 +503,11 @@ function ConstructiveStorageBrowserInner({
 								),
 							);
 						},
+						onStatus: (status) => {
+							setUploads((prev) =>
+								prev.map((u) => (u.id === item.id ? { ...u, status } : u)),
+							);
+						},
 					});
 					uploadedAny = true;
 					setUploads((prev) =>
@@ -532,7 +537,7 @@ function ConstructiveStorageBrowserInner({
 		[activeBucket, databaseId, transport, queryClient, onError],
 	);
 
-	const isUploading = uploads.some((u) => u.status === 'queued' || u.status === 'uploading');
+	const isUploading = uploads.some((u) => u.status === 'queued' || u.status === 'preparing' || u.status === 'uploading');
 	const canCreateBucket = allowCreateBucket ?? Boolean(actorId);
 
 	return (
