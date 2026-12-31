@@ -4,7 +4,7 @@
   "title": "Scope Access",
   "description": "One access core for every membership scope (app, org, or an entity type such as data_room): members, invitations, profiles, capabilities, pending invitations, workspaces and files, named from the scope by the backend's conventions.",
   "dependencies": [
-    "@constructive-io/data@^0.14.0",
+    "@constructive-io/data@^0.14.1",
     "@constructive-io/sdk@1.28.1",
     "graphql"
   ],
