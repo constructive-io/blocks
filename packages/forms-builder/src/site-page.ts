@@ -510,10 +510,13 @@ export function createSitePageFormAdapter(
 					.execute(),
 				'Failed to publish form page',
 			);
-			const activeCommitId = data.updateSite?.site?.activeCommitId ?? input.commitId;
+			const updatedSite = data.updateSite?.site;
+			if (!updatedSite?.activeCommitId) {
+				throw new Error('Failed to publish form page: empty site returned');
+			}
 			return {
 				siteId,
-				activeCommitId,
+				activeCommitId: updatedSite.activeCommitId,
 				shareUrl: siteOrigin ? buildFormShareUrl(siteOrigin, input.slug, routePrefix) : null,
 			};
 		},
