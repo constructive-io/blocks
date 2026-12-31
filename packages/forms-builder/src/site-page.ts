@@ -128,7 +128,7 @@ export interface ConstructiveSitePagesClient {
 				content: true;
 				updatedAt: true;
 			};
-		}): OrmExecutable<{ pages: { nodes: ConstructivePageRow[] } }>;
+		}): OrmExecutable<{ pages: { nodes: ReadonlyArray<ConstructivePageRow> } }>;
 		findOne(args: {
 			id: string;
 			select: {
@@ -145,7 +145,7 @@ export interface ConstructiveSitePagesClient {
 				databaseId: string;
 				siteId: string;
 				slug: string;
-				content: FormPageContent;
+				content: Record<string, unknown>;
 			};
 			select: {
 				id: true;
@@ -155,12 +155,12 @@ export interface ConstructiveSitePagesClient {
 				content: true;
 				updatedAt: true;
 			};
-		}): OrmExecutable<{ createPage: { page: ConstructivePageRow | null } }>;
+		}): OrmExecutable<{ createPage?: { page?: ConstructivePageRow | null } | null }>;
 		update(args: {
 			where: { id: string };
 			data: {
 				slug?: string;
-				content?: FormPageContent;
+				content?: Record<string, unknown>;
 			};
 			select: {
 				id: true;
@@ -170,7 +170,7 @@ export interface ConstructiveSitePagesClient {
 				content: true;
 				updatedAt: true;
 			};
-		}): OrmExecutable<{ updatePage: { page: ConstructivePageRow | null } }>;
+		}): OrmExecutable<{ updatePage?: { page?: ConstructivePageRow | null } | null }>;
 	};
 	site: {
 		findOne(args: {
@@ -181,13 +181,13 @@ export interface ConstructiveSitePagesClient {
 			where: { id: string };
 			data: { activeCommitId?: string | null };
 			select: { id: true; activeCommitId: true };
-		}): OrmExecutable<{ updateSite: { site: ConstructiveSiteRow | null } }>;
+		}): OrmExecutable<{ updateSite?: { site?: ConstructiveSiteRow | null } | null }>;
 	};
 	query?: {
 		pagePublished?: (args: {
 			pageSlug: string;
 			targetSiteId: string;
-		}) => OrmExecutable<{ pagePublished: unknown | null }>;
+		}) => OrmExecutable<{ pagePublished?: unknown }>;
 	};
 }
 
@@ -456,18 +456,19 @@ export function createSitePageFormAdapter(
 
 		async saveFormPage(input) {
 			const pageSlug = toFormPageSlug(input.slug, routePrefix);
+			const contentRecord: Record<string, unknown> = { ...input.content };
 			if (input.id) {
 				const data = unwrapOrmResult(
 					await client.page
 						.update({
 							where: { id: input.id },
-							data: { slug: pageSlug, content: input.content },
+							data: { slug: pageSlug, content: contentRecord },
 							select: PAGE_SELECT,
 						})
 						.execute(),
 					'Failed to update form page',
 				);
-				const record = toFormPageRecord(data.updatePage.page, siteId, routePrefix);
+				const record = toFormPageRecord(data.updatePage?.page, siteId, routePrefix);
 				if (!record) {
 					throw new Error('Failed to update form page: empty page returned');
 				}
@@ -481,14 +482,14 @@ export function createSitePageFormAdapter(
 							databaseId,
 							siteId,
 							slug: pageSlug,
-							content: input.content,
+							content: contentRecord,
 						},
 						select: PAGE_SELECT,
 					})
 					.execute(),
 				'Failed to create form page',
 			);
-			const record = toFormPageRecord(data.createPage.page, siteId, routePrefix);
+			const record = toFormPageRecord(data.createPage?.page, siteId, routePrefix);
 			if (!record) {
 				throw new Error('Failed to create form page: empty page returned');
 			}
@@ -509,10 +510,13 @@ export function createSitePageFormAdapter(
 					.execute(),
 				'Failed to publish form page',
 			);
-			const activeCommitId = data.updateSite.site?.activeCommitId ?? input.commitId;
+			const updatedSite = data.updateSite?.site;
+			if (!updatedSite?.activeCommitId) {
+				throw new Error('Failed to publish form page: empty site returned');
+			}
 			return {
 				siteId,
-				activeCommitId,
+				activeCommitId: updatedSite.activeCommitId,
 				shareUrl: siteOrigin ? buildFormShareUrl(siteOrigin, input.slug, routePrefix) : null,
 			};
 		},
