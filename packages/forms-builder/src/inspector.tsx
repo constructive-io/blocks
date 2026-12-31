@@ -43,6 +43,10 @@ export interface FormBuilderInspectorProps {
 	fieldSummaries: readonly FieldSummary[];
 	boundTable?: MetaTable | null;
 	pluginRegistry?: ReactFormFieldRegistry;
+	formSlug?: string;
+	routePrefix?: string;
+	shareUrl?: string | null;
+	onUpdateFormSlug?: (slug: string) => void;
 	onUpdateProps: (key: string, patch: Partial<UINodeProps>) => void;
 	onChangeType: (key: string, newType: string) => void;
 	onUpdateFormMeta: (patch: { title?: string; tableName?: string; submitLabel?: string }) => void;
@@ -131,6 +135,10 @@ export function FormBuilderInspector({
 	fieldSummaries,
 	boundTable,
 	pluginRegistry,
+	formSlug,
+	routePrefix = '/forms',
+	shareUrl,
+	onUpdateFormSlug,
 	onUpdateProps,
 	onChangeType,
 	onUpdateFormMeta,
@@ -290,6 +298,28 @@ export function FormBuilderInspector({
 								value={typeof selectedNode.props.submitLabel === 'string' ? selectedNode.props.submitLabel : 'Submit'}
 							/>
 						</FieldLabel>
+						{onUpdateFormSlug && (
+							<FieldLabel label="Form URL Slug">
+								<div className="flex h-8 items-center overflow-hidden rounded-md border border-input bg-background focus-within:ring-1 focus-within:ring-ring">
+									<span className="shrink-0 border-r border-border bg-muted/50 px-2 font-mono text-[11px] leading-8 text-muted-foreground">
+										{routePrefix}/
+									</span>
+									<input
+										aria-label="Form URL Slug"
+										className="h-full min-w-0 flex-1 bg-transparent px-2 font-mono text-xs text-foreground placeholder:text-muted-foreground focus:outline-none"
+										onChange={(event) => onUpdateFormSlug(event.currentTarget.value)}
+										placeholder="form-slug"
+										type="text"
+										value={formSlug ?? ''}
+									/>
+								</div>
+								{shareUrl && (
+									<p className="truncate font-mono text-[10px] text-muted-foreground" title={shareUrl}>
+										{shareUrl}
+									</p>
+								)}
+							</FieldLabel>
+						)}
 					</div>
 				) : tab === 'properties' ? (
 					<div className="space-y-3.5">

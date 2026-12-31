@@ -1,6 +1,6 @@
 'use client';
 
-import { FormBuilderStudio } from '@constructive-forms/builder';
+import { FormBuilderStudio, type FormBuilderPublishMeta } from '@constructive-forms/builder';
 import { createDocument, type FormFieldColumnSpec, type UIDocument } from 'blocks-schema';
 import type { MetaTable } from 'meta-to-blocks';
 import { useState } from 'react';
@@ -160,6 +160,12 @@ export function FormBuilderDemo() {
 		setNotice(`Saved "${doc.page.props.title ?? doc.id}" for table ${table.name}`);
 	}
 
+	function handlePublish(doc: UIDocument, table: MetaTable, meta: FormBuilderPublishMeta) {
+		setNotice(
+			`Published "${doc.page.props.title ?? doc.id}" (${table.name}) at ${meta.shareUrl ?? meta.pageSlug}`,
+		);
+	}
+
 	return (
 		<div className="flex h-[calc(100dvh-1.5rem)] min-h-[700px] flex-col gap-2.5 sm:h-[calc(100dvh-2.5rem)]">
 			{notice && (
@@ -178,8 +184,10 @@ export function FormBuilderDemo() {
 				className="min-h-0 flex-1"
 				defaultValue={SHOWCASE_DOCUMENT}
 				onGenerateTable={handleGenerateTable}
+				onPublish={handlePublish}
 				onSave={handleSave}
 				schemaName="app_public"
+				siteOrigin="https://example.com"
 				tables={SHOWCASE_TABLES}
 			/>
 		</div>

@@ -19,7 +19,7 @@ import {
 	type MetaField,
 	type MetaTable,
 } from 'meta-to-blocks';
-import { useCallback, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
 import { defaultBlockRegistry } from '@constructive-io/blocks-ui';
 import { FormBuilderCanvas } from './canvas';
@@ -28,7 +28,9 @@ import {
 	CodeIcon,
 	CopyIcon,
 	EyeIcon,
+	GlobeIcon,
 	LayoutIcon,
+	LinkIcon,
 	RedoIcon,
 	TableIcon,
 	UndoIcon,
@@ -54,9 +56,33 @@ import {
 	validateBuilderDocument,
 } from './operations';
 import { FormBuilderPalette } from './palette';
+import {
+	DEFAULT_FORM_ROUTE_PREFIX,
+	buildFormShareUrl,
+	normalizeFormSlug,
+	stripFormPageSlug,
+	toFormPageContent,
+	toFormPageSlug,
+	type FormPagePublishResult,
+	type FormPageRecord,
+	type FormPageStoreAdapter,
+} from './site-page';
 import { FormBuilderTablePreview } from './table-preview';
 
 export type FormBuilderViewMode = 'build' | 'preview' | 'table' | 'json';
+
+export interface FormBuilderPublishMeta {
+	/** Normalized bare form slug (e.g. `'support-requests'`). */
+	slug: string;
+	/** Full site page slug (e.g. `'/forms/support-requests'`). */
+	pageSlug: string;
+	/** Copyable public form URL (`<origin>/forms/<slug>`), or `null` when no site origin is configured. */
+	shareUrl: string | null;
+	/** Merkle commit id that was published, when backed by `pageAdapter`. */
+	commitId: string | null;
+	/** Saved site `pages` row id, when backed by `pageAdapter`. */
+	pageId: string | null;
+}
 
 export interface FormBuilderStudioProps {
 	/** Controlled `UIDocument`. When omitted, the studio manages an empty form document internally. */
@@ -77,15 +103,51 @@ export interface FormBuilderStudioProps {
 	registry?: BlockRegistry;
 	/** Initial view mode. Defaults to `'build'`. */
 	defaultMode?: FormBuilderViewMode;
+	/** Optional adapter for saving, loading, and publishing forms as versioned site `pages` rows. */
+	pageAdapter?: FormPageStoreAdapter;
+	/** Existing site page row id to load on mount (when `pageAdapter` is provided). */
+	initialPageId?: string;
+	/** Existing form slug (bare or `/forms/<slug>`) to load on mount (when `pageAdapter` is provided). */
+	initialPageSlug?: string;
+	/** Controlled bare form URL slug (e.g. `'support-requests'`). */
+	formSlug?: string;
+	/** Called when the user edits the form URL slug in the inspector. */
+	onFormSlugChange?: (slug: string) => void;
+	/** Public site origin (e.g. `'https://acme.example.com'`) for building `<origin>/forms/<slug>`. */
+	siteOrigin?: string;
+	/** Route prefix for hosted forms. Defaults to `pageAdapter.routePrefix` or `'/forms'`. */
+	routePrefix?: string;
+	/** Explicit share URL override; when omitted, computed from `siteOrigin` + `routePrefix` + `formSlug`. */
+	shareUrl?: string | null;
 	/** Called when the user clicks "Create Table" in the Table view or toolbar. */
 	onGenerateTable?: (table: MetaTable, columns: FormFieldColumnSpec[]) => void;
 	/** Called when the user clicks "Save Form" in the toolbar. */
-	onSave?: (document: UIDocument, table: MetaTable) => void;
+	onSave?: (document: UIDocument, table: MetaTable) => void | Promise<unknown>;
+	/** Called when the user clicks "Publish" in the toolbar. */
+	onPublish?: (
+		document: UIDocument,
+		table: MetaTable,
+		meta: FormBuilderPublishMeta,
+	) => void | Promise<unknown>;
+	/** Called after `pageAdapter.saveFormPage` succeeds. */
+	onPageSaved?: (record: FormPageRecord) => void;
+	/** Called after `pageAdapter.publishFormPage` succeeds. */
+	onPagePublished?: (result: FormPagePublishResult, record: FormPageRecord) => void;
 	/** Optional class name for the outer studio shell. */
 	className?: string;
 }
 
 const MAX_HISTORY = 40;
+
+function deriveDefaultFormSlug(doc: UIDocument, routePrefix: string): string {
+	const form = findFormNode(doc);
+	const raw =
+		(form.type === 'Form' && typeof form.props.name === 'string' && form.props.name) ||
+		(typeof doc.meta?.table === 'string' && doc.meta.table) ||
+		(typeof doc.page.props.title === 'string' && doc.page.props.title) ||
+		doc.id;
+	return normalizeFormSlug(raw, 'form', routePrefix);
+}
 
 export function FormBuilderStudio({
 	value,
@@ -97,10 +159,24 @@ export function FormBuilderStudio({
 	pluginRegistry,
 	registry,
 	defaultMode = 'build',
+	pageAdapter,
+	initialPageId,
+	initialPageSlug,
+	formSlug,
+	onFormSlugChange,
+	siteOrigin,
+	routePrefix,
+	shareUrl,
 	onGenerateTable,
 	onSave,
+	onPublish,
+	onPageSaved,
+	onPagePublished,
 	className,
 }: FormBuilderStudioProps) {
+	const resolvedRoutePrefix = routePrefix ?? pageAdapter?.routePrefix ?? DEFAULT_FORM_ROUTE_PREFIX;
+	const resolvedSiteOrigin = siteOrigin ?? pageAdapter?.siteOrigin;
+
 	const [internalDoc, setInternalDoc] = useState<UIDocument>(() => {
 		if (defaultValue) return defaultValue;
 		if (initialTable) return tableToFormDocument(initialTable, { fieldRegistry: pluginRegistry });
@@ -116,6 +192,80 @@ export function FormBuilderStudio({
 	const [submittedPayload, setSubmittedPayload] = useState<Record<string, unknown> | null>(null);
 	const [copiedJson, setCopiedJson] = useState(false);
 
+	const [internalSlug, setInternalSlug] = useState<string>(() =>
+		initialPageSlug
+			? stripFormPageSlug(initialPageSlug, resolvedRoutePrefix)
+			: deriveDefaultFormSlug(doc, resolvedRoutePrefix),
+	);
+	const [pageId, setPageId] = useState<string | null>(() =>
+		pageAdapter ? null : (initialPageId ?? null),
+	);
+	const [savedCommitId, setSavedCommitId] = useState<string | null>(null);
+	const [publishedCommitId, setPublishedCommitId] = useState<string | null>(null);
+	const [isDirty, setIsDirty] = useState(false);
+	const [isLoadingPage, setIsLoadingPage] = useState(false);
+	const [isSaving, setIsSaving] = useState(false);
+	const [isPublishing, setIsPublishing] = useState(false);
+	const [storageError, setStorageError] = useState<string | null>(null);
+	const [copiedShareUrl, setCopiedShareUrl] = useState(false);
+	const editRevisionRef = useRef(0);
+	const slugRevisionRef = useRef(0);
+
+	const effectiveSlug = normalizeFormSlug(
+		formSlug ?? internalSlug,
+		deriveDefaultFormSlug(doc, resolvedRoutePrefix),
+		resolvedRoutePrefix,
+	);
+	const effectivePageSlug = toFormPageSlug(effectiveSlug, resolvedRoutePrefix);
+	const resolvedShareUrl = useMemo(() => {
+		if (shareUrl !== undefined) return shareUrl;
+		if (!resolvedSiteOrigin) return null;
+		return buildFormShareUrl(resolvedSiteOrigin, effectiveSlug, resolvedRoutePrefix);
+	}, [shareUrl, resolvedSiteOrigin, effectiveSlug, resolvedRoutePrefix]);
+
+	const hasPublishingControls = Boolean(pageAdapter || onPublish);
+	const isPublishedCurrent = Boolean(
+		publishedCommitId && savedCommitId && publishedCommitId === savedCommitId && !isDirty,
+	);
+
+	useEffect(() => {
+		if (!pageAdapter || (!initialPageId && !initialPageSlug)) return;
+		let cancelled = false;
+		setIsLoadingPage(true);
+		setStorageError(null);
+		setPageId(null);
+		setSavedCommitId(null);
+
+		Promise.all([
+			pageAdapter.loadFormPage({ id: initialPageId, slug: initialPageSlug }),
+			pageAdapter.getActiveCommitId ? pageAdapter.getActiveCommitId() : Promise.resolve(null),
+		])
+			.then(([record, activeCommit]) => {
+				if (cancelled) return;
+				if (activeCommit !== undefined) setPublishedCommitId(activeCommit);
+				if (record) {
+					setPageId(record.id);
+					setSavedCommitId(record.commitId);
+					setIsDirty(false);
+					if (formSlug === undefined) setInternalSlug(record.formSlug);
+					if (value === undefined) setInternalDoc(record.content.document);
+					onChange?.(record.content.document);
+					setSelectedKey(findFormNode(record.content.document).key);
+				}
+			})
+			.catch((err: unknown) => {
+				if (cancelled) return;
+				setStorageError(err instanceof Error ? err.message : 'Failed to load form page');
+			})
+			.finally(() => {
+				if (!cancelled) setIsLoadingPage(false);
+			});
+
+		return () => {
+			cancelled = true;
+		};
+	}, [pageAdapter, initialPageId, initialPageSlug]);
+
 	const commit = useCallback(
 		(next: UIDocument, nextBoundTable: MetaTable | null | undefined = undefined, recordHistory = true) => {
 			if (recordHistory) {
@@ -124,6 +274,8 @@ export function FormBuilderStudio({
 			}
 			if (nextBoundTable !== undefined) setBoundTable(nextBoundTable);
 			if (value === undefined) setInternalDoc(next);
+			editRevisionRef.current += 1;
+			setIsDirty(true);
 			onChange?.(next);
 		},
 		[doc, boundTable, value, onChange],
@@ -136,6 +288,8 @@ export function FormBuilderStudio({
 			setFuture((f) => [{ doc, boundTable }, ...f.slice(0, MAX_HISTORY - 1)]);
 			setBoundTable(previous.boundTable);
 			if (value === undefined) setInternalDoc(previous.doc);
+			editRevisionRef.current += 1;
+			setIsDirty(true);
 			onChange?.(previous.doc);
 			return prev.slice(0, -1);
 		});
@@ -148,10 +302,210 @@ export function FormBuilderStudio({
 			setPast((p) => [...p.slice(-(MAX_HISTORY - 1)), { doc, boundTable }]);
 			setBoundTable(next.boundTable);
 			if (value === undefined) setInternalDoc(next.doc);
+			editRevisionRef.current += 1;
+			setIsDirty(true);
 			onChange?.(next.doc);
 			return prev.slice(1);
 		});
 	}, [doc, boundTable, value, onChange]);
+
+	const handleUpdateFormSlug = useCallback(
+		(rawSlug: string) => {
+			const normalized = normalizeFormSlug(rawSlug, '', resolvedRoutePrefix);
+			slugRevisionRef.current += 1;
+			editRevisionRef.current += 1;
+			if (formSlug === undefined) setInternalSlug(normalized);
+			setIsDirty(true);
+			onFormSlugChange?.(normalized);
+		},
+		[formSlug, resolvedRoutePrefix, onFormSlugChange],
+	);
+
+	const buildCurrentSavePayload = useCallback(() => {
+		const inferredTable = blocksToMetaTable(doc, {
+			schemaName,
+			baseTable: boundTable,
+			fieldRegistry: pluginRegistry,
+		});
+		const formNode = findFormNode(doc);
+		const explicitTableName =
+			(formNode.type === 'Form' &&
+				typeof formNode.props.name === 'string' &&
+				formNode.props.name.trim()) ||
+			(typeof doc.meta?.table === 'string' && doc.meta.table.trim()) ||
+			boundTable?.name;
+		const resolvedTableName = explicitTableName || inferredTable.name;
+		const resolvedSchemaName =
+			boundTable?.schemaName ?? schemaName ?? inferredTable.schemaName ?? undefined;
+		const table: MetaTable = {
+			...inferredTable,
+			name: resolvedTableName,
+			...(resolvedSchemaName ? { schemaName: resolvedSchemaName } : {}),
+		};
+		const content = toFormPageContent(doc, {
+			tableName: resolvedTableName,
+			schemaName: resolvedSchemaName,
+		});
+		return { table, content };
+	}, [doc, schemaName, boundTable, pluginRegistry]);
+
+	const handleSave = useCallback(async (): Promise<FormPageRecord | null> => {
+		setStorageError(null);
+		setIsSaving(true);
+		try {
+			const { table, content } = buildCurrentSavePayload();
+			let record: FormPageRecord | null = null;
+			if (pageAdapter) {
+				const saveEditRev = editRevisionRef.current;
+				const saveSlugRev = slugRevisionRef.current;
+				record = await pageAdapter.saveFormPage({
+					id: pageId,
+					slug: effectiveSlug,
+					content,
+					table,
+				});
+				setPageId(record.id);
+				setSavedCommitId(record.commitId);
+				if (formSlug === undefined && slugRevisionRef.current === saveSlugRev) {
+					setInternalSlug(record.formSlug);
+				}
+				if (editRevisionRef.current === saveEditRev) {
+					setIsDirty(false);
+				}
+				onPageSaved?.(record);
+			}
+			await onSave?.(content.document, table);
+			return record;
+		} catch (err: unknown) {
+			setStorageError(err instanceof Error ? err.message : 'Failed to save form');
+			return null;
+		} finally {
+			setIsSaving(false);
+		}
+	}, [
+		buildCurrentSavePayload,
+		pageAdapter,
+		pageId,
+		effectiveSlug,
+		formSlug,
+		onPageSaved,
+		onSave,
+	]);
+
+	const handlePublish = useCallback(async () => {
+		setStorageError(null);
+		setIsPublishing(true);
+		try {
+			const saveEditRev = editRevisionRef.current;
+			const saveSlugRev = slugRevisionRef.current;
+			const { table, content } = buildCurrentSavePayload();
+			if (pageAdapter) {
+				let record: FormPageRecord | null = null;
+				let commitToPublish = savedCommitId;
+				let currentPageId = pageId;
+				let currentSlug = effectiveSlug;
+				const currentActiveCommit = pageAdapter.getActiveCommitId
+					? await pageAdapter.getActiveCommitId()
+					: publishedCommitId;
+				const hasNewerPublishedCommit = Boolean(
+					currentActiveCommit && commitToPublish && currentActiveCommit !== commitToPublish,
+				);
+
+				if (hasNewerPublishedCommit && !isDirty && pageId) {
+					const latestPage = await pageAdapter.loadFormPage({ id: pageId });
+					if (latestPage && latestPage.commitId && latestPage.commitId !== commitToPublish) {
+						throw new Error('This form was updated elsewhere. Reload before publishing.');
+					}
+				}
+
+				if (!commitToPublish || isDirty || hasNewerPublishedCommit) {
+					record = await pageAdapter.saveFormPage({
+						id: pageId,
+						slug: effectiveSlug,
+						content,
+						table,
+					});
+					currentPageId = record.id;
+					commitToPublish = record.commitId;
+					currentSlug = record.formSlug;
+					setPageId(record.id);
+					setSavedCommitId(record.commitId);
+					if (formSlug === undefined && slugRevisionRef.current === saveSlugRev) {
+						setInternalSlug(record.formSlug);
+					}
+					if (editRevisionRef.current === saveEditRev) {
+						setIsDirty(false);
+					}
+					onPageSaved?.(record);
+				}
+
+				if (!commitToPublish) {
+					throw new Error('Saved page did not return a commitId to publish');
+				}
+
+				const publishResult = await pageAdapter.publishFormPage({
+					pageId: currentPageId,
+					slug: currentSlug,
+					commitId: commitToPublish,
+				});
+				setPublishedCommitId(publishResult.activeCommitId);
+
+				const publishedRecord: FormPageRecord = record ?? {
+					id: currentPageId ?? '',
+					siteId: publishResult.siteId,
+					slug: toFormPageSlug(currentSlug, resolvedRoutePrefix),
+					formSlug: currentSlug,
+					commitId: commitToPublish,
+					content,
+				};
+				onPagePublished?.(publishResult, publishedRecord);
+
+				await onPublish?.(content.document, table, {
+					slug: currentSlug,
+					pageSlug: toFormPageSlug(currentSlug, resolvedRoutePrefix),
+					shareUrl: publishResult.shareUrl ?? resolvedShareUrl,
+					commitId: publishResult.activeCommitId,
+					pageId: currentPageId,
+				});
+			} else if (onPublish) {
+				await onPublish(content.document, table, {
+					slug: effectiveSlug,
+					pageSlug: effectivePageSlug,
+					shareUrl: resolvedShareUrl,
+					commitId: savedCommitId,
+					pageId,
+				});
+			}
+		} catch (err: unknown) {
+			setStorageError(err instanceof Error ? err.message : 'Failed to publish form');
+		} finally {
+			setIsPublishing(false);
+		}
+	}, [
+		buildCurrentSavePayload,
+		pageAdapter,
+		savedCommitId,
+		publishedCommitId,
+		pageId,
+		effectiveSlug,
+		effectivePageSlug,
+		isDirty,
+		formSlug,
+		resolvedRoutePrefix,
+		resolvedShareUrl,
+		onPageSaved,
+		onPagePublished,
+		onPublish,
+	]);
+
+	const handleCopyShareUrl = useCallback(() => {
+		if (!resolvedShareUrl) return;
+		if (typeof navigator !== 'undefined' && navigator.clipboard) {
+			void navigator.clipboard.writeText(resolvedShareUrl);
+		}
+		setCopiedShareUrl(true);
+		setTimeout(() => setCopiedShareUrl(false), 1500);
+	}, [resolvedShareUrl]);
 
 	const formNode = useMemo(() => findFormNode(doc), [doc]);
 	const selectedNode = useMemo(
@@ -276,18 +630,33 @@ export function FormBuilderStudio({
 		(tableName: string) => {
 			if (!tableName) {
 				const fresh = createEmptyFormDocument();
+				setPageId(null);
+				setSavedCommitId(null);
+				setStorageError(null);
+				slugRevisionRef.current += 1;
+				if (formSlug === undefined) {
+					setInternalSlug(deriveDefaultFormSlug(fresh, resolvedRoutePrefix));
+				}
 				commit(fresh, null);
 				setSelectedKey(findFormNode(fresh).key);
+				setSubmittedPayload(null);
 				return;
 			}
 			const chosen = tables?.find((t) => t.name === tableName);
 			if (!chosen) return;
 			const generated = tableToFormDocument(chosen, { fieldRegistry: pluginRegistry });
+			setPageId(null);
+			setSavedCommitId(null);
+			setStorageError(null);
+			slugRevisionRef.current += 1;
+			if (formSlug === undefined) {
+				setInternalSlug(deriveDefaultFormSlug(generated, resolvedRoutePrefix));
+			}
 			commit(generated, chosen);
 			setSelectedKey(findFormNode(generated).key);
 			setSubmittedPayload(null);
 		},
-		[tables, pluginRegistry, commit],
+		[tables, pluginRegistry, commit, formSlug, resolvedRoutePrefix],
 	);
 
 	const formattedJson = useMemo(() => JSON.stringify(doc, null, 2), [doc]);
@@ -312,6 +681,11 @@ export function FormBuilderStudio({
 							<span className="hidden rounded bg-muted px-1.5 py-0.5 font-mono text-[10px] text-muted-foreground sm:inline">
 								{placedColumns.size} {placedColumns.size === 1 ? 'column' : 'columns'}
 							</span>
+							{hasPublishingControls && (
+								<span className="rounded border border-border bg-background px-1.5 py-0.5 text-[10px] font-medium text-muted-foreground">
+									{isLoadingPage ? 'Loading' : isPublishedCurrent ? 'Published' : 'Draft'}
+								</span>
+							)}
 						</div>
 					</div>
 				</div>
@@ -392,26 +766,63 @@ export function FormBuilderStudio({
 						</button>
 					</div>
 
-					{onSave && (
+					{resolvedShareUrl && (
 						<button
-							className="inline-flex h-7 items-center rounded-md bg-foreground px-3 text-xs font-medium text-background transition-opacity hover:opacity-90"
-							onClick={() =>
-								onSave(
-									doc,
-									blocksToMetaTable(doc, {
-										schemaName,
-										baseTable: boundTable,
-										fieldRegistry: pluginRegistry,
-									}),
-								)
-							}
+							aria-label="Copy form share link"
+							className="inline-flex h-7 items-center gap-1.5 rounded-md border border-border bg-background px-2.5 text-xs font-medium text-foreground transition-colors hover:bg-muted"
+							onClick={handleCopyShareUrl}
+							title={resolvedShareUrl}
 							type="button"
 						>
-							Save Form
+							{copiedShareUrl ? <CheckIcon size={12} /> : <LinkIcon size={12} />}
+							<span>{copiedShareUrl ? 'Copied' : 'Copy Link'}</span>
+						</button>
+					)}
+
+					{(onSave || pageAdapter) && (
+						<button
+							className={`inline-flex h-7 items-center rounded-md px-3 text-xs font-medium transition-opacity disabled:opacity-50 ${
+								hasPublishingControls
+									? 'border border-border bg-background text-foreground hover:bg-muted'
+									: 'bg-foreground text-background hover:opacity-90'
+							}`}
+							disabled={isSaving || isPublishing || isLoadingPage}
+							onClick={() => void handleSave()}
+							type="button"
+						>
+							{isSaving ? 'Saving...' : 'Save Form'}
+						</button>
+					)}
+
+					{hasPublishingControls && (
+						<button
+							className="inline-flex h-7 items-center gap-1.5 rounded-md bg-foreground px-3 text-xs font-medium text-background transition-opacity hover:opacity-90 disabled:opacity-50"
+							disabled={isPublishing || isSaving || isLoadingPage}
+							onClick={() => void handlePublish()}
+							type="button"
+						>
+							<GlobeIcon size={12} />
+							<span>{isPublishing ? 'Publishing...' : 'Publish'}</span>
 						</button>
 					)}
 				</div>
 			</header>
+
+			{storageError && (
+				<div
+					className="flex items-center justify-between gap-2 border-b border-border bg-muted/50 px-3 py-1.5 text-xs text-foreground"
+					role="alert"
+				>
+					<span className="truncate">{storageError}</span>
+					<button
+						className="shrink-0 text-[11px] text-muted-foreground hover:text-foreground"
+						onClick={() => setStorageError(null)}
+						type="button"
+					>
+						Dismiss
+					</button>
+				</div>
+			)}
 
 			{/* Main workspace body */}
 			{mode === 'build' && (
@@ -443,11 +854,19 @@ export function FormBuilderStudio({
 						boundTable={boundTable}
 						document={doc}
 						fieldSummaries={fieldSummaries}
+						formSlug={formSlug ?? internalSlug}
 						onChangeType={handleChangeType}
 						onUpdateFormMeta={handleUpdateFormMeta}
+						onUpdateFormSlug={
+							hasPublishingControls || formSlug !== undefined || onFormSlugChange || resolvedShareUrl
+								? handleUpdateFormSlug
+								: undefined
+						}
 						onUpdateProps={handleUpdateProps}
 						pluginRegistry={pluginRegistry}
+						routePrefix={resolvedRoutePrefix}
 						selectedNode={selectedNode}
+						shareUrl={resolvedShareUrl}
 					/>
 				</div>
 			)}
