@@ -156,15 +156,51 @@ export function useFileUrl(field: ResourceField, file: FileProjection | null, ro
 	return resolved && resolved.file === file && resolved.row === row ? resolved.url : null;
 }
 
+type ImageVersion = { width: number; height: number; url: string };
+
+/**
+ * The URL an image shows at `height` CSS pixels: the smallest rendered size that fills it at the
+ * screen's density, else the original. A size cropped to another shape counts only when the view crops too,
+ * and a GIF keeps its original, since its sizes hold only the first frame.
+ */
+export function useImageUrl(field: ResourceField, file: FileProjection | null, row: ResourceRow, height: number, cropped = false) {
+	const [failed, setFailed] = React.useState<string>();
+	const sourceWidth = file?.width;
+	const sourceHeight = file?.height;
+	const listed = field.file?.versionsField ? row[field.file.versionsField] : undefined;
+	const pixels = height * (globalThis.devicePixelRatio || 1);
+	// The row's sizes belong to the file it stores, not to one just picked to replace it.
+	const version =
+		file && file.mime !== 'image/gif' && Array.isArray(listed) && fileProjection(row[field.name])?.id === file.id && typeof sourceWidth === 'number' && typeof sourceHeight === 'number'
+			? (listed as ImageVersion[]).find((size) =>
+					size.height >= pixels && (cropped ? size.width >= pixels : Math.abs(size.height - (size.width * sourceHeight) / sourceWidth) <= 1))?.url
+			: undefined;
+	const usable = version && version !== failed ? version : undefined;
+	const original = useFileUrl(field, usable ? null : file, row);
+	return { url: usable ?? original, onError: usable ? () => setFailed(usable) : undefined };
+}
+
 function StoredFileValue({ field, row, truncate, className }: { field: ResourceField; row: ResourceRow; truncate: boolean; className: string }) {
 	const file = fileProjection(row[field.name]);
-	const url = useFileUrl(field, file, row);
 	if (!file) return <EmptyValue />;
+	if (field.input === 'image') return <StoredImage field={field} file={file} row={row} truncate={truncate} className={className} />;
+	return <StoredFileLink field={field} file={file} row={row} className={className} />;
+}
+
+type StoredProps = { field: ResourceField; file: FileProjection; row: ResourceRow; className: string };
+
+function StoredImage({ field, file, row, truncate, className }: StoredProps & { truncate: boolean }) {
+	// The heights of `max-h-9` and `max-h-64`.
+	const { url, onError } = useImageUrl(field, file, row, truncate ? 36 : 256);
 	const label = fileLabel(file, field.label);
 	if (!url) return <span className={className}>{label}</span>;
-	if (field.input === 'image') {
-		return <img src={url} alt={label} loading="lazy" className={cn('rounded object-contain', truncate ? 'max-h-9' : 'max-h-64 max-w-full', className)} />;
-	}
+	return <img src={url} alt={label} loading="lazy" onError={onError} className={cn('rounded object-contain', truncate ? 'max-h-9' : 'max-h-64 max-w-full', className)} />;
+}
+
+function StoredFileLink({ field, file, row, className }: StoredProps) {
+	const url = useFileUrl(field, file, row);
+	const label = fileLabel(file, field.label);
+	if (!url) return <span className={className}>{label}</span>;
 	return <a href={url} target="_blank" rel="noreferrer" className={cn(linkClass, className)}>{label}</a>;
 }
 
