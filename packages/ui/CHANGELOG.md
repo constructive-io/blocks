@@ -3,6 +3,17 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+# [0.31.0](https://github.com/constructive-io/blocks/compare/@constructive-io/ui@0.30.0...@constructive-io/ui@0.31.0) (2026-12-31)
+
+
+### Features
+
+* **ui:** show rendered image sizes in resource-kit ([#210](https://github.com/constructive-io/blocks/issues/210)) ([a3ae9e9](https://github.com/constructive-io/blocks/commit/a3ae9e9a804810474c7b96a1533295ef4639697e))
+
+
+
+
+
 # [0.30.0](https://github.com/constructive-io/blocks/compare/@constructive-io/ui@0.29.0...@constructive-io/ui@0.30.0) (2026-12-30)
 
 

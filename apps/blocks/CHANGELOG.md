@@ -3,6 +3,17 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+# [0.16.0](https://github.com/constructive-io/blocks/compare/blocks@0.15.0...blocks@0.16.0) (2026-12-31)
+
+
+### Features
+
+* **forms-builder:** wire site-page storage, publishing, and share URLs ([#211](https://github.com/constructive-io/blocks/issues/211)) ([c3863f2](https://github.com/constructive-io/blocks/commit/c3863f238981da1bf995af6fd74f6af696bbaec5))
+
+
+
+
+
 # [0.15.0](https://github.com/constructive-io/blocks/compare/blocks@0.14.1...blocks@0.15.0) (2026-12-30)
 
 
