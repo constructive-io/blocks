@@ -585,18 +585,31 @@ export function FormBuilderStudio({
 		(tableName: string) => {
 			if (!tableName) {
 				const fresh = createEmptyFormDocument();
+				setPageId(null);
+				setSavedCommitId(null);
+				setStorageError(null);
+				if (formSlug === undefined) {
+					setInternalSlug(deriveDefaultFormSlug(fresh, resolvedRoutePrefix));
+				}
 				commit(fresh, null);
 				setSelectedKey(findFormNode(fresh).key);
+				setSubmittedPayload(null);
 				return;
 			}
 			const chosen = tables?.find((t) => t.name === tableName);
 			if (!chosen) return;
 			const generated = tableToFormDocument(chosen, { fieldRegistry: pluginRegistry });
+			setPageId(null);
+			setSavedCommitId(null);
+			setStorageError(null);
+			if (formSlug === undefined) {
+				setInternalSlug(deriveDefaultFormSlug(generated, resolvedRoutePrefix));
+			}
 			commit(generated, chosen);
 			setSelectedKey(findFormNode(generated).key);
 			setSubmittedPayload(null);
 		},
-		[tables, pluginRegistry, commit],
+		[tables, pluginRegistry, commit, formSlug, resolvedRoutePrefix],
 	);
 
 	const formattedJson = useMemo(() => JSON.stringify(doc, null, 2), [doc]);

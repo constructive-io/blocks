@@ -484,4 +484,59 @@ describe('FormBuilderStudio site-page save, publish, and share wiring', () => {
 		expect(fake.getActiveCommitId()).not.toBe(savedA.commitId);
 		expect(screen.getByText('Published')).toBeTruthy();
 	});
+
+	it('creates a new page row instead of overwriting the previous form after choosing New form', async () => {
+		const fake = createFakeSdkClient();
+		const adapter = createSitePageFormAdapter({
+			client: fake.client,
+			databaseId: 'db-1',
+			siteId: 'site-1',
+			siteOrigin: 'https://acme.example.com',
+		});
+
+		render(
+			<FormBuilderStudio
+				defaultValue={makeSampleFormDoc('First Form', 'first_form')}
+				pageAdapter={adapter}
+				tables={[
+					{
+						name: 'customers',
+						schemaName: 'app_public',
+						fields: [
+							{ name: 'id', type: { gqlType: 'UUID', pgType: 'uuid' }, isPrimaryKey: true },
+							{ name: 'email', type: { gqlType: 'String', pgType: 'text' }, isNotNull: true },
+						],
+					},
+				]}
+			/>,
+		);
+
+		fireEvent.click(screen.getByRole('button', { name: /Save Form/i }));
+		await waitFor(() => {
+			expect(fake.spies.pageCreate).toHaveBeenCalledTimes(1);
+		});
+		const firstPageId = fake.pages[0]?.id;
+
+		const tableSelect = screen.getByLabelText('Import table');
+		fireEvent.change(tableSelect, { target: { value: 'customers' } });
+
+		fireEvent.click(screen.getByRole('button', { name: /Save Form/i }));
+		await waitFor(() => {
+			expect(fake.spies.pageCreate).toHaveBeenCalledTimes(2);
+		});
+		expect(fake.spies.pageUpdate).not.toHaveBeenCalled();
+		expect(fake.pages).toHaveLength(2);
+		expect(fake.pages[0]?.id).toBe(firstPageId);
+		expect(fake.pages[0]?.slug).toBe('/forms/first-form');
+		expect(fake.pages[1]?.id).not.toBe(firstPageId);
+		expect(fake.pages[1]?.slug).toBe('/forms/customers');
+
+		fireEvent.change(tableSelect, { target: { value: '' } });
+		fireEvent.click(screen.getByRole('button', { name: /Save Form/i }));
+		await waitFor(() => {
+			expect(fake.spies.pageCreate).toHaveBeenCalledTimes(3);
+		});
+		expect(fake.spies.pageUpdate).not.toHaveBeenCalled();
+		expect(fake.pages).toHaveLength(3);
+	});
 });
