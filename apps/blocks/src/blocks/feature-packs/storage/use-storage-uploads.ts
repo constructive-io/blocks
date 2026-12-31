@@ -6,10 +6,17 @@ import type { UploadItem } from '@/components/ui/storage/types';
 
 import { normalizeFeaturePackError, type FeaturePackError } from '../shared/feature-pack-contracts';
 
+/** Live phase of an in-flight upload while it waits for storage or transfers bytes. */
+export type StorageUploadPhase = 'preparing' | 'uploading';
+
 /** Sends one file. It reports progress in percent and stops when `signal` aborts. */
 export type SendStorageFile = (
   file: File,
-  options: { signal: AbortSignal; onProgress: (percent: number) => void }
+  options: {
+    signal: AbortSignal;
+    onProgress: (percent: number) => void;
+    onStatus?: (status: StorageUploadPhase) => void;
+  }
 ) => Promise<unknown>;
 
 let nextUpload = 1;
@@ -56,7 +63,11 @@ export function useStorageUploads(send: SendStorageFile | undefined, onError?: (
         if (controller.signal.aborted) return;
         patch(id, { status: 'uploading' });
         try {
-          await send(file, { signal: controller.signal, onProgress: (progress) => patch(id, { progress }) });
+          await send(file, {
+            signal: controller.signal,
+            onProgress: (progress) => patch(id, { progress }),
+            onStatus: (status) => patch(id, { status })
+          });
           remove(id);
         } catch (error) {
           if (controller.signal.aborted) return;
@@ -80,6 +91,6 @@ export function useStorageUploads(send: SendStorageFile | undefined, onError?: (
     remove(id);
   }, [remove]);
 
-  const busy = uploads.some((item) => item.status === 'queued' || item.status === 'uploading');
+  const busy = uploads.some((item) => item.status === 'queued' || item.status === 'preparing' || item.status === 'uploading');
   return { uploads, busy, add, cancel, dismiss: remove };
 }

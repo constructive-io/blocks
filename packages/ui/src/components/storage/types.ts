@@ -45,7 +45,7 @@ export interface StorageObject {
 	sizeLabel?: string;
 }
 
-export type UploadStatus = 'queued' | 'uploading' | 'done' | 'error';
+export type UploadStatus = 'queued' | 'preparing' | 'uploading' | 'done' | 'error';
 
 export interface UploadItem {
 	id: string;

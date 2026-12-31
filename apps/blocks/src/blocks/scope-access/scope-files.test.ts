@@ -132,9 +132,14 @@ const ROOM_ROWS: Readonly<Record<string, readonly Record<string, unknown>[]>> = 
   ]
 };
 
-function roomRuntime(calls: Call[]): ScopeRuntime {
+type UploadResponse =
+  | { ok: true; data: { uploadDataRoomFile: { uploadUrl: string; uploadHeaders: Record<string, string>; deduplicated: boolean } } }
+  | { ok: false; errors: Array<{ message: string; extensions?: { code?: string; retryable?: boolean } }> };
+
+function roomRuntime(calls: Call[], uploadResponse?: (attempt: number) => UploadResponse): ScopeRuntime {
   const identity = { kind: 'authenticated', cachePartition: 'session-1', subjectId: 'manager-1' } as const;
   const endpoint = { id: 'data-endpoint', kind: 'data', url: '/data/graphql' } as const;
+  let uploadAttempts = 0;
   return {
     endpoints: { data: endpoint },
     session: { status: 'authenticated', identity },
@@ -143,6 +148,8 @@ function roomRuntime(calls: Call[]): ScopeRuntime {
       execute: async ({ document, variables }: Call) => {
         calls.push({ document, variables });
         if (document.includes('uploadDataRoomFile(')) {
+          uploadAttempts += 1;
+          if (uploadResponse) return uploadResponse(uploadAttempts);
           return { ok: true, data: { uploadDataRoomFile: { uploadUrl: 'https://s3.test/put', uploadHeaders: { 'x-amz-checksum-sha256': 'c' }, deduplicated: false } } };
         }
         const field = /\b(dataRoomBuckets|dataRoomFiles|dataRoomFileEvents)\(/u.exec(document)?.[1];
@@ -152,8 +159,24 @@ function roomRuntime(calls: Call[]): ScopeRuntime {
   };
 }
 
-async function loadRoom(calls: Call[]) {
-  return loadScopeFiles(roomRuntime(calls), { data: ROOM }, { names: scopeNames('data_room'), entityId: 'room-1' }, undefined, () => {}, new AbortController().signal);
+async function loadRoom(calls: Call[], uploadResponse?: (attempt: number) => UploadResponse, onChange: (bucketKey?: string) => void = () => {}) {
+  return loadScopeFiles(roomRuntime(calls, uploadResponse), { data: ROOM }, { names: scopeNames('data_room'), entityId: 'room-1' }, undefined, onChange, new AbortController().signal);
+}
+
+function pdfFile(name = 'deck.pdf') {
+  return Object.assign(new File(['%PDF'], name, { type: 'application/pdf' }), {
+    arrayBuffer: async () => new TextEncoder().encode('%PDF').buffer
+  });
+}
+
+function unreconciledResponse(): UploadResponse {
+  return {
+    ok: false,
+    errors: [{
+      message: 'Storage bucket "documents" is still provisioning.',
+      extensions: { code: 'STORAGE_BUCKET_NOT_RECONCILED', retryable: true }
+    }]
+  };
 }
 
 describe('data room files', () => {
@@ -222,6 +245,178 @@ describe('data room files', () => {
       expect(sent[0]!.aborted).toBe(true);
     } finally {
       vi.unstubAllGlobals();
+    }
+  });
+
+  it('retries URL issuance on STORAGE_BUCKET_NOT_RECONCILED, reports preparing state, and sends one PUT', async () => {
+    vi.useFakeTimers();
+    const sent: string[] = [];
+    class FakeSuccessXhr {
+      upload = new EventTarget();
+      status = 200;
+      private events = new EventTarget();
+      private url = '';
+      open(_method: string, url: string) { this.url = url; }
+      setRequestHeader() {}
+      addEventListener(type: string, listener: EventListener) { this.events.addEventListener(type, listener); }
+      send() {
+        sent.push(this.url);
+        this.events.dispatchEvent(new Event('load'));
+      }
+      abort() {}
+    }
+    vi.stubGlobal('XMLHttpRequest', FakeSuccessXhr);
+    try {
+      const calls: Call[] = [];
+      const changed: Array<string | undefined> = [];
+      const statuses: Array<'preparing' | 'uploading'> = [];
+      let onFirstAttempt!: () => void;
+      const firstAttempt = new Promise<void>((resolve) => { onFirstAttempt = resolve; });
+      const view = await loadRoom(
+        calls,
+        (attempt) => {
+          if (attempt === 1) onFirstAttempt();
+          return attempt < 3
+            ? unreconciledResponse()
+            : { ok: true, data: { uploadDataRoomFile: { uploadUrl: 'https://s3.test/put-ready', uploadHeaders: {}, deduplicated: false } } };
+        },
+        (bucketKey) => changed.push(bucketKey)
+      );
+
+      const uploadPromise = view.actions!.upload!({
+        bucketKey: 'documents',
+        path: '',
+        files: [pdfFile()],
+        onStatus: (status) => statuses.push(status)
+      });
+
+      await firstAttempt;
+      await vi.runAllTimersAsync();
+      await uploadPromise;
+
+      const uploadCalls = calls.filter((call) => call.document.includes('uploadDataRoomFile('));
+      expect(uploadCalls).toHaveLength(3);
+      expect(sent).toEqual(['https://s3.test/put-ready']);
+      expect(statuses).toEqual(['preparing', 'uploading']);
+      expect(changed).toEqual(['documents']);
+    } finally {
+      vi.unstubAllGlobals();
+      vi.useRealTimers();
+    }
+  });
+
+  it('surfaces terminal GraphQL errors on HTTP 200 promptly without retrying', async () => {
+    const sent: string[] = [];
+    class FakeXhr {
+      upload = new EventTarget();
+      status = 200;
+      open(_method: string, url: string) { sent.push(url); }
+      setRequestHeader() {}
+      addEventListener() {}
+      send() {}
+      abort() {}
+    }
+    vi.stubGlobal('XMLHttpRequest', FakeXhr);
+    try {
+      for (const [code, message] of [
+        ['BUCKET_NOT_FOUND', 'Bucket "documents" does not exist.'],
+        ['FORBIDDEN', 'Not authorized to upload to this data room.']
+      ] as const) {
+        const calls: Call[] = [];
+        const statuses: Array<'preparing' | 'uploading'> = [];
+        const view = await loadRoom(calls, () => ({
+          ok: false,
+          errors: [{ message, extensions: { code } }]
+        }));
+
+        await expect(
+          view.actions!.upload!({
+            bucketKey: 'documents',
+            path: '',
+            files: [pdfFile()],
+            onStatus: (status) => statuses.push(status)
+          })
+        ).rejects.toThrow(message);
+
+        expect(calls.filter((call) => call.document.includes('uploadDataRoomFile('))).toHaveLength(1);
+        expect(statuses).toEqual([]);
+        expect(sent).toEqual([]);
+      }
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it('stops retrying after the bounded window when provisioning never completes', async () => {
+    vi.useFakeTimers();
+    const sent: string[] = [];
+    class FakeXhr {
+      upload = new EventTarget();
+      status = 200;
+      open(_method: string, url: string) { sent.push(url); }
+      setRequestHeader() {}
+      addEventListener() {}
+      send() {}
+      abort() {}
+    }
+    vi.stubGlobal('XMLHttpRequest', FakeXhr);
+    try {
+      const calls: Call[] = [];
+      let onFirstAttempt!: () => void;
+      const firstAttempt = new Promise<void>((resolve) => { onFirstAttempt = resolve; });
+      const view = await loadRoom(calls, (attempt) => {
+        if (attempt === 1) onFirstAttempt();
+        return unreconciledResponse();
+      });
+
+      const uploadPromise = view.actions!.upload!({
+        bucketKey: 'documents',
+        path: '',
+        files: [pdfFile()]
+      });
+      const rejection = expect(uploadPromise).rejects.toThrow('still provisioning');
+
+      await firstAttempt;
+      await vi.runAllTimersAsync();
+      await rejection;
+
+      const uploadCalls = calls.filter((call) => call.document.includes('uploadDataRoomFile('));
+      expect(uploadCalls.length).toBeGreaterThan(1);
+      expect(uploadCalls.length).toBeLessThanOrEqual(15);
+      expect(sent).toEqual([]);
+    } finally {
+      vi.unstubAllGlobals();
+      vi.useRealTimers();
+    }
+  });
+
+  it('cancels promptly when aborted while waiting for bucket reconciliation', async () => {
+    vi.useFakeTimers();
+    try {
+      const calls: Call[] = [];
+      const controller = new AbortController();
+      let onFirstAttempt!: () => void;
+      const firstAttempt = new Promise<void>((resolve) => { onFirstAttempt = resolve; });
+      const view = await loadRoom(calls, (attempt) => {
+        if (attempt === 1) onFirstAttempt();
+        return unreconciledResponse();
+      });
+
+      const uploadPromise = view.actions!.upload!({
+        bucketKey: 'documents',
+        path: '',
+        files: [pdfFile()],
+        signal: controller.signal
+      });
+      const rejection = expect(uploadPromise).rejects.toMatchObject({ name: 'AbortError' });
+
+      await firstAttempt;
+      controller.abort();
+      await rejection;
+
+      expect(calls.filter((call) => call.document.includes('uploadDataRoomFile('))).toHaveLength(1);
+    } finally {
+      vi.useRealTimers();
     }
   });
 });
