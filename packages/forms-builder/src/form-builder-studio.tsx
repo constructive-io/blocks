@@ -388,6 +388,8 @@ export function FormBuilderStudio({
 		setStorageError(null);
 		setIsPublishing(true);
 		try {
+			const saveEditRev = editRevisionRef.current;
+			const saveSlugRev = slugRevisionRef.current;
 			const { table, content } = buildCurrentSavePayload();
 			if (pageAdapter) {
 				let record: FormPageRecord | null = null;
@@ -409,8 +411,6 @@ export function FormBuilderStudio({
 				}
 
 				if (!commitToPublish || isDirty || hasNewerPublishedCommit) {
-					const saveEditRev = editRevisionRef.current;
-					const saveSlugRev = slugRevisionRef.current;
 					record = await pageAdapter.saveFormPage({
 						id: pageId,
 						slug: effectiveSlug,
