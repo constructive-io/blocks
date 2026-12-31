@@ -197,7 +197,9 @@ export function FormBuilderStudio({
 			? stripFormPageSlug(initialPageSlug, resolvedRoutePrefix)
 			: deriveDefaultFormSlug(doc, resolvedRoutePrefix),
 	);
-	const [pageId, setPageId] = useState<string | null>(initialPageId ?? null);
+	const [pageId, setPageId] = useState<string | null>(() =>
+		pageAdapter ? null : (initialPageId ?? null),
+	);
 	const [savedCommitId, setSavedCommitId] = useState<string | null>(null);
 	const [publishedCommitId, setPublishedCommitId] = useState<string | null>(null);
 	const [isDirty, setIsDirty] = useState(false);
@@ -231,6 +233,8 @@ export function FormBuilderStudio({
 		let cancelled = false;
 		setIsLoadingPage(true);
 		setStorageError(null);
+		setPageId(null);
+		setSavedCommitId(null);
 
 		Promise.all([
 			pageAdapter.loadFormPage({ id: initialPageId, slug: initialPageSlug }),

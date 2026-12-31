@@ -592,4 +592,37 @@ describe('FormBuilderStudio site-page save, publish, and share wiring', () => {
 		});
 		expect(fake.pages[0]?.slug).toBe('/forms/updated-slug');
 	});
+
+	it('does not overwrite initialPageId if loading that page returns null or fails', async () => {
+		const fake = createFakeSdkClient();
+		fake.pages.push({
+			id: 'page-non-form',
+			siteId: 'site-1',
+			slug: '/about',
+			commitId: 'commit-about',
+			content: { kind: 'markdown', body: '# About us' },
+		});
+		const adapter = createSitePageFormAdapter({
+			client: fake.client,
+			databaseId: 'db-1',
+			siteId: 'site-1',
+			siteOrigin: 'https://acme.example.com',
+		});
+
+		render(<FormBuilderStudio initialPageId="page-non-form" pageAdapter={adapter} />);
+
+		await waitFor(() => {
+			expect(fake.spies.pageFindOne).toHaveBeenCalledTimes(1);
+		});
+
+		fireEvent.click(screen.getByRole('button', { name: /Save Form/i }));
+		await waitFor(() => {
+			expect(fake.spies.pageCreate).toHaveBeenCalledTimes(1);
+		});
+		expect(fake.spies.pageUpdate).not.toHaveBeenCalled();
+		expect(fake.pages.find((p) => p.id === 'page-non-form')?.content).toEqual({
+			kind: 'markdown',
+			body: '# About us',
+		});
+	});
 });
