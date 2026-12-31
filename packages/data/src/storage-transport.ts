@@ -458,12 +458,12 @@ async function requestWithBucketReconciliation(
 			if (options.signal?.aborted) throw abortError();
 			if (!isBucketNotReconciledError(error)) throw error;
 			const remaining = deadline - Date.now();
-			if (remaining <= 0) throw error;
+			if (remaining <= delay) throw error;
 			if (!preparing) {
 				preparing = true;
 				options.onStatus?.('preparing');
 			}
-			await waitForDelay(Math.min(delay, remaining), options.signal);
+			await waitForDelay(delay, options.signal);
 			delay = Math.min(delay * 2, BUCKET_RECONCILE_MAX_DELAY_MS);
 		}
 	}
