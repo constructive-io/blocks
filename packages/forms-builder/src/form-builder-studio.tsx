@@ -19,7 +19,7 @@ import {
 	type MetaField,
 	type MetaTable,
 } from 'meta-to-blocks';
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
 import { defaultBlockRegistry } from '@constructive-io/blocks-ui';
 import { FormBuilderCanvas } from './canvas';
@@ -206,6 +206,8 @@ export function FormBuilderStudio({
 	const [isPublishing, setIsPublishing] = useState(false);
 	const [storageError, setStorageError] = useState<string | null>(null);
 	const [copiedShareUrl, setCopiedShareUrl] = useState(false);
+	const editRevisionRef = useRef(0);
+	const slugRevisionRef = useRef(0);
 
 	const effectiveSlug = normalizeFormSlug(
 		formSlug ?? internalSlug,
@@ -268,6 +270,7 @@ export function FormBuilderStudio({
 			}
 			if (nextBoundTable !== undefined) setBoundTable(nextBoundTable);
 			if (value === undefined) setInternalDoc(next);
+			editRevisionRef.current += 1;
 			setIsDirty(true);
 			onChange?.(next);
 		},
@@ -281,6 +284,7 @@ export function FormBuilderStudio({
 			setFuture((f) => [{ doc, boundTable }, ...f.slice(0, MAX_HISTORY - 1)]);
 			setBoundTable(previous.boundTable);
 			if (value === undefined) setInternalDoc(previous.doc);
+			editRevisionRef.current += 1;
 			setIsDirty(true);
 			onChange?.(previous.doc);
 			return prev.slice(0, -1);
@@ -294,6 +298,7 @@ export function FormBuilderStudio({
 			setPast((p) => [...p.slice(-(MAX_HISTORY - 1)), { doc, boundTable }]);
 			setBoundTable(next.boundTable);
 			if (value === undefined) setInternalDoc(next.doc);
+			editRevisionRef.current += 1;
 			setIsDirty(true);
 			onChange?.(next.doc);
 			return prev.slice(1);
@@ -303,6 +308,8 @@ export function FormBuilderStudio({
 	const handleUpdateFormSlug = useCallback(
 		(rawSlug: string) => {
 			const normalized = normalizeFormSlug(rawSlug, '', resolvedRoutePrefix);
+			slugRevisionRef.current += 1;
+			editRevisionRef.current += 1;
 			if (formSlug === undefined) setInternalSlug(normalized);
 			setIsDirty(true);
 			onFormSlugChange?.(normalized);
@@ -330,6 +337,8 @@ export function FormBuilderStudio({
 			const { table, content } = buildCurrentSavePayload();
 			let record: FormPageRecord | null = null;
 			if (pageAdapter) {
+				const saveEditRev = editRevisionRef.current;
+				const saveSlugRev = slugRevisionRef.current;
 				record = await pageAdapter.saveFormPage({
 					id: pageId,
 					slug: effectiveSlug,
@@ -338,8 +347,12 @@ export function FormBuilderStudio({
 				});
 				setPageId(record.id);
 				setSavedCommitId(record.commitId);
-				if (formSlug === undefined) setInternalSlug(record.formSlug);
-				setIsDirty(false);
+				if (formSlug === undefined && slugRevisionRef.current === saveSlugRev) {
+					setInternalSlug(record.formSlug);
+				}
+				if (editRevisionRef.current === saveEditRev) {
+					setIsDirty(false);
+				}
 				onPageSaved?.(record);
 			}
 			await onSave?.(content.document, table);
@@ -378,6 +391,8 @@ export function FormBuilderStudio({
 				);
 
 				if (!commitToPublish || isDirty || hasNewerPublishedCommit) {
+					const saveEditRev = editRevisionRef.current;
+					const saveSlugRev = slugRevisionRef.current;
 					record = await pageAdapter.saveFormPage({
 						id: pageId,
 						slug: effectiveSlug,
@@ -389,8 +404,12 @@ export function FormBuilderStudio({
 					currentSlug = record.formSlug;
 					setPageId(record.id);
 					setSavedCommitId(record.commitId);
-					if (formSlug === undefined) setInternalSlug(record.formSlug);
-					setIsDirty(false);
+					if (formSlug === undefined && slugRevisionRef.current === saveSlugRev) {
+						setInternalSlug(record.formSlug);
+					}
+					if (editRevisionRef.current === saveEditRev) {
+						setIsDirty(false);
+					}
 					onPageSaved?.(record);
 				}
 
@@ -588,6 +607,7 @@ export function FormBuilderStudio({
 				setPageId(null);
 				setSavedCommitId(null);
 				setStorageError(null);
+				slugRevisionRef.current += 1;
 				if (formSlug === undefined) {
 					setInternalSlug(deriveDefaultFormSlug(fresh, resolvedRoutePrefix));
 				}
@@ -602,6 +622,7 @@ export function FormBuilderStudio({
 			setPageId(null);
 			setSavedCommitId(null);
 			setStorageError(null);
+			slugRevisionRef.current += 1;
 			if (formSlug === undefined) {
 				setInternalSlug(deriveDefaultFormSlug(generated, resolvedRoutePrefix));
 			}

@@ -539,4 +539,57 @@ describe('FormBuilderStudio site-page save, publish, and share wiring', () => {
 		expect(fake.spies.pageUpdate).not.toHaveBeenCalled();
 		expect(fake.pages).toHaveLength(3);
 	});
+
+	it('preserves edits and slug changes made while a save is in flight', async () => {
+		const fake = createFakeSdkClient();
+		const baseAdapter = createSitePageFormAdapter({
+			client: fake.client,
+			databaseId: 'db-1',
+			siteId: 'site-1',
+			siteOrigin: 'https://acme.example.com',
+		});
+
+		let releaseFirstSave!: () => void;
+		let saveCount = 0;
+		const deferredAdapter = {
+			...baseAdapter,
+			saveFormPage: vi.fn(async (input: Parameters<typeof baseAdapter.saveFormPage>[0]) => {
+				saveCount += 1;
+				if (saveCount === 1) {
+					await new Promise<void>((resolve) => {
+						releaseFirstSave = resolve;
+					});
+				}
+				return baseAdapter.saveFormPage(input);
+			}),
+		};
+
+		render(
+			<FormBuilderStudio
+				defaultValue={makeSampleFormDoc('Initial Title', 'initial_form')}
+				pageAdapter={deferredAdapter}
+			/>,
+		);
+
+		fireEvent.click(screen.getByRole('button', { name: /Save Form/i }));
+		await waitFor(() => {
+			expect(deferredAdapter.saveFormPage).toHaveBeenCalledTimes(1);
+		});
+
+		const slugInput = screen.getByLabelText('Form URL Slug') as HTMLInputElement;
+		fireEvent.change(slugInput, { target: { value: 'updated-slug' } });
+
+		releaseFirstSave();
+		await waitFor(() => {
+			expect(screen.getByRole('button', { name: /Save Form/i })).toBeTruthy();
+		});
+
+		expect(slugInput.value).toBe('updated-slug');
+
+		fireEvent.click(screen.getByRole('button', { name: /^Publish$/i }));
+		await waitFor(() => {
+			expect(deferredAdapter.saveFormPage).toHaveBeenCalledTimes(2);
+		});
+		expect(fake.pages[0]?.slug).toBe('/forms/updated-slug');
+	});
 });
