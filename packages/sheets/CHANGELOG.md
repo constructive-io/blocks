@@ -3,6 +3,17 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+# [0.26.0](https://github.com/constructive-io/blocks/compare/@constructive-io/sheets@0.25.3...@constructive-io/sheets@0.26.0) (2027-01-01)
+
+
+### Features
+
+* **sheets:** split sheets into linked tables, upsert across them, and save failed rows ([#215](https://github.com/constructive-io/blocks/issues/215)) ([f6fd613](https://github.com/constructive-io/blocks/commit/f6fd61359588aa71021e28603ed4784367cafb33))
+
+
+
+
+
 ## [0.25.3](https://github.com/constructive-io/blocks/compare/@constructive-io/sheets@0.25.2...@constructive-io/sheets@0.25.3) (2026-12-31)
 
 **Note:** Version bump only for package @constructive-io/sheets
