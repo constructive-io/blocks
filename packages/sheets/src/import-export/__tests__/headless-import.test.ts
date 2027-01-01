@@ -300,6 +300,7 @@ describe('failed rows', () => {
 			_meta: {
 				tables: [
 					{ name: 'FailedRows', schemaName: 'public', query: { all: 'failedRows' } },
+					{ name: 'ProjectFailedRows', schemaName: 'public', query: { all: 'projectFailedRows' } },
 					{ name: 'Project', schemaName: 'alpha', query: { all: 'projects' } },
 					{ name: 'Project', schemaName: 'beta', query: { all: 'projects' } },
 				],
@@ -308,10 +309,12 @@ describe('failed rows', () => {
 		expect(matchSheets([
 			sheet('FailedRows.csv'),
 			sheet('FailedRows-failed-rows.csv'),
+			sheet('Project-failed-rows-failed-rows.csv'),
 			sheet('Projects-failed-rows.csv'),
 		], syntheticMeta).map((entry) => entry.tableKey)).toEqual([
 			'public.FailedRows',
 			'public.FailedRows',
+			'public.ProjectFailedRows',
 			null,
 		]);
 	});
