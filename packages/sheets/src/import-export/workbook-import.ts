@@ -69,12 +69,21 @@ export interface ReferencedColumn {
 	remote: string;
 }
 
+const FAILED_ROWS_SUFFIX = /(?:[\s._-]+failed[\s._-]*rows)+$/i;
+
 /** The table each sheet is named after, by its type name or its list name. */
 export function matchSheets(sheets: readonly WorkbookSheet[], meta: MetaQuery | undefined): SheetMatch[] {
+	const tables = (meta?._meta?.tables ?? []).filter((table): table is NonNullable<typeof table> => Boolean(table));
+	const find = (name: string) => {
+		const wanted = squash(name);
+		if (!wanted) return [];
+		return tables.filter((table) => squash(table.name) === wanted || squash(table.query?.all ?? '') === wanted);
+	};
 	return sheets.map((sheet) => {
-		const wanted = squash(sheet.name);
-		const matches = (meta?._meta?.tables ?? []).filter((table) =>
-			table && (squash(table.name) === wanted || squash(table.query?.all ?? '') === wanted));
+		const exact = find(sheet.name);
+		const trimmed = sheet.name.trim();
+		const stripped = exact.length === 0 ? trimmed.replace(FAILED_ROWS_SUFFIX, '') : trimmed;
+		const matches = exact.length === 0 && stripped !== trimmed ? find(stripped) : exact;
 		const [match] = matches;
 		return { sheet, tableKey: matches.length === 1 && match ? tableKeyOf(match) : null };
 	});
