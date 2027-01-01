@@ -78,7 +78,7 @@ export function ImportRecordsControl({ model, tableLabel, workbookSources, onOpe
 	};
 	const downloadFailedRows = () => {
 		if (!flow.source) return;
-		const { issues, notSent } = phase.step === 'done'
+		const { issues, notSent }: { issues: readonly ImportIssue[]; notSent: readonly number[] } = phase.step === 'done'
 			? { issues: [...phase.issues, ...phase.result.failures], notSent: phase.result.notSent }
 			: { issues: phase.step === 'review' ? phase.issues : [], notSent: [] };
 		downloadTextFile(failedRowsCsv(flow.source.table, issues, notSent), safeFileName(label, '-failed-rows.csv'));
