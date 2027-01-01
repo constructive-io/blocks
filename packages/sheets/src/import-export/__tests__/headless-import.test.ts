@@ -15,7 +15,7 @@ import { describe, expect, it } from 'vitest';
 
 import { createTortureBackend } from '../../adapter/__tests__/torture-backend';
 import {
-	createPostGraphileAdapter, executeWorkbookWrite, failedRowsCsv, prepareWorkbookWrite, readSheet, undoImport, workbookFailedRows,
+	createPostGraphileAdapter, executeWorkbookWrite, failedRowsCsv, matchSheets, prepareWorkbookWrite, readSheet, undoImport, workbookFailedRows,
 	type DuplicateMode, type SheetSplit, type WorkbookSheet,
 } from '../headless';
 
@@ -218,7 +218,7 @@ describe('failed rows', () => {
 		expect(table.records[1]!.fields[5]).toMatch(/name.*empty.*id.*number/i);
 
 		const corrected = failed[0]!.csv.replace('refused@', 'accepted@').replace('\n,no name', '\nCanal,no name').replace(',many,', ',903,');
-		expect((await run([readSheet(corrected, 'Projects.csv')])).counts.Project).toMatchObject({ added: 2, failed: 0 });
+		expect((await run([readSheet(corrected, 'Projects-failed-rows.csv')])).counts.Project).toMatchObject({ added: 2, failed: 0 });
 		expect(backend.rows.Project!.slice(-2)).toMatchObject([{ name: 'Harbour', id: 902 }, { name: 'Canal', id: 903, ownerId: ADA }]);
 	});
 
@@ -251,5 +251,71 @@ describe('failed rows', () => {
 		const { table } = readSheet('name,Import error\nBridge,old reason,extra\nHarbour,old reason', 'Projects.csv');
 		expect(failedRowsCsv(table, [{ row: 2, column: '', reason: '=new reason' }]).slice(1).split('\r\n').filter(Boolean))
 			.toEqual(['name,,Import error', "Bridge,extra,'=new reason."]);
+	});
+
+	it('matches re-uploaded failed-rows CSV filenames across case, separator, and repeated suffix variants', async () => {
+		const { execute } = start();
+		const meta = await adapter.fetchMeta(execute);
+		const sheet = (fileName: string) => readSheet('name\nBridge', fileName);
+
+		const matched = matchSheets([
+			sheet('Projects-failed-rows.csv'),
+			sheet('Project-failed-rows.csv'),
+			sheet('WarehouseItem-failed-rows.csv'),
+			sheet('Projects-Failed-Rows.csv'),
+			sheet('PROJECTS-FAILED-ROWS.csv'),
+			sheet('projects-failed-rows.csv'),
+			sheet('Projects_failed_rows.csv'),
+			sheet('Projects failed rows.csv'),
+			sheet('Projects.failed.rows.csv'),
+			sheet('Projects - Failed_Rows.csv'),
+			sheet('Projects--failed--rows.csv'),
+			sheet('Projects-failedrows.csv'),
+			sheet('Projects-failed-rows-failed-rows.csv'),
+		], meta);
+		expect(matched.map((entry) => entry.tableKey)).toEqual([
+			'sheets_torture.Project',
+			'sheets_torture.Project',
+			'sheets_torture.WarehouseItem',
+			'sheets_torture.Project',
+			'sheets_torture.Project',
+			'sheets_torture.Project',
+			'sheets_torture.Project',
+			'sheets_torture.Project',
+			'sheets_torture.Project',
+			'sheets_torture.Project',
+			'sheets_torture.Project',
+			'sheets_torture.Project',
+			'sheets_torture.Project',
+		]);
+
+		const unmatched = matchSheets([
+			sheet('failed-rows.csv'),
+			sheet('-failed-rows.csv'),
+			sheet('Unknown-failed-rows.csv'),
+		], meta);
+		expect(unmatched.map((entry) => entry.tableKey)).toEqual([null, null, null]);
+
+		const syntheticMeta = {
+			_meta: {
+				tables: [
+					{ name: 'FailedRows', schemaName: 'public', query: { all: 'failedRows' } },
+					{ name: 'ProjectFailedRows', schemaName: 'public', query: { all: 'projectFailedRows' } },
+					{ name: 'Project', schemaName: 'alpha', query: { all: 'projects' } },
+					{ name: 'Project', schemaName: 'beta', query: { all: 'projects' } },
+				],
+			},
+		} as unknown as typeof meta;
+		expect(matchSheets([
+			sheet('FailedRows.csv'),
+			sheet('FailedRows-failed-rows.csv'),
+			sheet('Project-failed-rows-failed-rows.csv'),
+			sheet('Projects-failed-rows.csv'),
+		], syntheticMeta).map((entry) => entry.tableKey)).toEqual([
+			'public.FailedRows',
+			'public.FailedRows',
+			'public.ProjectFailedRows',
+			null,
+		]);
 	});
 });
