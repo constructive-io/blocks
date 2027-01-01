@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it } from 'vitest';
 
+import type { ElectronIpcMainLike } from '../main/electron-loader';
 import { getActiveUpdater, registerUpdatesIpc, setActiveUpdater } from '../main/ipc';
 import { startUpdater } from '../main/start';
 import type { AutoUpdaterLike } from '../main/updater';
@@ -109,5 +110,60 @@ describe('registerUpdatesIpc and startUpdater', () => {
 
     started.dispose();
     expect(getActiveUpdater()).toBeNull();
+  });
+
+  it('removes IPC handlers on dispose so startUpdater({ registerIpc: true }) can restart cleanly', () => {
+    const handlers = new Map<string, (...args: unknown[]) => unknown>();
+    const strictIpcMain: ElectronIpcMainLike = {
+      handle: (channel, listener) => {
+        if (handlers.has(channel)) {
+          throw new Error(`Attempted to register a second handler for '${channel}'`);
+        }
+        handlers.set(channel, listener);
+      },
+      removeHandler: (channel) => {
+        handlers.delete(channel);
+      },
+    };
+    const app = {
+      isPackaged: true,
+      getVersion: () => '3.0.0',
+      on: () => undefined,
+      off: () => undefined,
+    };
+
+    const first = startUpdater({
+      appName: 'Decryption',
+      app,
+      ipcMain: strictIpcMain,
+      registerIpc: true,
+      autoUpdater: fakeAutoUpdater(),
+      platform: 'darwin',
+      isPackaged: true,
+      feedUrl: 'https://updates.example/dcrypt/RELEASES.json',
+      triggers: { onFocus: () => () => undefined, onResume: () => () => undefined },
+      sendToAllWindows: () => undefined,
+    });
+    expect(handlers.size).toBe(4);
+
+    first.dispose();
+    expect(handlers.size).toBe(0);
+    expect(getActiveUpdater()).toBeNull();
+
+    const second = startUpdater({
+      appName: 'Decryption',
+      app,
+      ipcMain: strictIpcMain,
+      registerIpc: true,
+      autoUpdater: fakeAutoUpdater(),
+      platform: 'darwin',
+      isPackaged: true,
+      feedUrl: 'https://updates.example/dcrypt/RELEASES.json',
+      triggers: { onFocus: () => () => undefined, onResume: () => () => undefined },
+      sendToAllWindows: () => undefined,
+    });
+    expect(handlers.size).toBe(4);
+    expect(handlers.get(UPDATES_IPC_CHANNELS.getState)?.()).toEqual({ status: 'idle' });
+    second.dispose();
   });
 });

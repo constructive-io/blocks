@@ -31,7 +31,7 @@ export type RegisterUpdatesIpcOptions = {
   app?: Pick<ElectronAppLike, 'getVersion'>;
 };
 
-export function registerUpdatesIpc(options?: RegisterUpdatesIpcOptions): void {
+export function registerUpdatesIpc(options?: RegisterUpdatesIpcOptions): () => void {
   const electron = options?.ipcMain && options?.app ? null : loadElectronMain();
   const ipcMain = options?.ipcMain ?? electron!.ipcMain;
   const app = options?.app ?? electron!.app;
@@ -50,4 +50,11 @@ export function registerUpdatesIpc(options?: RegisterUpdatesIpcOptions): void {
   });
   ipcMain.handle(UPDATES_IPC_CHANNELS.check, () => runManualUpdateCheck(getUpdater()));
   ipcMain.handle(UPDATES_IPC_CHANNELS.getVersion, () => app.getVersion());
+
+  return () => {
+    ipcMain.removeHandler?.(UPDATES_IPC_CHANNELS.getState);
+    ipcMain.removeHandler?.(UPDATES_IPC_CHANNELS.install);
+    ipcMain.removeHandler?.(UPDATES_IPC_CHANNELS.check);
+    ipcMain.removeHandler?.(UPDATES_IPC_CHANNELS.getVersion);
+  };
 }

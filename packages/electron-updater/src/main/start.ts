@@ -130,6 +130,8 @@ export function startUpdater(options: StartUpdaterOptions): StartedUpdater {
     },
   });
 
+  let unregisterIpc: (() => void) | null = null;
+
   const started: StartedUpdater = {
     ...service,
     appName: options.appName,
@@ -139,6 +141,8 @@ export function startUpdater(options: StartUpdaterOptions): StartedUpdater {
       }),
     dispose: () => {
       service.dispose();
+      unregisterIpc?.();
+      unregisterIpc = null;
       if (getActiveUpdater() === started) {
         setActiveUpdater(null);
       }
@@ -148,8 +152,8 @@ export function startUpdater(options: StartUpdaterOptions): StartedUpdater {
   setActiveUpdater(started);
 
   if (options.registerIpc) {
-    registerUpdatesIpc({
-      getUpdater: () => started,
+    unregisterIpc = registerUpdatesIpc({
+      getUpdater: () => (getActiveUpdater() === started ? started : null),
       ipcMain: options.ipcMain ?? electron!.ipcMain,
       app: app!,
     });
