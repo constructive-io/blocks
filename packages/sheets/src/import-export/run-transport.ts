@@ -136,7 +136,9 @@ export function createRunTransport(
 		},
 		readRow,
 		async updateOne(id, patch) {
-			await adapter.updateRow(ctx, keyOf(id), coerce(model.columns, patch), execute);
+			const resolved = await withReferenced(patch);
+			if (signal?.aborted) throw CANCELLED;
+			await adapter.updateRow(ctx, keyOf(id), coerce(model.columns, resolved), execute);
 		},
 		async deleteOne(id) {
 			try {

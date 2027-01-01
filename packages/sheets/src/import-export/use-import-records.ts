@@ -6,7 +6,7 @@ import { useQueryClient } from '@tanstack/react-query';
 
 import type { TableModel } from '@constructive-io/data';
 import {
-	executeWorkbookPlan, inferNormalization, planNormalizedImport, planWorkbookImport,
+	inferNormalization, planNormalizedImport, planWorkbookImport,
 	type DryRunPreview, type DuplicateMode, type MatchKeySpec, type NormalizationInference,
 	type NormalizedImportPlan, type WorkbookExecutionResult, type WorkbookImportPlan, type WorkbookSource,
 } from '@constructive-io/tabular-import';
@@ -17,26 +17,21 @@ import { writeErrorMessages } from '../grid/feedback/write-errors';
 import { sheetsQueryKeys } from '../hooks/query-keys';
 import { useSheetsMeta } from '../hooks/use-sheets-meta';
 import { useTableModels } from '../hooks/use-table-model';
-import { readDelimitedTable, type DelimitedTable, type Delimiter } from './delimited-text';
-import { NOT_UTF8_WARNING, readTextFile } from './files';
+import type { Delimiter } from './delimited-text';
+import { readTextFile } from './files';
 import { draftImportRows, finishImportRows, linkedTexts, type ImportIssue, type ImportRow } from './import-plan';
 import { importTargets, mappingProblems, matchHeaders, targetFields, type ImportMapping, type ImportTarget } from './import-targets';
 import { resolveLinkedRecords, type LinkResult } from './linked-records';
 import { previewImportDuplicates } from './preview-duplicates';
+import { readSource, sheetNameOf, type ImportSource } from './read-source';
 import { runImport, type ImportProgress, type ImportRunResult } from './run-import';
-import { canTrackImport, classifyWriteError, createRunTransport, newImportRunId, type RunTransport } from './run-transport';
+import { canTrackImport, createRunTransport, newImportRunId } from './run-transport';
 import { readTableSchema } from './table-schema';
 import { useImportUndo, type ImportUndo } from './use-import-undo';
+import { isSplitTarget, useSheetSplit, type SheetSplitFlow } from './use-sheet-split';
 import { useWorkbookWrite, type WorkbookWrite } from './use-workbook-write';
-
-export interface ImportSource {
-	/** The file name, or "Pasted text". */
-	name: string;
-	text: string | null;
-	table: DelimitedTable;
-	/** Problems that do not stop the import, such as characters that could not be read. */
-	warnings: readonly string[];
-}
+import type { WorkbookWritePlan } from './workbook-import';
+import { executeWorkbookWrite, workbookFailedRows, type FailedRowsFile } from './workbook-run';
 
 export type ImportPhase =
 	| { step: 'source'; reading: boolean; error: string | null }
@@ -45,7 +40,7 @@ export type ImportPhase =
 	| { step: 'review'; rows: readonly ImportRow[]; issues: readonly ImportIssue[]; duplicatePreview: DuplicatePreview | null }
 	| { step: 'running'; rows: readonly ImportRow[]; issues: readonly ImportIssue[]; progress: ImportProgress }
 	| { step: 'done'; issues: readonly ImportIssue[]; result: ImportRunResult; cancelled: boolean }
-	| { step: 'workbook-done'; result: WorkbookExecutionResult; labels: ReadonlyMap<string, string> };
+	| { step: 'workbook-done'; result: WorkbookExecutionResult; labels: ReadonlyMap<string, string>; failedRows: readonly FailedRowsFile[] };
 
 export interface UseImportRecordsResult {
 	phase: ImportPhase;
@@ -79,6 +74,14 @@ export interface UseImportRecordsResult {
 	workbookWrite: WorkbookWrite;
 	createMissingParents: boolean;
 	setCreateMissingParents: (create: boolean) => void;
+	/** What a workbook or split import does with records that already exist. */
+	workbookDuplicateMode: DuplicateMode;
+	setWorkbookDuplicateMode: (mode: DuplicateMode) => void;
+	/** Take the parent records that the sheets of the workbook repeat out of them. */
+	splitWorkbook: boolean;
+	setSplitWorkbook: (split: boolean) => void;
+	/** Filling linked tables from the columns of the chosen sheet. */
+	split: SheetSplitFlow;
 	startWorkbook: () => Promise<void>;
 	/** Undo of the finished import. */
 	undo: ImportUndo;
@@ -101,18 +104,6 @@ interface WorkbookEntry {
 }
 
 const PASTED_NAME = 'Pasted text';
-/** What a UTF-8 reader puts in place of bytes it cannot decode. */
-const REPLACEMENT_CHARACTER = '\uFFFD';
-
-function readSource(text: string, name: string, delimiter?: Delimiter, allowHeaderOnly = false): ImportSource | string {
-	const table = readDelimitedTable(text, delimiter);
-	if (table.header.every((cell) => cell.trim() === '')) return 'There are no rows to import. The first row must name the columns.';
-	if (!allowHeaderOnly && table.records.length === 0) return 'There is a header row, but no rows under it to import.';
-	if (table.unclosedQuoteRow !== null) {
-		return `A quoted value that starts on row ${table.unclosedQuoteRow} is never closed. Check the quotes in the file and try again.`;
-	}
-	return { name, text, table, warnings: text.includes(REPLACEMENT_CHARACTER) ? [NOT_UTF8_WARNING] : [] };
-}
 
 async function readWorkbookEntry(file: File, allowHeaderOnly: boolean): Promise<WorkbookEntry> {
 	const text = await readTextFile(file).catch(() => { throw new Error(`${file.name} could not be read.`); });
@@ -123,7 +114,7 @@ async function readWorkbookEntry(file: File, allowHeaderOnly: boolean): Promise<
 	}
 	const source = readSource(text, file.name, undefined, allowHeaderOnly);
 	if (typeof source === 'string') throw new Error(source);
-	return { input: { name: source.name.replace(/\.(csv|tsv|txt)$/i, ''), csv: source.table }, source };
+	return { input: { name: sheetNameOf(source.name), csv: source.table }, source };
 }
 
 function unavailableReasonOf(model: TableModel | null, targets: readonly ImportTarget[]): string | null {
@@ -167,6 +158,8 @@ export function useImportRecords(model: TableModel | null, workbookSources?: rea
 		source && 'csv' in input ? [{ name: input.name, table: source.table }] : []
 	), [previewOnly, workbook, workbookPlan]);
 	const [createMissingParents, setCreateMissingParents] = useState(false);
+	const [workbookDuplicateMode, setWorkbookDuplicateMode] = useState<DuplicateMode>('fail');
+	const [splitWorkbook, setSplitWorkbook] = useState(false);
 	const normalization = useMemo(() => {
 		if (!source || workbookPlan) return null;
 		const inference = inferNormalization(source.table);
@@ -199,7 +192,9 @@ export function useImportRecords(model: TableModel | null, workbookSources?: rea
 		).map((column) => column.name) ?? [],
 		[mappedFields, matchKey, model],
 	);
-	const workbookWrite = useWorkbookWrite(writableSheets, workbookPlan, meta);
+	const workbookWrite = useWorkbookWrite(writableSheets, workbookPlan, meta, splitWorkbook);
+	const split = useSheetSplit(model, source, mapping, meta);
+	const { assign: assignParent, enabled: splitting, reset: resetSplit } = split;
 	/** Every cached page of the tables, in each paging mode. A bare table name is a prefix of each schema's entries. */
 	const invalidateTables = useCallback((models: readonly TableModel[]) => Promise.all(models.flatMap(({ name }) => [
 		sheetsQueryKeys.table(scopeKey, name),
@@ -263,11 +258,12 @@ export function useImportRecords(model: TableModel | null, workbookSources?: rea
 				setPhase({ step: 'source', reading: false, error: next });
 				return;
 			}
+			resetSplit();
 			setSource(next);
 			setMapping(matchHeaders(next.table.header, targets));
 			setPhase({ step: 'mapping' });
 		},
-		[targets],
+		[resetSplit, targets],
 	);
 
 	const readText = useCallback((text: string, name: string) => {
@@ -319,8 +315,10 @@ export function useImportRecords(model: TableModel | null, workbookSources?: rea
 	);
 
 	const setTarget = useCallback((columnIndex: number, targetKey: string | null) => {
-		setMapping((current) => current.map((key, index) => (index === columnIndex ? targetKey : key)));
-	}, []);
+		const parent = isSplitTarget(targetKey);
+		if (splitting) assignParent(columnIndex, parent ? targetKey : null);
+		setMapping((current) => current.map((key, index) => (index === columnIndex ? (parent ? null : targetKey) : key)));
+	}, [assignParent, splitting]);
 
 	const check = useCallback(async () => {
 		if (!model || !source || previewOnly || problems.length > 0) return;
@@ -372,26 +370,19 @@ export function useImportRecords(model: TableModel | null, workbookSources?: rea
 	}, [adapter, canBulkUpsert, canCreateBatch, ctx, duplicateMode, execute, invalidateTables, matchKey, model, phase, previewOnly, track, updateColumns]);
 
 	const startWorkbook = useCallback(async () => {
-		const write = workbookWrite.plan;
-		if (!write || write.problems.length > 0 || phase.step !== 'source') return;
+		const write: WorkbookWritePlan | null = phase.step === 'source' ? workbookWrite.plan : phase.step === 'mapping' ? split.plan : null;
+		if (!write || write.problems.length > 0) return;
 		const controller = new AbortController();
 		controllerRef.current = controller;
 		const total = write.plan.summary.rowCount;
 		const sent = new Map<string, { done: number; failed: number }>();
 		setPhase({ step: 'running', rows: [], issues: [], progress: { done: 0, created: 0, failed: 0, total } });
-		const runId = newImportRunId();
-		const transportOf = (key: string): RunTransport => createRunTransport(
-			{ model: write.models.get(key)!, tableName: key }, adapter, execute, runId,
-			write.referenced.get(key)?.map(({ column, parent, remote }) => ({ column, remote, parent: transportOf(parent) })),
-			controller.signal,
-		);
-		const result = await executeWorkbookPlan(write.plan, transportOf, {
-			runId,
-			createMissingParents,
-			parentTables: write.parentTables,
+		const result = await executeWorkbookWrite(write, {
+			adapter,
+			execute,
+			duplicateMode: workbookDuplicateMode,
+			createMissingParents: phase.step === 'source' && createMissingParents,
 			signal: controller.signal,
-			maxRateLimitRetries: 0,
-			classifyError: (error) => classifyWriteError(error),
 			onProgress: ({ done, failed }, table) => {
 				sent.set(table, { done, failed });
 				const sum = [...sent.values()].reduce((left, right) => ({ done: left.done + right.done, failed: left.failed + right.failed }));
@@ -404,8 +395,9 @@ export function useImportRecords(model: TableModel | null, workbookSources?: rea
 			step: 'workbook-done',
 			result,
 			labels: new Map([...write.models].map(([key, { name }]) => [key, name])),
+			failedRows: workbookFailedRows(write, result),
 		});
-	}, [adapter, createMissingParents, execute, invalidateTables, phase.step, track, workbookWrite.plan]);
+	}, [adapter, createMissingParents, execute, invalidateTables, phase.step, split.plan, track, workbookDuplicateMode, workbookWrite.plan]);
 
 	const cancel = useCallback(() => controllerRef.current?.abort(), []);
 
@@ -425,9 +417,12 @@ export function useImportRecords(model: TableModel | null, workbookSources?: rea
 		setMapping([]);
 		setDuplicateMode('fail');
 		setCreateMissingParents(false);
+		setWorkbookDuplicateMode('fail');
+		setSplitWorkbook(false);
+		resetSplit();
 		track(undefined, new Map());
 		setPhase({ step: 'source', reading: false, error: null });
-	}, [track]);
+	}, [resetSplit, track]);
 
 	return {
 		phase,
@@ -457,6 +452,11 @@ export function useImportRecords(model: TableModel | null, workbookSources?: rea
 		workbookWrite,
 		createMissingParents,
 		setCreateMissingParents,
+		workbookDuplicateMode,
+		setWorkbookDuplicateMode,
+		splitWorkbook,
+		setSplitWorkbook,
+		split,
 		startWorkbook,
 		undo,
 		cancel,

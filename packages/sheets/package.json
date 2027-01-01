@@ -65,6 +65,16 @@
         "default": "./dist/auth.cjs"
       }
     },
+    "./import": {
+      "import": {
+        "types": "./dist/import.d.ts",
+        "default": "./dist/import.js"
+      },
+      "require": {
+        "types": "./dist/import.d.cts",
+        "default": "./dist/import.cjs"
+      }
+    },
     "./testing": {
       "import": {
         "types": "./dist/testing.d.ts",

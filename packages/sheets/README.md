@@ -38,7 +38,9 @@ What the grid does:
   previous and next, delete, and a form for a new record.
 - CSV and TSV import with a column mapping, per-cell checks and an error report, and a
   CSV export of the whole view. Several files named after their tables import together,
-  parents first, and a finished import can be undone. An import that updates matching
+  parents first, one sheet can also fill the tables it links to, failed rows download as
+  a file to correct, and a finished import can be undone. The importer also runs without
+  React, from `@constructive-io/sheets/import`. An import that updates matching
   records writes them one by one, so it can restore them.
 - Keyboard navigation, range selection, copy and paste, fill, undo and redo, draft
   rows, a context menu (also from Shift+F10 or the menu key). Escape closes the record

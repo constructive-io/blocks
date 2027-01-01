@@ -19,6 +19,7 @@ import {
 
 import { ToolButton } from '../grid/toolbar/toolbar-button';
 import { downloadTextFile, importErrorReportText, safeFileName } from './files';
+import { failedRowsCsv } from './failed-rows';
 import type { ImportIssue } from './import-plan';
 import { DoneStep, MappingStep, ReviewStep, RunningStep, SourceStep, WorkbookDoneStep } from './import-steps';
 import { useImportRecords } from './use-import-records';
@@ -75,6 +76,14 @@ export function ImportRecordsControl({ model, tableLabel, workbookSources, onOpe
 			downloadTextFile(importErrorReportText(failures), safeFileName(label, '-import-errors.csv'));
 		}
 	};
+	const downloadFailedRows = () => {
+		if (!flow.source) return;
+		const { issues, notSent } = phase.step === 'done'
+			? { issues: [...phase.issues, ...phase.result.failures], notSent: phase.result.notSent }
+			: { issues: phase.step === 'review' ? phase.issues : [], notSent: [] };
+		downloadTextFile(failedRowsCsv(flow.source.table, issues, notSent), safeFileName(label, '-failed-rows.csv'));
+	};
+	const splitRows = flow.split.plan?.plan.stages.find((stage) => stage.targetTable === model?.key)?.rows.length ?? 0;
 	const reportCount =
 		phase.step === 'review'
 			? phase.issues.length
@@ -124,13 +133,18 @@ export function ImportRecordsControl({ model, tableLabel, workbookSources, onOpe
 						{phase.step === 'review' && <ReviewStep flow={flow} rows={phase.rows} issues={phase.issues} />}
 						{phase.step === 'running' && <RunningStep progress={phase.progress} />}
 						{phase.step === 'done' && <DoneStep result={phase.result} issues={phase.issues} cancelled={phase.cancelled} undo={flow.undo} />}
-						{phase.step === 'workbook-done' && <WorkbookDoneStep result={phase.result} labels={phase.labels} undo={flow.undo} />}
+						{phase.step === 'workbook-done' && <WorkbookDoneStep result={phase.result} labels={phase.labels} failedRows={phase.failedRows} undo={flow.undo} />}
 					</DialogPanel>
 					{hasActions && (
 						<DialogFooter>
 							{reportCount > 0 && (
 								<Button variant='outline' onClick={downloadReport}>
 									Download error report
+								</Button>
+							)}
+							{reportCount > 0 && phase.step !== 'workbook-done' && (
+								<Button variant='outline' onClick={downloadFailedRows}>
+									Download failed rows
 								</Button>
 							)}
 							{(phase.step === 'mapping' || phase.step === 'review') && (
@@ -143,7 +157,15 @@ export function ImportRecordsControl({ model, tableLabel, workbookSources, onOpe
 									Cancel
 								</Button>
 							)}
-							{phase.step === 'mapping' && (
+							{phase.step === 'mapping' && flow.split.enabled && (
+								<Button
+									disabled={!flow.split.plan || flow.split.plan.problems.length > 0}
+									onClick={() => void flow.startWorkbook()}
+								>
+									{flow.split.loading ? 'Loading linked tables…' : `Import ${splitRows.toLocaleString()} ${splitRows === 1 ? 'row' : 'rows'}`}
+								</Button>
+							)}
+							{phase.step === 'mapping' && !flow.split.enabled && (
 								<Button
 									disabled={flow.workbookPlan?.previewOnly || flow.problems.length > 0 || flow.loadingLinkedTables}
 									title={flow.loadingLinkedTables ? 'The linked tables are still loading.' : undefined}
