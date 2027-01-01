@@ -160,7 +160,7 @@ describe('a sheet with a chosen mapping', () => {
 			sheets: [{ sheet: readSheet(`title,status,project,Item,Spare item\nOil the gears,DONE,Kernel,,${item}`, 'Plan.csv'), tableKey: model.key, mapping: ['column:title', 'column:status', 'relation:project', `relation:${composite.fieldName}`, `relation:${composite.fieldName}`] }],
 		});
 		expect((await prepare('')).problems).toEqual([]);
-		expect((await prepare('Bolt')).problems).toEqual([expect.stringMatching(/^Plan: Item cannot link a WarehouseItem here\./)]);
+		expect((await prepare('Bolt')).problems).toEqual([expect.stringMatching(/^Plan: Spare item cannot link a WarehouseItem here\./)]);
 	});
 });
 
