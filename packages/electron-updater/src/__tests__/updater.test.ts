@@ -1,3 +1,4 @@
+import { EventEmitter } from 'node:events';
 import { describe, expect, it } from 'vitest';
 
 import type { UpdateState } from '../main/update-state';
@@ -268,5 +269,31 @@ describe('createUpdaterService', () => {
     expect(states.length).toBe(countBeforeLateEvents);
     expect(subscribed.length).toBe(countBeforeLateEvents);
     expect(service.getState()).toEqual({ status: 'downloading' });
+  });
+
+  it('absorbs late errors from an in-flight check on an EventEmitter after dispose without throwing', () => {
+    const emitter = new EventEmitter();
+    const autoUpdater: AutoUpdaterLike = Object.assign(emitter, {
+      setFeedURL: () => undefined,
+      checkForUpdates: () => undefined,
+      quitAndInstall: () => undefined,
+    });
+    const states: UpdateState[] = [];
+    const service = createUpdaterService({
+      autoUpdater,
+      platform: 'darwin',
+      isPackaged: true,
+      feedUrl: FEED_URL,
+      onStateChange: (state) => states.push(state),
+      logger: { warn: () => undefined, error: () => undefined },
+    });
+
+    void service.checkForUpdates();
+    service.dispose();
+
+    expect(() => emitter.emit('error', new Error('network dropped'))).not.toThrow();
+    expect(states).toEqual([]);
+    expect(emitter.listenerCount('error')).toBe(0);
+    expect(emitter.listenerCount('update-downloaded')).toBe(0);
   });
 });

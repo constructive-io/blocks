@@ -140,6 +140,11 @@ export function createUpdaterService(deps: UpdaterServiceDeps): UpdaterService {
   let unsubscribeTriggers: Array<() => void> = [];
   let unsubscribeAutoUpdater: Array<() => void> = [];
 
+  function detachAutoUpdaterListeners(): void {
+    for (const unsubscribe of unsubscribeAutoUpdater) unsubscribe();
+    unsubscribeAutoUpdater = [];
+  }
+
   function setState(next: UpdateState): void {
     if (disposed || sameState(state, next)) return;
     state = next;
@@ -166,7 +171,11 @@ export function createUpdaterService(deps: UpdaterServiceDeps): UpdaterService {
   }
 
   function onError(error: Error): void {
-    if (disposed) return;
+    if (disposed) {
+      checkInFlight = false;
+      detachAutoUpdaterListeners();
+      return;
+    }
     const message = error instanceof Error ? error.message : String(error);
     dispatch({ type: 'error', message });
     logger.warn('[updater] update check failed:', error);
@@ -219,12 +228,20 @@ export function createUpdaterService(deps: UpdaterServiceDeps): UpdaterService {
       if (quiet) resolveWaiters({ status: 'downloading', quiet: true });
     };
     const handleNotAvailable = () => {
-      if (disposed) return;
+      if (disposed) {
+        checkInFlight = false;
+        detachAutoUpdaterListeners();
+        return;
+      }
       dispatch({ type: 'update-not-available' });
       finishCheck({ status: 'up-to-date' });
     };
     const handleDownloaded: UpdateDownloadedListener = (_event, _notes, releaseName) => {
-      if (disposed) return;
+      if (disposed) {
+        checkInFlight = false;
+        detachAutoUpdaterListeners();
+        return;
+      }
       const version = releaseName?.trim() || undefined;
       dispatch({ type: 'update-downloaded', version, quiet: checkWasManual || undefined });
       finishCheck(version ? { status: 'ready', version } : { status: 'ready' });
@@ -335,8 +352,9 @@ export function createUpdaterService(deps: UpdaterServiceDeps): UpdaterService {
     }
     for (const unsubscribe of unsubscribeTriggers) unsubscribe();
     unsubscribeTriggers = [];
-    for (const unsubscribe of unsubscribeAutoUpdater) unsubscribe();
-    unsubscribeAutoUpdater = [];
+    if (!checkInFlight) {
+      detachAutoUpdaterListeners();
+    }
     listeners.clear();
   }
 
