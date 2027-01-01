@@ -8,6 +8,7 @@ on:
       - '@constructive-io/data@*'
       - '@constructive-io/sheets@*'
       - '@constructive-io/command-palette@*'
+      - '@constructive-io/electron-updater@*'
       - '@constructive-io/schema-builder@*'
   pull_request:
     branches: [main]
