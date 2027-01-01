@@ -115,7 +115,7 @@ function WorkbookPreview({ flow }: { flow: UseImportRecordsResult }) {
 								</li>
 							))}
 						</ul>
-					) : <p>No joins inferred.</p>}
+					) : !flow.workbookWrite.plan?.plan.foreignKeys.length && <p>No joins inferred.</p>}
 					<Problems items={Array.from(new Set(plan.issues.filter(({ kind }) => kind === 'cycle').map(({ reason }) => reason)))} label='Workbook planning problem' />
 				</section>
 			)}
