@@ -21,7 +21,8 @@ invent another layout JSON.
 | Need | Package |
 |---|---|
 | Validate, compose, or edit a document without React | `blocks-schema` |
-| Render a document in React | `blocks-renderer` with the `blocks-ui` registry |
+| Render a document in React | `blocks-renderer` with the `@constructive-io/blocks-ui` registry |
+| Connected `_meta` providers, user directory, and Storage avatar upload | `@constructive-io/blocks-ui/connected` |
 | Default form, list, or detail screen for a `_meta` table (and `blocksToMetaTable`) | `meta-to-blocks` |
 | Visual form builder studio and SDK site-page save/publish/share adapter | `@constructive-forms/builder` |
 | Form for a JSON Schema payload (function input, task input) | `json-schema-to-blocks` |
@@ -37,3 +38,13 @@ invent another layout JSON.
 - Customize a generated document with an override document keyed by node `key`,
   not by forking the generator.
 - Store forms as versioned site `pages` rows (`slug: "/forms/<slug>"`, `content: { kind: "block_document", title, document }` with `document.meta` carrying `{ kind: "form", table }`), publish by updating `site.activeCommitId`, and share at `<origin>/forms/<slug>`. Wire `FormBuilderStudio` via `createSitePageFormAdapter({ client: db, databaseId, siteId, siteOrigin })` using the generated Constructive SDK — never `smart_tags` or handwritten GraphQL.
+
+## Field pickers, avatars, and relational nodes
+
+For the full matrix of search/autocomplete (`Autocomplete`), image pickers
+(`MediaOptionPicker`), avatar/people pickers (`AvatarPicker`, `UserPicker`),
+avatar upload (`AvatarUpload`), cardinality/hierarchy/spatial relational pickers
+(`RelationPicker`, `PolymorphicRef`, `HasOnePicker`, `HasManyPicker`,
+`ManyToManyPicker`, `HierarchyPicker`, `SpatialRelationPicker`), and connected
+`_meta` / Storage API adapters, read
+[form pickers, avatars, and relational fields](form-pickers-and-avatars.md).

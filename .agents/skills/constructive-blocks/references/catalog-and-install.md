@@ -68,15 +68,22 @@ ownership model:
 
 ```bash
 pnpm add @constructive-io/ui
+pnpm add @constructive-io/blocks-ui
 pnpm add @constructive-io/data
 pnpm add @constructive-io/sheets
 pnpm add @constructive-io/command-palette
 pnpm add @constructive-io/schema-builder
 ```
 
-Inspect the current package exports before importing. A registry item may
-legitimately depend on a headless package while still installing its editable
-presentation source; `command-palette` is the clearest example.
+Inspect the current package exports before importing. `@constructive-io/blocks-ui`
+exposes both the root `UIDocument` widget registry / `UserDirectoryProvider` /
+`UserPicker` / `UserProfileAvatar` and `@constructive-io/blocks-ui/connected`
+for `MetaProvider`, `createMetaOptionsAdapter`,
+`ConstructiveUserDirectoryProvider`, and `ConstructiveAvatarUpload` (see
+[form pickers, avatars, and relational fields](form-pickers-and-avatars.md)). A
+registry item may legitimately depend on a headless package while still
+installing its editable presentation source; `command-palette` is the clearest
+example.
 
 ## Use the official shadcn MCP when available
 

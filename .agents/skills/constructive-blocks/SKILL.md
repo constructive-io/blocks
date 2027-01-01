@@ -1,6 +1,6 @@
 ---
 name: constructive-blocks
-description: Discover, install, compose, update, and verify current Constructive Blocks from the @constructive shadcn registry or @constructive-io npm packages. Use for Constructive primitives, AI chat, command palette, Sheets, Schema Builder, org chart, storage, billing, feature packs, Console Kit, presets, registry configuration, Page Context Protocol, Playwright testing, or Blocks integration and debugging.
+description: Discover, install, compose, update, and verify current Constructive Blocks from the @constructive shadcn registry or @constructive-io npm packages. Use for Constructive primitives, form pickers, autocomplete, avatars, relational fields, AI chat, command palette, Sheets, Schema Builder, org chart, storage, billing, feature packs, Console Kit, presets, registry configuration, Page Context Protocol, Playwright testing, or Blocks integration and debugging.
 ---
 
 # Constructive Blocks
@@ -25,7 +25,10 @@ before choosing a root for an application block, feature pack, or Console Kit.
 
 For JSON-described forms, record layouts, generated screens, or stored pages,
 read [UI documents](references/ui-documents.md) first: there is one document
-format (`blocks-schema`), and new layout formats must not be invented.
+format (`blocks-schema`), and new layout formats must not be invented. For
+search/autocomplete, image and avatar pickers, avatar upload, relational form
+pickers, and connected `_meta` plumbing, read
+[form pickers, avatars, and relational fields](references/form-pickers-and-avatars.md).
 
 ## Follow the live workflow
 
@@ -113,6 +116,7 @@ to endpoints, sessions, adapters, or tenant data.
 | Intent | Start with |
 | --- | --- |
 | General UI primitive or bundle | Search for the component, `form-kit`, `overlay-kit`, or `layout-kit` |
+| Search/autocomplete, image/avatar pickers, avatar upload, or relational form pickers | `relation-pickers`, `node-relation-pickers`, `avatar-upload-field`, `autocomplete`, `combobox`, or `@constructive-io/blocks-ui` (see [form pickers and avatars](references/form-pickers-and-avatars.md)) |
 | Application shell (sidebar rail, drawer, views) | `workspace-kit` |
 | AI or agent UI | `ai` |
 | Complete agent workspace (chat, integrations, skills, agent canvas) | `agents-builder` |
