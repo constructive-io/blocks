@@ -34,6 +34,16 @@ export type AutoUpdaterLike = {
   on(event: 'update-not-available', listener: () => void): unknown;
   on(event: 'update-downloaded', listener: UpdateDownloadedListener): unknown;
   on(event: 'error', listener: (error: Error) => void): unknown;
+  off?(event: 'checking-for-update', listener: () => void): unknown;
+  off?(event: 'update-available', listener: () => void): unknown;
+  off?(event: 'update-not-available', listener: () => void): unknown;
+  off?(event: 'update-downloaded', listener: UpdateDownloadedListener): unknown;
+  off?(event: 'error', listener: (error: Error) => void): unknown;
+  removeListener?(event: 'checking-for-update', listener: () => void): unknown;
+  removeListener?(event: 'update-available', listener: () => void): unknown;
+  removeListener?(event: 'update-not-available', listener: () => void): unknown;
+  removeListener?(event: 'update-downloaded', listener: UpdateDownloadedListener): unknown;
+  removeListener?(event: 'error', listener: (error: Error) => void): unknown;
 };
 
 export type UpdaterTimers = {
@@ -128,15 +138,17 @@ export function createUpdaterService(deps: UpdaterServiceDeps): UpdaterService {
   let intervalTimer: unknown = null;
   let lastCheckFinishedAt: number | null = null;
   let unsubscribeTriggers: Array<() => void> = [];
+  let unsubscribeAutoUpdater: Array<() => void> = [];
 
   function setState(next: UpdateState): void {
-    if (sameState(state, next)) return;
+    if (disposed || sameState(state, next)) return;
     state = next;
     deps.onStateChange?.(state);
     for (const listener of listeners) listener(state);
   }
 
   function dispatch(event: UpdaterEvent): void {
+    if (disposed) return;
     setState(reduceUpdateState(state, event));
   }
 
@@ -154,6 +166,7 @@ export function createUpdaterService(deps: UpdaterServiceDeps): UpdaterService {
   }
 
   function onError(error: Error): void {
+    if (disposed) return;
     const message = error instanceof Error ? error.message : String(error);
     dispatch({ type: 'error', message });
     logger.warn('[updater] update check failed:', error);
@@ -178,25 +191,58 @@ export function createUpdaterService(deps: UpdaterServiceDeps): UpdaterService {
   }
 
   if (state.status !== 'unsupported') {
-    deps.autoUpdater.on('checking-for-update', () => dispatch({ type: 'checking-for-update' }));
-    deps.autoUpdater.on('update-available', () => {
+    const detach = <E extends 'checking-for-update' | 'update-available' | 'update-not-available' | 'update-downloaded' | 'error'>(
+      event: E,
+      listener: (...args: never[]) => void,
+    ) => {
+      if (typeof deps.autoUpdater.off === 'function') {
+        (deps.autoUpdater.off as (e: E, l: (...args: never[]) => void) => unknown)(event, listener);
+      } else if (typeof deps.autoUpdater.removeListener === 'function') {
+        (deps.autoUpdater.removeListener as (e: E, l: (...args: never[]) => void) => unknown)(
+          event,
+          listener,
+        );
+      }
+    };
+
+    const handleChecking = () => {
+      if (disposed) return;
+      dispatch({ type: 'checking-for-update' });
+    };
+    const handleAvailable = () => {
+      if (disposed) return;
       const quiet = checkWasManual;
       dispatch({ type: 'update-available', quiet: quiet || undefined });
       // Answer a manual check as soon as the check has found an update, so the
       // page stops spinning while Squirrel downloads. The check stays in flight
       // until the download finishes, blocking any second check.
       if (quiet) resolveWaiters({ status: 'downloading', quiet: true });
-    });
-    deps.autoUpdater.on('update-not-available', () => {
+    };
+    const handleNotAvailable = () => {
+      if (disposed) return;
       dispatch({ type: 'update-not-available' });
       finishCheck({ status: 'up-to-date' });
-    });
-    deps.autoUpdater.on('update-downloaded', (_event, _notes, releaseName) => {
+    };
+    const handleDownloaded: UpdateDownloadedListener = (_event, _notes, releaseName) => {
+      if (disposed) return;
       const version = releaseName?.trim() || undefined;
       dispatch({ type: 'update-downloaded', version, quiet: checkWasManual || undefined });
       finishCheck(version ? { status: 'ready', version } : { status: 'ready' });
-    });
+    };
+
+    deps.autoUpdater.on('checking-for-update', handleChecking);
+    deps.autoUpdater.on('update-available', handleAvailable);
+    deps.autoUpdater.on('update-not-available', handleNotAvailable);
+    deps.autoUpdater.on('update-downloaded', handleDownloaded);
     deps.autoUpdater.on('error', onError);
+
+    unsubscribeAutoUpdater = [
+      () => detach('checking-for-update', handleChecking),
+      () => detach('update-available', handleAvailable),
+      () => detach('update-not-available', handleNotAvailable),
+      () => detach('update-downloaded', handleDownloaded as (...args: never[]) => void),
+      () => detach('error', onError as (...args: never[]) => void),
+    ];
   }
 
   function beginCheck(manual: boolean): Promise<UpdateCheckResult> {
@@ -289,6 +335,9 @@ export function createUpdaterService(deps: UpdaterServiceDeps): UpdaterService {
     }
     for (const unsubscribe of unsubscribeTriggers) unsubscribe();
     unsubscribeTriggers = [];
+    for (const unsubscribe of unsubscribeAutoUpdater) unsubscribe();
+    unsubscribeAutoUpdater = [];
+    listeners.clear();
   }
 
   return {

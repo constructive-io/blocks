@@ -248,4 +248,25 @@ describe('createUpdaterService', () => {
     expect(triggers.focusListeners()).toBe(0);
     expect(triggers.resumeListeners()).toBe(0);
   });
+
+  it('ignores autoUpdater events and stops broadcasting after dispose', () => {
+    const states: UpdateState[] = [];
+    const { fake, service } = supportedService({
+      onStateChange: (state) => states.push(state),
+    });
+    const subscribed: UpdateState[] = [];
+    service.onStateChange((state) => subscribed.push(state));
+
+    fake.emit('checking-for-update');
+    fake.emit('update-available');
+    service.dispose();
+
+    const countBeforeLateEvents = states.length;
+    fake.emit('update-downloaded', {}, '', '0.2.0', new Date(), ZIP_URL);
+    fake.emit('error', new Error('late error'));
+
+    expect(states.length).toBe(countBeforeLateEvents);
+    expect(subscribed.length).toBe(countBeforeLateEvents);
+    expect(service.getState()).toEqual({ status: 'downloading' });
+  });
 });
