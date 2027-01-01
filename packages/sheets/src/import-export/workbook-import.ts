@@ -333,8 +333,8 @@ export function planWorkbookWrite(input: WorkbookWriteInput): WorkbookWritePlan 
 				(index) => sheet.table.records.flatMap<string>((record) => record.fields[index]?.trim() || []),
 				uniqueColumnsOf(parent.key), (index) => inferredColumn(key, index, parent.key)), null);
 			if (!reference) {
-				const chosen = mapping?.indexOf(`relation:${relation.fieldName}`) ?? -1;
-				if (chosen >= 0 && sheet.table.records.some(({ fields }) => fields[chosen]?.trim())) problems.push(`${sheet.name}: ${fileColumnName(header, chosen)} cannot link a ${parent.name} here. Give ${relation.keys.map(({ local }) => local).join(' and ')} a column each, or do not import it.`);
+				const chosen = mapping?.findIndex((target, index) => target === `relation:${relation.fieldName}` && sheet.table.records.some(({ fields }) => fields[index]?.trim())) ?? -1;
+				if (chosen >= 0) problems.push(`${sheet.name}: ${fileColumnName(header, chosen)} cannot link a ${parent.name} here. Give ${relation.keys.map(({ local }) => local).join(' and ')} a column each, or do not import it.`);
 				continue;
 			}
 			for (const [index, column] of reference.columns) {
