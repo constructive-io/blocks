@@ -151,6 +151,8 @@ export function workbookFailedRows(write: WorkbookWritePlan, result: WorkbookExe
 	return write.sources.flatMap(({ name, table }) => {
 		const issues: FailedRowIssue[] = [];
 		const notSent: number[] = [];
+		/** Rows whose own record was not written. A row that linked to an existing parent was, even if that parent failed. */
+		const unwritten = new Set<number>();
 		for (const entry of result.tables) {
 			const stage = write.plan.stages.find((candidate) => candidate.targetTable === entry.table);
 			const rows = stage?.rows.filter((row) => row.sourceSheet === name) ?? [];
@@ -160,6 +162,7 @@ export function workbookFailedRows(write: WorkbookWritePlan, result: WorkbookExe
 			for (const failure of entry.failures) {
 				if (failure.sourceSheet !== name) continue;
 				failed.add(failure.row);
+				if (!extracted) unwritten.add(failure.row);
 				issues.push({ row: failure.row, column: failure.column, reason: `${prefix}${failure.reason}` });
 				// The run stops at the first problem of a row. The rest were known before it started.
 				for (const problem of rows.find((row) => row.row === failure.row)?.problems ?? []) {
@@ -171,7 +174,8 @@ export function workbookFailedRows(write: WorkbookWritePlan, result: WorkbookExe
 			// Rows are sent in order, so those never sent are the last. The rows of an unsent parent are unsent as well.
 			if (entry.notSent > 0 && !extracted) notSent.push(...rows.filter((row) => !failed.has(row.row)).slice(-entry.notSent).map((row) => row.row));
 		}
-		const count = new Set([...issues.map((issue) => issue.row), ...notSent]).size;
-		return count > 0 ? [{ sheet: name, rows: count, csv: failedRowsCsv(table, issues, notSent) }] : [];
+		notSent.forEach((row) => unwritten.add(row));
+		const reasons = issues.filter(({ row }) => unwritten.has(row));
+		return unwritten.size > 0 ? [{ sheet: name, rows: unwritten.size, csv: failedRowsCsv(table, reasons, notSent) }] : [];
 	});
 }
