@@ -332,7 +332,11 @@ export function planWorkbookWrite(input: WorkbookWriteInput): WorkbookWritePlan 
 				mapped, relation, parent, sheetOfTable.get(parent.key)?.table ?? null,
 				(index) => sheet.table.records.flatMap<string>((record) => record.fields[index]?.trim() || []),
 				uniqueColumnsOf(parent.key), (index) => inferredColumn(key, index, parent.key)), null);
-			if (!reference) continue;
+			if (!reference) {
+				const chosen = mapping?.indexOf(`relation:${relation.fieldName}`) ?? -1;
+				if (chosen >= 0) problems.push(`${sheet.name}: ${fileColumnName(header, chosen)} cannot link a ${parent.name} here. Give ${relation.keys.map(({ local }) => local).join(' and ')} a column each, or do not import it.`);
+				continue;
+			}
 			for (const [index, column] of reference.columns) {
 				mapped.forEach((name, position) => { if (name === column) mapped[position] = null; });
 				mapped[index] = column;
