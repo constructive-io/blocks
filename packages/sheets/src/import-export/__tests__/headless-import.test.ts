@@ -7,7 +7,8 @@
 // without being asked; a second run creating everything again; a blank parent
 // refused although the relation is optional; contradicting parent values
 // resolved silently; a failed row missing from the failed-rows file, changed in
-// it, or listed without its reason; a corrected file that cannot be imported.
+// it, or listed without its reason; a corrected file that cannot be imported, or
+// that creates a record a second time; a link dropped or guessed without a word.
 //
 // Artifact: a failed-rows file, in `__artifacts__/`.
 import { describe, expect, it } from 'vitest';
@@ -133,6 +134,33 @@ describe('a sheet with a chosen mapping', () => {
 		expect(project).toMatchObject({ name: 'Bridge', countryCode: country!.isoCode, ownerId: ADA });
 		expect(project.id).not.toBe(901);
 	});
+
+	it('refuses a name that two extracted parents share, and a number is a name rather than an id', async () => {
+		const { backend, run } = start();
+		const { counts, result } = await run([readSheet([
+			'name,owner email,owner full name,reviewer full name',
+			'Bridge,one@example.com,Same Name,Same Name',
+			'Harbour,two@example.com,Same Name,',
+		].join('\n'), 'Projects.csv')]);
+		expect(counts).toMatchObject({ Person: { added: 2 }, Project: { added: 1, failed: 1 } });
+		expect(result.tables.flatMap(({ failures }) => failures.map(({ reason }) => reason))).toEqual(['More than one Person in Projects has fullName “Same Name”.']);
+
+		const [first, second] = backend.rows.Project!;
+		second!.name = String(first!.id);
+		await run([readSheet(`title,status,project\nOil the gears,DONE,${first!.id}`, 'Tasks.csv')]);
+		expect(backend.rows.Task!.at(-1)).toMatchObject({ title: 'Oil the gears', projectId: second!.id });
+	});
+
+	it('refuses to drop a chosen link that one column cannot make', async () => {
+		const { execute } = start();
+		const model = await adapter.fetchTableModel(execute, await adapter.fetchMeta(execute), 'sheets_torture.Task');
+		const composite = model.relations.find((relation) => relation.kind === 'belongsTo' && relation.keys.length > 1)!;
+		const write = await prepareWorkbookWrite({
+			adapter, execute,
+			sheets: [{ sheet: readSheet('title,status,project,Item\nOil the gears,DONE,Kernel,Bolt', 'Plan.csv'), tableKey: model.key, mapping: ['column:title', 'column:status', 'relation:project', `relation:${composite.fieldName}`] }],
+		});
+		expect(write.problems).toEqual([expect.stringMatching(/^Plan: Item cannot link a WarehouseItem here\./)]);
+	});
 });
 
 describe('several sheets', () => {
@@ -191,6 +219,17 @@ describe('failed rows', () => {
 		const corrected = failed[0]!.csv.replace('refused@', 'accepted@').replace('\n,no name', '\nCanal,no name').replace(',many,', ',903,');
 		expect((await run([readSheet(corrected, 'Projects.csv')])).counts.Project).toMatchObject({ added: 2, failed: 0 });
 		expect(backend.rows.Project!.slice(-2)).toMatchObject([{ name: 'Harbour', id: 902 }, { name: 'Canal', id: 903, ownerId: ADA }]);
+	});
+
+	it('leaves out a row that was written although updating its existing parent failed', async () => {
+		const { backend, run } = start((source) => {
+			if (/mutation \w*Update\w*Person/.test(source)) throw new Error('Person was refused');
+		});
+		const { counts, failed } = await run([readSheet('name,owner email,owner full name\nBridge,ada@example.com,Ada King\n,ada@example.com,Ada King', 'Projects.csv')], 'upsert');
+		expect(counts).toMatchObject({ Person: { failed: 1 }, Project: { added: 1, failed: 1 } });
+		expect(backend.rows.Project!.at(-1)).toMatchObject({ name: 'Bridge', ownerId: ADA });
+		expect(failed[0]).toMatchObject({ rows: 1 });
+		expect(failed[0]!.csv).not.toContain('Bridge');
 	});
 
 	it('includes the rows that were never sent when the run stops', async () => {
