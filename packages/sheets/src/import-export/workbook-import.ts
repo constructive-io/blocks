@@ -411,17 +411,20 @@ export function planWorkbookWrite(input: WorkbookWriteInput): WorkbookWritePlan 
 			return kind === 'uuid' ? value.toLowerCase() : value;
 		};
 		const seen = new Set<string>();
-		const shared = new Set<string>();
+		// The shared values, with the sheet that holds them: an extracted parent has none of its own.
+		const shared = new Map<string, string>();
 		for (const row of parent.rows) {
 			const key = keyOf(row.values[toColumn]);
-			if (key) (seen.has(key) ? shared : seen).add(key);
+			if (key && seen.has(key)) shared.set(key, row.sourceSheet);
+			else if (key) seen.add(key);
 		}
 		for (const row of child.rows) {
-			if (!shared.has(keyOf(row.values[fromColumn]))) continue;
+			const sharedIn = shared.get(keyOf(row.values[fromColumn]));
+			if (sharedIn === undefined) continue;
 			const value = String(row.values[fromColumn]);
 			row.problems.push({
 				row: row.row, column: fromColumn, columnIndex: -1, value,
-				reason: `More than one ${models.get(toTable)!.name} in ${sheetOfTable.get(toTable)!.name} has ${toColumn} “${value}”.`,
+				reason: `More than one ${models.get(toTable)!.name} in ${sharedIn} has ${toColumn} “${value}”.`,
 			});
 		}
 	}
