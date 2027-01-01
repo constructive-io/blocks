@@ -11,6 +11,7 @@ const packages = [
   '@constructive-io/ui',
   '@constructive-io/data',
   '@constructive-io/command-palette',
+  '@constructive-io/electron-updater',
   '@constructive-io/sheets',
   '@constructive-io/schema-builder',
   'json-renderer',

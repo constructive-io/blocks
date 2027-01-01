@@ -1,0 +1,132 @@
+{
+  "name": "@constructive-io/electron-updater",
+  "version": "0.1.0",
+  "description": "Shared Electron auto-update core, Forge macOS signing and feed build helpers, and optional React update toast for Constructive desktop apps",
+  "keywords": [
+    "electron",
+    "electron-forge",
+    "auto-updater",
+    "squirrel",
+    "macos",
+    "react"
+  ],
+  "author": "Constructive",
+  "license": "MIT",
+  "homepage": "https://constructive-io.github.io/blocks/",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/constructive-io/blocks.git",
+    "directory": "packages/electron-updater"
+  },
+  "bugs": {
+    "url": "https://github.com/constructive-io/blocks/issues"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "type": "module",
+  "sideEffects": false,
+  "exports": {
+    ".": {
+      "import": {
+        "types": "./dist/index.d.ts",
+        "default": "./dist/index.js"
+      },
+      "require": {
+        "types": "./dist/index.d.cts",
+        "default": "./dist/index.cjs"
+      }
+    },
+    "./forge": {
+      "import": {
+        "types": "./dist/forge.d.ts",
+        "default": "./dist/forge.js"
+      },
+      "require": {
+        "types": "./dist/forge.d.cts",
+        "default": "./dist/forge.cjs"
+      }
+    },
+    "./main": {
+      "import": {
+        "types": "./dist/main.d.ts",
+        "default": "./dist/main.js"
+      },
+      "require": {
+        "types": "./dist/main.d.cts",
+        "default": "./dist/main.cjs"
+      }
+    },
+    "./renderer": {
+      "import": {
+        "types": "./dist/renderer.d.ts",
+        "default": "./dist/renderer.js"
+      },
+      "require": {
+        "types": "./dist/renderer.d.cts",
+        "default": "./dist/renderer.cjs"
+      }
+    }
+  },
+  "main": "./dist/index.cjs",
+  "module": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "build": "rm -rf dist && tsup",
+    "prepack": "pnpm build",
+    "dev": "tsup --watch",
+    "lint:types": "tsrs --noEmit",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "clean": "rm -rf dist"
+  },
+  "peerDependencies": {
+    "@constructive-io/ui": "workspace:*",
+    "electron": ">=28.0.0",
+    "lucide-react": ">=0.400.0 <1.0.0",
+    "react": "^18.0.0 || ^19.0.0",
+    "react-dom": "^18.0.0 || ^19.0.0",
+    "sonner": "^2.0.7"
+  },
+  "peerDependenciesMeta": {
+    "@constructive-io/ui": {
+      "optional": true
+    },
+    "electron": {
+      "optional": true
+    },
+    "lucide-react": {
+      "optional": true
+    },
+    "react": {
+      "optional": true
+    },
+    "react-dom": {
+      "optional": true
+    },
+    "sonner": {
+      "optional": true
+    }
+  },
+  "devDependencies": {
+    "@testing-library/react": "^16.3.1",
+    "@types/node": "^24.10.1",
+    "@types/react": "^19.3.0",
+    "@types/react-dom": "^19.2.3",
+    "jsdom": "^26.1.0",
+    "lucide-react": "^0.525.0",
+    "react": "^19.3.0",
+    "react-dom": "^19.3.0",
+    "sonner": "^2.0.7",
+    "tsrs": "7.1.0-beta.tsrs5",
+    "tsup": "^8.5.1",
+    "typescript": "^5.9.3",
+    "vitest": "^5.1.2"
+  },
+  "engines": {
+    "node": ">=24.0.0"
+  }
+}

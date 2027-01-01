@@ -58,6 +58,7 @@ const blocksSchemaManifest = await packageManifest('packages/blocks-schema/packa
 const uiManifest = await packageManifest('packages/ui/package.json');
 const dataManifest = await packageManifest('packages/data/package.json');
 const commandPaletteManifest = await packageManifest('packages/command-palette/package.json');
+const electronUpdaterManifest = await packageManifest('packages/electron-updater/package.json');
 const sheetsManifest = await packageManifest('packages/sheets/package.json');
 const schemaBuilderManifest = await packageManifest('packages/schema-builder/package.json');
 if (!uiManifest.peerDependencies?.tailwindcss) {
@@ -82,6 +83,7 @@ const countryFlagsVersion = countryFlagsManifest.version;
 const uiVersion = uiManifest.version;
 const dataVersion = dataManifest.version;
 const commandPaletteVersion = commandPaletteManifest.version;
+const electronUpdaterVersion = electronUpdaterManifest.version;
 const sheetsVersion = sheetsManifest.version;
 const schemaBuilderVersion = schemaBuilderManifest.version;
 const runtimeSpecifiers = [
@@ -90,6 +92,7 @@ const runtimeSpecifiers = [
   ...runtimeExportSpecifiers(uiManifest),
   ...runtimeExportSpecifiers(dataManifest),
   ...runtimeExportSpecifiers(commandPaletteManifest),
+  ...runtimeExportSpecifiers(electronUpdaterManifest),
   ...runtimeExportSpecifiers(sheetsManifest),
   ...runtimeExportSpecifiers(schemaBuilderManifest)
 ];
@@ -115,6 +118,10 @@ const commandPaletteTarball = path.join(
   artifacts,
   `constructive-io-command-palette-${commandPaletteVersion}.tgz`
 );
+const electronUpdaterTarball = path.join(
+  artifacts,
+  `constructive-io-electron-updater-${electronUpdaterVersion}.tgz`
+);
 const sheetsTarball = path.join(artifacts, `constructive-io-sheets-${sheetsVersion}.tgz`);
 const schemaBuilderTarball = path.join(
   artifacts,
@@ -128,6 +135,7 @@ await Promise.all([
   access(uiTarball),
   access(dataTarball),
   access(commandPaletteTarball),
+  access(electronUpdaterTarball),
   access(sheetsTarball),
   access(schemaBuilderTarball)
 ]);
@@ -161,6 +169,7 @@ await writeFile(
       },
       dependencies: {
         '@constructive-io/command-palette': `file:${commandPaletteTarball}`,
+        '@constructive-io/electron-updater': `file:${electronUpdaterTarball}`,
         '@constructive-forms/country-flags': `file:${countryFlagsTarball}`,
         '@constructive-io/data': `file:${dataTarball}`,
         '@constructive-io/integration-icons': `file:${integrationIconsTarball}`,
@@ -219,6 +228,10 @@ import { DiffViewer, ToolConfirmInline } from '@constructive-io/ui';
 import { CsvImportProposalCard, CsvWorkbookReviewCard, CsvWorkbookResultCard, type CsvProposalView, type CsvWorkbookView } from '@constructive-io/ui/coding-agent/cards';
 import { FlowZoomPanel } from '@constructive-io/ui/flow-zoom-panel';
 import { createCommandRegistry, kbd } from '@constructive-io/command-palette';
+import { describeUpdateCheckResult, createUpdaterService } from '@constructive-io/electron-updater';
+import { macReleaseSigning, shippedUpdateFeed } from '@constructive-io/electron-updater/forge';
+import { registerUpdatesIpc, startUpdater, resolveUpdateFeed } from '@constructive-io/electron-updater/main';
+import { UpdateToastHost, useUpdateState } from '@constructive-io/electron-updater/renderer';
 import { META_CONTRACT_VERSION, selectConsoleDataTables } from '@constructive-io/data';
 import { Sheets, SheetsProvider } from '@constructive-io/sheets';
 import { SchemaBuilder, DEFAULT_SCHEMA_BUILDER_PREFERENCES } from '@constructive-io/schema-builder';
@@ -235,7 +248,7 @@ import * as Tables from '@constructive-io/schema-builder/tables';
 const element = <Button>Package consumer</Button>;
 const commandRegistry = createCommandRegistry({ groups: [], commands: [] });
 const publicSurface = [UI, FlowZoomPanel, commandRegistry, kbd('k', 'mod'), META_CONTRACT_VERSION, selectConsoleDataTables, Sheets, SheetsProvider, SchemaBuilder, DEFAULT_SCHEMA_BUILDER_PREFERENCES, ConstructiveSchemaBuilder, createConstructiveSchemaBuilderAdapter, ConstructiveBillingConsole, ConstructiveOrgMembers, ConstructiveStorageBrowser, Core, Fields, Relationships, Indexes, Policies, Tables, DiffViewer, ToolConfirmInline, CsvImportProposalCard, CsvWorkbookReviewCard, CsvWorkbookResultCard];
-void [ConstructiveIntegrationsCatalog, ConstructiveIntegrationConfig];
+void [ConstructiveIntegrationsCatalog, ConstructiveIntegrationConfig, describeUpdateCheckResult, createUpdaterService, macReleaseSigning, shippedUpdateFeed, registerUpdatesIpc, startUpdater, resolveUpdateFeed, UpdateToastHost, useUpdateState];
 declare const cardViews: [CsvProposalView, CsvWorkbookView];
 void cardViews;
 void element;
@@ -280,6 +293,13 @@ for (const name of ['CsvImportProposalCard', 'CsvWorkbookReviewCard', 'CsvWorkbo
 }
 assert.ok(require('@constructive-io/ui/flow-zoom-panel').FlowZoomPanel);
 assert.ok(require('@constructive-io/command-palette').createCommandRegistry);
+assert.equal(typeof require('@constructive-io/electron-updater').describeUpdateCheckResult, 'function');
+assert.equal(typeof require('@constructive-io/electron-updater/forge').macReleaseSigning, 'function');
+assert.equal(typeof require('@constructive-io/electron-updater/forge').shippedUpdateFeed, 'function');
+assert.equal(typeof require('@constructive-io/electron-updater/main').startUpdater, 'function');
+assert.equal(typeof require('@constructive-io/electron-updater/main').registerUpdatesIpc, 'function');
+assert.equal(typeof require('@constructive-io/electron-updater/renderer').UpdateToastHost, 'function');
+assert.equal(typeof require('@constructive-io/electron-updater/renderer').useUpdateState, 'function');
 assert.equal(require('@constructive-io/data').META_CONTRACT_VERSION, '2026-07');
 assert.ok(require('@constructive-io/sheets').Sheets);
 assert.ok(require('@constructive-io/schema-builder').SchemaBuilder);
