@@ -155,11 +155,12 @@ describe('a sheet with a chosen mapping', () => {
 		const { execute } = start();
 		const model = await adapter.fetchTableModel(execute, await adapter.fetchMeta(execute), 'sheets_torture.Task');
 		const composite = model.relations.find((relation) => relation.kind === 'belongsTo' && relation.keys.length > 1)!;
-		const write = await prepareWorkbookWrite({
+		const prepare = (item: string) => prepareWorkbookWrite({
 			adapter, execute,
-			sheets: [{ sheet: readSheet('title,status,project,Item\nOil the gears,DONE,Kernel,Bolt', 'Plan.csv'), tableKey: model.key, mapping: ['column:title', 'column:status', 'relation:project', `relation:${composite.fieldName}`] }],
+			sheets: [{ sheet: readSheet(`title,status,project,Item\nOil the gears,DONE,Kernel,${item}`, 'Plan.csv'), tableKey: model.key, mapping: ['column:title', 'column:status', 'relation:project', `relation:${composite.fieldName}`] }],
 		});
-		expect(write.problems).toEqual([expect.stringMatching(/^Plan: Item cannot link a WarehouseItem here\./)]);
+		expect((await prepare('')).problems).toEqual([]);
+		expect((await prepare('Bolt')).problems).toEqual([expect.stringMatching(/^Plan: Item cannot link a WarehouseItem here\./)]);
 	});
 });
 
