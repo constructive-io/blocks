@@ -58,4 +58,16 @@ export default defineConfig([
 		external,
 		banner,
 	},
+	{
+		// On its own, without the client banner: it also runs in Node and on a server.
+		entry: { import: 'src/import-export/headless.ts' },
+		format: ['esm', 'cjs'],
+		dts: true,
+		platform: 'neutral',
+		target: 'es2022',
+		sourcemap: true,
+		clean: false,
+		splitting: false,
+		external,
+	},
 ]);

@@ -1,0 +1,3 @@
+﻿name,Notes,owner email,owner full name,id,Import error
+Harbour,"=1+1, ""quoted""",refused@example.com,Refused Person,902,Person: Person was refused. owner email: The parent Person “refused@example.com” was not imported.
+,no name,ada@example.com,Ada Lovelace,many,name: name is empty. id: Not a whole number.

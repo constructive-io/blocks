@@ -1307,6 +1307,11 @@
           "type": "registry:lib"
         },
         {
+          "path": "registry/constructive/blocks/sheets/import-export/failed-rows.ts",
+          "target": "@ui/sheets/import-export/failed-rows.ts",
+          "type": "registry:lib"
+        },
+        {
           "path": "registry/constructive/blocks/sheets/import-export/files.ts",
           "target": "@ui/sheets/import-export/files.ts",
           "type": "registry:lib"
@@ -1314,6 +1319,11 @@
         {
           "path": "registry/constructive/blocks/sheets/import-export/formula-protection.ts",
           "target": "@ui/sheets/import-export/formula-protection.ts",
+          "type": "registry:lib"
+        },
+        {
+          "path": "registry/constructive/blocks/sheets/import-export/headless.ts",
+          "target": "@ui/sheets/import-export/headless.ts",
           "type": "registry:lib"
         },
         {
@@ -1357,6 +1367,11 @@
           "type": "registry:lib"
         },
         {
+          "path": "registry/constructive/blocks/sheets/import-export/read-source.ts",
+          "target": "@ui/sheets/import-export/read-source.ts",
+          "type": "registry:lib"
+        },
+        {
           "path": "registry/constructive/blocks/sheets/import-export/run-import.ts",
           "target": "@ui/sheets/import-export/run-import.ts",
           "type": "registry:lib"
@@ -1364,6 +1379,11 @@
         {
           "path": "registry/constructive/blocks/sheets/import-export/run-transport.ts",
           "target": "@ui/sheets/import-export/run-transport.ts",
+          "type": "registry:lib"
+        },
+        {
+          "path": "registry/constructive/blocks/sheets/import-export/sheet-split.ts",
+          "target": "@ui/sheets/import-export/sheet-split.ts",
           "type": "registry:lib"
         },
         {
@@ -1382,6 +1402,11 @@
           "type": "registry:lib"
         },
         {
+          "path": "registry/constructive/blocks/sheets/import-export/use-sheet-split.ts",
+          "target": "@ui/sheets/import-export/use-sheet-split.ts",
+          "type": "registry:lib"
+        },
+        {
           "path": "registry/constructive/blocks/sheets/import-export/use-workbook-write.ts",
           "target": "@ui/sheets/import-export/use-workbook-write.ts",
           "type": "registry:lib"
@@ -1389,6 +1414,11 @@
         {
           "path": "registry/constructive/blocks/sheets/import-export/workbook-import.ts",
           "target": "@ui/sheets/import-export/workbook-import.ts",
+          "type": "registry:lib"
+        },
+        {
+          "path": "registry/constructive/blocks/sheets/import-export/workbook-run.ts",
+          "target": "@ui/sheets/import-export/workbook-run.ts",
           "type": "registry:lib"
         },
         {
@@ -1724,6 +1754,11 @@
         {
           "path": "registry/constructive/blocks/sheets/uploads/storage-catalog.ts",
           "target": "@ui/sheets/uploads/storage-catalog.ts",
+          "type": "registry:lib"
+        },
+        {
+          "path": "registry/constructive/blocks/sheets/uploads/storage-drag.ts",
+          "target": "@ui/sheets/uploads/storage-drag.ts",
           "type": "registry:lib"
         },
         {

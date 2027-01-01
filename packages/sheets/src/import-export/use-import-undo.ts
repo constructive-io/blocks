@@ -4,11 +4,11 @@
 import { useCallback, useRef, useState } from 'react';
 
 import type { TableModel } from '@constructive-io/data';
-import { rollbackImportRun, type ImportRunManifest, type RollbackResult } from '@constructive-io/tabular-import';
+import type { ImportRunManifest, RollbackResult } from '@constructive-io/tabular-import';
 
 import { useSheetsAdapter } from '../adapter/use-sheets-adapter';
 import { useSheetsContext } from '../context/sheets-context';
-import { classifyWriteError, createRunTransport } from './run-transport';
+import { undoImport } from './workbook-run';
 
 export interface ImportUndo {
 	/** Whether the run wrote something that can still be undone. */
@@ -45,10 +45,7 @@ export function useImportUndo(onUndone: (models: readonly TableModel[]) => Promi
 		busyRef.current = true;
 		setRunning(true);
 		try {
-			const next = await rollbackImportRun(manifest, (table) => {
-				const model = run.models.get(table)!;
-				return createRunTransport({ model, tableName: table }, adapter, execute, manifest.runId);
-			}, { classifyError: (error) => classifyWriteError(error, 'delete') });
+			const next = await undoImport(manifest, run.models, { adapter, execute });
 			setResult((previous) => ({
 				...next,
 				deleted: next.deleted + (previous?.deleted ?? 0),

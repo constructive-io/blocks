@@ -271,6 +271,31 @@ describe('workbook import', () => {
 			.toMatchFileSnapshot('./__artifacts__/workbook-import-undo.json');
 	});
 
+	it('fills the linked table from the columns the user gives it, and saves the rows that failed', async () => {
+		const backend = await mount('Project');
+		await paste('name,Lead,owner full name\nBridge,new@example.com,New Person\nHarbour,new@example.com,Other Name\n,new@example.com,New Person');
+		const box = await waitUntil(() => document.querySelector<HTMLInputElement>('[aria-label="Linked records in this sheet"] input[type="checkbox"]'), 'the linked records option');
+		await click(box);
+		await choose(await fieldSelect('Lead'), 'Owner › Email');
+		await choose(await fieldSelect('owner full name'), 'Owner › Full name');
+		await waitUntil(() => byText('[role="alert"] li', /Person, row 3: .*different values/), 'the contradicting names');
+		expect((await button('Import 3 rows')).disabled).toBe(true);
+		await choose(await waitUntil(() => document.querySelector<HTMLElement>('[aria-label="When rows disagree about Owner"]')), 'Keep the first value');
+		await click(await button('Import 3 rows'));
+
+		expect((await tableResult('Person')).textContent).toContain('1 added');
+		expect((await tableResult('Project')).textContent).toContain('2 added, 1 failed');
+		const people = backend.rows.Person!.filter((person) => person.email === 'new@example.com');
+		expect(people).toEqual([expect.objectContaining({ fullName: 'New Person' })]);
+		expect(backend.rows.Project!.slice(-2).map(({ name, ownerId }) => [name, ownerId])).toEqual([['Bridge', people[0]!.id], ['Harbour', people[0]!.id]]);
+
+		await click(await button('Download 1 failed row of Pasted text'));
+		expect((await fileText(downloads.at(-1)!.blob)).slice(1).split('\r\n').slice(0, 2)).toEqual([
+			'name,Lead,owner full name,Import error',
+			expect.stringMatching(/^,new@example\.com,New Person,name: .*empty/),
+		]);
+	});
+
 	it('creates a missing parent only when asked', async () => {
 		const backend = await mount('Country');
 		await loadWorkbook(backend);

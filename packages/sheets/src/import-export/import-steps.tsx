@@ -9,13 +9,18 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Textarea } from '@constructive-io/ui/textarea';
 
 import type { ColumnValueKind } from '@constructive-io/data';
-import type { ForeignKeyEdge, InferredForeignKey, WorkbookExecutionResult } from '@constructive-io/tabular-import';
+import type { DuplicateMode, ForeignKeyEdge, InferredForeignKey, WorkbookExecutionResult } from '@constructive-io/tabular-import';
 
 import type { Delimiter } from './delimited-text';
+import { fieldLabel } from '../cell-types/field-label';
+import { downloadTextFile, safeFileName } from './files';
 import { fileColumnName, type ImportIssue, type ImportRow } from './import-plan';
 import type { ImportProgress, ImportRunResult } from './run-import';
 import type { ImportUndo } from './use-import-undo';
 import type { UseImportRecordsResult } from './use-import-records';
+import type { SplitParent } from './use-sheet-split';
+import type { WorkbookWritePlan } from './workbook-import';
+import { workbookDuplicates, type FailedRowsFile } from './workbook-run';
 
 /** Rows the review step shows. */
 export const PREVIEW_ROWS = 20;
@@ -37,6 +42,51 @@ function Problems({ items, label }: { items: readonly string[]; label: string })
 					<li key={item}>{item}</li>
 				))}
 			</ul>
+		</div>
+	);
+}
+
+function Choice({ label, value, options, onChange }: {
+	label: string;
+	value: string;
+	options: Readonly<Record<string, string>>;
+	onChange: (value: string) => void;
+}) {
+	return (
+		<Select value={value} items={options} onValueChange={(next) => { if (next !== null) onChange(String(next)); }}>
+			<SelectTrigger size='sm' className='w-[14rem]' aria-label={label}>
+				<SelectValue />
+			</SelectTrigger>
+			<SelectContent>
+				{Object.entries(options).map(([key, text]) => <SelectItem key={key} value={key}>{text}</SelectItem>)}
+			</SelectContent>
+		</Select>
+	);
+}
+
+const DUPLICATE_MODES: Record<DuplicateMode, string> = {
+	fail: 'Fail on duplicates',
+	skip: 'Skip duplicates',
+	upsert: 'Update matching records',
+};
+
+/** What a write into several tables does with records that already exist. */
+function WorkbookDuplicates({ flow, write }: { flow: UseImportRecordsResult; write: WorkbookWritePlan }) {
+	const mode = flow.workbookDuplicateMode;
+	const tables = [...workbookDuplicates(write, mode)];
+	const name = (key: string) => write.models.get(key)?.name ?? key;
+	const matched = tables.flatMap(([key, { matchKey }]) => matchKey ? [`${name(key)} by ${matchKey.columns.map(fieldLabel).join(' and ')}`] : []);
+	const unmatched = mode === 'fail' ? [] : tables.filter(([, options]) => options.duplicateMode === 'fail').map(([key]) => name(key));
+	return (
+		<div className='space-y-1'>
+			<div className='flex flex-wrap items-center gap-2'>
+				Duplicate records
+				<Choice label='Duplicate records' value={mode} options={DUPLICATE_MODES} onChange={(next) => flow.setWorkbookDuplicateMode(next as DuplicateMode)} />
+			</div>
+			{matched.length > 0 && <p className='text-muted-foreground text-xs'>Matching {matched.join(', ')}.</p>}
+			{unmatched.length > 0 && (
+				<p className='text-muted-foreground text-xs'>Existing records of {unmatched.join(', ')} cannot be matched from these columns, so every row is added.</p>
+			)}
 		</div>
 	);
 }
@@ -65,7 +115,7 @@ function WorkbookPreview({ flow }: { flow: UseImportRecordsResult }) {
 								</li>
 							))}
 						</ul>
-					) : <p>No joins inferred.</p>}
+					) : !flow.workbookWrite.plan?.plan.foreignKeys.length && <p>No joins inferred.</p>}
 					<Problems items={Array.from(new Set(plan.issues.filter(({ kind }) => kind === 'cycle').map(({ reason }) => reason)))} label='Workbook planning problem' />
 				</section>
 			)}
@@ -90,7 +140,7 @@ function WorkbookPreview({ flow }: { flow: UseImportRecordsResult }) {
 
 /** What "Import all sheets" writes, or why it cannot. */
 function WorkbookWriteOptions({ flow }: { flow: UseImportRecordsResult }) {
-	const { plan, loading } = flow.workbookWrite;
+	const { plan, repeated, loading } = flow.workbookWrite;
 	if (loading) return <p role='status' className='text-sm'>Loading the tables of the workbook…</p>;
 	if (!plan) return null;
 	const label = (key: string) => plan.models.get(key)?.name ?? key;
@@ -118,7 +168,18 @@ function WorkbookWriteOptions({ flow }: { flow: UseImportRecordsResult }) {
 						/>
 						Create missing parent records
 					</label>
+					<WorkbookDuplicates flow={flow} write={plan} />
 				</>
+			)}
+			{repeated.length > 0 && (
+				<label className='flex items-center gap-2'>
+					<input
+						type='checkbox'
+						checked={flow.splitWorkbook}
+						onChange={(event) => flow.setSplitWorkbook(event.target.checked)}
+					/>
+					Also create linked records from {repeated.map(({ sheet, parents }) => `${sheet} (${parents.join(', ')})`).join(', ')}
+				</label>
 			)}
 		</section>
 	);
@@ -185,7 +246,7 @@ export function SourceStep({ flow }: { flow: UseImportRecordsResult }) {
 
 function NormalizationPreview({ flow }: { flow: UseImportRecordsResult }) {
 	const preview = flow.normalization;
-	if (!preview) return null;
+	if (!preview || flow.split.enabled || flow.split.parents.length > 0) return null;
 	return (
 		<section aria-label='Normalization preview' className='border-border space-y-2 rounded-md border p-3 text-sm'>
 			<p className='font-medium'>Normalization preview</p>
@@ -207,12 +268,75 @@ function NormalizationPreview({ flow }: { flow: UseImportRecordsResult }) {
 	);
 }
 
+const CONFLICTS = { error: 'Stop the import', first: 'Keep the first value', last: 'Keep the last value' } as const;
+const SEVERAL = '__several__';
+
+function SplitParentOptions({ parent, flow }: { parent: SplitParent; flow: UseImportRecordsResult }) {
+	const { split, label, table, records } = parent;
+	const keys = {
+		...(split.key.length > 1 && { [SEVERAL]: split.key.map(fieldLabel).join(' and ') }),
+		...Object.fromEntries(Object.keys(split.columns).map((name) => [name, fieldLabel(name)])),
+	};
+	return (
+		<div className='space-y-1'>
+			<p>{label}: {plural(records, `${table} record`)} in this sheet.</p>
+			<div className='flex flex-wrap items-center gap-2'>
+				Identified by
+				<Choice
+					label={`What identifies ${label}`}
+					value={split.key.length > 1 ? SEVERAL : split.key[0] ?? ''}
+					options={keys}
+					onChange={(name) => { if (name !== SEVERAL) flow.split.setKey(split.relation, name); }}
+				/>
+				When rows disagree
+				<Choice
+					label={`When rows disagree about ${label}`}
+					value={split.conflicts ?? 'error'}
+					options={CONFLICTS}
+					onChange={(next) => flow.split.setConflicts(split.relation, next as keyof typeof CONFLICTS)}
+				/>
+			</div>
+		</div>
+	);
+}
+
+/** Filling the tables this one links to from the same sheet. */
+function SplitOptions({ flow }: { flow: UseImportRecordsResult }) {
+	const { split } = flow;
+	if (!split.available) return null;
+	const ignored = split.plan?.sheets.flatMap((sheet) => sheet.ignored) ?? [];
+	return (
+		<section aria-label='Linked records in this sheet' className='border-border space-y-2 rounded-md border p-3 text-sm'>
+			<label className='flex items-center gap-2'>
+				<input type='checkbox' checked={split.enabled} onChange={(event) => split.setEnabled(event.target.checked)} />
+				Also create linked records from this sheet
+			</label>
+			{!split.enabled && split.parents.length > 0 && (
+				<p className='text-muted-foreground text-xs'>Columns found for {split.parents.map(({ label }) => label).join(', ')}.</p>
+			)}
+			{split.enabled && (
+				<>
+					{split.parents.length === 0 && <p>Choose a field of a linked record, such as {split.targets[0]?.label}, for the columns that describe it.</p>}
+					{split.parents.map((parent) => <SplitParentOptions key={parent.split.relation} parent={parent} flow={flow} />)}
+					{split.plan && <WorkbookDuplicates flow={flow} write={split.plan} />}
+					{ignored.length > 0 && <p>Columns that are not imported: {ignored.join(', ')}.</p>}
+				</>
+			)}
+		</section>
+	);
+}
+
 export function MappingStep({ flow }: { flow: UseImportRecordsResult }) {
-	const { source, mapping, targets } = flow;
+	const { source, mapping, split } = flow;
+	const targets = useMemo(
+		() => [...flow.targets.map(({ key, label }) => ({ key, label })), ...(split.enabled ? split.targets : [])],
+		[flow.targets, split.enabled, split.targets],
+	);
 	const labels = useMemo(
 		() => Object.fromEntries([[SKIP, 'Do not import'], ...targets.map((target) => [target.key, target.label])]) as Record<string, string>,
 		[targets],
 	);
+	const problems = split.enabled ? split.plan?.problems ?? [] : flow.problems;
 	if (!source) return null;
 	const { table } = source;
 	const sample = table.records[0]?.fields ?? [];
@@ -221,6 +345,7 @@ export function MappingStep({ flow }: { flow: UseImportRecordsResult }) {
 	return (
 		<div className='space-y-4'>
 			<NormalizationPreview flow={flow} />
+			<SplitOptions flow={flow} />
 			<div className='flex flex-wrap items-center justify-between gap-2 text-sm'>
 				<span role='status'>
 					{plural(table.records.length, 'row')} in {source.name}
@@ -266,7 +391,7 @@ export function MappingStep({ flow }: { flow: UseImportRecordsResult }) {
 								</td>
 								<td className='py-1.5'>
 									<Select
-										value={mapping[index] ?? SKIP}
+										value={(split.enabled ? split.targetOf(index) : null) ?? mapping[index] ?? SKIP}
 										items={labels}
 										onValueChange={(value) => flow.setTarget(index, value === SKIP ? null : value)}
 									>
@@ -288,7 +413,7 @@ export function MappingStep({ flow }: { flow: UseImportRecordsResult }) {
 					})}
 				</tbody>
 			</table>
-			<Problems items={error ? [error, ...flow.problems] : flow.problems} label='The import cannot be checked yet' />
+			<Problems items={error ? [error, ...problems] : problems} label='The import cannot be checked yet' />
 		</div>
 	);
 }
@@ -468,13 +593,20 @@ function UndoSummary({ undo }: { undo: ImportUndo }) {
 	);
 }
 
-export function WorkbookDoneStep({ result, labels, undo }: { result: WorkbookExecutionResult; labels: ReadonlyMap<string, string>; undo: ImportUndo }) {
+export function WorkbookDoneStep({ result, labels, failedRows, undo }: {
+	result: WorkbookExecutionResult;
+	labels: ReadonlyMap<string, string>;
+	failedRows: readonly FailedRowsFile[];
+	undo: ImportUndo;
+}) {
 	return (
 		<div className='space-y-3'>
 			{result.tables.map((table) => {
 				const name = labels.get(table.table) ?? table.table;
 				const counts = [
 					`${table.added.toLocaleString()} added`,
+					table.updated > 0 ? `${table.updated.toLocaleString()} updated` : null,
+					table.skipped > 0 ? `${table.skipped.toLocaleString()} already there` : null,
 					table.parentsCreated > 0 ? `${plural(table.parentsCreated, 'missing parent')} created` : null,
 					table.failures.length > 0 ? `${table.failures.length.toLocaleString()} failed` : null,
 					table.notSent > 0 ? `${table.notSent.toLocaleString()} not sent` : null,
@@ -485,7 +617,7 @@ export function WorkbookDoneStep({ result, labels, undo }: { result: WorkbookExe
 						{table.failures.length > 0 && (
 							<ul className='text-destructive list-disc ps-4'>
 								{table.failures.slice(0, TOP_REASONS).map((failure) => (
-									<li key={`${failure.sourceSheet}:${failure.row}`}>{failure.sourceSheet}, row {failure.row}: {failure.reason}</li>
+									<li key={`${failure.sourceSheet}:${failure.row}:${failure.reason}`}>{failure.sourceSheet}, row {failure.row}: {failure.reason}</li>
 								))}
 								{table.failures.length > TOP_REASONS && <li>The error report lists every failed row.</li>}
 							</ul>
@@ -493,6 +625,15 @@ export function WorkbookDoneStep({ result, labels, undo }: { result: WorkbookExe
 					</section>
 				);
 			})}
+			{failedRows.length > 0 && (
+				<div className='flex flex-wrap gap-2'>
+					{failedRows.map(({ sheet, rows, csv }) => (
+						<Button key={sheet} variant='outline' size='sm' onClick={() => downloadTextFile(csv, safeFileName(sheet, '-failed-rows.csv'))}>
+							Download {plural(rows, 'failed row')} of {sheet}
+						</Button>
+					))}
+				</div>
+			)}
 			{result.outcome === 'cancelled' && <p className='text-sm'>The import was cancelled.</p>}
 			{result.stopReason && <Problems items={[result.stopReason]} label='The import stopped' />}
 			<UndoSummary undo={undo} />

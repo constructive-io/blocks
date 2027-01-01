@@ -547,7 +547,45 @@ records from delimited text:
    `Column`, `Reason`; rows numbered as in a spreadsheet, the header being row 1) is
    available from the review step and from the result; it includes the server's
    refusals and the rows never sent ("Not imported: the import stopped before this row
-   was sent.").
+   was sent."). "Download failed rows" saves only those rows, with the original columns
+   and cells and a last column `Import error`; correct the file and import it again.
+
+**Several tables.** Choose several files named after their tables and "Import all
+sheets" writes them together, parents first, with each link set to the key of the
+parent record. A sheet that repeats the fields of a linked record on every row
+(`owner email`, `owner full name`) can fill both tables: turn on "Also create linked
+records from this sheet", and give columns to fields such as "Owner › Email". Each
+linked record is created once, identified by the chosen field (by default a unique
+one); one that already exists is linked. Rows that give one record different values
+stop the import until you keep the first or the last value. "Duplicate records" can
+fail, skip, or update records found by a primary key or unique field of the sheet. The
+result has one failed-rows file per sheet, and the whole import can be undone.
+
+**Without the UI.** `@constructive-io/sheets/import` runs the same import from a command
+line, a desktop process or a plugin. It does not load React.
+
+```ts
+import {
+  createPostGraphileAdapter, executeWorkbookWrite, prepareWorkbookWrite, readSheet, workbookFailedRows
+} from '@constructive-io/sheets/import';
+
+const backend = { adapter: createPostGraphileAdapter(), execute };
+const write = await prepareWorkbookWrite({
+  ...backend,
+  sheets: [readSheet(projectsCsv, 'Projects.csv'), readSheet(countriesCsv, 'Countries.csv')],
+  splitRepeatedParents: true
+});
+if (write.problems.length) throw new Error(write.problems.join('\n'));
+const result = await executeWorkbookWrite(write, { ...backend, duplicateMode: 'upsert' });
+for (const { sheet, csv } of workbookFailedRows(write, result)) await save(`${sheet}-failed-rows.csv`, csv);
+```
+
+To choose the table, mapping or split of a sheet, pass `{ sheet, tableKey, mapping, splits }`
+instead of the sheet. A split is `{ relation, columns, key, conflicts }`: the `belongsTo`
+relation, its parent columns with the headers that hold them, the columns that identify a
+parent, and `'error'` (default), `'first'` or `'last'`. `undoImport(result.manifest,
+write.models, backend)` undoes the run. Excel files are read by the host: pass each
+worksheet as `{ name, table }`.
 
 The whole file is held in memory; there is no size or row limit.
 
@@ -703,7 +741,7 @@ apostrophe becomes part of the value.
 - **Cells and commands**: `CellProps`, `EditorProps`, `SheetsCell`, `CellSlots`,
   `defineCellType`, `createCellTypeRegistry`, `GridCommand`, `GridCommandContext`,
   `Interceptor`, `DispatchEvent`, `CommandResult`, `Binding`, `Trigger`, `kbd`.
-- **Subpaths**: `/presentational` (prop-driven UI), `/containers` (data-bound UI and
+- **Subpaths**: `/import` (the importer without React), `/presentational` (prop-driven UI), `/containers` (data-bound UI and
   host binding harnesses), `/advanced` (editor registry, overlay presets, focus trap, cell
   factory), `/auth` (standalone sign-in), `/testing` (`createModelBackend`,
   `MockSheetsProvider`, `createMockExecute`, `buildMetaSchemaSdl`), `/styles.css`.
