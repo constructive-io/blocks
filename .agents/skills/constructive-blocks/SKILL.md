@@ -25,10 +25,26 @@ before choosing a root for an application block, feature pack, or Console Kit.
 
 For JSON-described forms, record layouts, generated screens, or stored pages,
 read [UI documents](references/ui-documents.md) first: there is one document
-format (`blocks-schema`), and new layout formats must not be invented. For
-search/autocomplete, image and avatar pickers, avatar upload, relational form
-pickers, and connected `_meta` plumbing, read
-[form pickers, avatars, and relational fields](references/form-pickers-and-avatars.md).
+format (`blocks-schema`), and new layout formats must not be invented. Then open
+only the focused reference matching the component family you need:
+
+- [Form pickers, avatars, and relational fields](references/form-pickers-and-avatars.md):
+  search/autocomplete, image and avatar pickers, avatar upload, relational
+  pickers, and connected `_meta` / Storage plumbing.
+- [Cross-field rules engine](references/rules-engine.md): `RuleCondition`,
+  `FieldCondition` operators, `computed`, `dependsOn` / `resetWhen`,
+  `optionsWhen`, and `validateWhen` / `rules`.
+- [Form packs, plugins, icons, and live theming](references/form-packs-and-theming.md):
+  standalone `@constructive-forms/*` packs (`builder`, `markdown`, `postgis`,
+  `3d`, `latex`, `country-flags`), plugin registration,
+  `@constructive-io/integration-icons`, and `ColorThemePickerField`.
+- [Specialized fields, containers, and workspace surfaces](references/specialized-fields.md):
+  dev-infra, spatial/3D, scheduling, auth/security, i18n, composite/contact/media/decorative
+  fields, `FormWizard` / `FormStep` / `FieldGroup` / `RepeaterGroup`,
+  `CardStack`, `workspace-kit`, `schema-builder`, and `command-palette`.
+- [Sheets](references/sheets.md): `@constructive-io/sheets` subpaths,
+  `SheetsProvider`, `Sheets`, `SheetsWorkspace`, CardStack drawers, import/export,
+  `SheetsBackendAdapter`, and `defineCellType`.
 
 ## Follow the live workflow
 
@@ -117,17 +133,20 @@ to endpoints, sessions, adapters, or tenant data.
 | --- | --- |
 | General UI primitive or bundle | Search for the component, `form-kit`, `overlay-kit`, or `layout-kit` |
 | Search/autocomplete, image/avatar pickers, avatar upload, or relational form pickers | `relation-pickers`, `node-relation-pickers`, `avatar-upload-field`, `autocomplete`, `combobox`, or `@constructive-io/blocks-ui` (see [form pickers and avatars](references/form-pickers-and-avatars.md)) |
-| Application shell (sidebar rail, drawer, views) | `workspace-kit` |
+| Conditional visibility, computed fields, dynamic options, or cross-field validation | `blocks-schema` rules AST (`visibleWhen`, `computed`, `optionsWhen`, `validateWhen`, see [rules engine](references/rules-engine.md)) |
+| Visual form builder, Markdown, PostGIS, 3D, LaTeX, country flags, integration icons, or live form theming | Standalone `@constructive-forms/*` packs, `@constructive-io/integration-icons`, `ColorThemePickerField` (see [form packs and theming](references/form-packs-and-theming.md)) |
+| Specialized form fields (dev-infra, spatial/3D, scheduling, auth, i18n, contact, media) or `FormWizard` / `RepeaterGroup` / `CardStack` | `@constructive-io/blocks-ui` & `@constructive-io/ui` (see [specialized fields](references/specialized-fields.md)) |
+| Application shell (sidebar rail, drawer, views) | `workspace-kit` (see [specialized fields](references/specialized-fields.md)) |
 | AI or agent UI | `ai` |
 | Complete agent workspace (chat, integrations, skills, agent canvas) | `agents-builder` |
 | Coding agent workspace (parallel sessions, diff review, file and browser tabs, terminal) | `coding-agent` |
 | Secure document rooms shared inside and outside an organization (roles, folder shares, agreements, Q&A, insights) | `data-rooms` |
-| Global commands and workflows | `command-palette` |
-| Metadata-driven data grid | `sheets` |
+| Global commands and workflows | `command-palette` (see [specialized fields](references/specialized-fields.md)) |
+| Metadata-driven data grid | `sheets` or `@constructive-io/sheets` (see [Sheets](references/sheets.md)) |
 | List, detail, and form screens for an app's own tables (relations, many-to-many, delete) | `resource-kit` |
 | Sign-in, sign-up, check-email, verify-email, and password reset screens | `auth-pages` |
 | An app's home screen with counts and recent records | `dashboard-tiles` |
-| PostgreSQL schema workspace | `schema-builder` |
+| PostgreSQL schema workspace | `schema-builder` (see [specialized fields](references/specialized-fields.md)) |
 | Reporting hierarchy | `org-chart` |
 | Object storage workspace | `storage-browser` or a focused storage leaf |
 | Customer billing workspace (plan, usage, credits, invoices, ledger) | `billing-account` |
