@@ -168,9 +168,9 @@ function referenceOf(
 	const candidates = [inferred(index), ...uniqueColumns, ...relation.target.labelFields, remote]
 		.filter((name): name is string => Boolean(name));
 	if (!parentSheet) {
-		const kind = parent.columns.find((column) => column.name === remote)?.value.kind;
-		const shape = kind === 'uuid' ? UUID : kind === 'integer' || kind === 'bigint' ? /^\d+$/ : null;
-		const ids = shape !== null && values(index).every((value) => shape.test(value));
+		// Only a UUID is surely an id: a number can just as well be the label of another record.
+		const ids = parent.columns.find((column) => column.name === remote)?.value.kind === 'uuid'
+			&& values(index).every((value) => UUID.test(value));
 		return found(index, ids ? remote : candidates[0]!);
 	}
 	const wanted = values(index);
