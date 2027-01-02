@@ -1,6 +1,6 @@
 {
   "name": "@constructive-io/electron-updater",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Shared Electron auto-update core, Forge macOS signing and feed build helpers, and optional React update toast for Constructive desktop apps",
   "keywords": [
     "electron",

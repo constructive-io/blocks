@@ -3,6 +3,17 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+## [0.26.1](https://github.com/constructive-io/blocks/compare/@constructive-io/sheets@0.26.0...@constructive-io/sheets@0.26.1) (2027-01-02)
+
+
+### Bug Fixes
+
+* **sheets:** strip -failed-rows suffix in matchSheets ([#217](https://github.com/constructive-io/blocks/issues/217)) ([f0b4d3a](https://github.com/constructive-io/blocks/commit/f0b4d3a82cb8dd84874cc0f5349d6e096a193169))
+
+
+
+
+
 # [0.26.0](https://github.com/constructive-io/blocks/compare/@constructive-io/sheets@0.25.3...@constructive-io/sheets@0.26.0) (2027-01-01)
 
 
