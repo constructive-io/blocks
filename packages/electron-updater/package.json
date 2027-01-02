@@ -84,7 +84,7 @@
     "clean": "rm -rf dist"
   },
   "peerDependencies": {
-    "@constructive-io/ui": "workspace:*",
+    "@constructive-io/ui": ">=0.31.0",
     "electron": ">=28.0.0",
     "lucide-react": ">=0.400.0 <1.0.0",
     "react": "^18.0.0 || ^19.0.0",
@@ -112,6 +112,7 @@
     }
   },
   "devDependencies": {
+    "@constructive-io/ui": "workspace:*",
     "@testing-library/react": "^16.3.1",
     "@types/node": "^24.10.1",
     "@types/react": "^19.3.0",
